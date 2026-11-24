@@ -68,9 +68,19 @@ function adaptTexture(tex: THREE.Texture | null | undefined) {
   return tex;
 }
 
-// Sparse pixel emissive maps (1px windows on dark walls) wash out under GPU box-filter mipmaps.
-// Max-pooling keeps peak texel luminance across zoom levels without hand-authored LOD sheets.
-function buildMaxMipmapTexture(tex: THREE.Texture): THREE.Texture {
+const SRGB_TO_LIN = Float32Array.from({ length: 256 }, (_, i) => {
+  const s = i / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+});
+const linToSrgb = (v: number) => {
+  const c = v <= 0 ? 0 : v >= 1 ? 1 : v <= 0.0031308 ? v * 12.92 : 1.055 * (v ** (1 / 2.4)) - 0.055;
+  return Math.round(c * 255);
+};
+
+// Standard GPU mipmap generation averages sRGB bytes directly, which destroys sparse emissive
+// energy at distance (gamma-incorrect). Averaging in linear space with premultiplied alpha
+// preserves light energy without dilating windows into solid blobs at grazing angles.
+function buildLinearMipmapTexture(tex: THREE.Texture): THREE.Texture {
   if (typeof document === 'undefined') return tex;
   const img = tex.image as { width?: number; height?: number } | undefined;
   const w0 = img?.width ?? 0;
@@ -84,45 +94,59 @@ function buildMaxMipmapTexture(tex: THREE.Texture): THREE.Texture {
   if (!ctx) return tex;
   ctx.drawImage(img as CanvasImageSource, 0, 0);
 
-  let prev = new Uint8Array(ctx.getImageData(0, 0, w0, h0).data);
-  const mipmaps: { data: Uint8Array; width: number; height: number }[] = [{ data: prev, width: w0, height: h0 }];
+  const raw0 = new Uint8Array(ctx.getImageData(0, 0, w0, h0).data);
+  const mipmaps: { data: Uint8Array; width: number; height: number }[] = [{ data: raw0, width: w0, height: h0 }];
+
+  // Keep working mip buffer in premultiplied linear RGBA so energy is conserved across levels.
+  let prev = new Float32Array(w0 * h0 * 4);
+  for (let i = 0; i < w0 * h0; i++) {
+    const a = raw0[i * 4 + 3] / 255;
+    prev[i * 4] = SRGB_TO_LIN[raw0[i * 4]] * a;
+    prev[i * 4 + 1] = SRGB_TO_LIN[raw0[i * 4 + 1]] * a;
+    prev[i * 4 + 2] = SRGB_TO_LIN[raw0[i * 4 + 2]] * a;
+    prev[i * 4 + 3] = a;
+  }
+
   let w = w0;
   let h = h0;
-
   while (w > 1 || h > 1) {
     const nw = Math.max(1, w >> 1);
     const nh = Math.max(1, h >> 1);
-    const dst = new Uint8Array(nw * nh * 4);
+    const nextLin = new Float32Array(nw * nh * 4);
+    const nextBytes = new Uint8Array(nw * nh * 4);
     for (let y = 0; y < nh; y++) {
       const y0 = y * 2;
       const y1 = y === nh - 1 ? h : Math.min(h, y0 + 2);
       for (let x = 0; x < nw; x++) {
         const x0 = x * 2;
         const x1 = x === nw - 1 ? w : Math.min(w, x0 + 2);
-        let bestIdx = (y0 * w + x0) * 4;
-        let bestLum = -1;
-        let maxA = 0;
+        let r = 0, g = 0, b = 0, a = 0, count = 0;
         for (let sy = y0; sy < y1; sy++) {
           for (let sx = x0; sx < x1; sx++) {
             const idx = (sy * w + sx) * 4;
-            const a = prev[idx + 3];
-            if (a > maxA) maxA = a;
-            const lum = (0.299 * prev[idx] + 0.587 * prev[idx + 1] + 0.114 * prev[idx + 2]) * (a / 255);
-            if (lum > bestLum) {
-              bestLum = lum;
-              bestIdx = idx;
-            }
+            r += prev[idx];
+            g += prev[idx + 1];
+            b += prev[idx + 2];
+            a += prev[idx + 3];
+            count++;
           }
         }
+        const inv = 1 / count;
+        r *= inv; g *= inv; b *= inv; a *= inv;
         const out = (y * nw + x) * 4;
-        dst[out] = Math.round(prev[bestIdx] * 0.94);
-        dst[out + 1] = Math.round(prev[bestIdx + 1] * 0.94);
-        dst[out + 2] = Math.round(prev[bestIdx + 2] * 0.94);
-        dst[out + 3] = maxA;
+        nextLin[out] = r;
+        nextLin[out + 1] = g;
+        nextLin[out + 2] = b;
+        nextLin[out + 3] = a;
+        const unpremul = a > 1e-4 ? 1 / a : 0;
+        nextBytes[out] = linToSrgb(r * unpremul);
+        nextBytes[out + 1] = linToSrgb(g * unpremul);
+        nextBytes[out + 2] = linToSrgb(b * unpremul);
+        nextBytes[out + 3] = Math.round(a * 255);
       }
     }
-    mipmaps.push({ data: dst, width: nw, height: nh });
-    prev = dst;
+    mipmaps.push({ data: nextBytes, width: nw, height: nh });
+    prev = nextLin;
     w = nw;
     h = nh;
   }
@@ -135,7 +159,7 @@ function buildMaxMipmapTexture(tex: THREE.Texture): THREE.Texture {
   out.wrapS = tex.wrapS;
   out.wrapT = tex.wrapT;
   out.magFilter = THREE.NearestFilter;
-  out.minFilter = THREE.NearestMipmapNearestFilter;
+  out.minFilter = THREE.LinearMipmapLinearFilter;
   out.anisotropy = 8;
   out.colorSpace = THREE.SRGBColorSpace;
   out.needsUpdate = true;
@@ -147,7 +171,7 @@ function adaptMaterial(src: THREE.Material): THREE.Material {
   const role = parseRole(src.name || '', src);
   const map = adaptTexture(std.map);
   const rawEmissive = std.emissiveMap;
-  const emissiveMap = rawEmissive ? buildMaxMipmapTexture(adaptTexture(rawEmissive === std.map ? rawEmissive.clone() : rawEmissive)!) : undefined;
+  const emissiveMap = rawEmissive ? buildLinearMipmapTexture(adaptTexture(rawEmissive === std.map ? rawEmissive.clone() : rawEmissive)!) : undefined;
 
   const color = std.color ? std.color.clone() : new THREE.Color(0xffffff);
   const side = role.isTrans ? THREE.DoubleSide : src.side;
