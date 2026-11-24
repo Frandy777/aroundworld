@@ -7,7 +7,7 @@ import { canvas, codePixels, shade } from './art';
 import { CARD_SIZE, codeOf, drawCard, drawGround, drawPad } from './labels';
 import { CARD, LOT, PAD, POS, S, SLAB, SZ, TOP } from './layout';
 import { bake, freeBaked, memo, sideTex } from './builder';
-import { buildLevels, buildProps, building, flag, modelKey, modelOwner, setModelHandler, sign } from './models';
+import { buildLevels, buildProps, building, defOf, flag, modelKey, modelOwner, preloadModels, setModelHandler, sign } from './models';
 import { MISSILE_NAME } from './models/missile';
 
 const VACANT = 0xb9b2a0;
@@ -15,7 +15,10 @@ const VACANT = 0xb9b2a0;
 const THROUGH = { floor: 0.1, plot: 0.5, ink: 0.9, card: { white: 0.3, dark: 0.85 } };
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
-const groundTex = memo((type: string, kind: string, color: number, L: number) => pixelTexture(canvas(32 << L, 32 << L, (g) => drawGround(g, type, kind, color, L))));
+const groundTex = memo((type: string, kind: string, color: number, L: number) => {
+  const n = texels(SZ, L);
+  return pixelTexture(canvas(n, n, (g) => drawGround(g, type, kind, color, L, n)));
+});
 const padMats = memo((color: number) => {
   const side = backlit(toon(shade(color, 0.6)), THROUGH.plot), top = lodMap(backlit(toon(0xffffff), THROUGH.plot), (L) => pixelTexture(canvas(texels(PAD.w, L), texels(PAD.d, L), (g, w, h) => drawPad(g, color, w, h, L))));
   return [side, top];
@@ -91,7 +94,7 @@ export function createBoard() {
     const col = st?.mortgaged ? 0x555555 : st?.color ?? VACANT;
     o.pad!.material = padMats(col);
     const lit = st && !st.mortgaged ? st.color : null;
-    modelOwner(t, lit);
+    modelOwner(t, lit, o.props);
     if (!st) { if (opts?.sign !== false) sign(o.bld); }
     else if (t.type === 'special') buildLevels(o.bld, t, st.level, st.mortgaged);
     else if (t.type === 'city') st.level ? building(o.bld, st.level, st.mortgaged ? 0x8c8c8c : new THREE.Color(t.color).lerp(new THREE.Color(0xffffff), 0.6).getHex(), col, st.mortgaged) : flag(o.bld, st.mortgaged ? 0x666666 : st.color);
@@ -112,7 +115,21 @@ export function createBoard() {
     o.redo();
     dirtyShadow();
   };
-  setModelHandler((keys) => tiles.forEach((_, i) => keys.includes(modelKey(TILES[i]) ?? '') && rebuild(i)));
+  setModelHandler((keys) => {
+    const cityChanged = keys.includes('__city__');
+    tiles.forEach((o, i) => {
+      if (keys.includes(modelKey(TILES[i]) ?? '')) rebuild(i);
+      else if (cityChanged && TILES[i].type === 'city') o.redo();
+    });
+  });
+  void preloadModels().then(() => {
+    let any = false;
+    tiles.forEach((o, i) => {
+      if (defOf(TILES[i])?.glb) { rebuild(i); any = true; }
+      else if (TILES[i].type === 'city') { o.redo(); any = true; }
+    });
+    if (any) dirtyShadow();
+  });
 
   let bounds: THREE.Object3D | null = null;
   const isolate = (i: number | null) => {

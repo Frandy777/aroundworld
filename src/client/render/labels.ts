@@ -4,7 +4,7 @@ import type { Tile } from '../../shared/data';
 type Ctx = CanvasRenderingContext2D;
 type Scale = (n: number, min?: number) => number;
 
-export const CARD_SIZE: [number, number][] = [[16, 12], [32, 24], [64, 48]];
+export const CARD_SIZE: [number, number][] = [[12, 9], [24, 18], [48, 36]];
 
 const CODE: Record<string, string> = {
   START: 'GO', Casino: 'CAS', Nightclub: 'CLB', HKEX: 'HKX', 'News Agency': 'NWS', Jail: 'JAL', 'Tax Bureau': 'TAX', Bank: 'BNK', LSE: 'LSE', 'Go To Jail': 'GTJ', NASDAQ: 'NAS',
@@ -82,8 +82,8 @@ export function drawPad(g: Ctx, color: number, w: number, h: number, L: number) 
   edge(fill, w, h, L, rim(border, L));
 }
 
-export function drawGround(g: Ctx, type: string, kind: string, color: number, L: number) {
-  const G = 32 << L, fill = filler(g), s = (n: number, min = 1) => Math.max(min, Math.round((n * G) / 128)), tint = (t: number) => shade(color, 0.38, t);
+export function drawGround(g: Ctx, type: string, kind: string, color: number, L: number, size?: number) {
+  const G = size ?? (32 << L), fill = filler(g), s = (n: number, min = 1) => Math.max(min, Math.round((n * G) / 128)), tint = (t: number) => shade(color, 0.38, t);
   const ground = type === 'public' ? hex(color) : type === 'invest' ? '#c3cbe0' : tint(130);
   if (type === 'public') { const m = s(4); fill(ground, 0, 0, G, G); FLOOR[kind]?.(fill, color, m, m, G - 2 * m, G - 2 * m, s); }
   else if (type === 'invest') { fill(ground, 0, 0, G, G); for (let i = -G; i < G; i += s(12, 3)) for (let j = 0; j < G; j++) fill('#b3bdd6', i + j, j, s(4), 1); }

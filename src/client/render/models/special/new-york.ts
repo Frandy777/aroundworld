@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { box, box as solid, cyl, decal, final, glass, lamplit, memo, part, rnd, sprite, stone, GOLD, INK, IRON, OFFICE, type ModelDef } from '../../builder';
 import { canvas, hex, shade } from '../../art';
 import { nightlit } from '../../light';
-import { DENSITY, pixelTexture, toon } from '../../scene';
+import { pixelTexture, toon } from '../../scene';
 
+const LEGACY_DENSITY = 22;
 const FWD = 0.7, BANK = 0.24, Z = -0.8, GRANITE = 0xcfc8b6, STEEL = 0xe4eaf4, LIP = 0xf1eee4;
-const px = (n: number) => n / DENSITY;
+const px = (n: number) => n / LEGACY_DENSITY;
 const steel = toon(STEEL);
 const around = (g: THREE.Group, x: number, z: number) => [0, 1, 2, 3].map((k) => { const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = (k * Math.PI) / 2; g.add(p); return p; });
 const wall = (w: number, h: number) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (y > 0 && y < h - 1 && Math.min(x, w - 1 - x) % 4 === 3 ? (y % 4 ? 'O' : 'e') : 'x')).join(''));
@@ -51,7 +52,7 @@ const shaft = memo((a: number, h: number) => {
     const n = f[1].clone().sub(f[0]).cross(f[2].clone().sub(f[0])), c = f[0].clone().add(f[1]).add(f[2]);
     if (n.dot(V(c.x, 0, c.z)) < 0) { f.reverse(); n.negate(); }
     const u = V(n.z, 0, -n.x).normalize();
-    for (const p of f) { pos.push(p.x, p.y, p.z); uv.push((k * NW + NW / 2 + (p.x * u.x + p.z * u.z) * DENSITY) / (8 * NW), p.y / h); }
+    for (const p of f) { pos.push(p.x, p.y, p.z); uv.push((k * NW + NW / 2 + (p.x * u.x + p.z * u.z) * LEGACY_DENSITY) / (8 * NW), p.y / h); }
     k++;
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

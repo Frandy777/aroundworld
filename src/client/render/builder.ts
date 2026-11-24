@@ -317,7 +317,15 @@ export const block = (g: THREE.Group, cols: number, dcols: number, rows: string,
 };
 export const final = (fn: (g: THREE.Group) => void) => (g: THREE.Group) => { const k = K; K = 1; fn(g); K = k; };
 export type Prop = [color: number, w: number, h: number, d: number, x: number, y: number, z: number] | ((g: THREE.Group) => void);
-export interface ModelDef { key: string; props: Prop[]; scale?: number; levels?: Prop[][]; owner?: (color: number | null) => void }
+export interface ModelDef {
+  key: string;
+  props?: Prop[];
+  scale?: number;
+  levels?: Prop[][];
+  glb?: string;
+  augment?: (root: THREE.Group, ctx: { fx: Record<string, THREE.Vector3> }) => void;
+  owner?: (color: number | null) => void;
+}
 export const drawProps = (g: THREE.Group, props: Prop[], k = PK) => {
   K = k;
   for (const r of props) typeof r === 'function' ? r(g) : box(g, r[1], r[2], r[3], r[0], r[4], r[5], r[6]);

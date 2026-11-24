@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
-import { scene, toon, lodMap, pixelTexture, texels, tween, easeInOut, dirtyShadow, shakeCamera, DENSITY } from './scene';
+import { scene, toon, lodMap, pixelTexture, texels, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
 import { PAL, dieRows, outline, paint, canvas, facePal, FACE, TORSO } from './art';
 import { TILES } from '../../shared/data';
 
-const U = 1 / DENSITY;
+// Legacy 22 texels/unit constant for unmigrated procedural tokens; remove once actors migrate to Blockbench.
+const U = 1 / 22;
 const BASE = 0.2;
 const NECK = 22, TILT = 0.35;
 const SLOT: [number, number][] = [[-2.3, 2.35], [-1.0, 2.35], [-1.65, 0.75], [-0.35, 0.75]];

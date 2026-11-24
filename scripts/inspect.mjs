@@ -1,14 +1,15 @@
 // Opt-in model measurements, without a browser or GL context. No test assertions or full-scene sweep.
-// Usage: npm run inspect -- las-vegas hong-kong
+// Usage: npm run inspect -- las-vegas hong-kong city/lv1
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const queries = process.argv.slice(2);
 if (!queries.length || queries.includes('--help')) {
-  console.log('Usage: npm run inspect -- <model...>\nExample: npm run inspect -- las-vegas hong-kong');
+  console.log('Usage: npm run inspect -- <model...>\nExample: npm run inspect -- las-vegas hong-kong city/lv1');
   process.exit(0);
 }
 
@@ -49,9 +50,117 @@ const defOf = (t) => defs[t.name] ?? defs[t.kind];
 
 // Bounds use the plot footprint relative to the props origin; a mast or funnel may poke out on purpose.
 const BX = [PAD.x - LOT.x - PAD.w / 2, PAD.x - LOT.x + PAD.w / 2], BZ = [PAD.z - LOT.z - PAD.d / 2, PAD.z - LOT.z + PAD.d / 2];
+
+const SEMANTIC_RE = /(_neon|_emissive|_night|_owner_light|_tint_owner|_tint_roof|_tint_wall|_tint_player(?:_dark|_light)?|_tint_accent|_trans)\b/gi;
+
+function parseGlbChunks(buf) {
+  if (buf.readUInt32LE(0) !== 0x46546c67) throw new Error('Not a valid GLB file (bad magic)');
+  let offset = 12, json = null, bin = null;
+  while (offset < buf.length) {
+    const len = buf.readUInt32LE(offset), type = buf.readUInt32LE(offset + 4);
+    const data = buf.subarray(offset + 8, offset + 8 + len);
+    if (type === 0x4e4f534a) json = JSON.parse(data.toString('utf8'));
+    else if (type === 0x004e4942) bin = data;
+    offset += 8 + len;
+  }
+  return { json, bin };
+}
+
+function buildGeometryOnlyGlb(json, bin) {
+  const clean = structuredClone(json);
+  delete clean.images;
+  delete clean.textures;
+  delete clean.samplers;
+  for (const m of clean.materials ?? []) {
+    if (m.pbrMetallicRoughness) {
+      delete m.pbrMetallicRoughness.baseColorTexture;
+      delete m.pbrMetallicRoughness.metallicRoughnessTexture;
+    }
+    delete m.normalTexture;
+    delete m.occlusionTexture;
+    delete m.emissiveTexture;
+  }
+  let jsonBytes = Buffer.from(JSON.stringify(clean), 'utf8');
+  const pad = (4 - (jsonBytes.length % 4)) % 4;
+  if (pad) jsonBytes = Buffer.concat([jsonBytes, Buffer.alloc(pad, 0x20)]);
+  const binPad = bin ? (4 - (bin.length % 4)) % 4 : 0;
+  const binLen = bin ? bin.length + binPad : 0;
+  const total = 12 + 8 + jsonBytes.length + (bin ? 8 + binLen : 0);
+  const out = Buffer.alloc(total);
+  out.writeUInt32LE(0x46546c67, 0);
+  out.writeUInt32LE(2, 4);
+  out.writeUInt32LE(total, 8);
+  out.writeUInt32LE(jsonBytes.length, 12);
+  out.writeUInt32LE(0x4e4f534a, 16);
+  jsonBytes.copy(out, 20);
+  if (bin) {
+    const o = 20 + jsonBytes.length;
+    out.writeUInt32LE(binLen, o);
+    out.writeUInt32LE(0x004e4942, o + 4);
+    bin.copy(out, o + 8);
+  }
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+}
+
+async function loadGlbFile(filePath) {
+  const buf = fs.readFileSync(filePath);
+  const { json, bin } = parseGlbChunks(buf);
+  const textures = (json.images ?? []).map((img, i) => {
+    let w = 0, h = 0;
+    if (img.bufferView !== undefined && bin) {
+      const bv = json.bufferViews[img.bufferView];
+      const slice = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
+      if (slice.length >= 24 && slice[0] === 0x89 && slice[1] === 0x50) {
+        w = slice.readUInt32BE(16);
+        h = slice.readUInt32BE(20);
+      }
+    }
+    return `${img.name || `img_${i}`}(${w}x${h})`;
+  });
+  const refNodes = (json.nodes ?? []).map((n) => n.name).filter((n) => n && n.startsWith('ref_'));
+  const materials = (json.materials ?? []).map((m) => {
+    const name = m.name || '(unnamed)';
+    const tags = [...new Set((name.match(SEMANTIC_RE) ?? []).map((s) => s.toLowerCase()))];
+    return tags.length ? `${name} [${tags.join(', ')}]` : name;
+  });
+
+  const loader = new GLTFLoader();
+  const gltf = await new Promise((resolve, reject) => loader.parse(buildGeometryOnlyGlb(json, bin), '', resolve, reject));
+  const animated = new Set();
+  for (const clip of gltf.animations ?? []) {
+    for (const track of clip.tracks) animated.add(track.name.split('.')[0]);
+  }
+  const base = new THREE.Group(), levels = [];
+  const cleanNode = (node, top) => {
+    const n = node.name || '';
+    if (n.startsWith('ref_') || n.startsWith('fx_')) return false;
+    for (const c of [...node.children]) if (!cleanNode(c, false)) c.removeFromParent();
+    if (!top) {
+      if (n.startsWith('keep_')) node.name = n.slice(5);
+      else if (!n.startsWith('anim_') && !animated.has(n)) node.name = '';
+    }
+    return true;
+  };
+  for (const child of [...gltf.scene.children]) {
+    const n = child.name || '';
+    if (!cleanNode(child, true)) { child.removeFromParent(); continue; }
+    const m = /^lv([1-9]\d*)$/i.exec(n);
+    if (m) {
+      child.name = '';
+      const idx = Number(m[1]) - 1;
+      (levels[idx] ??= new THREE.Group()).add(child);
+    } else {
+      if (n.startsWith('keep_')) child.name = n.slice(5);
+      else if (!n.startsWith('anim_') && !animated.has(n)) child.name = '';
+      base.add(child);
+    }
+  }
+  return { sizeKB: (buf.length / 1024).toFixed(1), base, levels, clips: gltf.animations?.length ?? 0, textures, refNodes, materials };
+}
+
 const buildModel = (def, lv) => {
   const g = new THREE.Group();
-  drawProps(g, def.props, def.scale ?? PK);
+  drawProps(g, def.props ?? [], def.scale ?? PK);
   const named = new Set();
   g.traverse((o) => o.name && named.add(o.name));
   bake(g);
@@ -74,7 +183,40 @@ const fmtBox = (b) => `x[${b.min.x.toFixed(2)}, ${b.max.x.toFixed(2)}] y[${b.min
 const slug = (s) => String(s).toLowerCase().replace(/[\s\-_.'’]+/g, '');
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
+async function reportGlb(label, filePath) {
+  const asset = await loadGlbFile(filePath);
+  console.log(`\n${label} (${path.relative(root, filePath)}, ${asset.sizeKB} KB) — ${asset.levels.length} upgrade level(s), ${asset.clips} clip(s)`);
+  console.log(`  textures: ${asset.textures.join(', ') || 'none'}`);
+  console.log(`  materials: ${asset.materials.join(', ') || 'none'}`);
+  if (asset.refNodes.length) console.log(`  hygiene: ${asset.refNodes.length} ref_* node(s) stripped at runtime (${asset.refNodes.join(', ')})`);
+  for (let lv = 0; lv <= asset.levels.length; lv++) {
+    const g = asset.base.clone(true);
+    if (asset.clips) g.userData.tick = () => {};
+    bake(g);
+    for (let k = 0; k < lv; k++) {
+      if (asset.levels[k]) { const h = asset.levels[k].clone(true); bake(h); g.add(h); }
+    }
+    const s = measure(g), [lx, rx, bz, fz] = margins(s.box);
+    console.log(`  Lv ${lv}  ${s.meshes} meshes  ${Math.round(s.tris)} tris  ${s.movers} mover(s)`);
+    console.log(`       box ${fmtBox(s.box)}`);
+    console.log(`       margins vs plot x${JSON.stringify(BX)} z${JSON.stringify(BZ)}: left ${lx.toFixed(2)} right ${rx.toFixed(2)} back ${bz.toFixed(2)} front ${fz.toFixed(2)}${margins(s.box).some((m) => m < -0.03) ? ' — overhangs the plot' : ' — inside the plot'}`);
+    if (lv && asset.levels[lv - 1]) {
+      const h = asset.levels[lv - 1].clone(true); bake(h);
+      console.log(`       +lv${lv} alone  box ${fmtBox(new THREE.Box3().setFromObject(h))}`);
+      freeBaked(h);
+    }
+    freeBaked(g);
+  }
+}
+
 for (const q of queries) {
+  // Direct GLB path or public/models/<q>.glb shorthand (e.g. `city/lv1` or `public/casino`)
+  const directGlb = [path.resolve(root, q), path.join(root, 'public/models', q.endsWith('.glb') ? q : `${q}.glb`)].find((p) => fs.existsSync(p) && p.endsWith('.glb'));
+  if (directGlb) {
+    await reportGlb(q, directGlb);
+    continue;
+  }
+
   const s = slug(q);
   const direct = Object.keys(defs).filter((k) => slug(k) === s || slug(path.basename(files[k], '.ts')) === s);
   let key = direct[0];
@@ -84,9 +226,16 @@ for (const q of queries) {
     const keys = [...new Set(tiles.map((t) => defOf(t)?.key).filter(Boolean))];
     if (keys.length === 1) key = keys[0];
     else if (keys.length > 1) fail(`"${q}" matches tiles of several models: ${keys.join(', ')}`);
-    else fail(tiles.length ? `"${q}" is an ordinary city: those draw by ownership (models/city.ts), not a registered model` : `no model, file, tile name or kind matching "${q}"`);
+    else fail(tiles.length ? `"${q}" is an ordinary city: query e.g. city/lv1 for GLB city models` : `no model, file, tile name or kind matching "${q}"`);
   }
   const def = defs[key];
+  if (def.glb) {
+    const glbPath = path.join(root, 'public', def.glb.replace(/^\//, ''));
+    if (fs.existsSync(glbPath)) {
+      await reportGlb(`${files[key]} — key "${key}"`, glbPath);
+      continue;
+    }
+  }
   console.log(`\n${files[key]} — key "${key}", scale ${def.scale ?? PK}${def.levels ? `, ${def.levels.length} upgrade level(s)` : ''}${def.owner ? ', owner()' : ''}${def.lamps?.length ? `, ${def.lamps.length} lamp(s)` : ''}`);
   for (let lv = 0; lv <= (def.levels?.length ?? 0); lv++) {
     const g = buildModel(def, lv), s = measure(g);

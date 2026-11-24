@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { box, cyl, decal, final, glass, hip, lamplit, mat, part, rnd, stone, GOLD, INK, IRON, type ModelDef } from '../../builder';
 import { canvas, shade } from '../../art';
-import { DENSITY, pixelTexture, toon } from '../../scene';
+import { pixelTexture, toon } from '../../scene';
+
+const LEGACY_DENSITY = 22;
 
 const WW = 24, WH = 16, STONES = [0xdcbf86, 0xd4b57a, 0xe1c48c, 0xcfae70], COURSES = [[2, 5], [2, 6], [3, 7], [4, 9], [5, 12]];
 const face = (night: boolean) => pixelTexture(canvas(WW, WH, (g) => {
@@ -78,7 +80,7 @@ export default {
   levels: [
     [
       final((g) => {
-        const [X, Z, Y, W, H] = [0.575, 1.08, 0.1, WW / DENSITY, WH / DENSITY];
+        const [X, Z, Y, W, H] = [0.575, 1.08, 0.1, WW / LEGACY_DENSITY, WH / LEGACY_DENSITY];
         const PAVE = 0xd0c2a0, HONEY = 0xd4b57a, COPING = 0xe6cf9c, BULB = 0xfff6b0, BLUE = 0x3b5dc9, WHITE = 0xf4f6fa;
         stone(g, 1.12, 0.1, 0.75, PAVE, 0.56, 0, 1.325);
         const side = mat(HONEY);

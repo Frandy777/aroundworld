@@ -8,6 +8,7 @@ import { busy } from './director';
 import { send, socketReadyState } from './net';
 import { LOT, PAD, POS } from './render/layout';
 import { U } from './render/light';
+import { modelsReady } from './render/models';
 import { camera, controls, dirtyShadow, finishTweens, fitZoom, jumpTo, lod, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
@@ -234,6 +235,7 @@ export function initDev() {
     ui: () => (live ? ui() : null),
   };
   const ready = (async () => {
+    await modelsReady();
     if (startBots !== null) await driver.quickGame(startBots);
     if (scenarioName && !booted) console.log(`scenario ${scenarioName}:`, await runScenario(scenarioName, driver));
     if (urlView) await setView(urlView);

@@ -6,7 +6,7 @@ import { sky, updateSky } from './sky';
 
 export const BOARD_K = 2;
 
-export const DENSITY = 132 / (3 * BOARD_K);
+export const DENSITY = 16;
 
 export const lod = { n: -1 };
 export const texels = (units: number, L = 2) => Math.round((units * DENSITY) / 2 ** (2 - L));

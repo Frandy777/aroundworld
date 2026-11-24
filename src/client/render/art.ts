@@ -242,7 +242,7 @@ export const dieRows = (v: number, n = 16) => {
     const m = Math.min(x, y) - 1, k = Math.min(n - 2 - x, n - 2 - y);
     return k === 0 ? 'b' : m === 0 ? 'w' : k === 1 ? 'a' : 'x';
   }));
-  const p = Math.max(1, 2 * Math.round(n / 16)), a = Math.round(n * 0.19), at = [a, (n - p) / 2, n - a - p];
+  const p = Math.max(1, 2 * Math.round(n / 16)), a = Math.round(n * 0.19), at = [a, (n - p) >> 1, n - a - p];
   (PIPS[v] || []).forEach((i) => {
     for (let dy = 0; dy < p; dy++) for (let dx = 0; dx < p; dx++) rows[at[(i / 3) | 0] + dy][at[i % 3] + dx] = v === 1 ? (dx + dy ? 'q' : 'R') : (dx + dy ? 'O' : 'e');
   });

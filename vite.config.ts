@@ -1,4 +1,5 @@
 import { realpathSync } from 'node:fs';
+import path from 'node:path';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -17,6 +18,23 @@ const devId = (): Plugin => ({
   },
 });
 
+const modelHmr = (): Plugin => ({
+  name: 'aw-model-hmr',
+  apply: 'serve',
+  configureServer(server) {
+    const modelsDir = path.resolve(server.config.root, 'public/models');
+    server.watcher.add(modelsDir);
+    const notify = (file: string) => {
+      const rel = path.relative(modelsDir, file);
+      if (rel.startsWith('..') || !rel.endsWith('.glb')) return;
+      const url = '/models/' + rel.split(path.sep).join('/');
+      server.ws.send({ type: 'custom', event: 'aw:model-reload', data: { url } });
+    };
+    server.watcher.on('change', notify);
+    server.watcher.on('add', notify);
+  },
+});
+
 export default defineConfig({
-  plugins: [devId(), react(), cloudflare()],
+  plugins: [devId(), modelHmr(), react(), cloudflare()],
 });
