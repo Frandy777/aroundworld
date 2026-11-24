@@ -253,9 +253,19 @@ function compile(model, modelName) {
     if (texture) {
       pbrMetallicRoughness.baseColorTexture = { index: pngTexture(index) };
       const emission = textures.findIndex((candidate) => candidate.name === `${name}_emissive`);
-      if (emission >= 0 || /(?:^|_)neon(?:_|$)/.test(name)) {
+      const isNeon = /(?:^|_)neon(?:_|$)/.test(name);
+      if (emission >= 0 || isNeon) {
+        const emTexture = textures[emission < 0 ? index : emission];
         material.emissiveTexture = { index: pngTexture(emission < 0 ? index : emission) };
         material.emissiveFactor = [1, 1, 1];
+        const strength = emTexture?.emissive_strength ?? texture.emissive_strength;
+        if (Number.isFinite(strength) && strength > 0 && strength !== 1) {
+          material.extensions = { KHR_materials_emissive_strength: { emissiveStrength: strength } };
+          gltf.extensionsUsed ??= [];
+          if (!gltf.extensionsUsed.includes('KHR_materials_emissive_strength')) {
+            gltf.extensionsUsed.push('KHR_materials_emissive_strength');
+          }
+        }
       }
       if (/(?:^|_)trans(?:_|$)/.test(name)) {
         material.alphaMode = 'BLEND';

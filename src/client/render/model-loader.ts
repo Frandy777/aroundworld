@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toon } from './scene';
-import { lit, nightlit, switchOf } from './light';
+import { emitFloor, flat, lit, nightlit, switchOf } from './light';
 import { INK } from './builder';
 
 export interface MaterialRole {
@@ -12,6 +12,8 @@ export interface MaterialRole {
   tintAccent: boolean;
   isTrans: boolean;
   isNeon: boolean;
+  isNight: boolean;
+  isFlat: boolean;
   baseColor: number;
 }
 
@@ -40,14 +42,16 @@ function parseRole(name: string, src: THREE.Material): MaterialRole {
   const n = name.toLowerCase();
   const std = src as THREE.MeshStandardMaterial;
   const baseColor = std.color ? std.color.getHex() : 0xffffff;
-  const isNeon = n.includes('_neon') || n.includes('_emissive');
-  const isTrans = n.includes('_trans') || src.transparent;
+  const isNeon = /(?:^|_)neon(?:_|$)/.test(n) || n.includes('_emissive');
+  const isNight = /(?:^|_)night(?:_|$)/.test(n);
+  const isFlat = /(?:^|_)flat(?:_|$)/.test(n);
+  const isTrans = /(?:^|_)trans(?:_|$)/.test(n) || src.transparent;
   const ownerLight = n.includes('_owner_light');
   const tintOwner = n.includes('_tint_owner') || n.includes('_tint_roof');
   const tintWall = n.includes('_tint_wall');
   const tintPlayer = n.includes('_tint_player_dark') ? 'dark' : n.includes('_tint_player_light') ? 'light' : n.includes('_tint_player') ? 'main' : null;
   const tintAccent = n.includes('_tint_accent');
-  return { ownerLight, tintOwner, tintWall, tintPlayer, tintAccent, isTrans, isNeon, baseColor };
+  return { ownerLight, tintOwner, tintWall, tintPlayer, tintAccent, isTrans, isNeon, isNight, isFlat, baseColor };
 }
 
 function isDynamic(r: MaterialRole) {
@@ -64,52 +68,121 @@ function adaptTexture(tex: THREE.Texture | null | undefined) {
   return tex;
 }
 
+// Sparse pixel emissive maps (1px windows on dark walls) wash out under GPU box-filter mipmaps.
+// Max-pooling keeps peak texel luminance across zoom levels without hand-authored LOD sheets.
+function buildMaxMipmapTexture(tex: THREE.Texture): THREE.Texture {
+  if (typeof document === 'undefined') return tex;
+  const img = tex.image as { width?: number; height?: number } | undefined;
+  const w0 = img?.width ?? 0;
+  const h0 = img?.height ?? 0;
+  if (w0 <= 1 && h0 <= 1) return tex;
+
+  const cv = document.createElement('canvas');
+  cv.width = w0;
+  cv.height = h0;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return tex;
+  ctx.drawImage(img as CanvasImageSource, 0, 0);
+
+  let prev = new Uint8Array(ctx.getImageData(0, 0, w0, h0).data);
+  const mipmaps: { data: Uint8Array; width: number; height: number }[] = [{ data: prev, width: w0, height: h0 }];
+  let w = w0;
+  let h = h0;
+
+  while (w > 1 || h > 1) {
+    const nw = Math.max(1, w >> 1);
+    const nh = Math.max(1, h >> 1);
+    const dst = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) {
+      const y0 = y * 2;
+      const y1 = y === nh - 1 ? h : Math.min(h, y0 + 2);
+      for (let x = 0; x < nw; x++) {
+        const x0 = x * 2;
+        const x1 = x === nw - 1 ? w : Math.min(w, x0 + 2);
+        let bestIdx = (y0 * w + x0) * 4;
+        let bestLum = -1;
+        let maxA = 0;
+        for (let sy = y0; sy < y1; sy++) {
+          for (let sx = x0; sx < x1; sx++) {
+            const idx = (sy * w + sx) * 4;
+            const a = prev[idx + 3];
+            if (a > maxA) maxA = a;
+            const lum = (0.299 * prev[idx] + 0.587 * prev[idx + 1] + 0.114 * prev[idx + 2]) * (a / 255);
+            if (lum > bestLum) {
+              bestLum = lum;
+              bestIdx = idx;
+            }
+          }
+        }
+        const out = (y * nw + x) * 4;
+        dst[out] = Math.round(prev[bestIdx] * 0.94);
+        dst[out + 1] = Math.round(prev[bestIdx + 1] * 0.94);
+        dst[out + 2] = Math.round(prev[bestIdx + 2] * 0.94);
+        dst[out + 3] = maxA;
+      }
+    }
+    mipmaps.push({ data: dst, width: nw, height: nh });
+    prev = dst;
+    w = nw;
+    h = nh;
+  }
+
+  const out = new THREE.DataTexture(mipmaps[0].data, w0, h0, THREE.RGBAFormat);
+  out.name = tex.name;
+  out.mipmaps = mipmaps as unknown as ImageData[];
+  out.generateMipmaps = false;
+  out.flipY = tex.flipY;
+  out.wrapS = tex.wrapS;
+  out.wrapT = tex.wrapT;
+  out.magFilter = THREE.NearestFilter;
+  out.minFilter = THREE.NearestMipmapNearestFilter;
+  out.anisotropy = 8;
+  out.colorSpace = THREE.SRGBColorSpace;
+  out.needsUpdate = true;
+  return out;
+}
+
 function adaptMaterial(src: THREE.Material): THREE.Material {
   const std = src as THREE.MeshStandardMaterial;
   const role = parseRole(src.name || '', src);
   const map = adaptTexture(std.map);
-  const emissiveMap = adaptTexture(std.emissiveMap);
+  const rawEmissive = std.emissiveMap;
+  const emissiveMap = rawEmissive ? buildMaxMipmapTexture(adaptTexture(rawEmissive === std.map ? rawEmissive.clone() : rawEmissive)!) : undefined;
+
   const color = std.color ? std.color.clone() : new THREE.Color(0xffffff);
   const side = role.isTrans ? THREE.DoubleSide : src.side;
-  const isNight = (src.name || '').toLowerCase().includes('_night');
+  const srcStrength = Number.isFinite(std.emissiveIntensity) && std.emissiveIntensity > 0 ? std.emissiveIntensity : 1;
+  const emissiveIntensity = role.isNeon && srcStrength === 1 ? 1.35 : srcStrength;
+  const hasEmission = !!emissiveMap || role.isNight || role.ownerLight || role.isNeon;
 
-  let mat: THREE.Material;
-  if (role.isNeon) {
-    mat = new THREE.MeshBasicMaterial({
-      color,
-      map,
-      transparent: role.isTrans,
-      opacity: src.opacity,
-      depthWrite: !role.isTrans,
-      alphaTest: src.alphaTest,
-      side,
-    });
-  } else {
-    mat = toon(color, {
-      map,
-      ...(emissiveMap ? { emissive: 0xffffff, emissiveMap } : {}),
-      transparent: role.isTrans,
-      opacity: src.opacity,
-      depthWrite: !role.isTrans,
-      alphaTest: src.alphaTest,
-      side,
-    });
-    if ((isNight || role.ownerLight) && !emissiveMap) {
-      const em = std.emissive && std.emissive.getHex() !== 0 ? std.emissive : color;
-      nightlit(mat, em, 0.85);
-    }
-    if (role.ownerLight) switchOf(mat).value = 0;
+  const mat = toon(color, {
+    map,
+    ...(emissiveMap ? { emissive: role.tintOwner && role.isNeon ? 0x000000 : 0xffffff, emissiveMap, emissiveIntensity } : {}),
+    transparent: role.isTrans,
+    opacity: src.opacity,
+    depthWrite: !role.isTrans,
+    alphaTest: src.alphaTest,
+    side,
+  });
+
+  if (hasEmission && !emissiveMap) {
+    const em = std.emissive && std.emissive.getHex() !== 0 ? std.emissive : color;
+    nightlit(mat, em, emissiveIntensity);
   }
+  if (role.isNeon) emitFloor(mat, 0.55);
+  if (role.isFlat) flat(mat, 0.8);
+  if (role.ownerLight) switchOf(mat).value = 0;
+
   mat.name = src.name;
   mat.userData.bbRole = role;
   return mat;
 }
 
-function cloneDynamicMaterials(root: THREE.Object3D) {
+function cloneDynamicMaterials(root: THREE.Object3D, cloneAll = false) {
   const map = new Map<THREE.Material, THREE.Material>();
   const cloneOne = (m: THREE.Material) => {
     const role = m.userData.bbRole as MaterialRole | undefined;
-    if (!role || !isDynamic(role)) return m;
+    if (!role || (!cloneAll && !isDynamic(role))) return m;
     let c = map.get(m);
     if (!c) {
       c = m.clone();
@@ -281,7 +354,7 @@ export function instantiateGlb(asset: GlbAsset, opts: { level?: number; state?: 
   const src = opts.level ? asset.levels[opts.level - 1] : asset.base;
   if (!src) return new THREE.Group();
   const clone = src.clone(true);
-  cloneDynamicMaterials(clone);
+  cloneDynamicMaterials(clone, !!opts.state?.mortgaged);
   if (opts.state) applyGlbState(clone, opts.state);
   if (asset.clips.length > 0) {
     const matching = asset.clips.filter((clip) => clip.tracks.some((tr) => {
