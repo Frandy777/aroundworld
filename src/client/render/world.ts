@@ -46,14 +46,15 @@ mat.onBeforeCompile = (sh) => {
       float warp = sin(q.x * 0.53 + t * 0.3) * 1.3 + sin(dot(q, vec2(0.31, 0.23)) - t * 0.2) * 0.9;
       float s = sin(q.y * 1.05 + warp + t * 0.6) + 0.4 * sin(dot(q, vec2(1.9, 1.3)) + t * 0.9) + 0.4 * sin(dot(q, vec2(0.09, 0.06)) + t * 0.05) + chk * 3. * tx;
       float depth = step(-0.6, s) + step(0., s) + step(0.6, s);
-      float shallow = step(d, 1.2) + step(d, 0.75) + step(d, 0.38);
+      float da = abs(d);
+      float shallow = step(da, 1.2) + step(da, 0.75) + step(da, 0.38);
       vec3 sea = uPal[int(depth + shallow)];
       float run = max(1., floor(0.14 / tx + 0.5));
       if (depth > 2.5 && d0 > 0.5 && hash(vec2(floor((c.x + 9. * hash(vec2(c.y, 1.))) / run), c.y) + floor(t * 2.)) > 0.992) sea = vec3(0.62, 0.8, 1.);
       float ph = fract(t * 0.18 + 0.15 * sin(dot(q, vec2(0.21, 0.17))));
       if (abs(d0 - 0.15 - 0.6 * ph) < 0.5 * max(0.045, tx) && hash(c + 5.) > ph) sea = vec3(0.45, 0.75, 0.9);
       float fw = max(0.09, tx);
-      if (d0 < fw) sea = vec3(0.9, 0.97, 1.);
+      if (abs(d0) < fw) sea = vec3(0.9, 0.97, 1.);
       for (int i = 0; i < ${WAKES.length}; i++) {
         vec2 wr = q - uWake[i].xy, wf = uWake[i].zw;
         float wa = -dot(wr, wf), ws = abs(wf.x * wr.y - wf.y * wr.x);
