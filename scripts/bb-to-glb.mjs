@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const sourceRoot = fileURLToPath(new URL('../assets/models-src/', import.meta.url));
 const outputRoot = fileURLToPath(new URL('../public/models/', import.meta.url));
@@ -277,6 +278,81 @@ function compile(model, modelName) {
     return value;
   }
 
+  function pngMeta(index) {
+    const texture = textures[index];
+    if (!texture || texture._meta !== undefined) return texture?._meta ?? null;
+    const data = texture.source?.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/i)?.[1];
+    const png = data ? Buffer.from(data, 'base64') : Buffer.alloc(0);
+    if (png.length < 33 || !png.subarray(0, 8).equals(pngSignature) || png.toString('ascii', 12, 16) !== 'IHDR') {
+      return (texture._meta = null);
+    }
+    const width = png.readUInt32BE(16), height = png.readUInt32BE(20), colorType = png[25];
+    let solid = false;
+    try {
+      const idats = [];
+      for (let p = 8; p < png.length;) {
+        const len = png.readUInt32BE(p), type = png.toString('ascii', p + 4, p + 8);
+        if (type === 'IDAT') idats.push(png.subarray(p + 8, p + 8 + len));
+        p += 12 + len;
+      }
+      const raw = inflateSync(Buffer.concat(idats));
+      const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : 1;
+      const stride = width * bpp;
+      if (raw.length === height * (stride + 1)) {
+        const px = Buffer.alloc(height * stride);
+        for (let y = 0; y < height; y++) {
+          const f = raw[y * (stride + 1)];
+          for (let x = 0; x < stride; x++) {
+            const v = raw[y * (stride + 1) + 1 + x];
+            const a = x >= bpp ? px[y * stride + x - bpp] : 0;
+            const b = y > 0 ? px[(y - 1) * stride + x] : 0;
+            const c = x >= bpp && y > 0 ? px[(y - 1) * stride + x - bpp] : 0;
+            let o = v;
+            if (f === 1) o = (v + a) & 255;
+            else if (f === 2) o = (v + b) & 255;
+            else if (f === 3) o = (v + ((a + b) >> 1)) & 255;
+            else if (f === 4) {
+              const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+              o = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+            }
+            px[y * stride + x] = o;
+          }
+        }
+        solid = true;
+        for (let i = bpp; i < px.length && solid; i += bpp) {
+          for (let k = 0; k < bpp; k++) if (px[i + k] !== px[k]) { solid = false; break; }
+        }
+      }
+    } catch { /* non-fatal: treat as patterned */ }
+    return (texture._meta = { width, height, solid });
+  }
+
+  const tdSamples = [];
+  let stretchedFaces = 0, patternedFaces = 0;
+  const isPow2 = (n) => n > 0 && (n & (n - 1)) === 0;
+  const npotTextures = new Set();
+
+  function measureFaceTd(locations, uv, textureIndex) {
+    if (textureIndex === undefined || locations.length < 3) return;
+    const tex = textures[textureIndex], meta = pngMeta(textureIndex);
+    if (!tex || !meta) return;
+    if (!isPow2(meta.width) || !isPow2(meta.height)) npotTextures.add(`${tex.name}(${meta.width}x${meta.height})`);
+    if (meta.solid) return;
+    const uvw = tex.uv_width ?? model.resolution?.width ?? 16;
+    const uvh = tex.uv_height ?? model.resolution?.height ?? 16;
+    const px = uv.map(([u, v]) => [u * (meta.width / uvw), v * (meta.height / uvh)]);
+    const w0 = Math.hypot(...subtract(locations[1], locations[0]));
+    const w1 = Math.hypot(...subtract(locations[locations.length - 1], locations[0]));
+    const p0 = Math.hypot(px[1][0] - px[0][0], px[1][1] - px[0][1]);
+    const p1 = Math.hypot(px[px.length - 1][0] - px[0][0], px[px.length - 1][1] - px[0][1]);
+    if (w0 < 1e-4 || w1 < 1e-4 || (p0 < 1.5 && p1 < 1.5)) return;
+    const td0 = p0 / w0, td1 = p1 / w1;
+    patternedFaces++;
+    tdSamples.push(td0, td1);
+    const ratio = Math.max(td0, td1) / Math.max(1e-4, Math.min(td0, td1));
+    if (ratio > 1.25) stretchedFaces++;
+  }
+
   function collect(batches, element, parentOrigin, elementOrigin, elementRotation) {
     const mesh = element.type === 'mesh';
     if (!mesh && element.type !== 'cube' && !(element.from && element.to)) return;
@@ -293,6 +369,7 @@ function compile(model, modelName) {
       if (textureIndex === undefined && face.texture !== undefined && face.texture !== false) {
         throw new Error(`Unknown texture "${face.texture}" on "${element.name}"`);
       }
+      if (!/^ref_/.test(element.name ?? '')) measureFaceTd(locations, uv, textureIndex);
       const material = materialFor(textureIndex);
       if (!batches.has(material)) batches.set(material, { positions: [], normals: [], uvs: [], indices: [] });
       const batch = batches.get(material);
@@ -456,7 +533,10 @@ function compile(model, modelName) {
   if (byteLength) gltf.buffers = [{ byteLength }];
   const glb = packGLB(gltf, binary);
   validateGLB(glb);
-  return { glb, vertexCount, triangleCount, materialCount: gltf.materials?.length ?? 0 };
+  tdSamples.sort((a, b) => a - b);
+  const pick = (p) => tdSamples.length ? tdSamples[Math.min(tdSamples.length - 1, Math.floor(tdSamples.length * p))] : null;
+  const td = tdSamples.length ? { min: pick(0), med: pick(0.5), p95: pick(0.95), max: pick(1), stretchedFaces, patternedFaces } : null;
+  return { glb, vertexCount, triangleCount, materialCount: gltf.materials?.length ?? 0, td, npotTextures: [...npotTextures] };
 }
 
 async function discover(directory) {
@@ -489,7 +569,7 @@ async function main(args) {
     const path = relative(sourceRoot, source);
     try {
       const model = JSON.parse(await readFile(source, 'utf8'));
-      const { glb, vertexCount, triangleCount, materialCount } = compile(model, model.name || basename(source, '.bbmodel'));
+      const { glb, vertexCount, triangleCount, materialCount, td, npotTextures } = compile(model, model.name || basename(source, '.bbmodel'));
       const target = join(outputRoot, path.replace(/\.bbmodel$/, '.glb'));
       await mkdir(dirname(target), { recursive: true });
       const temporary = `${target}.${randomUUID()}.tmp`;
@@ -499,7 +579,9 @@ async function main(args) {
       } finally {
         await rm(temporary, { force: true });
       }
-      console.log(`${relative(process.cwd(), target)}  ${vertexCount} vertices, ${triangleCount} triangles, ${materialCount} materials, ${(glb.length / 1024).toFixed(1)} KiB`);
+      const tdSummary = td ? ` | td med=${td.med.toFixed(1)} (${td.min.toFixed(1)}..${td.max.toFixed(1)}) stretched=${td.stretchedFaces}/${td.patternedFaces}` : '';
+      const npotSummary = npotTextures.length ? ` | npot=${npotTextures.length}` : '';
+      console.log(`${relative(process.cwd(), target)}  ${vertexCount} vertices, ${triangleCount} triangles, ${materialCount} materials, ${(glb.length / 1024).toFixed(1)} KiB${tdSummary}${npotSummary}`);
     } catch (error) {
       throw new Error(`${path}: ${error.message}`, { cause: error });
     }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -102,21 +103,127 @@ function buildGeometryOnlyGlb(json, bin) {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
 }
 
+function isSolidPng(slice, w, h) {
+  try {
+    const colorType = slice[25];
+    const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : 1;
+    const idats = [];
+    for (let p = 8; p < slice.length;) {
+      const len = slice.readUInt32BE(p), type = slice.toString('ascii', p + 4, p + 8);
+      if (type === 'IDAT') idats.push(slice.subarray(p + 8, p + 8 + len));
+      p += 12 + len;
+    }
+    const raw = inflateSync(Buffer.concat(idats));
+    const stride = w * bpp;
+    if (raw.length !== h * (stride + 1)) return false;
+    const px = Buffer.alloc(h * stride);
+    for (let y = 0; y < h; y++) {
+      const f = raw[y * (stride + 1)];
+      for (let x = 0; x < stride; x++) {
+        const v = raw[y * (stride + 1) + 1 + x];
+        const a = x >= bpp ? px[y * stride + x - bpp] : 0;
+        const b = y > 0 ? px[(y - 1) * stride + x] : 0;
+        const c = x >= bpp && y > 0 ? px[(y - 1) * stride + x - bpp] : 0;
+        let o = v;
+        if (f === 1) o = (v + a) & 255;
+        else if (f === 2) o = (v + b) & 255;
+        else if (f === 3) o = (v + ((a + b) >> 1)) & 255;
+        else if (f === 4) {
+          const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+          o = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+        }
+        px[y * stride + x] = o;
+      }
+    }
+    for (let i = bpp; i < px.length; i += bpp) {
+      for (let k = 0; k < bpp; k++) if (px[i + k] !== px[k]) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readAccessor(json, bin, idx) {
+  const acc = json.accessors[idx], bv = json.bufferViews[acc.bufferView];
+  const offset = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
+  const comp = acc.type === 'VEC3' ? 3 : acc.type === 'VEC2' ? 2 : 1;
+  const len = acc.count * comp;
+  if (acc.componentType === 5126) return new Float32Array(bin.buffer, bin.byteOffset + offset, len);
+  if (acc.componentType === 5123) return new Uint16Array(bin.buffer, bin.byteOffset + offset, len);
+  if (acc.componentType === 5125) return new Uint32Array(bin.buffer, bin.byteOffset + offset, len);
+  return null;
+}
+
+function measureGlbTexelDensity(json, bin, imageMeta) {
+  const isPow2 = (n) => n > 0 && (n & (n - 1)) === 0;
+  const npot = imageMeta.filter((m) => m.w > 0 && (!isPow2(m.w) || !isPow2(m.h))).map((m) => `${m.name}(${m.w}x${m.h})`);
+  const samples = [];
+  let stretched = 0, triangles = 0;
+  for (const node of json.nodes ?? []) {
+    if (node.mesh === undefined || /^(ref|fx)_/.test(node.name || '')) continue;
+    const mesh = json.meshes[node.mesh];
+    for (const prim of mesh.primitives ?? []) {
+      if (prim.attributes?.POSITION === undefined || prim.attributes?.TEXCOORD_0 === undefined || prim.material === undefined) continue;
+      const mat = json.materials?.[prim.material];
+      const texIdx = mat?.pbrMetallicRoughness?.baseColorTexture?.index;
+      if (texIdx === undefined) continue;
+      const imgIdx = json.textures?.[texIdx]?.source;
+      const meta = imageMeta[imgIdx];
+      if (!meta || meta.solid || !meta.w || !meta.h) continue;
+      const pos = readAccessor(json, bin, prim.attributes.POSITION);
+      const uv = readAccessor(json, bin, prim.attributes.TEXCOORD_0);
+      const ind = prim.indices !== undefined ? readAccessor(json, bin, prim.indices) : null;
+      if (!pos || !uv) continue;
+      const count = ind ? ind.length : pos.length / 3;
+      for (let t = 0; t + 2 < count; t += 3) {
+        const i0 = ind ? ind[t] : t, i1 = ind ? ind[t + 1] : t + 1, i2 = ind ? ind[t + 2] : t + 2;
+        const ax = pos[i1 * 3] - pos[i0 * 3], ay = pos[i1 * 3 + 1] - pos[i0 * 3 + 1], az = pos[i1 * 3 + 2] - pos[i0 * 3 + 2];
+        const bx = pos[i2 * 3] - pos[i0 * 3], by = pos[i2 * 3 + 1] - pos[i0 * 3 + 1], bz = pos[i2 * 3 + 2] - pos[i0 * 3 + 2];
+        const w1 = Math.hypot(ax, ay, az), w2 = Math.hypot(bx, by, bz);
+        const du1 = (uv[i1 * 2] - uv[i0 * 2]) * meta.w, dv1 = (uv[i1 * 2 + 1] - uv[i0 * 2 + 1]) * meta.h;
+        const du2 = (uv[i2 * 2] - uv[i0 * 2]) * meta.w, dv2 = (uv[i2 * 2 + 1] - uv[i0 * 2 + 1]) * meta.h;
+        const p1 = Math.hypot(du1, dv1), p2 = Math.hypot(du2, dv2);
+        if (w1 < 1e-4 || w2 < 1e-4 || (p1 < 1.5 && p2 < 1.5)) continue;
+        // Compare world-space triangle area vs texel-space area and edge ratios
+        const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+        const worldArea = 0.5 * Math.hypot(cx, cy, cz);
+        const texArea = 0.5 * Math.abs(du1 * dv2 - dv1 * du2);
+        if (worldArea < 1e-6 || texArea < 0.25) continue;
+        triangles++;
+        const td = Math.sqrt(texArea / worldArea);
+        samples.push(td);
+        const r1 = p1 / w1, r2 = p2 / w2;
+        if (Math.max(r1, r2) / Math.max(1e-4, Math.min(r1, r2)) > 1.35) stretched++;
+      }
+    }
+  }
+  samples.sort((a, b) => a - b);
+  const pick = (p) => samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * p))] : null;
+  return {
+    td: samples.length ? { min: pick(0), med: pick(0.5), p95: pick(0.95), max: pick(1), stretched, triangles } : null,
+    npot,
+  };
+}
+
 async function loadGlbFile(filePath) {
   const buf = fs.readFileSync(filePath);
   const { json, bin } = parseGlbChunks(buf);
-  const textures = (json.images ?? []).map((img, i) => {
-    let w = 0, h = 0;
+  const imageMeta = (json.images ?? []).map((img, i) => {
+    let w = 0, h = 0, solid = false;
     if (img.bufferView !== undefined && bin) {
       const bv = json.bufferViews[img.bufferView];
       const slice = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
       if (slice.length >= 24 && slice[0] === 0x89 && slice[1] === 0x50) {
         w = slice.readUInt32BE(16);
         h = slice.readUInt32BE(20);
+        solid = isSolidPng(slice, w, h);
       }
     }
-    return `${img.name || `img_${i}`}(${w}x${h})`;
+    return { name: img.name || `img_${i}`, w, h, solid };
   });
+  const textures = imageMeta.map((m) => `${m.name}(${m.w}x${m.h})`);
+  const texelStats = measureGlbTexelDensity(json, bin, imageMeta);
   const refNodes = (json.nodes ?? []).map((n) => n.name).filter((n) => n && n.startsWith('ref_'));
   const materials = (json.materials ?? []).map((m) => {
     const name = m.name || '(unnamed)';
@@ -155,7 +262,7 @@ async function loadGlbFile(filePath) {
       base.add(child);
     }
   }
-  return { sizeKB: (buf.length / 1024).toFixed(1), base, levels, clips: gltf.animations?.length ?? 0, textures, refNodes, materials };
+  return { sizeKB: (buf.length / 1024).toFixed(1), base, levels, clips: gltf.animations?.length ?? 0, textures, texelStats, refNodes, materials };
 }
 
 const buildModel = (def, lv) => {
@@ -187,6 +294,11 @@ async function reportGlb(label, filePath) {
   const asset = await loadGlbFile(filePath);
   console.log(`\n${label} (${path.relative(root, filePath)}, ${asset.sizeKB} KB) — ${asset.levels.length} upgrade level(s), ${asset.clips} clip(s)`);
   console.log(`  textures: ${asset.textures.join(', ') || 'none'}`);
+  if (asset.texelStats.td) {
+    const { min, med, p95, max, stretched, triangles } = asset.texelStats.td;
+    console.log(`  texel density: med ${med.toFixed(1)} px/u (min ${min.toFixed(1)}, p95 ${p95.toFixed(1)}, max ${max.toFixed(1)}) — stretched ${stretched}/${triangles} patterned tris`);
+  }
+  if (asset.texelStats.npot.length) console.log(`  npot textures: ${asset.texelStats.npot.join(', ')}`);
   console.log(`  materials: ${asset.materials.join(', ') || 'none'}`);
   if (asset.refNodes.length) console.log(`  hygiene: ${asset.refNodes.length} ref_* node(s) stripped at runtime (${asset.refNodes.join(', ')})`);
   for (let lv = 0; lv <= asset.levels.length; lv++) {

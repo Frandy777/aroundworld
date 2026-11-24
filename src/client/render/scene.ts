@@ -63,7 +63,7 @@ export const toon = (color: THREE.ColorRepresentation, extra: THREE.MeshToonMate
 export const pixelTexture = (src: HTMLCanvasElement, repeat?: number) => {
   const t = new THREE.CanvasTexture(src);
   t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestMipmapNearestFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   t.anisotropy = 8;
   t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
