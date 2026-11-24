@@ -1,15 +1,11 @@
 import * as THREE from 'three';
-import { scene, toon, lodMap, pixelTexture, texels, lod, DENSITY, BOARD_K } from './scene';
+import { scene, toon, lod, DENSITY, BOARD_K } from './scene';
 import { lit } from './light';
 import { sky } from './sky';
-import { canvas } from './art';
-import { EARTH } from './earth';
-import { FOOT, TOP, SLAB, SZ } from './layout';
-import { sideTex } from './builder';
+import { FOOT, TOP } from './layout';
+import { bake, freeBaked } from './builder';
+import { getGlb, instantiateGlb } from './model-loader';
 import { ISLETS, WAKES, SPLASH, scenery, updateScenery } from './scenery';
-
-const rng = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export const SEA_Y = -0.8;
 const SHORE = 100, GRID = 400, DAIS = 3.75;
@@ -80,100 +76,23 @@ dim.rotation.x = sea.rotation.x;
 dim.position.y = sea.position.y + 0.01;
 dim.receiveShadow = true;
 
-const PLINTH = 1.9, PLINTH_H = 0.25, BALL_GAP = 0.7;
+const PLINTH_H = 0.25, BALL_GAP = 0.7;
 // A bigger or higher ball hides Zurich and Berlin in the focus view (FOCUS_VIEW in stage.ts).
 export const BALL = 1.5 * BOARD_K, FLOAT = TOP + PLINTH_H + BALL_GAP + BALL;
-const LATTICE = Array.from({ length: 1024 }, rng(3));
-const vnoise = (x: number, y: number, z: number) => {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = smooth(x - i), fy = smooth(y - j), fz = smooth(z - k);
-  const at = (a: number, b: number, c: number) => LATTICE[Math.imul(Math.imul(Math.imul(a, 374761393) + b, 668265263) + c, 1274126177) >>> 22];
-  const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
-  const slice = (c: number) => lerp(lerp(at(i, j, c), at(i + 1, j, c), fx), lerp(at(i, j + 1, c), at(i + 1, j + 1, c), fx), fy);
-  return lerp(slice(k), slice(k + 1), fz);
-};
-const fbm = (x: number, y: number, z: number, f: number, o = 0) => 0.65 * vnoise(x * f + o, y * f, z * f) + 0.35 * vnoise(x * 2 * f + o, y * 2 * f, z * 2 * f);
-const rgba = (c: number) => 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
-const { w: EW, h: EH, land: LAND } = EARTH;
-const cell = (a: ArrayLike<number>, i: number, j: number) => a[Math.min(Math.max(j, 0), EH - 1) * EW + (((i % EW) + EW) % EW)];
-const grid = (a: ArrayLike<number>, u: number, v: number) => {
-  const x = u * EW - 0.5, y = v * EH - 0.5, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
-  const row = (b: number) => cell(a, i, b) + (cell(a, i + 1, b) - cell(a, i, b)) * fx;
-  return row(j) + (row(j + 1) - row(j)) * fy;
-};
-const blur = (a: Float32Array) => {
-  const s = new Float64Array(a.length), o = new Float32Array(a.length);
-  for (let r = 0; r < a.length; r += EW) {
-    let p = a[r + EW - 1], c = a[r];
-    for (let i = 0; i < EW; i++) { const n = a[r + ((i + 1) % EW)]; s[r + i] = p + c + n; p = c; c = n; }
-  }
-  for (let j = 0; j < EH; j++) {
-    const u = Math.max(j - 1, 0) * EW, m = j * EW, d = Math.min(j + 1, EH - 1) * EW;
-    for (let i = 0; i < EW; i++) o[m + i] = (s[u + i] + s[m + i] + s[d + i]) / 9;
-  }
-  return o;
-};
-let NEAR = Float32Array.from(LAND);
-for (let k = 0; k < 5; k++) NEAR = blur(NEAR);
-const BIOME = [[0.17, 0x2f9a56, 0x58c46e], [0.33, 0xe8c070, 0xc89a4a], [0.55, 0x58c46e, 0x2f9a56], [0.7, 0x2f7a52, 0x8d9a58], [2, 0xf4f8ff, 0xd8d4c4]];
-const planet = (L: number) => canvas(texels(2 * Math.PI * BALL, L), texels(Math.PI * BALL, L), (g, w, h) => {
-  const img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const u = x / w, v = y / h, t = ((x + y) & 1 ? 1 : -1) / w;
-    const a = 2 * Math.PI * u, b = Math.PI * (0.5 - v), X = Math.cos(b) * Math.cos(a), Y = Math.sin(b), Z = Math.cos(b) * Math.sin(a);
-    const n = fbm(X, Y, Z, 1.5), p = fbm(X, Y, Z, 5, 9), pole = Math.abs(v - 0.5) * 2, lat = pole + (n - 0.5) * 0.6, near = grid(NEAR, u, v) + (p - 0.5) * 0.8 + 25 * t;
-    let c;
-    if (pole + (n - 0.5) * 0.3 > 0.82) c = 0xf4f8ff;
-    else if (grid(LAND, u, v) > 0.5) {
-      const [, ground, patch] = BIOME.find(([k]) => lat + 4 * t < k)!;
-      c = near < 0.55 && lat < 0.7 ? 0xe8d28c : p + 3 * t > 0.55 ? patch : ground;
-    } else c = near > 0.3 ? 0x3a82e6 : near > 0.12 ? 0x2260cc : 0x1a4cb4;
-    px[y * w + x] = rgba(c);
-  }
-  g.putImageData(img, 0, 0);
-});
+export const GLOBE_GLB = '/models/scenery/globe.glb';
 
-const DIAL = [0x95a0be, 0xaeb8d0, 0xcdd5e8, 0xdcae3e, 0x6f7a9a];
-const dial = (L: number) => canvas(texels(2 * DAIS, L), texels(2 * DAIS, L), (g, n) => {
-  const img = g.createImageData(n, n), px = new Uint32Array(img.data.buffer), h = n / 2, t = 1 / h;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const dx = (x + 0.5 - h) / h, dy = (y + 0.5 - h) / h, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-    let c = DIAL[0];
-    if (r > 1 - 2 * t) c = DIAL[2];
-    else if (r > 1 - 3 * t) c = DIAL[4];
-    else if (r > 0.9) c = DIAL[Math.floor((a * 16) / Math.PI) & 1];
-    else if (r > 0.9 - t) c = DIAL[3];
-    else for (let k = 0; k < 8; k++) {
-      const f = (k * Math.PI) / 4, s = dx * Math.cos(f) + dy * Math.sin(f), p = Math.abs(dy * Math.cos(f) - dx * Math.sin(f)), len = k & 1 ? 0.7 : 0.86;
-      if (s > 0.1 && s < len && p < t * 0.75 + (0.045 - t * 0.5) * (1 - s / len) * (k & 1 ? 0.6 : 1)) c = k & 1 ? DIAL[4] : DIAL[3];
-    }
-    px[y * n + x] = rgba(c);
-  }
-  g.putImageData(img, 0, 0);
-});
+const globe = new THREE.Group();
+let ball: THREE.Object3D | null = null;
 
-const stone = (R: number, h: number) => lodMap(toon(0xc4cee8), (L) => {
-  const t = sideTex(L).clone();
-  t.repeat.set(Math.round((2 * Math.PI * R) / (SZ / 2)), h / SLAB);
-  t.offset.y = 1 - h / SLAB;
-  t.needsUpdate = true;
-  return t;
-});
-const wrapped = (draw: (L: number) => HTMLCanvasElement) => (L: number) => {
-  const map = pixelTexture(draw(L));
-  map.wrapS = THREE.RepeatWrapping;
-  return map;
-};
-const globeMat = lodMap(toon(0xffffff), wrapped(planet));
-const globe = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 48, 32), globeMat);
-{
-  const dais = new THREE.Mesh(new THREE.CylinderGeometry(DAIS, DAIS, SLAB, 64), [stone(DAIS, SLAB), lodMap(toon(0xffffff), (L) => pixelTexture(dial(L))), toon(0x6a7898)]);
-  dais.position.y = TOP - SLAB / 2;
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(PLINTH, PLINTH + 0.15, PLINTH_H, 48), [stone(PLINTH, PLINTH_H), toon(0x9ea9c6), toon(0x6a7898)]);
-  plinth.position.y = TOP + PLINTH_H / 2;
-  ball.position.y = FLOAT;
-  ball.castShadow = plinth.castShadow = true;
-  dais.receiveShadow = plinth.receiveShadow = true;
-  globe.add(dais, plinth, ball);
+export function hydrateWorld() {
+  freeBaked(globe);
+  globe.clear();
+  ball = null;
+  const asset = getGlb(GLOBE_GLB);
+  if (!asset) return;
+  globe.add(instantiateGlb(asset));
+  bake(globe);
+  ball = globe.getObjectByName('ball') ?? null;
 }
 
 export const initWorld = () => scene.add(sea, dim, globe, scenery);
@@ -182,6 +101,8 @@ export function updateWorld(t: number, dt: number) {
   U.uTime.value = Math.floor(t * 4) / 4;
   dim.material.opacity = 0.34 * sky.lightK; dim.material.color.copy(DIM).multiplyScalar(sky.skyK);
   updateScenery(t, dt);
-  ball.rotation.y += dt * 0.35;
-  ball.position.y = FLOAT + Math.sin(t * 1.2) * 0.2;
+  if (ball) {
+    ball.rotation.y += dt * 0.35;
+    ball.position.y = FLOAT + Math.sin(t * 1.2) * 0.2;
+  }
 }

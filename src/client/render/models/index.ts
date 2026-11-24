@@ -2,8 +2,9 @@ import type { Group } from 'three';
 import type { Tile } from '../../../shared/data';
 import { drawProps, PK, type ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
-import { TOKEN_GLBS, hydrateActors } from '../actors';
+import { ACTOR_GLBS, hydrateActors } from '../actors';
 import { SCENERY_GLBS, hydrateScenery } from '../scenery';
+import { GLOBE_GLB, hydrateWorld } from '../world';
 import { CITY_GLBS, level } from './city';
 import { MISSILE_GLB } from './missile';
 
@@ -17,7 +18,7 @@ export const defOf = (t: Tile) => MODELS[t.name] ?? MODELS[t.kind];
 export const modelKey = (t: Tile) => defOf(t)?.key;
 
 export function allGlbUrls(): string[] {
-  const urls: string[] = [...TOKEN_GLBS, ...SCENERY_GLBS, ...CITY_GLBS, MISSILE_GLB];
+  const urls: string[] = [...ACTOR_GLBS, ...SCENERY_GLBS, GLOBE_GLB, ...CITY_GLBS, MISSILE_GLB];
   for (const d of Object.values(MODELS)) if (d.glb) urls.push(d.glb);
   return urls;
 }
@@ -26,6 +27,7 @@ let readyPromise: Promise<void> | null = null;
 export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()).then(() => {
   hydrateActors();
   hydrateScenery();
+  hydrateWorld();
 }));
 export const modelsReady = () => preloadModels();
 
@@ -88,8 +90,9 @@ if (import.meta.hot) {
 
   import.meta.hot.on('aw:model-reload', ({ url }: { url: string }) => {
     void reloadGlb(url).then(() => {
-      if (TOKEN_GLBS.includes(url)) { hydrateActors(); return; }
+      if (ACTOR_GLBS.includes(url)) { hydrateActors(); return; }
       if (SCENERY_GLBS.includes(url)) { hydrateScenery(); return; }
+      if (url === GLOBE_GLB) { hydrateWorld(); return; }
       const keys = Object.values(MODELS).filter((d) => d.glb === url).map((d) => d.key);
       if (CITY_GLBS.includes(url)) keys.push('__city__');
       if (keys.length) onModelChange(keys);
