@@ -1,28 +1,857 @@
 {
-  "meta": {"format_version": "5.0", "model_format": "free", "box_uv": false},
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "free",
+    "box_uv": false
+  },
   "name": "Vacant Lot Sale Sign",
-  "resolution": {"width": 128, "height": 128},
+  "resolution": {
+    "width": 128,
+    "height": 128
+  },
   "elements": [
-    {"name":"Wooden stake","type":"cube","uuid":"bd063af3-80b5-55e3-832a-431e02f1912d","box_uv":false,"from":[-1.3,0,23.975],"to":[1.3,14.4,25.625],"origin":[0.0,7.2,24.8],"faces":{"north":{"texture":0,"uv":[2,2,5,16]},"east":{"texture":0,"uv":[9,2,11,16]},"south":{"texture":0,"uv":[2,2,5,16]},"west":{"texture":0,"uv":[9,2,11,16]},"up":{"texture":0,"uv":[36,20,39,22]},"down":{"texture":0,"uv":[36,20,39,22]}}},
-    {"name":"Pointed stake cap","type":"cube","uuid":"6c358986-dc6f-5d78-9bb6-2145e02e8ef2","box_uv":false,"from":[-1.3,14.4,23.975],"to":[1.3,15.55,25.625],"origin":[0.0,14.975,24.8],"faces":{"north":{"texture":0,"uv":[116,20,119,21]},"east":{"texture":0,"uv":[123,20,125,21]},"south":{"texture":0,"uv":[116,20,119,21]},"west":{"texture":0,"uv":[123,20,125,21]},"up":{"texture":0,"uv":[43,20,46,22]},"down":{"texture":0,"uv":[43,20,46,22]}}},
-    {"name":"Stained backing board","type":"cube","uuid":"d50efa95-21ef-538c-8eb0-7b2cebefeb95","box_uv":false,"from":[-14.85,11.15,24.025],"to":[14.85,24.65,25.575],"origin":[0.0,17.9,24.8],"faces":{"north":{"texture":0,"uv":[15,2,45,15]},"east":{"texture":0,"uv":[49,2,51,15]},"south":{"texture":0,"uv":[15,2,45,15]},"west":{"texture":0,"uv":[49,2,51,15]},"up":{"texture":0,"uv":[2,20,32,22]},"down":{"texture":0,"uv":[2,20,32,22]}}},
-    {"name":"Painted SALE face","type":"cube","uuid":"9a4fbc61-adda-504d-91db-4b241d08c356","box_uv":false,"from":[-14.3,11.8,25.51],"to":[14.3,24.0,25.73],"origin":[0.0,17.9,25.62],"faces":{"north":{"texture":0,"uv":[55,2,84,14]},"east":{"texture":0,"uv":[121,2,122,14]},"south":{"texture":0,"uv":[88,2,117,14]},"west":{"texture":0,"uv":[121,2,122,14]},"up":{"texture":0,"uv":[50,20,79,21]},"down":{"texture":0,"uv":[50,20,79,21]}}},
-    {"name":"Weathered upper rail","type":"cube","uuid":"9d2c4ae4-38e3-5fac-b6af-44b7d3bf0ec1","box_uv":false,"from":[-14.625,24.01,25.24],"to":[14.625,24.64,26.0],"origin":[0.0,24.325,25.62],"faces":{"north":{"texture":0,"uv":[83,20,112,21]},"east":{"texture":0,"uv":[2,26,3,27]},"south":{"texture":0,"uv":[83,20,112,21]},"west":{"texture":0,"uv":[2,26,3,27]},"up":{"texture":0,"uv":[83,20,112,21]},"down":{"texture":0,"uv":[83,20,112,21]}}},
-    {"name":"Weathered lower rail","type":"cube","uuid":"c3a5667f-1f75-59ab-abd5-695e3948d1a9","box_uv":false,"from":[-14.625,11.15,25.24],"to":[14.625,11.79,26.0],"origin":[0.0,11.47,25.62],"faces":{"north":{"texture":0,"uv":[83,20,112,21]},"east":{"texture":0,"uv":[2,26,3,27]},"south":{"texture":0,"uv":[83,20,112,21]},"west":{"texture":0,"uv":[2,26,3,27]},"up":{"texture":0,"uv":[83,20,112,21]},"down":{"texture":0,"uv":[83,20,112,21]}}},
-    {"name":"Brass board stud","type":"cube","uuid":"1629eb69-c8ca-57f6-a671-bf44f91ea034","box_uv":false,"from":[-13.24,12.7,25.66],"to":[-12.56,13.38,25.94],"origin":[-12.9,13.04,25.8],"faces":{"north":{"texture":0,"uv":[7,26,8,27]},"east":{"texture":0,"uv":[7,26,8,27]},"south":{"texture":0,"uv":[7,26,8,27]},"west":{"texture":0,"uv":[7,26,8,27]},"up":{"texture":0,"uv":[7,26,8,27]},"down":{"texture":0,"uv":[7,26,8,27]}}},
-    {"name":"Brass board stud","type":"cube","uuid":"1ef64b3d-4923-51f5-b4f4-1f1021b609ab","box_uv":false,"from":[-13.24,22.3,25.66],"to":[-12.56,22.98,25.94],"origin":[-12.9,22.64,25.8],"faces":{"north":{"texture":0,"uv":[7,26,8,27]},"east":{"texture":0,"uv":[7,26,8,27]},"south":{"texture":0,"uv":[7,26,8,27]},"west":{"texture":0,"uv":[7,26,8,27]},"up":{"texture":0,"uv":[7,26,8,27]},"down":{"texture":0,"uv":[7,26,8,27]}}},
-    {"name":"Brass board stud","type":"cube","uuid":"0edb1d0e-0a56-5e02-ae92-33fc18978e61","box_uv":false,"from":[12.56,12.7,25.66],"to":[13.24,13.38,25.94],"origin":[12.9,13.04,25.8],"faces":{"north":{"texture":0,"uv":[7,26,8,27]},"east":{"texture":0,"uv":[7,26,8,27]},"south":{"texture":0,"uv":[7,26,8,27]},"west":{"texture":0,"uv":[7,26,8,27]},"up":{"texture":0,"uv":[7,26,8,27]},"down":{"texture":0,"uv":[7,26,8,27]}}},
-    {"name":"Brass board stud","type":"cube","uuid":"5cd9aa77-8cde-5bea-b0c8-8273af8aaa62","box_uv":false,"from":[12.56,22.3,25.66],"to":[13.24,22.98,25.94],"origin":[12.9,22.64,25.8],"faces":{"north":{"texture":0,"uv":[7,26,8,27]},"east":{"texture":0,"uv":[7,26,8,27]},"south":{"texture":0,"uv":[7,26,8,27]},"west":{"texture":0,"uv":[7,26,8,27]},"up":{"texture":0,"uv":[7,26,8,27]},"down":{"texture":0,"uv":[7,26,8,27]}}}
+    {
+      "name": "Wooden stake",
+      "type": "cube",
+      "uuid": "bd063af3-80b5-55e3-832a-431e02f1912d",
+      "box_uv": false,
+      "from": [
+        -1.3,
+        0,
+        23.975
+      ],
+      "to": [
+        1.3,
+        14.4,
+        25.625
+      ],
+      "origin": [
+        0,
+        7.2,
+        24.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            2,
+            2,
+            5,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            9,
+            2,
+            11,
+            16
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            2,
+            2,
+            5,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            9,
+            2,
+            11,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            36,
+            20,
+            39,
+            22
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            36,
+            20,
+            39,
+            22
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pointed stake cap",
+      "type": "cube",
+      "uuid": "6c358986-dc6f-5d78-9bb6-2145e02e8ef2",
+      "box_uv": false,
+      "from": [
+        -1.3,
+        14.4,
+        23.975
+      ],
+      "to": [
+        1.3,
+        15.55,
+        25.625
+      ],
+      "origin": [
+        0,
+        14.975,
+        24.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            116,
+            20,
+            119,
+            21
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            123,
+            20,
+            125,
+            21
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            116,
+            20,
+            119,
+            21
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            123,
+            20,
+            125,
+            21
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            43,
+            20,
+            46,
+            22
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            43,
+            20,
+            46,
+            22
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stained backing board",
+      "type": "cube",
+      "uuid": "d50efa95-21ef-538c-8eb0-7b2cebefeb95",
+      "box_uv": false,
+      "from": [
+        -14.85,
+        11.15,
+        24.025
+      ],
+      "to": [
+        14.85,
+        24.65,
+        25.575
+      ],
+      "origin": [
+        0,
+        17.9,
+        24.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            15,
+            2,
+            45,
+            15
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            49,
+            2,
+            51,
+            15
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            15,
+            2,
+            45,
+            15
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            49,
+            2,
+            51,
+            15
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            2,
+            20,
+            32,
+            22
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            2,
+            20,
+            32,
+            22
+          ]
+        }
+      }
+    },
+    {
+      "name": "Painted SALE face",
+      "type": "cube",
+      "uuid": "9a4fbc61-adda-504d-91db-4b241d08c356",
+      "box_uv": false,
+      "from": [
+        -14.3,
+        11.8,
+        25.51
+      ],
+      "to": [
+        14.3,
+        24,
+        25.73
+      ],
+      "origin": [
+        0,
+        17.9,
+        25.62
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            55,
+            2,
+            84,
+            14
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            121,
+            2,
+            122,
+            14
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            88,
+            2,
+            117,
+            14
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            121,
+            2,
+            122,
+            14
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            50,
+            20,
+            79,
+            21
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            50,
+            20,
+            79,
+            21
+          ]
+        }
+      }
+    },
+    {
+      "name": "Weathered upper rail",
+      "type": "cube",
+      "uuid": "9d2c4ae4-38e3-5fac-b6af-44b7d3bf0ec1",
+      "box_uv": false,
+      "from": [
+        -14.625,
+        24.01,
+        25.24
+      ],
+      "to": [
+        14.625,
+        24.64,
+        26
+      ],
+      "origin": [
+        0,
+        24.325,
+        25.62
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            2,
+            26,
+            3,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            2,
+            26,
+            3,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        }
+      }
+    },
+    {
+      "name": "Weathered lower rail",
+      "type": "cube",
+      "uuid": "c3a5667f-1f75-59ab-abd5-695e3948d1a9",
+      "box_uv": false,
+      "from": [
+        -14.625,
+        11.15,
+        25.24
+      ],
+      "to": [
+        14.625,
+        11.79,
+        26
+      ],
+      "origin": [
+        0,
+        11.47,
+        25.62
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            2,
+            26,
+            3,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            2,
+            26,
+            3,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            83,
+            20,
+            112,
+            21
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass board stud",
+      "type": "cube",
+      "uuid": "1629eb69-c8ca-57f6-a671-bf44f91ea034",
+      "box_uv": false,
+      "from": [
+        -13.24,
+        12.7,
+        25.66
+      ],
+      "to": [
+        -12.56,
+        13.38,
+        25.94
+      ],
+      "origin": [
+        -12.9,
+        13.04,
+        25.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass board stud",
+      "type": "cube",
+      "uuid": "1ef64b3d-4923-51f5-b4f4-1f1021b609ab",
+      "box_uv": false,
+      "from": [
+        -13.24,
+        22.3,
+        25.66
+      ],
+      "to": [
+        -12.56,
+        22.98,
+        25.94
+      ],
+      "origin": [
+        -12.9,
+        22.64,
+        25.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass board stud",
+      "type": "cube",
+      "uuid": "0edb1d0e-0a56-5e02-ae92-33fc18978e61",
+      "box_uv": false,
+      "from": [
+        12.56,
+        12.7,
+        25.66
+      ],
+      "to": [
+        13.24,
+        13.38,
+        25.94
+      ],
+      "origin": [
+        12.9,
+        13.04,
+        25.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        }
+      }
+    },
+    {
+      "name": "Brass board stud",
+      "type": "cube",
+      "uuid": "5cd9aa77-8cde-5bea-b0c8-8273af8aaa62",
+      "box_uv": false,
+      "from": [
+        12.56,
+        22.3,
+        25.66
+      ],
+      "to": [
+        13.24,
+        22.98,
+        25.94
+      ],
+      "origin": [
+        12.9,
+        22.64,
+        25.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            7,
+            26,
+            8,
+            27
+          ]
+        }
+      }
+    }
   ],
   "groups": [
-    {"name":"Architecture","uuid":"eac93ca5-330b-5ec4-9722-fe8e8ee80d3a","origin":[0,0,0],"rotation":[0,0,0],"isOpen":false},
-    {"name":"Painted SALE board","uuid":"51420b57-c96b-52d0-8397-6bac06b4fb87","origin":[0,0,0],"rotation":[0,0,0],"isOpen":false}
+    {
+      "name": "Architecture",
+      "uuid": "eac93ca5-330b-5ec4-9722-fe8e8ee80d3a",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
+    },
+    {
+      "name": "Painted SALE board",
+      "uuid": "51420b57-c96b-52d0-8397-6bac06b4fb87",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
+    }
   ],
   "outliner": [
-    {"uuid":"eac93ca5-330b-5ec4-9722-fe8e8ee80d3a","isOpen":false,"children":["bd063af3-80b5-55e3-832a-431e02f1912d","6c358986-dc6f-5d78-9bb6-2145e02e8ef2"]},
-    {"uuid":"51420b57-c96b-52d0-8397-6bac06b4fb87","isOpen":false,"children":["d50efa95-21ef-538c-8eb0-7b2cebefeb95","9a4fbc61-adda-504d-91db-4b241d08c356","9d2c4ae4-38e3-5fac-b6af-44b7d3bf0ec1","c3a5667f-1f75-59ab-abd5-695e3948d1a9","1629eb69-c8ca-57f6-a671-bf44f91ea034","1ef64b3d-4923-51f5-b4f4-1f1021b609ab","0edb1d0e-0a56-5e02-ae92-33fc18978e61","5cd9aa77-8cde-5bea-b0c8-8273af8aaa62"]}
+    {
+      "uuid": "eac93ca5-330b-5ec4-9722-fe8e8ee80d3a",
+      "isOpen": false,
+      "children": [
+        "bd063af3-80b5-55e3-832a-431e02f1912d",
+        "6c358986-dc6f-5d78-9bb6-2145e02e8ef2"
+      ]
+    },
+    {
+      "uuid": "51420b57-c96b-52d0-8397-6bac06b4fb87",
+      "isOpen": false,
+      "children": [
+        "d50efa95-21ef-538c-8eb0-7b2cebefeb95",
+        "9a4fbc61-adda-504d-91db-4b241d08c356",
+        "9d2c4ae4-38e3-5fac-b6af-44b7d3bf0ec1",
+        "c3a5667f-1f75-59ab-abd5-695e3948d1a9",
+        "1629eb69-c8ca-57f6-a671-bf44f91ea034",
+        "1ef64b3d-4923-51f5-b4f4-1f1021b609ab",
+        "0edb1d0e-0a56-5e02-ae92-33fc18978e61",
+        "5cd9aa77-8cde-5bea-b0c8-8273af8aaa62"
+      ]
+    }
   ],
   "textures": [
-    {"name":"sign_surfaces.png","id":"0","uuid":"48de87e5-3c8f-5c2f-8553-9af4e799e8d2","width":128,"height":32,"uv_width":128,"uv_height":32,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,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"}
+    {
+      "name": "sign_surfaces_flat.png",
+      "id": "0",
+      "uuid": "48de87e5-3c8f-5c2f-8553-9af4e799e8d2",
+      "width": 128,
+      "height": 32,
+      "uv_width": 128,
+      "uv_height": 32,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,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"
+    }
   ]
 }

@@ -1,62 +1,3186 @@
 {
-  "meta": {"format_version": "5.0", "model_format": "free", "box_uv": false},
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "free",
+    "box_uv": false
+  },
   "name": "Tax Bureau",
-  "resolution": {"width": 128, "height": 128},
+  "resolution": {
+    "width": 128,
+    "height": 128
+  },
   "elements": [
-    {"name":"Bureau stone podium","type":"cube","uuid":"7b374772-b0f1-5d68-8c1c-edd0f6af9c5e","box_uv":false,"from":[-19.0,0,-16.5],"to":[19.0,1.15,13.5],"origin":[0.0,0.575,-1.5],"faces":{"north":{"texture":0,"uv":[103,77,141,78]},"east":{"texture":0,"uv":[221,77,251,78]},"south":{"texture":0,"uv":[103,77,141,78]},"west":{"texture":0,"uv":[221,77,251,78]},"up":{"texture":0,"uv":[2,2,40,32]},"down":{"texture":0,"uv":[2,2,40,32]}}},
-    {"name":"Raised sandstone floor","type":"cube","uuid":"54706336-5564-50ba-9b6d-a8511ceea0be","box_uv":false,"from":[-17.75,1.15,-15.75],"to":[17.75,2.4,12.75],"origin":[0.0,1.775,-1.5],"faces":{"north":{"texture":0,"uv":[145,77,181,78]},"east":{"texture":0,"uv":[2,83,30,84]},"south":{"texture":0,"uv":[145,77,181,78]},"west":{"texture":0,"uv":[2,83,30,84]},"up":{"texture":0,"uv":[85,2,121,30]},"down":{"texture":0,"uv":[85,2,121,30]}}},
-    {"name":"Entry stair","type":"cube","uuid":"6ea6015a-e368-591f-96db-39b5e9d23f48","box_uv":false,"from":[-11.4,0.0,16.6],"to":[11.4,0.8,22.6],"origin":[0.0,0.4,19.6],"faces":{"north":{"texture":0,"uv":[34,83,57,84]},"east":{"texture":0,"uv":[204,83,210,84]},"south":{"texture":0,"uv":[34,83,57,84]},"west":{"texture":0,"uv":[204,83,210,84]},"up":{"texture":0,"uv":[129,59,152,65]},"down":{"texture":0,"uv":[129,59,152,65]}}},
-    {"name":"Entry stair","type":"cube","uuid":"9a71b4c4-4fdb-541d-b0a1-bf02a888993c","box_uv":false,"from":[-10.8,0.8,15.25],"to":[10.8,1.6,21.25],"origin":[0.0,1.2,18.25],"faces":{"north":{"texture":0,"uv":[61,83,83,84]},"east":{"texture":0,"uv":[204,83,210,84]},"south":{"texture":0,"uv":[61,83,83,84]},"west":{"texture":0,"uv":[204,83,210,84]},"up":{"texture":0,"uv":[156,59,178,65]},"down":{"texture":0,"uv":[156,59,178,65]}}},
-    {"name":"Entry stair","type":"cube","uuid":"e3a809ac-89b2-5fa7-91a1-504e46faa8c3","box_uv":false,"from":[-10.2,1.6,13.9],"to":[10.2,2.4,19.9],"origin":[0.0,2.0,16.9],"faces":{"north":{"texture":0,"uv":[87,83,107,84]},"east":{"texture":0,"uv":[204,83,210,84]},"south":{"texture":0,"uv":[87,83,107,84]},"west":{"texture":0,"uv":[204,83,210,84]},"up":{"texture":0,"uv":[182,59,202,65]},"down":{"texture":0,"uv":[182,59,202,65]}}},
-    {"name":"Bureau office","type":"cube","uuid":"dbcd704a-bd91-5c36-a7ec-52b6029e57db","box_uv":false,"from":[-16.725,2.4,-14.775],"to":[16.725,19.5,7.575],"origin":[0.0,10.95,-3.6],"faces":{"north":{"texture":0,"uv":[32,36,65,53]},"east":{"texture":0,"uv":[69,36,91,53]},"south":{"texture":0,"uv":[32,36,65,53]},"west":{"texture":0,"uv":[69,36,91,53]},"up":{"texture":0,"uv":[200,2,233,24]},"down":{"texture":0,"uv":[200,2,233,24]}}},
-    {"name":"Square portico landing","type":"cube","uuid":"20ecade8-e1d9-500a-b04c-ab91de49b931","box_uv":false,"from":[-16.0,2.37,5.71],"to":[16.0,2.59,12.01],"origin":[0.0,2.48,8.86],"faces":{"north":{"texture":0,"uv":[185,77,217,78]},"east":{"texture":0,"uv":[204,83,210,84]},"south":{"texture":0,"uv":[185,77,217,78]},"west":{"texture":0,"uv":[204,83,210,84]},"up":{"texture":0,"uv":[93,59,125,65]},"down":{"texture":0,"uv":[93,59,125,65]}}},
-    {"name":"Red stone door surround","type":"cube","uuid":"8842e2b9-9480-5c70-a9c3-eaaad7979e04","box_uv":false,"from":[-4.775,2.4,7.15],"to":[4.775,16.6,8.45],"origin":[0.0,9.5,7.8],"faces":{"north":{"texture":0,"uv":[118,36,128,50]},"east":{"texture":0,"uv":[132,36,133,50]},"south":{"texture":0,"uv":[118,36,128,50]},"west":{"texture":0,"uv":[132,36,133,50]},"up":{"texture":0,"uv":[178,83,188,84]},"down":{"texture":0,"uv":[178,83,188,84]}}},
-    {"name":"Bureau entry doors","type":"cube","uuid":"a2346d9f-7394-5eb5-bd0e-670ff246a9da","box_uv":false,"from":[-4.125,2.52,8.205],"to":[4.125,15.37,8.855],"origin":[0.0,8.945,8.53],"faces":{"north":{"texture":0,"uv":[137,36,145,49]},"east":{"texture":0,"uv":[161,36,162,49]},"south":{"texture":0,"uv":[149,36,157,49]},"west":{"texture":0,"uv":[161,36,162,49]},"up":{"texture":0,"uv":[192,83,200,84]},"down":{"texture":0,"uv":[192,83,200,84]}}},
-    {"name":"Office front windows","type":"cube","uuid":"ef1f9c0b-4ee1-5b44-9154-cca59cb91091","box_uv":false,"from":[-13.85,5.45,7.345],"to":[-8.25,14.55,7.995],"origin":[-11.05,10.0,7.67],"faces":{"north":{"texture":0,"uv":[183,36,189,45]},"east":{"texture":0,"uv":[193,36,194,45]},"south":{"texture":1,"uv":[13,2,19,11]},"west":{"texture":0,"uv":[193,36,194,45]},"up":{"texture":0,"uv":[214,83,220,84]},"down":{"texture":0,"uv":[214,83,220,84]}}},
-    {"name":"Office front windows","type":"cube","uuid":"d22c3246-07da-58ed-a00a-cf9bef8c2998","box_uv":false,"from":[8.25,5.45,7.345],"to":[13.85,14.55,7.995],"origin":[11.05,10.0,7.67],"faces":{"north":{"texture":0,"uv":[183,36,189,45]},"east":{"texture":0,"uv":[193,36,194,45]},"south":{"texture":1,"uv":[13,2,19,11]},"west":{"texture":0,"uv":[193,36,194,45]},"up":{"texture":0,"uv":[214,83,220,84]},"down":{"texture":0,"uv":[214,83,220,84]}}},
-    {"name":"Stone pier base","type":"cube","uuid":"64fe1e27-bb96-5ec7-a747-47686da01b17","box_uv":false,"from":[-8.08,2.57,7.875],"to":[-4.48,3.57,11.525],"origin":[-6.28,3.07,9.7],"faces":{"north":{"texture":0,"uv":[224,83,228,84]},"east":{"texture":0,"uv":[224,83,228,84]},"south":{"texture":0,"uv":[224,83,228,84]},"west":{"texture":0,"uv":[224,83,228,84]},"up":{"texture":0,"uv":[206,59,210,63]},"down":{"texture":0,"uv":[206,59,210,63]}}},
-    {"name":"Rectangular fluted pilaster","type":"cube","uuid":"9f85560f-a568-5713-9173-1dee1cba9f0a","box_uv":false,"from":[-7.44,3.57,8.55],"to":[-5.12,15.72,10.85],"origin":[-6.28,9.645,9.7],"faces":{"north":{"texture":0,"uv":[166,36,168,48]},"east":{"texture":0,"uv":[166,36,168,48]},"south":{"texture":0,"uv":[166,36,168,48]},"west":{"texture":0,"uv":[166,36,168,48]},"up":{"texture":0,"uv":[92,77,94,79]},"down":{"texture":0,"uv":[92,77,94,79]}}},
-    {"name":"Square pier capital","type":"cube","uuid":"52e00a2c-0e54-5409-baf4-2fa85ff1f404","box_uv":false,"from":[-8.005,15.72,7.975],"to":[-4.555,16.87,11.425],"origin":[-6.28,16.295,9.7],"faces":{"north":{"texture":0,"uv":[232,83,235,84]},"east":{"texture":0,"uv":[232,83,235,84]},"south":{"texture":0,"uv":[232,83,235,84]},"west":{"texture":0,"uv":[232,83,235,84]},"up":{"texture":0,"uv":[214,59,217,62]},"down":{"texture":0,"uv":[214,59,217,62]}}},
-    {"name":"Stone pier base","type":"cube","uuid":"a78e9a72-b055-5b82-9bc9-7f894acc9f1a","box_uv":false,"from":[-17.45,2.57,7.875],"to":[-13.85,3.57,11.525],"origin":[-15.65,3.07,9.7],"faces":{"north":{"texture":0,"uv":[224,83,228,84]},"east":{"texture":0,"uv":[224,83,228,84]},"south":{"texture":0,"uv":[224,83,228,84]},"west":{"texture":0,"uv":[224,83,228,84]},"up":{"texture":0,"uv":[206,59,210,63]},"down":{"texture":0,"uv":[206,59,210,63]}}},
-    {"name":"Rectangular fluted pilaster","type":"cube","uuid":"1b35f5de-a976-5580-a504-17043184822a","box_uv":false,"from":[-16.81,3.57,8.55],"to":[-14.49,15.72,10.85],"origin":[-15.65,9.645,9.7],"faces":{"north":{"texture":0,"uv":[166,36,168,48]},"east":{"texture":0,"uv":[166,36,168,48]},"south":{"texture":0,"uv":[166,36,168,48]},"west":{"texture":0,"uv":[166,36,168,48]},"up":{"texture":0,"uv":[92,77,94,79]},"down":{"texture":0,"uv":[92,77,94,79]}}},
-    {"name":"Square pier capital","type":"cube","uuid":"8086e840-d1a4-5c65-82a1-2f7685dacdc4","box_uv":false,"from":[-17.375,15.72,7.975],"to":[-13.925,16.87,11.425],"origin":[-15.65,16.295,9.7],"faces":{"north":{"texture":0,"uv":[232,83,235,84]},"east":{"texture":0,"uv":[232,83,235,84]},"south":{"texture":0,"uv":[232,83,235,84]},"west":{"texture":0,"uv":[232,83,235,84]},"up":{"texture":0,"uv":[214,59,217,62]},"down":{"texture":0,"uv":[214,59,217,62]}}},
-    {"name":"Tax clerk office windows","type":"cube","uuid":"d59c4a40-cb55-5e49-880e-91bea3afb82d","box_uv":false,"from":[-17.09,5.65,-12.275],"to":[-16.59,14.85,-5.425],"origin":[-16.84,10.25,-8.85],"faces":{"north":{"texture":0,"uv":[193,36,194,45]},"east":{"texture":0,"uv":[172,36,179,45]},"south":{"texture":0,"uv":[193,36,194,45]},"west":{"texture":1,"uv":[2,2,9,11]},"up":{"texture":0,"uv":[88,59,89,66]},"down":{"texture":0,"uv":[88,59,89,66]}}},
-    {"name":"Tax clerk office windows","type":"cube","uuid":"5b7e8951-15a6-5cf9-a9f0-825720ded36b","box_uv":false,"from":[-17.09,5.65,-2.225],"to":[-16.59,14.85,4.625],"origin":[-16.84,10.25,1.2],"faces":{"north":{"texture":0,"uv":[193,36,194,45]},"east":{"texture":0,"uv":[172,36,179,45]},"south":{"texture":0,"uv":[193,36,194,45]},"west":{"texture":1,"uv":[2,2,9,11]},"up":{"texture":0,"uv":[88,59,89,66]},"down":{"texture":0,"uv":[88,59,89,66]}}},
-    {"name":"Stone pier base","type":"cube","uuid":"f650ed69-f0c9-55c4-85d4-f25c99caca18","box_uv":false,"from":[4.48,2.57,7.875],"to":[8.08,3.57,11.525],"origin":[6.28,3.07,9.7],"faces":{"north":{"texture":0,"uv":[224,83,228,84]},"east":{"texture":0,"uv":[224,83,228,84]},"south":{"texture":0,"uv":[224,83,228,84]},"west":{"texture":0,"uv":[224,83,228,84]},"up":{"texture":0,"uv":[206,59,210,63]},"down":{"texture":0,"uv":[206,59,210,63]}}},
-    {"name":"Rectangular fluted pilaster","type":"cube","uuid":"5e92d7e1-278c-5424-a8dc-f13dc715a7c7","box_uv":false,"from":[5.12,3.57,8.55],"to":[7.44,15.72,10.85],"origin":[6.28,9.645,9.7],"faces":{"north":{"texture":0,"uv":[166,36,168,48]},"east":{"texture":0,"uv":[166,36,168,48]},"south":{"texture":0,"uv":[166,36,168,48]},"west":{"texture":0,"uv":[166,36,168,48]},"up":{"texture":0,"uv":[92,77,94,79]},"down":{"texture":0,"uv":[92,77,94,79]}}},
-    {"name":"Square pier capital","type":"cube","uuid":"94df18a9-238c-5262-a873-044f4132485e","box_uv":false,"from":[4.555,15.72,7.975],"to":[8.005,16.87,11.425],"origin":[6.28,16.295,9.7],"faces":{"north":{"texture":0,"uv":[232,83,235,84]},"east":{"texture":0,"uv":[232,83,235,84]},"south":{"texture":0,"uv":[232,83,235,84]},"west":{"texture":0,"uv":[232,83,235,84]},"up":{"texture":0,"uv":[214,59,217,62]},"down":{"texture":0,"uv":[214,59,217,62]}}},
-    {"name":"Stone pier base","type":"cube","uuid":"7b8b9c0c-7778-5a4a-b9a8-4cb75589ddb5","box_uv":false,"from":[13.85,2.57,7.875],"to":[17.45,3.57,11.525],"origin":[15.65,3.07,9.7],"faces":{"north":{"texture":0,"uv":[224,83,228,84]},"east":{"texture":0,"uv":[224,83,228,84]},"south":{"texture":0,"uv":[224,83,228,84]},"west":{"texture":0,"uv":[224,83,228,84]},"up":{"texture":0,"uv":[206,59,210,63]},"down":{"texture":0,"uv":[206,59,210,63]}}},
-    {"name":"Rectangular fluted pilaster","type":"cube","uuid":"5fd72789-c30c-5844-8f0b-a6f4809bb74c","box_uv":false,"from":[14.49,3.57,8.55],"to":[16.81,15.72,10.85],"origin":[15.65,9.645,9.7],"faces":{"north":{"texture":0,"uv":[166,36,168,48]},"east":{"texture":0,"uv":[166,36,168,48]},"south":{"texture":0,"uv":[166,36,168,48]},"west":{"texture":0,"uv":[166,36,168,48]},"up":{"texture":0,"uv":[92,77,94,79]},"down":{"texture":0,"uv":[92,77,94,79]}}},
-    {"name":"Square pier capital","type":"cube","uuid":"e1d2001d-68ba-5968-ad61-ac70f4ca01f9","box_uv":false,"from":[13.925,15.72,7.975],"to":[17.375,16.87,11.425],"origin":[15.65,16.295,9.7],"faces":{"north":{"texture":0,"uv":[232,83,235,84]},"east":{"texture":0,"uv":[232,83,235,84]},"south":{"texture":0,"uv":[232,83,235,84]},"west":{"texture":0,"uv":[232,83,235,84]},"up":{"texture":0,"uv":[214,59,217,62]},"down":{"texture":0,"uv":[214,59,217,62]}}},
-    {"name":"Tax clerk office windows","type":"cube","uuid":"ea4c82d1-bdb0-502a-a1d0-ecc0711e8ba9","box_uv":false,"from":[16.59,5.65,-12.275],"to":[17.09,14.85,-5.425],"origin":[16.84,10.25,-8.85],"faces":{"north":{"texture":0,"uv":[193,36,194,45]},"east":{"texture":1,"uv":[2,2,9,11]},"south":{"texture":0,"uv":[193,36,194,45]},"west":{"texture":0,"uv":[172,36,179,45]},"up":{"texture":0,"uv":[88,59,89,66]},"down":{"texture":0,"uv":[88,59,89,66]}}},
-    {"name":"Tax clerk office windows","type":"cube","uuid":"003c7c47-7478-58c0-a175-7fb1295a748b","box_uv":false,"from":[16.59,5.65,-2.225],"to":[17.09,14.85,4.625],"origin":[16.84,10.25,1.2],"faces":{"north":{"texture":0,"uv":[193,36,194,45]},"east":{"texture":1,"uv":[2,2,9,11]},"south":{"texture":0,"uv":[193,36,194,45]},"west":{"texture":0,"uv":[172,36,179,45]},"up":{"texture":0,"uv":[88,59,89,66]},"down":{"texture":0,"uv":[88,59,89,66]}}},
-    {"name":"Bureau architrave","type":"cube","uuid":"7ac7e3f9-f592-5645-975a-8a8ce2afd720","box_uv":false,"from":[-17.75,16.86,4.73],"to":[17.75,19.01,12.43],"origin":[0.0,17.935,8.58],"faces":{"north":{"texture":0,"uv":[43,71,79,73]},"east":{"texture":0,"uv":[80,77,88,79]},"south":{"texture":0,"uv":[43,71,79,73]},"west":{"texture":0,"uv":[80,77,88,79]},"up":{"texture":0,"uv":[198,36,234,44]},"down":{"texture":0,"uv":[198,36,234,44]}}},
-    {"name":"Aged red roof fascia","type":"cube","uuid":"aeb71495-0b5c-5252-80db-0fe892785903","box_uv":false,"from":[-18.5,19.5,-16.65],"to":[18.5,21.1,11.05],"origin":[0.0,20.3,-2.8],"faces":{"north":{"texture":0,"uv":[2,71,39,73]},"east":{"texture":0,"uv":[158,71,186,73]},"south":{"texture":0,"uv":[2,71,39,73]},"west":{"texture":0,"uv":[158,71,186,73]},"up":{"texture":0,"uv":[44,2,81,30]},"down":{"texture":0,"uv":[44,2,81,30]}}},
-    {"name":"Red bureau first roof tier","type":"cube","uuid":"dbbd8e84-f9cc-59e0-bfbc-8e0b04333f46","box_uv":false,"from":[-18.05,21.1,-16.175],"to":[18.05,23.2,10.575],"origin":[0.0,22.15,-2.8],"faces":{"north":{"texture":0,"uv":[83,71,119,73]},"east":{"texture":0,"uv":[190,71,217,73]},"south":{"texture":0,"uv":[83,71,119,73]},"west":{"texture":0,"uv":[190,71,217,73]},"up":{"texture":0,"uv":[125,2,161,29]},"down":{"texture":0,"uv":[125,2,161,29]}}},
-    {"name":"Red bureau second roof tier","type":"cube","uuid":"e4187c70-2ae7-54c5-8877-f5a6fd641112","box_uv":false,"from":[-15.45,23.2,-14.775],"to":[15.45,25.5,8.775],"origin":[0.0,24.35,-3.0],"faces":{"north":{"texture":0,"uv":[123,71,154,73]},"east":{"texture":0,"uv":[2,77,26,79]},"south":{"texture":0,"uv":[123,71,154,73]},"west":{"texture":0,"uv":[2,77,26,79]},"up":{"texture":0,"uv":[165,2,196,26]},"down":{"texture":0,"uv":[165,2,196,26]}}},
-    {"name":"Red bureau third roof tier","type":"cube","uuid":"904d5cdd-904b-55b3-9826-8406e511d601","box_uv":false,"from":[-12.8,25.5,-12.55],"to":[12.8,27.55,6.55],"origin":[0.0,26.525,-3.0],"faces":{"north":{"texture":0,"uv":[221,71,247,73]},"east":{"texture":0,"uv":[57,77,76,79]},"south":{"texture":0,"uv":[221,71,247,73]},"west":{"texture":0,"uv":[57,77,76,79]},"up":{"texture":0,"uv":[2,36,28,55]},"down":{"texture":0,"uv":[2,36,28,55]}}},
-    {"name":"Raised roof ridge","type":"cube","uuid":"062f63fd-24a7-5eaf-affa-132c3d72fd29","box_uv":false,"from":[-9.55,27.55,-10.85],"to":[9.55,28.5,4.85],"origin":[0.0,28.025,-3.0],"faces":{"north":{"texture":0,"uv":[135,83,154,84]},"east":{"texture":0,"uv":[158,83,174,84]},"south":{"texture":0,"uv":[135,83,154,84]},"west":{"texture":0,"uv":[158,83,174,84]},"up":{"texture":0,"uv":[95,36,114,52]},"down":{"texture":0,"uv":[95,36,114,52]}}},
-    {"name":"Stone crest mounting","type":"cube","uuid":"f1fe077d-a48c-54df-8948-86ca688d2667","box_uv":false,"from":[-11.5,18.65,10.325],"to":[11.5,26.2,12.475],"origin":[0.0,22.425,11.4],"faces":{"north":{"texture":0,"uv":[2,59,25,67]},"east":{"texture":0,"uv":[77,59,79,67]},"south":{"texture":0,"uv":[2,59,25,67]},"west":{"texture":0,"uv":[77,59,79,67]},"up":{"texture":0,"uv":[30,77,53,79]},"down":{"texture":0,"uv":[30,77,53,79]}}},
-    {"name":"Bronze balance-scales crest","type":"cube","uuid":"4ffe15b7-c76d-55d3-98dc-839091ca9556","box_uv":false,"from":[-10.55,17.8,12.345],"to":[10.55,27.85,13.16],"origin":[0.0,22.825,12.7525],"faces":{"north":{"texture":0,"uv":[29,59,49,67]},"east":{"texture":0,"uv":[83,59,84,67]},"south":{"texture":0,"uv":[2,98,27,112]},"west":{"texture":0,"uv":[83,59,84,67]},"up":{"texture":0,"uv":[111,83,131,84]},"down":{"texture":0,"uv":[111,83,131,84]}}},
-    {"name":"Horizontal wall lantern support","type":"cube","uuid":"a4493f09-8870-5ab7-b88c-da909ececdb6","box_uv":false,"from":[-16.25,10.5,10.55],"to":[-15.05,12.6,11.45],"origin":[-15.65,11.55,11.0],"faces":{"north":{"texture":0,"uv":[98,77,99,79]},"east":{"texture":0,"uv":[98,77,99,79]},"south":{"texture":0,"uv":[98,77,99,79]},"west":{"texture":0,"uv":[98,77,99,79]},"up":{"texture":0,"uv":[239,83,240,84]},"down":{"texture":0,"uv":[239,83,240,84]}}},
-    {"name":"Bureau lantern","type":"cube","uuid":"38ce255d-bbbd-5651-88e7-3a083a27b4c8","box_uv":false,"from":[-16.05,10.62,11.08],"to":[-15.25,12.14,11.72],"origin":[-15.65,11.38,11.4],"faces":{"north":{"texture":3,"uv":[2,2,3,4]},"east":{"texture":3,"uv":[2,2,3,4]},"south":{"texture":3,"uv":[2,2,3,4]},"west":{"texture":3,"uv":[2,2,3,4]},"up":{"texture":3,"uv":[7,2,8,3]},"down":{"texture":3,"uv":[7,2,8,3]}}},
-    {"name":"Horizontal wall lantern support","type":"cube","uuid":"533719c8-06f0-5730-a98c-f714d4a32744","box_uv":false,"from":[15.05,10.5,10.55],"to":[16.25,12.6,11.45],"origin":[15.65,11.55,11.0],"faces":{"north":{"texture":0,"uv":[98,77,99,79]},"east":{"texture":0,"uv":[98,77,99,79]},"south":{"texture":0,"uv":[98,77,99,79]},"west":{"texture":0,"uv":[98,77,99,79]},"up":{"texture":0,"uv":[239,83,240,84]},"down":{"texture":0,"uv":[239,83,240,84]}}},
-    {"name":"Bureau lantern","type":"cube","uuid":"8d71bf2b-5e6c-5d60-a4e4-8dfda93d2fa6","box_uv":false,"from":[15.25,10.62,11.08],"to":[16.05,12.14,11.72],"origin":[15.65,11.38,11.4],"faces":{"north":{"texture":3,"uv":[2,2,3,4]},"east":{"texture":3,"uv":[2,2,3,4]},"south":{"texture":3,"uv":[2,2,3,4]},"west":{"texture":3,"uv":[2,2,3,4]},"up":{"texture":3,"uv":[7,2,8,3]},"down":{"texture":3,"uv":[7,2,8,3]}}}
+    {
+      "name": "Bureau stone podium",
+      "type": "cube",
+      "uuid": "7b374772-b0f1-5d68-8c1c-edd0f6af9c5e",
+      "box_uv": false,
+      "from": [
+        -19,
+        0,
+        -16.5
+      ],
+      "to": [
+        19,
+        1.15,
+        13.5
+      ],
+      "origin": [
+        0,
+        0.575,
+        -1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            103,
+            77,
+            141,
+            78
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            221,
+            77,
+            251,
+            78
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            103,
+            77,
+            141,
+            78
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            221,
+            77,
+            251,
+            78
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            2,
+            2,
+            40,
+            32
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            2,
+            2,
+            40,
+            32
+          ]
+        }
+      }
+    },
+    {
+      "name": "Raised sandstone floor",
+      "type": "cube",
+      "uuid": "54706336-5564-50ba-9b6d-a8511ceea0be",
+      "box_uv": false,
+      "from": [
+        -17.75,
+        1.15,
+        -15.75
+      ],
+      "to": [
+        17.75,
+        2.4,
+        12.75
+      ],
+      "origin": [
+        0,
+        1.775,
+        -1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            145,
+            77,
+            181,
+            78
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            2,
+            83,
+            30,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            145,
+            77,
+            181,
+            78
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            2,
+            83,
+            30,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            85,
+            2,
+            121,
+            30
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            85,
+            2,
+            121,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entry stair",
+      "type": "cube",
+      "uuid": "6ea6015a-e368-591f-96db-39b5e9d23f48",
+      "box_uv": false,
+      "from": [
+        -11.4,
+        0,
+        16.6
+      ],
+      "to": [
+        11.4,
+        0.8,
+        22.6
+      ],
+      "origin": [
+        0,
+        0.4,
+        19.6
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            34,
+            83,
+            57,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            34,
+            83,
+            57,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            129,
+            59,
+            152,
+            65
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            129,
+            59,
+            152,
+            65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entry stair",
+      "type": "cube",
+      "uuid": "9a71b4c4-4fdb-541d-b0a1-bf02a888993c",
+      "box_uv": false,
+      "from": [
+        -10.8,
+        0.8,
+        15.25
+      ],
+      "to": [
+        10.8,
+        1.6,
+        21.25
+      ],
+      "origin": [
+        0,
+        1.2,
+        18.25
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            61,
+            83,
+            83,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            61,
+            83,
+            83,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            156,
+            59,
+            178,
+            65
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            156,
+            59,
+            178,
+            65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entry stair",
+      "type": "cube",
+      "uuid": "e3a809ac-89b2-5fa7-91a1-504e46faa8c3",
+      "box_uv": false,
+      "from": [
+        -10.2,
+        1.6,
+        13.9
+      ],
+      "to": [
+        10.2,
+        2.4,
+        19.9
+      ],
+      "origin": [
+        0,
+        2,
+        16.9
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            87,
+            83,
+            107,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            87,
+            83,
+            107,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            182,
+            59,
+            202,
+            65
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            182,
+            59,
+            202,
+            65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bureau office",
+      "type": "cube",
+      "uuid": "dbcd704a-bd91-5c36-a7ec-52b6029e57db",
+      "box_uv": false,
+      "from": [
+        -16.725,
+        2.4,
+        -14.775
+      ],
+      "to": [
+        16.725,
+        19.5,
+        7.575
+      ],
+      "origin": [
+        0,
+        10.95,
+        -3.6
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            32,
+            36,
+            65,
+            53
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            69,
+            36,
+            91,
+            53
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            32,
+            36,
+            65,
+            53
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            69,
+            36,
+            91,
+            53
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            200,
+            2,
+            233,
+            24
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            200,
+            2,
+            233,
+            24
+          ]
+        }
+      }
+    },
+    {
+      "name": "Square portico landing",
+      "type": "cube",
+      "uuid": "20ecade8-e1d9-500a-b04c-ab91de49b931",
+      "box_uv": false,
+      "from": [
+        -16,
+        2.37,
+        5.71
+      ],
+      "to": [
+        16,
+        2.59,
+        12.01
+      ],
+      "origin": [
+        0,
+        2.48,
+        8.86
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            185,
+            77,
+            217,
+            78
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            185,
+            77,
+            217,
+            78
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            204,
+            83,
+            210,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            93,
+            59,
+            125,
+            65
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            93,
+            59,
+            125,
+            65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Red stone door surround",
+      "type": "cube",
+      "uuid": "8842e2b9-9480-5c70-a9c3-eaaad7979e04",
+      "box_uv": false,
+      "from": [
+        -4.775,
+        2.4,
+        7.15
+      ],
+      "to": [
+        4.775,
+        16.6,
+        8.45
+      ],
+      "origin": [
+        0,
+        9.5,
+        7.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            118,
+            36,
+            128,
+            50
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            132,
+            36,
+            133,
+            50
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            118,
+            36,
+            128,
+            50
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            132,
+            36,
+            133,
+            50
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            178,
+            83,
+            188,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            178,
+            83,
+            188,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bureau entry doors",
+      "type": "cube",
+      "uuid": "a2346d9f-7394-5eb5-bd0e-670ff246a9da",
+      "box_uv": false,
+      "from": [
+        -4.125,
+        2.52,
+        8.205
+      ],
+      "to": [
+        4.125,
+        15.37,
+        8.855
+      ],
+      "origin": [
+        0,
+        8.945,
+        8.53
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            137,
+            36,
+            145,
+            49
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            161,
+            36,
+            162,
+            49
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            149,
+            36,
+            157,
+            49
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            161,
+            36,
+            162,
+            49
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            192,
+            83,
+            200,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            192,
+            83,
+            200,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Office front windows",
+      "type": "cube",
+      "uuid": "ef1f9c0b-4ee1-5b44-9154-cca59cb91091",
+      "box_uv": false,
+      "from": [
+        -13.85,
+        5.45,
+        7.345
+      ],
+      "to": [
+        -8.25,
+        14.55,
+        7.995
+      ],
+      "origin": [
+        -11.05,
+        10,
+        7.67
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            183,
+            36,
+            189,
+            45
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            13,
+            2,
+            19,
+            11
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            83,
+            220,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            83,
+            220,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Office front windows",
+      "type": "cube",
+      "uuid": "d22c3246-07da-58ed-a00a-cf9bef8c2998",
+      "box_uv": false,
+      "from": [
+        8.25,
+        5.45,
+        7.345
+      ],
+      "to": [
+        13.85,
+        14.55,
+        7.995
+      ],
+      "origin": [
+        11.05,
+        10,
+        7.67
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            183,
+            36,
+            189,
+            45
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            13,
+            2,
+            19,
+            11
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            83,
+            220,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            83,
+            220,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stone pier base",
+      "type": "cube",
+      "uuid": "64fe1e27-bb96-5ec7-a747-47686da01b17",
+      "box_uv": false,
+      "from": [
+        -8.08,
+        2.57,
+        7.875
+      ],
+      "to": [
+        -4.48,
+        3.57,
+        11.525
+      ],
+      "origin": [
+        -6.28,
+        3.07,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rectangular fluted pilaster",
+      "type": "cube",
+      "uuid": "9f85560f-a568-5713-9173-1dee1cba9f0a",
+      "box_uv": false,
+      "from": [
+        -7.44,
+        3.57,
+        8.55
+      ],
+      "to": [
+        -5.12,
+        15.72,
+        10.85
+      ],
+      "origin": [
+        -6.28,
+        9.645,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        }
+      }
+    },
+    {
+      "name": "Square pier capital",
+      "type": "cube",
+      "uuid": "52e00a2c-0e54-5409-baf4-2fa85ff1f404",
+      "box_uv": false,
+      "from": [
+        -8.005,
+        15.72,
+        7.975
+      ],
+      "to": [
+        -4.555,
+        16.87,
+        11.425
+      ],
+      "origin": [
+        -6.28,
+        16.295,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stone pier base",
+      "type": "cube",
+      "uuid": "a78e9a72-b055-5b82-9bc9-7f894acc9f1a",
+      "box_uv": false,
+      "from": [
+        -17.45,
+        2.57,
+        7.875
+      ],
+      "to": [
+        -13.85,
+        3.57,
+        11.525
+      ],
+      "origin": [
+        -15.65,
+        3.07,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rectangular fluted pilaster",
+      "type": "cube",
+      "uuid": "1b35f5de-a976-5580-a504-17043184822a",
+      "box_uv": false,
+      "from": [
+        -16.81,
+        3.57,
+        8.55
+      ],
+      "to": [
+        -14.49,
+        15.72,
+        10.85
+      ],
+      "origin": [
+        -15.65,
+        9.645,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        }
+      }
+    },
+    {
+      "name": "Square pier capital",
+      "type": "cube",
+      "uuid": "8086e840-d1a4-5c65-82a1-2f7685dacdc4",
+      "box_uv": false,
+      "from": [
+        -17.375,
+        15.72,
+        7.975
+      ],
+      "to": [
+        -13.925,
+        16.87,
+        11.425
+      ],
+      "origin": [
+        -15.65,
+        16.295,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tax clerk office windows",
+      "type": "cube",
+      "uuid": "d59c4a40-cb55-5e49-880e-91bea3afb82d",
+      "box_uv": false,
+      "from": [
+        -17.09,
+        5.65,
+        -12.275
+      ],
+      "to": [
+        -16.59,
+        14.85,
+        -5.425
+      ],
+      "origin": [
+        -16.84,
+        10.25,
+        -8.85
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            172,
+            36,
+            179,
+            45
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "west": {
+          "texture": 1,
+          "uv": [
+            2,
+            2,
+            9,
+            11
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tax clerk office windows",
+      "type": "cube",
+      "uuid": "5b7e8951-15a6-5cf9-a9f0-825720ded36b",
+      "box_uv": false,
+      "from": [
+        -17.09,
+        5.65,
+        -2.225
+      ],
+      "to": [
+        -16.59,
+        14.85,
+        4.625
+      ],
+      "origin": [
+        -16.84,
+        10.25,
+        1.2
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            172,
+            36,
+            179,
+            45
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "west": {
+          "texture": 1,
+          "uv": [
+            2,
+            2,
+            9,
+            11
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stone pier base",
+      "type": "cube",
+      "uuid": "f650ed69-f0c9-55c4-85d4-f25c99caca18",
+      "box_uv": false,
+      "from": [
+        4.48,
+        2.57,
+        7.875
+      ],
+      "to": [
+        8.08,
+        3.57,
+        11.525
+      ],
+      "origin": [
+        6.28,
+        3.07,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rectangular fluted pilaster",
+      "type": "cube",
+      "uuid": "5e92d7e1-278c-5424-a8dc-f13dc715a7c7",
+      "box_uv": false,
+      "from": [
+        5.12,
+        3.57,
+        8.55
+      ],
+      "to": [
+        7.44,
+        15.72,
+        10.85
+      ],
+      "origin": [
+        6.28,
+        9.645,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        }
+      }
+    },
+    {
+      "name": "Square pier capital",
+      "type": "cube",
+      "uuid": "94df18a9-238c-5262-a873-044f4132485e",
+      "box_uv": false,
+      "from": [
+        4.555,
+        15.72,
+        7.975
+      ],
+      "to": [
+        8.005,
+        16.87,
+        11.425
+      ],
+      "origin": [
+        6.28,
+        16.295,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stone pier base",
+      "type": "cube",
+      "uuid": "7b8b9c0c-7778-5a4a-b9a8-4cb75589ddb5",
+      "box_uv": false,
+      "from": [
+        13.85,
+        2.57,
+        7.875
+      ],
+      "to": [
+        17.45,
+        3.57,
+        11.525
+      ],
+      "origin": [
+        15.65,
+        3.07,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            224,
+            83,
+            228,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            206,
+            59,
+            210,
+            63
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rectangular fluted pilaster",
+      "type": "cube",
+      "uuid": "5fd72789-c30c-5844-8f0b-a6f4809bb74c",
+      "box_uv": false,
+      "from": [
+        14.49,
+        3.57,
+        8.55
+      ],
+      "to": [
+        16.81,
+        15.72,
+        10.85
+      ],
+      "origin": [
+        15.65,
+        9.645,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            166,
+            36,
+            168,
+            48
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            92,
+            77,
+            94,
+            79
+          ]
+        }
+      }
+    },
+    {
+      "name": "Square pier capital",
+      "type": "cube",
+      "uuid": "e1d2001d-68ba-5968-ad61-ac70f4ca01f9",
+      "box_uv": false,
+      "from": [
+        13.925,
+        15.72,
+        7.975
+      ],
+      "to": [
+        17.375,
+        16.87,
+        11.425
+      ],
+      "origin": [
+        15.65,
+        16.295,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            232,
+            83,
+            235,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            214,
+            59,
+            217,
+            62
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tax clerk office windows",
+      "type": "cube",
+      "uuid": "ea4c82d1-bdb0-502a-a1d0-ecc0711e8ba9",
+      "box_uv": false,
+      "from": [
+        16.59,
+        5.65,
+        -12.275
+      ],
+      "to": [
+        17.09,
+        14.85,
+        -5.425
+      ],
+      "origin": [
+        16.84,
+        10.25,
+        -8.85
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "east": {
+          "texture": 1,
+          "uv": [
+            2,
+            2,
+            9,
+            11
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            172,
+            36,
+            179,
+            45
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tax clerk office windows",
+      "type": "cube",
+      "uuid": "003c7c47-7478-58c0-a175-7fb1295a748b",
+      "box_uv": false,
+      "from": [
+        16.59,
+        5.65,
+        -2.225
+      ],
+      "to": [
+        17.09,
+        14.85,
+        4.625
+      ],
+      "origin": [
+        16.84,
+        10.25,
+        1.2
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "east": {
+          "texture": 1,
+          "uv": [
+            2,
+            2,
+            9,
+            11
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            193,
+            36,
+            194,
+            45
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            172,
+            36,
+            179,
+            45
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            88,
+            59,
+            89,
+            66
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bureau architrave",
+      "type": "cube",
+      "uuid": "7ac7e3f9-f592-5645-975a-8a8ce2afd720",
+      "box_uv": false,
+      "from": [
+        -17.75,
+        16.86,
+        4.73
+      ],
+      "to": [
+        17.75,
+        19.01,
+        12.43
+      ],
+      "origin": [
+        0,
+        17.935,
+        8.58
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            43,
+            71,
+            79,
+            73
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            80,
+            77,
+            88,
+            79
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            43,
+            71,
+            79,
+            73
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            80,
+            77,
+            88,
+            79
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            198,
+            36,
+            234,
+            44
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            198,
+            36,
+            234,
+            44
+          ]
+        }
+      }
+    },
+    {
+      "name": "Aged red roof fascia",
+      "type": "cube",
+      "uuid": "aeb71495-0b5c-5252-80db-0fe892785903",
+      "box_uv": false,
+      "from": [
+        -18.5,
+        19.5,
+        -16.65
+      ],
+      "to": [
+        18.5,
+        21.1,
+        11.05
+      ],
+      "origin": [
+        0,
+        20.3,
+        -2.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            2,
+            71,
+            39,
+            73
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            158,
+            71,
+            186,
+            73
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            2,
+            71,
+            39,
+            73
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            158,
+            71,
+            186,
+            73
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            44,
+            2,
+            81,
+            30
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            44,
+            2,
+            81,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "name": "Red bureau first roof tier",
+      "type": "cube",
+      "uuid": "dbbd8e84-f9cc-59e0-bfbc-8e0b04333f46",
+      "box_uv": false,
+      "from": [
+        -18.05,
+        21.1,
+        -16.175
+      ],
+      "to": [
+        18.05,
+        23.2,
+        10.575
+      ],
+      "origin": [
+        0,
+        22.15,
+        -2.8
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            83,
+            71,
+            119,
+            73
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            190,
+            71,
+            217,
+            73
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            83,
+            71,
+            119,
+            73
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            190,
+            71,
+            217,
+            73
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            125,
+            2,
+            161,
+            29
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            125,
+            2,
+            161,
+            29
+          ]
+        }
+      }
+    },
+    {
+      "name": "Red bureau second roof tier",
+      "type": "cube",
+      "uuid": "e4187c70-2ae7-54c5-8877-f5a6fd641112",
+      "box_uv": false,
+      "from": [
+        -15.45,
+        23.2,
+        -14.775
+      ],
+      "to": [
+        15.45,
+        25.5,
+        8.775
+      ],
+      "origin": [
+        0,
+        24.35,
+        -3
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            123,
+            71,
+            154,
+            73
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            2,
+            77,
+            26,
+            79
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            123,
+            71,
+            154,
+            73
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            2,
+            77,
+            26,
+            79
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            165,
+            2,
+            196,
+            26
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            165,
+            2,
+            196,
+            26
+          ]
+        }
+      }
+    },
+    {
+      "name": "Red bureau third roof tier",
+      "type": "cube",
+      "uuid": "904d5cdd-904b-55b3-9826-8406e511d601",
+      "box_uv": false,
+      "from": [
+        -12.8,
+        25.5,
+        -12.55
+      ],
+      "to": [
+        12.8,
+        27.55,
+        6.55
+      ],
+      "origin": [
+        0,
+        26.525,
+        -3
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            221,
+            71,
+            247,
+            73
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            57,
+            77,
+            76,
+            79
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            221,
+            71,
+            247,
+            73
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            57,
+            77,
+            76,
+            79
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            2,
+            36,
+            28,
+            55
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            2,
+            36,
+            28,
+            55
+          ]
+        }
+      }
+    },
+    {
+      "name": "Raised roof ridge",
+      "type": "cube",
+      "uuid": "062f63fd-24a7-5eaf-affa-132c3d72fd29",
+      "box_uv": false,
+      "from": [
+        -9.55,
+        27.55,
+        -10.85
+      ],
+      "to": [
+        9.55,
+        28.5,
+        4.85
+      ],
+      "origin": [
+        0,
+        28.025,
+        -3
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            135,
+            83,
+            154,
+            84
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            158,
+            83,
+            174,
+            84
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            135,
+            83,
+            154,
+            84
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            158,
+            83,
+            174,
+            84
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            95,
+            36,
+            114,
+            52
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            95,
+            36,
+            114,
+            52
+          ]
+        }
+      }
+    },
+    {
+      "name": "Stone crest mounting",
+      "type": "cube",
+      "uuid": "f1fe077d-a48c-54df-8948-86ca688d2667",
+      "box_uv": false,
+      "from": [
+        -11.5,
+        18.65,
+        10.325
+      ],
+      "to": [
+        11.5,
+        26.2,
+        12.475
+      ],
+      "origin": [
+        0,
+        22.425,
+        11.4
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            2,
+            59,
+            25,
+            67
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            77,
+            59,
+            79,
+            67
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            2,
+            59,
+            25,
+            67
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            77,
+            59,
+            79,
+            67
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            30,
+            77,
+            53,
+            79
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            30,
+            77,
+            53,
+            79
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bronze balance-scales crest",
+      "type": "cube",
+      "uuid": "4ffe15b7-c76d-55d3-98dc-839091ca9556",
+      "box_uv": false,
+      "from": [
+        -10.55,
+        17.8,
+        12.345
+      ],
+      "to": [
+        10.55,
+        27.85,
+        13.16
+      ],
+      "origin": [
+        0,
+        22.825,
+        12.7525
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            29,
+            59,
+            49,
+            67
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            83,
+            59,
+            84,
+            67
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            2,
+            98,
+            27,
+            112
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            83,
+            59,
+            84,
+            67
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            111,
+            83,
+            131,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            111,
+            83,
+            131,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Horizontal wall lantern support",
+      "type": "cube",
+      "uuid": "a4493f09-8870-5ab7-b88c-da909ececdb6",
+      "box_uv": false,
+      "from": [
+        -16.25,
+        10.5,
+        10.55
+      ],
+      "to": [
+        -15.05,
+        12.6,
+        11.45
+      ],
+      "origin": [
+        -15.65,
+        11.55,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            239,
+            83,
+            240,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            239,
+            83,
+            240,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bureau lantern",
+      "type": "cube",
+      "uuid": "38ce255d-bbbd-5651-88e7-3a083a27b4c8",
+      "box_uv": false,
+      "from": [
+        -16.05,
+        10.62,
+        11.08
+      ],
+      "to": [
+        -15.25,
+        12.14,
+        11.72
+      ],
+      "origin": [
+        -15.65,
+        11.38,
+        11.4
+      ],
+      "faces": {
+        "north": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "east": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "south": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "west": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "up": {
+          "texture": 3,
+          "uv": [
+            7,
+            2,
+            8,
+            3
+          ]
+        },
+        "down": {
+          "texture": 3,
+          "uv": [
+            7,
+            2,
+            8,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Horizontal wall lantern support",
+      "type": "cube",
+      "uuid": "533719c8-06f0-5730-a98c-f714d4a32744",
+      "box_uv": false,
+      "from": [
+        15.05,
+        10.5,
+        10.55
+      ],
+      "to": [
+        16.25,
+        12.6,
+        11.45
+      ],
+      "origin": [
+        15.65,
+        11.55,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            98,
+            77,
+            99,
+            79
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            239,
+            83,
+            240,
+            84
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            239,
+            83,
+            240,
+            84
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bureau lantern",
+      "type": "cube",
+      "uuid": "8d71bf2b-5e6c-5d60-a4e4-8dfda93d2fa6",
+      "box_uv": false,
+      "from": [
+        15.25,
+        10.62,
+        11.08
+      ],
+      "to": [
+        16.05,
+        12.14,
+        11.72
+      ],
+      "origin": [
+        15.65,
+        11.38,
+        11.4
+      ],
+      "faces": {
+        "north": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "east": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "south": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "west": {
+          "texture": 3,
+          "uv": [
+            2,
+            2,
+            3,
+            4
+          ]
+        },
+        "up": {
+          "texture": 3,
+          "uv": [
+            7,
+            2,
+            8,
+            3
+          ]
+        },
+        "down": {
+          "texture": 3,
+          "uv": [
+            7,
+            2,
+            8,
+            3
+          ]
+        }
+      }
+    }
   ],
   "groups": [
-    {"name":"Architecture","uuid":"e08e4e29-093d-59bd-a602-9c65920ef440","origin":[0,0,0],"rotation":[0,0,0],"isOpen":false},
-    {"name":"Recessed doors and stone pilasters","uuid":"53985f21-71ed-599f-b67a-b2826551e9d6","origin":[0,0,0],"rotation":[0,0,0],"isOpen":false},
-    {"name":"Balance crest and stepped red roof","uuid":"36f47100-3f60-580e-b671-e24a6c2ecd7e","origin":[0,0,0],"rotation":[0,0,0],"isOpen":false}
+    {
+      "name": "Architecture",
+      "uuid": "e08e4e29-093d-59bd-a602-9c65920ef440",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
+    },
+    {
+      "name": "Recessed doors and stone pilasters",
+      "uuid": "53985f21-71ed-599f-b67a-b2826551e9d6",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
+    },
+    {
+      "name": "Balance crest and stepped red roof",
+      "uuid": "36f47100-3f60-580e-b671-e24a6c2ecd7e",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
+    }
   ],
   "outliner": [
-    {"uuid":"e08e4e29-093d-59bd-a602-9c65920ef440","isOpen":false,"children":["7b374772-b0f1-5d68-8c1c-edd0f6af9c5e","54706336-5564-50ba-9b6d-a8511ceea0be","6ea6015a-e368-591f-96db-39b5e9d23f48","9a71b4c4-4fdb-541d-b0a1-bf02a888993c","e3a809ac-89b2-5fa7-91a1-504e46faa8c3","dbcd704a-bd91-5c36-a7ec-52b6029e57db"]},
-    {"uuid":"53985f21-71ed-599f-b67a-b2826551e9d6","isOpen":false,"children":["20ecade8-e1d9-500a-b04c-ab91de49b931","8842e2b9-9480-5c70-a9c3-eaaad7979e04","a2346d9f-7394-5eb5-bd0e-670ff246a9da","ef1f9c0b-4ee1-5b44-9154-cca59cb91091","d22c3246-07da-58ed-a00a-cf9bef8c2998","64fe1e27-bb96-5ec7-a747-47686da01b17","9f85560f-a568-5713-9173-1dee1cba9f0a","52e00a2c-0e54-5409-baf4-2fa85ff1f404","a78e9a72-b055-5b82-9bc9-7f894acc9f1a","1b35f5de-a976-5580-a504-17043184822a","8086e840-d1a4-5c65-82a1-2f7685dacdc4","d59c4a40-cb55-5e49-880e-91bea3afb82d","5b7e8951-15a6-5cf9-a9f0-825720ded36b","f650ed69-f0c9-55c4-85d4-f25c99caca18","5e92d7e1-278c-5424-a8dc-f13dc715a7c7","94df18a9-238c-5262-a873-044f4132485e","7b8b9c0c-7778-5a4a-b9a8-4cb75589ddb5","5fd72789-c30c-5844-8f0b-a6f4809bb74c","e1d2001d-68ba-5968-ad61-ac70f4ca01f9","ea4c82d1-bdb0-502a-a1d0-ecc0711e8ba9","003c7c47-7478-58c0-a175-7fb1295a748b","7ac7e3f9-f592-5645-975a-8a8ce2afd720","aeb71495-0b5c-5252-80db-0fe892785903"]},
-    {"uuid":"36f47100-3f60-580e-b671-e24a6c2ecd7e","isOpen":false,"children":["dbbd8e84-f9cc-59e0-bfbc-8e0b04333f46","e4187c70-2ae7-54c5-8877-f5a6fd641112","904d5cdd-904b-55b3-9826-8406e511d601","062f63fd-24a7-5eaf-affa-132c3d72fd29","f1fe077d-a48c-54df-8948-86ca688d2667","4ffe15b7-c76d-55d3-98dc-839091ca9556","a4493f09-8870-5ab7-b88c-da909ececdb6","38ce255d-bbbd-5651-88e7-3a083a27b4c8","533719c8-06f0-5730-a98c-f714d4a32744","8d71bf2b-5e6c-5d60-a4e4-8dfda93d2fa6"]}
+    {
+      "uuid": "e08e4e29-093d-59bd-a602-9c65920ef440",
+      "isOpen": false,
+      "children": [
+        "7b374772-b0f1-5d68-8c1c-edd0f6af9c5e",
+        "54706336-5564-50ba-9b6d-a8511ceea0be",
+        "6ea6015a-e368-591f-96db-39b5e9d23f48",
+        "9a71b4c4-4fdb-541d-b0a1-bf02a888993c",
+        "e3a809ac-89b2-5fa7-91a1-504e46faa8c3",
+        "dbcd704a-bd91-5c36-a7ec-52b6029e57db"
+      ]
+    },
+    {
+      "uuid": "53985f21-71ed-599f-b67a-b2826551e9d6",
+      "isOpen": false,
+      "children": [
+        "20ecade8-e1d9-500a-b04c-ab91de49b931",
+        "8842e2b9-9480-5c70-a9c3-eaaad7979e04",
+        "a2346d9f-7394-5eb5-bd0e-670ff246a9da",
+        "ef1f9c0b-4ee1-5b44-9154-cca59cb91091",
+        "d22c3246-07da-58ed-a00a-cf9bef8c2998",
+        "64fe1e27-bb96-5ec7-a747-47686da01b17",
+        "9f85560f-a568-5713-9173-1dee1cba9f0a",
+        "52e00a2c-0e54-5409-baf4-2fa85ff1f404",
+        "a78e9a72-b055-5b82-9bc9-7f894acc9f1a",
+        "1b35f5de-a976-5580-a504-17043184822a",
+        "8086e840-d1a4-5c65-82a1-2f7685dacdc4",
+        "d59c4a40-cb55-5e49-880e-91bea3afb82d",
+        "5b7e8951-15a6-5cf9-a9f0-825720ded36b",
+        "f650ed69-f0c9-55c4-85d4-f25c99caca18",
+        "5e92d7e1-278c-5424-a8dc-f13dc715a7c7",
+        "94df18a9-238c-5262-a873-044f4132485e",
+        "7b8b9c0c-7778-5a4a-b9a8-4cb75589ddb5",
+        "5fd72789-c30c-5844-8f0b-a6f4809bb74c",
+        "e1d2001d-68ba-5968-ad61-ac70f4ca01f9",
+        "ea4c82d1-bdb0-502a-a1d0-ecc0711e8ba9",
+        "003c7c47-7478-58c0-a175-7fb1295a748b",
+        "7ac7e3f9-f592-5645-975a-8a8ce2afd720",
+        "aeb71495-0b5c-5252-80db-0fe892785903"
+      ]
+    },
+    {
+      "uuid": "36f47100-3f60-580e-b671-e24a6c2ecd7e",
+      "isOpen": false,
+      "children": [
+        "dbbd8e84-f9cc-59e0-bfbc-8e0b04333f46",
+        "e4187c70-2ae7-54c5-8877-f5a6fd641112",
+        "904d5cdd-904b-55b3-9826-8406e511d601",
+        "062f63fd-24a7-5eaf-affa-132c3d72fd29",
+        "f1fe077d-a48c-54df-8948-86ca688d2667",
+        "4ffe15b7-c76d-55d3-98dc-839091ca9556",
+        "a4493f09-8870-5ab7-b88c-da909ececdb6",
+        "38ce255d-bbbd-5651-88e7-3a083a27b4c8",
+        "533719c8-06f0-5730-a98c-f714d4a32744",
+        "8d71bf2b-5e6c-5d60-a4e4-8dfda93d2fa6"
+      ]
+    }
   ],
   "textures": [
-    {"name":"tax_surfaces.png","id":"0","uuid":"935a5871-5719-5777-8966-883159a5d142","width":256,"height":128,"uv_width":256,"uv_height":128,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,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"},
-    {"name":"bureau_window_night.png","id":"1","uuid":"f054ad6f-c9a4-526d-b85a-6880d9ef15b3","width":128,"height":16,"uv_width":128,"uv_height":16,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAQCAYAAADeWHeIAAAAwElEQVR42u3WMQrCQBAF0InYpDBpRCHlundME/AKgrW38QBewELYRsFgpd3EbolxjC6kcLL/VbPw0yyfySabqmxoYOvtjkCHCa4ABYCITZ1z/vBYroiIKD0fX2ZJN/spB39egPaBmcVZEpIFFAA0FGB2PYmzJCQLSh6BdVZQnRVvs6SbhREUgJn9OmdmMsb0/gLaWRhZAay1X98Av2ZByRtgcb/4+XbY934YkgUlGwBQAIhMkufzBteADQAoAMToCXKbYwPT0u/uAAAAAElFTkSuQmCC"},
-    {"name":"bureau_window_night_emissive.png","id":"2","uuid":"9658c034-7d80-5eb4-a2f9-c194225e0f99","width":128,"height":16,"uv_width":128,"uv_height":16,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAQCAYAAADeWHeIAAAAfUlEQVR42u3XoRGAMAyF4ZS9UKyAYhwUK6BYBMUKKJZJENwhkizQ9v/UE1G9d7m0iIgJujXwBBQAFODzHItc2xRyxs+igQKoqqhqyBk/iwYKYGZiZiFn/CzqVPgFsAF+9z7LuY4hZ/wsuAHADQBuANS7AUABQAFAAUAB0IcXj9ht/RCY9twAAAAASUVORK5CYII="},
-    {"name":"bureau_lamp_neon.png","id":"3","uuid":"f5fda4ac-ceb5-5a1d-b999-2205cbeb37ea","width":128,"height":8,"uv_width":128,"uv_height":8,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAICAYAAAAx3fd+AAAASUlEQVR42mP8/3bZfwYigIBSHsMoGH6AaTQIRhPAKBjBgOXl2bMYguLGxqMhM1oCjIIRUQKMNvhGNmDk5xf5PxoMo1XAKBihAAA1qgkVen20nAAAAABJRU5ErkJggg=="}
+    {
+      "name": "tax_surfaces.png",
+      "id": "0",
+      "uuid": "935a5871-5719-5777-8966-883159a5d142",
+      "width": 256,
+      "height": 128,
+      "uv_width": 256,
+      "uv_height": 128,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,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"
+    },
+    {
+      "name": "bureau_window_night.png",
+      "id": "1",
+      "uuid": "f054ad6f-c9a4-526d-b85a-6880d9ef15b3",
+      "width": 128,
+      "height": 16,
+      "uv_width": 128,
+      "uv_height": 16,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAQCAYAAADeWHeIAAAAwElEQVR42u3WMQrCQBAF0InYpDBpRCHlundME/AKgrW38QBewELYRsFgpd3EbolxjC6kcLL/VbPw0yyfySabqmxoYOvtjkCHCa4ABYCITZ1z/vBYroiIKD0fX2ZJN/spB39egPaBmcVZEpIFFAA0FGB2PYmzJCQLSh6BdVZQnRVvs6SbhREUgJn9OmdmMsb0/gLaWRhZAay1X98Av2ZByRtgcb/4+XbY934YkgUlGwBQAIhMkufzBteADQAoAMToCXKbYwPT0u/uAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "bureau_window_night_emissive.png",
+      "id": "2",
+      "uuid": "9658c034-7d80-5eb4-a2f9-c194225e0f99",
+      "width": 128,
+      "height": 16,
+      "uv_width": 128,
+      "uv_height": 16,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAQCAYAAADeWHeIAAAAoUlEQVR42u2WQQbDUBRF/+JaQkuX0FJSup+UkNIlJISWrKSqRHUJUaHiVabvvQ383zM43MEdXWdwQwhB4K9hBAQABJiR7ijvy8ZkD91lyAQEmG4HeZ3XJnvoLkMmIMD3mktfrUz20F2G5ANA7AKM7V6eZWayh+4yZAICfJqdPE5Lkz10lyETEGCot3IvFiZ76C5D8gEAAQABAAEAAQABIAZ+eARJ3qMX2ooAAAAASUVORK5CYII=",
+      "emissive_strength": 0.851
+    },
+    {
+      "name": "bureau_lamp_neon.png",
+      "id": "3",
+      "uuid": "f5fda4ac-ceb5-5a1d-b999-2205cbeb37ea",
+      "width": 128,
+      "height": 8,
+      "uv_width": 128,
+      "uv_height": 8,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAICAYAAAAx3fd+AAAASUlEQVR42mP8/3bZfwYigIBSHsMoGH6AaTQIRhPAKBjBgOXl2bMYguLGxqMhM1oCjIIRUQKMNvhGNmDk5xf5PxoMo1XAKBihAAA1qgkVen20nAAAAABJRU5ErkJggg=="
+    }
   ]
 }
