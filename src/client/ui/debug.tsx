@@ -9,7 +9,7 @@ import { devUrl, send } from '../net';
 import { POS } from '../render/layout';
 import { camera, controls, dirtyShadow, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
 import { clock, wallHour } from '../render/sky';
-import { loop, playStrike } from '../stage';
+import { FOCUS_VIEW, loop, playStrike } from '../stage';
 import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
 import { openAlert, openAsk, openNews, openNotice } from './open';
 
@@ -50,7 +50,7 @@ const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => v
     {children}
   </div>
 );
-const focusTile = (i: number) => { controls.autoRotate = false; jumpTo(POS[i].x, POS[i].z, 2); loop.draw(); };
+const focusTile = (i: number) => { controls.autoRotate = false; jumpTo(POS[i].x, POS[i].z, FOCUS_VIEW.zoom, FOCUS_VIEW.elev, FOCUS_VIEW.az); loop.draw(); };
 const mod24 = (h: number) => ((h % 24) + 24) % 24;
 const hhmm = (h: number) => new Date(mod24(h) * 36e5).toISOString().slice(11, 16);
 const LOD_NAMES = ['far', 'mid', 'near'] as const;

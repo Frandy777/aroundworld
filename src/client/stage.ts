@@ -63,8 +63,8 @@ export function enterGame() {
   else { resetView(); focus(0, 0, 'fit'); }
 }
 
-const FOCUS_VIEW = { az: 45, elev: 20 };
-export const focusTok = (pi: number, zoom = 2) => {
+export const FOCUS_VIEW = { az: 45, elev: 20, zoom: 2 } as const;
+export const focusTok = (pi: number, zoom: number = FOCUS_VIEW.zoom) => {
   const t = tokens[pi];
   if (!t) return;
   cam.follow = pi;

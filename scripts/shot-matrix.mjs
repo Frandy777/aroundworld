@@ -2,7 +2,7 @@
 // Capture a labeled visual comparison sheet — or a scripted list of single shots — via headless Chrome + `window.__aw`.
 // Usage:
 //   npm run shots
-//   node scripts/shot-matrix.mjs --hours=0,6.2,12,18 --tile=1 --zoom=2.2
+//   node scripts/shot-matrix.mjs --hours=0,6.2,12,18 --tile=1                # tile shots default to the in-game focus view (az=45, elev=20, zoom=2)
 //   node scripts/shot-matrix.mjs --tile=28 --zoom=1.6 --hours=0,12 --strike=6,28,4.9
 // Close-ups (aim at the building, not the lot centre; crop and upscale the cells). --tile takes a name or kind too (--tile=rio,
 // --tile="Las Vegas", --tile=bank — a slug ignoring case, spaces and hyphens; a bare number stays an index):
@@ -50,7 +50,7 @@ Target:   [--url=http://localhost:5173] [--serve]      without --url/--serve, po
 Rows:     [--zooms=fit|N,...] [--elevs=deg,...] [--tiles=N|name,...] [--owners=p,...] [--lv=0,1,2,3]
 Cols:     [--hours=12,18,0] [--az=deg,...] [--time=sec,...]
 Lots:     [--m=1] [--nosign=1] [--iso=1|tile] [--lots=t:p:lv[:m[:sign]],...]
-Camera:   [--elev=deg] [--tx=N] [--tz=N] [--lift=N]  tile-space aim over the tile centre POS[i]
+Camera:   [--focus=1|0] [--elev=deg] [--tx=N] [--tz=N] [--lift=N]  tile shots default to focus view (az=45, elev=20, zoom=2); pass --focus=0 or explicit --zoom/--elev/--az to override
           [--lot=1] [--lx=N] [--ly=N] [--lz=N]      lot-space aim over the props origin (can't mix with --tx/--tz/--lift)
           [--strike=from,to,sec] [--autostart] [--freeze]   --freeze: pause the world clock at 0 for every shot (frames come out the same each run)
 Compare:  [--vs[=git-ref]] [--cmp=dir] [--expect=same]  BEFORE | AFTER | DIFF per shot and a table; both freeze the world.
@@ -69,8 +69,9 @@ Output:   [--crop=WxH] [--dx=px] [--dy=px] [--scale=N] [--cols=N] [--raw[=dir]] 
 Tiles take an index, a name or a kind (--tile=rio|"Las Vegas"|bank, slug-matched); names resolve in --tile(s),
 --iso, --lots' first field and the --list shot's tile/iso/lots too.
 
-Shot object (--list): {name, tile, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, scene,
+Shot object (--list): {name, tile, focus, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, scene,
   setlot:{owner,level,mortgaged,sign}, lots:[[t,owner,level,mortgaged,sign]], strike:[from,to,sec], crop:[x,y,w,h]|{w,h,dx,dy}, scale}
+  focus: defaults to true when tile is set (in-game FOCUS_VIEW: az=45, elev=20, zoom=2); set false or explicit zoom/elev/az to override
   scene: a named HUD scene (see __aw.scenarios) run before the shot's view is posed`);
   process.exit(0);
 }
@@ -124,7 +125,8 @@ const sheetOut = shotList // the sheet: --sheet=file.png, else --out itself when
   : outFile;
 const outDir = shotList ? (outFile.endsWith('.png') ? path.dirname(outFile) : outFile) : path.dirname(outFile); // list mode: --out is the shot directory itself, unless it's the sheet file
 const runFile = outFile.endsWith('.png') ? outFile.replace(/\.png$/, '.json') : path.join(outFile, 'run.json');
-const zooms = list(args.zooms ?? args.zoom ?? (tiles[0] !== undefined ? '2.2' : 'fit'));
+const focusArg = args.focus === undefined ? undefined : args.focus !== '0' && args.focus !== 'false';
+const zooms = list(args.zooms ?? args.zoom ?? ((focusArg ?? tiles[0] !== undefined) ? undefined : 'fit'));
 const elevs = list(args.elevs ?? args.elev);
 const azs = list(args.az);
 const lvs = list(args.lvs ?? args.lv);
@@ -424,7 +426,11 @@ async function capture(base, dir, quiet = false) {
         if (s.setlot !== undefined) await evalJs(`window.__aw.setLot(${s.tile ?? tiles[0] ?? 0}, ${JSON.stringify({ owner: s.setlot.owner ?? s.setlot.p, level: s.setlot.level ?? s.setlot.lv, mortgaged: s.setlot.mortgaged ?? s.setlot.m, sign: s.setlot.sign })}).then(() => window.__aw.step(0.6))`);
         await evalJs(`(async () => { const a = window.__aw, s = ${JSON.stringify(s)};
           ${freeze ? `await ${HOLD};` : ''}
-          const v = { hour: s.hour ?? 12, rotate: !!s.rotate, ui: s.ui ?? (${autostart} || !!s.scene), zoom: s.zoom ?? (s.tile !== undefined ? 3 : 'fit') };
+          const useFocus = s.focus ?? (s.tile !== undefined);
+          const v = { hour: s.hour ?? 12, rotate: !!s.rotate, ui: s.ui ?? (${autostart} || !!s.scene) };
+          if (useFocus) v.focus = true;
+          if (s.zoom !== undefined) v.zoom = s.zoom;
+          else if (!useFocus) v.zoom = 'fit';
           if (s.tile !== undefined) {
             const P = a.refs.POS[s.tile];
             if (s.lot || s.lx !== undefined || s.ly !== undefined || s.lz !== undefined) { // lot space: over the props origin, ly up from the plot top
@@ -433,7 +439,10 @@ async function capture(base, dir, quiet = false) {
             } else { v.x = P.x + (s.tx ?? 0); v.z = P.z + (s.tz ?? 0); v.lift = s.lift ?? 0; }
           }
           else { v.x = s.x ?? 0; v.z = s.z ?? 0; v.lift = s.lift ?? 0; }
-          if (s.elev !== undefined) v.elev = s.elev; if (s.az !== undefined) v.az = s.az;
+          if (s.elev !== undefined) v.elev = s.elev;
+          else if (!useFocus && !s.scene) v.elev = 52;
+          if (s.az !== undefined) v.az = s.az;
+          else if (!useFocus && !s.scene) v.az = 0;
           await a.setView(v);
           if (s.strike) await a.strike(...s.strike);
           if (s.time !== undefined) await a.scrub(s.time);
@@ -458,7 +467,14 @@ async function capture(base, dir, quiet = false) {
         }
         for (const hour of hours) {
           for (const az of azs) for (const time of times) {
-            const viewOpts = { hour, rotate: false, ui: autostart, zoom, ...(elev !== undefined ? { elev } : {}), ...(az !== undefined ? { az } : {}) };
+            const useFocus = focusArg ?? (tile !== undefined);
+            const viewOpts = {
+              hour, rotate: false, ui: autostart,
+              ...(useFocus ? { focus: true } : {}),
+              ...(zoom !== undefined ? { zoom } : {}),
+              ...(elev !== undefined ? { elev } : (!useFocus ? { elev: 52 } : {})),
+              ...(az !== undefined ? { az } : (!useFocus ? { az: 0 } : {})),
+            };
             if (freeze) await evalJs(HOLD);
             await evalJs(aimView(viewOpts, tile));
             if (strikeSpec) {

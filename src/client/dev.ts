@@ -12,7 +12,7 @@ import { camera, controls, dirtyShadow, finishTweens, fitZoom, jumpTo, lod, rend
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
-import { cam, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
+import { FOCUS_VIEW, cam, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
 import { G, actionBtn, cards, cardsSetAside, paused, session, stageOnly, waitingFor } from './store';
 
 // ---- Dev bridge (development builds only, loaded from main.tsx) ----
@@ -23,6 +23,7 @@ import { G, actionBtn, cards, cardsSetAside, paused, session, stageOnly, waiting
 export interface ViewOpts {
   tile?: number;
   select?: boolean;
+  focus?: boolean; // apply in-game FOCUS_VIEW defaults (az, elev, zoom) unless overridden
   x?: number;
   z?: number;
   lift?: number;
@@ -62,7 +63,7 @@ async function setView(opts: ViewOpts = {}) {
     if (opts.hour === null) clock.shift = 0;
     dirtyShadow();
   }
-  const spatial = opts.tile !== undefined || opts.x !== undefined || opts.z !== undefined || opts.lift !== undefined || opts.zoom !== undefined || opts.elev !== undefined || opts.az !== undefined;
+  const spatial = opts.focus || opts.tile !== undefined || opts.x !== undefined || opts.z !== undefined || opts.lift !== undefined || opts.zoom !== undefined || opts.elev !== undefined || opts.az !== undefined;
   if (spatial) {
     cam.follow = -1;
     if (opts.rotate === undefined) controls.autoRotate = false;
@@ -74,7 +75,10 @@ async function setView(opts: ViewOpts = {}) {
       if (opts.select) selectTile(i);
     }
     const cur = viewAngles();
-    jumpTo(tx, tz, opts.zoom ?? camera.zoom, opts.elev ?? cur.elev, opts.az ?? cur.az, lift);
+    const zoom = opts.zoom ?? (opts.focus ? FOCUS_VIEW.zoom : camera.zoom);
+    const elev = opts.elev ?? (opts.focus ? FOCUS_VIEW.elev : cur.elev);
+    const az = opts.az ?? (opts.focus ? FOCUS_VIEW.az : cur.az);
+    jumpTo(tx, tz, zoom, elev, az, lift);
   }
   if (opts.rotate !== undefined) controls.autoRotate = opts.rotate;
   finishTweens();
@@ -116,6 +120,7 @@ function parseUrlView(): ViewOpts | null {
   if (zoom !== undefined) opts.zoom = zoom;
   if (elev !== undefined) opts.elev = elev;
   if (az !== undefined) opts.az = az;
+  if (q.get('focus') === '1') opts.focus = true;
   if (q.has('rot')) opts.rotate = q.get('rot') === '1';
   return Object.keys(opts).length ? opts : null;
 }
@@ -283,7 +288,7 @@ export function initDev() {
     scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([k, s]) => [k, s.hint])),
     snapDataUrl: () => (loop.draw(), renderer.domElement.toDataURL('image/png')),
     audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
-    refs: { G, TILES, POS, LOT, PAD, clock, sky, U, camera, controls, renderer, scene, loop },
+    refs: { G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop },
   };
   (window as unknown as { __aw?: typeof api }).__aw = api;
   return () => { live = false; delete (window as unknown as { __aw?: typeof api }).__aw; };
