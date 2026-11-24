@@ -14,8 +14,8 @@ export const clock = { shift: 0, stop: null as number | null };
 
 type Row = [height: number, light: number, lightK: number, sky: number, skyK: number, zenith: number, horizon: number];
 const RAMP: Row[] = [
-  [-12, 0x8aa4ff, 0.3, 0x6678d8, 0.22, 0x03071a, 0x101c44],
-  [-6, 0x8aa4ff, 0.15, 0x8a70b8, 0.4, 0x172456, 0x6a3f7c],
+  [-12, 0x9ab4ff, 0.48, 0x768ce8, 0.42, 0x03071a, 0x101c44],
+  [-6, 0x9ab4ff, 0.28, 0x947ec4, 0.52, 0x172456, 0x6a3f7c],
   [FLIP, 0xff7a3c, 0, 0xc6869c, 0.54, 0x283975, 0xc76d6d],
   [0, 0xff7a3c, 0.7, 0xf09878, 0.68, 0x33478c, 0xff8a5a],
   [5, 0xffa060, 0.85, 0xf8b088, 0.85, 0x4560a8, 0xf0a880],

@@ -12,7 +12,7 @@ import { MISSILE_NAME } from './models/missile';
 
 const VACANT = 0xb9b2a0;
 
-const THROUGH = { floor: 0.1, plot: 0.5, ink: 0.9, card: { white: 0.3, dark: 0.85 } };
+const THROUGH = { floor: 0.06, plot: 0.18, ink: 0.75, card: { white: 0.35, dark: 0.72 } };
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
 const groundTex = memo((type: string, kind: string, color: number, L: number) => {

@@ -87,14 +87,26 @@ const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthT
 rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
 const texel = new THREE.Vector2(), unit = { value: 0.07 }, lim = { value: 0.72 }, ramp = { value: 0 };
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, texel: { value: texel }, unit, lim, ramp, span: { value: camera.far - camera.near } },
+  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, texel: { value: texel }, unit, lim, ramp, span: { value: camera.far - camera.near }, uLamp: U.uLamp },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tc, td; uniform vec2 texel; uniform float unit, lim, ramp, span; varying vec2 v;
+    uniform sampler2D tc, td; uniform vec2 texel; uniform float unit, lim, ramp, span, uLamp; varying vec2 v;
     ${OUTLINE_GLSL}
+    vec3 hdrExcess(vec2 uv) {
+      vec3 s = texture2D(tc, uv).rgb;
+      float m = max(s.r, max(s.g, s.b));
+      return m > 1.0 ? s * ((m - 1.0) / m) : vec3(0.0);
+    }
+    vec3 softTone(vec3 x) {
+      float m = max(x.r, max(x.g, x.b));
+      if (m <= 0.85) return x;
+      float d = (m - 0.85) / 0.35;
+      return x * ((0.85 + 0.15 * (d / (1.0 + d))) / m);
+    }
     void main() {
       vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
-      vec3 c = texture2D(tc, v).rgb;
+      vec3 base = texture2D(tc, v).rgb;
+      vec3 c = base;
       float z = texture2D(td, v).x * span, top = lim, sum = 0.;
       bool rim = false;
       for (int i = 0; i < 4; i++) {
@@ -102,11 +114,29 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
         float d = texture2D(td, u).x * span - z;
         sum += d;
         float s = d - n[i].y * ramp;
-        if (-s > top) { top = -s; c = outlineOf(texture2D(tc, u).rgb); }
+        if (-s > top) {
+          top = -s;
+          vec3 nc = texture2D(tc, u).rgb;
+          float nPeak = max(nc.r, max(nc.g, nc.b));
+          c = mix(nc, outlineOf(nc), smoothstep(1.35, 0.95, nPeak));
+        }
         rim = rim || abs(s) > lim;
       }
       float k = rim ? 0. : sum / unit;
-      gl_FragColor = vec4(k > 0.9 ? c * 1.32 + 0.035 : k < -0.9 ? c * 0.62 : c, 1.);
+      float selfPeak = max(base.r, max(base.g, base.b));
+      float bevelMask = smoothstep(1.3, 0.9, selfPeak);
+      float darkMul = mix(0.62, 0.80, uLamp);
+      float hiAdd = mix(0.035, 0.015, uLamp);
+      vec3 shaded = k > 0.9 ? c * mix(1.0, 1.32, bevelMask) + hiAdd * bevelMask : k < -0.9 ? c * mix(1.0, darkMul, bevelMask) : c;
+      // Subtle pixel-grid HDR bloom from >1.0 emissives (zero contribution in LDR daytime).
+      vec3 glow = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        glow += hdrExcess(v + n[i] * texel) * 0.16;
+        glow += hdrExcess(v + n[i] * texel * 2.0) * 0.06;
+      }
+      vec2 diag[4] = vec2[4](vec2(1, 1), vec2(-1, 1), vec2(1, -1), vec2(-1, -1));
+      for (int i = 0; i < 4; i++) glow += hdrExcess(v + diag[i] * texel) * 0.09;
+      gl_FragColor = vec4(softTone(shaded + glow * 0.55), 1.);
       #include <colorspace_fragment>
     }`,
   depthTest: false, depthWrite: false,
