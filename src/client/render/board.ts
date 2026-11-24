@@ -96,7 +96,7 @@ export function createBoard() {
     const lit = st && !st.mortgaged ? st.color : null;
     modelOwner(t, lit, o.props);
     if (!st) { if (opts?.sign !== false) sign(o.bld); }
-    else if (t.type === 'special') buildLevels(o.bld, t, st.level, st.mortgaged);
+    else if (t.type === 'special') buildLevels(o.bld, t, st.level, st.mortgaged, lit);
     else if (t.type === 'city') st.level ? building(o.bld, st.level, st.mortgaged ? 0x8c8c8c : new THREE.Color(t.color).lerp(new THREE.Color(0xffffff), 0.6).getHex(), col, st.mortgaged) : flag(o.bld, st.mortgaged ? 0x666666 : st.color);
     bake(o.bld); live[i] = liveOf(o.g);
     dirtyShadow();

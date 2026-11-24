@@ -2,7 +2,10 @@ import type { Group } from 'three';
 import type { Tile } from '../../../shared/data';
 import { drawProps, PK, type ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
-import { CITY_GLB, level } from './city';
+import { TOKEN_GLBS, hydrateActors } from '../actors';
+import { SCENERY_GLBS, hydrateScenery } from '../scenery';
+import { CITY_GLBS, level } from './city';
+import { MISSILE_GLB } from './missile';
 
 export { building, flag, sign } from './city';
 
@@ -14,14 +17,16 @@ export const defOf = (t: Tile) => MODELS[t.name] ?? MODELS[t.kind];
 export const modelKey = (t: Tile) => defOf(t)?.key;
 
 export function allGlbUrls(): string[] {
-  const urls: string[] = [];
+  const urls: string[] = [...TOKEN_GLBS, ...SCENERY_GLBS, ...CITY_GLBS, MISSILE_GLB];
   for (const d of Object.values(MODELS)) if (d.glb) urls.push(d.glb);
-  for (const u of Object.values(CITY_GLB)) if (u) urls.push(u);
   return urls;
 }
 
 let readyPromise: Promise<void> | null = null;
-export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()));
+export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()).then(() => {
+  hydrateActors();
+  hydrateScenery();
+}));
 export const modelsReady = () => preloadModels();
 
 export const buildProps = (g: Group, t: Tile) => {
@@ -38,13 +43,13 @@ export const buildProps = (g: Group, t: Tile) => {
   drawProps(g, def?.props ?? [], def?.scale ?? PK);
 };
 
-export const buildLevels = (g: Group, t: Tile, lv: number, m: boolean) => {
+export const buildLevels = (g: Group, t: Tile, lv: number, m: boolean, ownerColor?: number | null) => {
   const def = defOf(t);
   if (def?.glb) {
     const asset = getGlb(def.glb);
     if (asset?.levels.length) {
       for (let k = 1; k <= lv; k++) {
-        if (asset.levels[k - 1]) g.add(instantiateGlb(asset, { level: k, state: { mortgaged: m } }));
+        if (asset.levels[k - 1]) g.add(instantiateGlb(asset, { level: k, state: { mortgaged: m, ownerColor: m ? null : ownerColor } }));
       }
       return;
     }
@@ -83,8 +88,10 @@ if (import.meta.hot) {
 
   import.meta.hot.on('aw:model-reload', ({ url }: { url: string }) => {
     void reloadGlb(url).then(() => {
+      if (TOKEN_GLBS.includes(url)) { hydrateActors(); return; }
+      if (SCENERY_GLBS.includes(url)) { hydrateScenery(); return; }
       const keys = Object.values(MODELS).filter((d) => d.glb === url).map((d) => d.key);
-      if (Object.values(CITY_GLB).includes(url)) keys.push('__city__');
+      if (CITY_GLBS.includes(url)) keys.push('__city__');
       if (keys.length) onModelChange(keys);
     });
   });

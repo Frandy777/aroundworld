@@ -2,19 +2,25 @@ import * as THREE from 'three';
 import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
 import { scene, toon, lodMap, pixelTexture, texels, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
-import { PAL, dieRows, outline, paint, canvas, facePal, FACE, TORSO } from './art';
+import { PAL, dieRows, outline, paint, canvas } from './art';
 import { TILES } from '../../shared/data';
+import { getGlb, instantiateGlb } from './model-loader';
 
-// Legacy 22 texels/unit constant for unmigrated procedural tokens; remove once actors migrate to Blockbench.
-const U = 1 / 22;
-const BASE = 0.2;
-const NECK = 22, TILT = 0.35;
+export const TOKEN_GLBS = [
+  '/models/actors/token_0.glb',
+  '/models/actors/token_1.glb',
+  '/models/actors/token_2.glb',
+  '/models/actors/token_3.glb',
+];
+
 const SLOT: [number, number][] = [[-2.3, 2.35], [-1.0, 2.35], [-1.65, 0.75], [-0.35, 0.75]];
 const CAGE = ([[-0.6, -0.45], [0.6, -0.45], [-0.6, 0.45], [0.6, 0.45]] as [number, number][]).map(([x, z]): [number, number] => [LOT.x + x, LOT.z + z]);
 const MARK_Y = 3.3, PIN_Y = 3.2;
 const JAIL = TILES.findIndex((t) => t.kind === 'jail');
+
 export interface Token {
-  idx: number; color: number; g: THREE.Group; base: THREE.Group; marker: THREE.Mesh<THREE.ConeGeometry, THREE.MeshToonMaterial>;
+  idx: number; color: number; g: THREE.Group; visual: THREE.Group; base: THREE.Object3D | null;
+  marker: THREE.Mesh<THREE.ConeGeometry, THREE.MeshToonMaterial>;
   tile: number; slot: number; active: boolean; jailed: boolean; busy: boolean; ry: number; squash: number;
 }
 export const tokens: Token[] = [];
@@ -29,53 +35,31 @@ const spot = (tok: Token, i: number) => {
 };
 const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); dirtyShadow(); };
 
-type Part = [w: number, h: number, d: number, x: number, y: number, z: number, key: string];
-const BODY: Part[] = [
-  [5, 1, 8, 3.5, 0, 1.5, 'D'], [5, 2, 8, 3.5, 1, 1.5, 'x'], [4, 5, 6, 3, 3, 1.5, 'e'],
-  [12, 12, 9, 0, 8, 0, 'T'], [3, 8, 3, 7.5, 9, 0.5, 'B'], [3, 3, 3, 7.5, 6, 0.5, 's'], [6, 2, 6, 0, 20, 0, 's'],
-];
-const HEAD: Part[] = [[22, 16, 18, 0, 22, 0, 'F']];
-const HATS: Part[][] = [
-  [[24, 2, 20, 0, 38, 0, 'B'], [18, 2, 14, 0, 40, 0, 'B'], [10, 1, 6, 0, 42, 0, 'B'], [2, 1, 2, 0, 43, 0, 'D'], [16, 1, 6, 0, 38, 11, 'C']],
-  [[24, 3, 20, 0, 38, 0, 'A'], [20, 2, 16, 0, 41, 0, 'B'], [14, 2, 10, 0, 43, 0, 'B'], [6, 4, 6, 0, 45, 0, 'w']],
-  [[2, 5, 2, 0, 40, 0, 'm'], [2, 2, 2, 0, 45, 0, 'n'], [4, 2, 3, 3, 43, 0, 'N'], [3, 2, 3, 5.5, 45, 0, 'N'], [2, 2, 3, 7, 47, 0, 'n']],
-  [[20, 3, 16, 0, 38, 0, 'Y'], [14, 1, 10, 0, 41, 0, 'q'], [2, 3, 2, 8, 41, 7, 'Y'], [2, 3, 2, 8, 41, -7, 'Y'], [2, 4, 2, 0, 41, 7, 'Y'], [2, 4, 2, 0, 41, -7, 'Y'],
-    [2, 2, 1, 0, 39, 8.5, 'R'], [2, 2, 1, 6, 39, 8.5, 'L']],
-];
-const looks: ((k: string) => THREE.Material | THREE.Material[])[] = [];
-const look = (idx: number, color: number) => {
-  if (looks[idx]) return looks[idx];
-  const pal = facePal(color, idx), flat: Record<string, THREE.Material | THREE.Material[]> = {}, mat = (k: string) => (flat[k] ||= toon(pal[k]));
-  const sprite = (rows: string[][]) => lodMap(toon(0xffffff), (L: number) => pixelTexture(canvas(rows[L][0].length, rows[L].length, (g) => paint(g, rows[L], 0, 0, pal))));
-  const [h, S, B] = [...'hSB'].map(mat) as THREE.Material[];
-  flat.F = [h, h, h, S, sprite(FACE), h];
-  flat.T = [B, B, B, B, sprite(TORSO), B];
-  return (looks[idx] = mat);
-};
+function buildTokenVisual(tok: Token) {
+  tok.visual.clear();
+  tok.base = null;
+  const asset = getGlb(TOKEN_GLBS[tok.idx % TOKEN_GLBS.length]);
+  if (!asset) return;
+  const inst = instantiateGlb(asset, { state: { playerColor: tok.color } });
+  tok.base = inst.getObjectByName('base') ?? null;
+  if (tok.base) tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+  tok.visual.add(inst);
+}
+
+export function hydrateActors() {
+  for (const tok of tokens) if (tok) buildTokenVisual(tok);
+  dirtyShadow();
+}
 
 export function addToken(idx: number, color: number, tile: number) {
-  const g = new THREE.Group(), mat = look(idx, color);
-  const dark = new THREE.Color(color).multiplyScalar(0.7).getHex();
-  const base = new THREE.Group(); g.add(base);
-  for (const [r, h, c, y] of [[0.62, 0.12, dark, 0], [0.52, 0.08, color, 0.12]]) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), toon(c)); m.position.y = y + h / 2; base.add(m);
-  }
-  const body = new THREE.Group(), head = new THREE.Group();
-  body.position.y = BASE; head.position.y = NECK * U; head.rotation.x = -TILT; body.add(head); g.add(body);
-  const parts: [THREE.Group, number, Part[]][] = [[body, 0, BODY], [head, NECK, [...HEAD, ...HATS[idx]]]];
-  for (const [parent, y0, list] of parts) {
-    for (const [w, h, d, x, y, z, k] of list) {
-      for (const px of x ? [-x, x] : [0]) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), mat(k));
-        m.position.set(px * U, (y - y0 + h / 2) * U, z * U); m.castShadow = true; parent.add(m);
-      }
-    }
-  }
+  const g = new THREE.Group(), visual = new THREE.Group();
+  g.add(visual);
   const marker = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.8, 4), toon(color));
   marker.rotation.set(Math.PI, Math.PI / 4, 0);
   g.add(marker);
   scene.add(g);
-  const tok: Token = (tokens[idx] = { idx, color, g, base, marker, tile, slot: 0, active: false, jailed: false, busy: false, ry: 0, squash: 0 });
+  const tok: Token = (tokens[idx] = { idx, color, g, visual, base: null, marker, tile, slot: 0, active: false, jailed: false, busy: false, ry: 0, squash: 0 });
+  buildTokenVisual(tok);
   pin(tok); place(tok, tile);
   return tok;
 }
@@ -158,7 +142,7 @@ export function updateActors(t: number, dt: number) {
   for (const tok of tokens) {
     if (!tok || tok.busy) continue;
     const act = tok.active;
-    tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+    if (tok.base) tok.base.visible = !(tok.jailed && tok.tile === JAIL);
     tok.g.position.copy(spot(tok, tok.tile)).y += Math.abs(Math.sin(t * (act ? 4 : 2) + tok.idx)) * (act ? 0.35 : 0.08);
     tok.ry -= Math.atan2(Math.sin(tok.ry), Math.cos(tok.ry)) * (1 - Math.exp(-dt * 14));
     tok.g.rotation.y = tok.ry;

@@ -259,6 +259,9 @@ export function applyGlbState(root: THREE.Object3D, state: GlbState) {
       if (role.tintOwner) {
         if (state.roofColor !== undefined) mat.color.setHex(state.roofColor);
         else if (state.ownerColor !== undefined) mat.color.setHex(state.ownerColor ?? INK);
+        if (mat instanceof THREE.MeshToonMaterial && mat.emissiveMap && state.ownerColor !== undefined) {
+          mat.emissive.setHex(state.ownerColor ?? 0);
+        }
       } else if (role.tintWall && state.wallColor !== undefined) {
         mat.color.setHex(state.wallColor);
       } else if (role.tintAccent && state.accentColor !== undefined) {
@@ -280,11 +283,17 @@ export function instantiateGlb(asset: GlbAsset, opts: { level?: number; state?: 
   const clone = src.clone(true);
   cloneDynamicMaterials(clone);
   if (opts.state) applyGlbState(clone, opts.state);
-  if (!opts.level && asset.clips.length > 0) {
-    const mixer = new THREE.AnimationMixer(clone);
-    asset.clips.forEach((clip) => mixer.clipAction(clip).play());
-    clone.userData.tick = (t: number) => mixer.setTime(t);
-    mixer.setTime(0);
+  if (asset.clips.length > 0) {
+    const matching = asset.clips.filter((clip) => clip.tracks.some((tr) => {
+      const target = tr.name.split('.')[0];
+      return target ? !!clone.getObjectByName(target) : false;
+    }));
+    if (matching.length > 0) {
+      const mixer = new THREE.AnimationMixer(clone);
+      matching.forEach((clip) => mixer.clipAction(clip).play());
+      clone.userData.tick = (t: number) => mixer.setTime(t);
+      mixer.setTime(0);
+    }
   }
   return clone;
 }
