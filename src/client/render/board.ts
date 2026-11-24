@@ -166,7 +166,7 @@ export function createBoard() {
       return g.localToWorld(new THREE.Vector3(LOT.x, TOP + PAD.h + 0.35, LOT.z));
     },
     labels() {
-      const u = Math.min(pxUnit(fitZoom), CARD.w / 11), p = pxUnit(), h = lod.n ? u / 2 : u / 25, s = Math.sin(ELEV), c = Math.cos(ELEV);
+      const u = Math.min(2 * pxUnit(fitZoom), CARD.w / 11), p = pxUnit(), h = lod.n ? u / 2 : u / 25, s = Math.sin(ELEV), c = Math.cos(ELEV);
       const odd = (n: number) => 2 * Math.round((n - 1) / 2) + 1, w = odd(CARD.w / p), d = odd((CARD.d * s) / p);
       tiles.forEach((o) => {
         const { x, y, z } = o.g.position, g = (y + TOP + 0.03) * c;
@@ -193,7 +193,7 @@ export function createBoard() {
         if (popping || Math.abs(rise) > 1e-3) dirtyShadow();
       });
       const px = (camera.top - camera.bottom) / (camera.zoom * artH() * Math.sin(controls.getPolarAngle()));
-      const hop = [0, 1, 2, 1][Math.floor(t * 3) % 4] * px;
+      const hop = [0, 2, 4, 2][Math.floor(t * 3) % 4] * px;
       place(hoverCursor, hov === sel ? -1 : hov, hop); place(selCursor, sel, hop);
     },
   };

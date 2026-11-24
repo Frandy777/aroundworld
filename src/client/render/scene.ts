@@ -31,7 +31,7 @@ export const lodMap = <M extends THREE.Material & { map: THREE.Texture | null }>
   return mat;
 };
 
-const PX = 2;
+const PX = 1;
 const VIEW_H = 50;
 const cssH = () => rt.height * PX;
 export const artH = () => rt.height;
@@ -145,7 +145,7 @@ const postScene = new THREE.Scene().add(post), postCam = new THREE.OrthographicC
 
 const snapped = new THREE.Vector3();
 const shake = { mag: 0, dur: 0, left: 0, sx: 0, sy: 0, tick: 0 };
-const SHAKE_ART_PX = 7;
+const SHAKE_ART_PX = 14;
 
 export function shakeCamera(intensity: number, durationSec: number) {
   if (intensity <= 0 || durationSec <= 0 || document.hidden || navigator.webdriver) return;

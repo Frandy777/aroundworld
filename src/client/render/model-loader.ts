@@ -61,7 +61,7 @@ function isDynamic(r: MaterialRole) {
 function adaptTexture(tex: THREE.Texture | null | undefined) {
   if (!tex) return undefined;
   tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestMipmapNearestFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
