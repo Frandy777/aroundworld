@@ -1,0 +1,122 @@
+import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES, cityRent } from '../src/shared/data.ts';
+import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
+import { engineFallback, validateAnswer } from './engine.ts';
+import { shuffle, type Random } from './rng.ts';
+import type { OpenAsk, PromptKind } from './types.ts';
+
+export const RESERVE_CASH = 3_000;
+export const actionKind = (prompt: Prompt): PromptKind => prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k;
+
+const pickAmount = (item: PickItem) => item.amount ?? 0;
+
+function takeWithin(items: PickItem[], budget: number): number[] {
+  const selection: number[] = [];
+  for (const item of items) {
+    if (pickAmount(item) > budget) continue;
+    selection.push(item.index);
+    budget -= pickAmount(item);
+  }
+  return selection;
+}
+
+function minimalRaise(items: PickItem[], need: number): number[] {
+  const selection: PickItem[] = [];
+  let raised = 0;
+  for (const item of items) {
+    if (raised >= need) break;
+    selection.push(item);
+    raised += pickAmount(item);
+  }
+  // A later, larger mortgage can make one of the earlier lots redundant.
+  for (let index = selection.length - 1; index >= 0; index--) {
+    const amount = pickAmount(selection[index]);
+    if (raised - amount < need) continue;
+    raised -= amount;
+    selection.splice(index, 1);
+  }
+  return selection.map((item) => item.index);
+}
+
+export function downgradeValue(state: GameState, tileIndex: number): number {
+  const tile = TILES[tileIndex], owned = state.ownedByTile[tileIndex];
+  if (!owned?.level) return 0;
+  const rent = tile.type === 'city' ? cityRent(tile) : null;
+  const incomeLoss = rent && !owned.mortgaged ? rent[owned.level] - rent[owned.level - 1] : 0;
+  return tile.upgradeCost + 2 * incomeLoss;
+}
+
+function pickCandidates(
+  prompt: Extract<Prompt, { k: 'pick' }>, state: GameState, playerIndex: number, random: Random,
+): Answer[] {
+  const { items, rule } = prompt;
+  switch (rule.k) {
+    case 'one': {
+      if (prompt.of === 'player') return items.slice(0, 4).map((item) => [item.index]);
+      const sorted = [...items].sort((left, right) => downgradeValue(state, right.index) - downgradeValue(state, left.index));
+      if (!prompt.skip) return [...sorted.slice(-2), ...sorted.slice(0, 1)].map((item) => [item.index]);
+      const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
+      const self = sorted.findLast((item) => !isOpponent(item));
+      return [...sorted.filter(isOpponent).slice(0, 3), ...(self ? [self] : [])].map((item) => [item.index]);
+    }
+    case 'any': {
+      const sorted = [...items].sort((left, right) => pickAmount(left) - pickAmount(right));
+      return [sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3)].map((selection) => selection.map((item) => item.index));
+    }
+    case 'redeem': {
+      const sorted = items.filter((item) => pickAmount(item) <= rule.cash).sort((left, right) => pickAmount(left) - pickAmount(right));
+      return [
+        sorted.slice(0, 1).map((item) => item.index),
+        sorted.slice(-1).map((item) => item.index),
+        takeWithin(sorted, rule.cash),
+        takeWithin([...sorted].reverse(), rule.cash),
+        takeWithin(sorted, rule.cash - RESERVE_CASH),
+      ];
+    }
+    case 'raise': {
+      const need = rule.need - rule.cash;
+      const sorted = [...items].sort((left, right) => pickAmount(right) - pickAmount(left));
+      return [sorted, [...sorted].reverse(), shuffle(items, random)].map((order) => minimalRaise(order, need));
+    }
+  }
+}
+
+function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
+  const { prompt, player: playerIndex } = ask;
+  switch (prompt.k) {
+    case 'roll': return [];
+    case 'deed': case 'confirm': case 'news': return [true];
+    case 'pick': return pickCandidates(prompt, state, playerIndex, random);
+    case 'dep': {
+      const maxUnits = Math.floor(prompt.maxPrincipal / DEPOSIT_STEP);
+      const reservedUnits = Math.floor((state.players[playerIndex].cash - RESERVE_CASH) / DEPOSIT_STEP);
+      const middleTerm = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
+      return [
+        [1, DEPOSIT_MIN_ROUNDS], [Math.ceil(maxUnits / 2), middleTerm],
+        [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [maxUnits, DEPOSIT_MAX_ROUNDS],
+      ].map(([units, termRounds]) => ({ principal: units * DEPOSIT_STEP, termRounds }));
+    }
+    case 'casino': {
+      const { variant, maxBet } = prompt.view;
+      const minimumBet = variant === 'lucky' ? 100 : 200;
+      // Keep the symmetric Lucky number fixed across stakes so comparisons share the same hits.
+      return [minimumBet, Math.min(maxBet, 500), Math.floor(maxBet / 300) * 100, maxBet]
+        .map((bet) => ({ act: 'roll', bet, ...(variant === 'lucky' ? { pickedNumber: 6 } : {}) }));
+    }
+  }
+}
+
+export function legalActions(ask: OpenAsk, state: GameState, random: Random): Answer[] {
+  const { prompt } = ask;
+  const fallback = validateAnswer(prompt, engineFallback(prompt));
+  if (fallback === undefined) throw new Error(`Engine fallback is invalid for ${actionKind(prompt)} (ask ${ask.id})`);
+  if (prompt.k === 'roll') return [fallback];
+  const key = (answer: Answer) => JSON.stringify(Array.isArray(answer) ? [...answer].sort((left, right) => left - right) : answer);
+  const byChoice = new Map([[key(fallback), fallback]]);
+  for (const candidate of candidates(ask, state, random)) {
+    const answer = validateAnswer(prompt, candidate);
+    if (answer === undefined) continue;
+    const choice = key(answer);
+    if (!byChoice.has(choice)) byChoice.set(choice, answer);
+  }
+  return [...byChoice.values()];
+}

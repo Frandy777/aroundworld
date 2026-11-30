@@ -12,6 +12,7 @@
     "inspect": "node scripts/inspect.mjs",
     "test": "node --test test/",
     "shots": "node scripts/shot-matrix.mjs",
+    "balance": "node scripts/balance.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

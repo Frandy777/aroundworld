@@ -10,11 +10,13 @@
   - `render/models/{special,invest,public}/<key>.ts` — One `ModelDef` default-export per file, auto-collected by `models/index.ts` via `import.meta.glob` (no registry edits). Supports `props`, `scale`, `levels`, `owner` (`switchOf` in `light.ts`), and `lamps` (`render/lamps.ts`); see `builder.ts` and `special/hong-kong.ts`. Ordinary cities dispatch by level via `models/city.ts` + `models/city/*` over `kit.ts`.
   - `ui/` — Pixel-art HUD, cards/dialogs, `?dev=1` panel (`debug.tsx`). `.tsx` files must export components only so Vite Fast Refresh works.
   - `dev.ts` — Dev-only URL flags and `window.__aw` bridge (tree-shaken in production).
+- `sim/` — Headless Monte Carlo rollout bots & balance/fun telemetry (`scripts/balance.mjs` CLI, isolated via `tsconfig.sim.json`; never imported by `src/`).
 
 ## Commands & Verification
 
 - `npm run check` — TypeScript check only (`tsc -b`; `typecheck` is an alias).
 - `npm run inspect -- <model...>` — Opt-in model diagnostics (e.g. `las-vegas hong-kong`): per-level mesh/triangle counts, bounds and overhangs. Requires explicit model names; no assertions or full-scene sweep.
+- `npm run balance -- [flags]` — Opt-in headless Monte Carlo rollout simulation (`scripts/balance.mjs`, writes `/tmp/aw-balance/balance.{json,md}`). Run `npm run balance -- --help` for agent specs and horizon/rollout flags.
 - `npm run build` — Full typecheck + client & Worker production build.
 - `npm run shots` — Runs `scripts/shot-matrix.mjs` via headless Chrome (probes `localhost:5173`–`5176`, checks WebGL/GLSL/console errors, writes `/tmp/aw-shots/matrix[-<tile>].png` + `.json`). Run `node scripts/shot-matrix.mjs --help` for all flags and `--list` JSON schema.
 - `npm test` — Runs the game-rules unit tests in `test/` via `node --test` (Node ≥ 26 strips the `.ts` types natively).
