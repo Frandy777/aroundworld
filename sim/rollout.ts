@@ -8,19 +8,37 @@ import { PERSONAS, type DecisionProbe, type OpenAsk, type Persona, type RolloutC
 
 interface Trajectory extends Evaluation { stepLimited: boolean }
 
+function pairedStandardError(samples: Trajectory[], skipped: Trajectory[], persona: Persona, meanGain: number): number {
+  if (samples.length < 2) return 0;
+  const squaredError = samples.reduce((total, sample, index) => {
+    const gain = sample.utility[persona] - skipped[index].utility[persona];
+    return total + (gain - meanGain) ** 2;
+  }, 0);
+  return Math.sqrt(squaredError / (samples.length * (samples.length - 1)));
+}
+
 async function trajectory(
   saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number,
 ): Promise<Trajectory> {
-  return withRandom(randomFrom(seed), async () => {
+  let engineRandom = randomFrom(seed);
+  return withRandom(() => engineRandom(), async () => {
     const horizonRound = startRound + config.horizonRounds;
+    const playerCount = saved.checkpoint.S.players.length;
+    let turnSlot = saved.checkpoint.turnIndex, extraTurns = 0;
+    let policyRandom = randomFrom(deriveSeed(seed, 0));
     let boundary: Evaluation | undefined;
     const host = simulationHost((event: Ev) => {
-      if (event.t === 'turn' && event.round >= horizonRound && !boundary) {
-        boundary = evaluate(fork.S, ask.player, startRound);
-      }
+      if (event.t !== 'turn') return;
+      if (event.round >= horizonRound && !boundary) boundary = evaluate(fork.S, ask.player, startRound);
+      // Keep later turns paired even when a choice adds a prompt or dice draw to an earlier turn.
+      const nextSlot = (event.round - startRound) * playerCount + event.turnIndex;
+      extraTurns = nextSlot === turnSlot ? extraTurns + 1 : 0;
+      turnSlot = nextSlot;
+      const turnSeed = deriveSeed(deriveSeed(seed, turnSlot), extraTurns);
+      engineRandom = randomFrom(turnSeed);
+      policyRandom = randomFrom(deriveSeed(turnSeed, 0));
     });
     const fork = new Game(host, structuredClone(saved.checkpoint));
-    const policyRandom = randomFrom(deriveSeed(seed, 0));
     let failure: unknown;
     try {
       void fork.resume({ ...saved, tape: structuredClone(saved.tape) }).catch((error: unknown) => { failure = error; });
@@ -61,9 +79,16 @@ export async function rolloutAction(
   }
 
   const personaWinners: Record<Persona, number> = { rational: 0, averse: 0, gambler: 0, shark: 0 };
+  const bankMortgage = ask.prompt.k === 'pick' && ask.prompt.rule.k === 'any' && actions[0] === null;
   let bestIndex = 0, secondIndex = 0, normalizedUtilityGap = 0;
   for (const utilityPersona of PERSONAS) {
     const scores = trajectories.map((samples) => samples.reduce((sum, sample) => sum + sample.utility[utilityPersona], 0) / samples.length);
+    if (bankMortgage) {
+      // An optional mortgage should beat leaving the deed productive by more than the sampling noise.
+      for (let index = 1; index < scores.length; index++) {
+        scores[index] -= 2 * pairedStandardError(trajectories[index], trajectories[0], utilityPersona, scores[index] - scores[0]);
+      }
+    }
     const [best, second] = scores.map((_, index) => index).sort((left, right) => scores[right] - scores[left]);
     personaWinners[utilityPersona] = best;
     if (utilityPersona === persona) {

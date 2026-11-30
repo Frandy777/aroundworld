@@ -11,6 +11,7 @@ const DEFAULT_WORKERS = Math.min(4, availableParallelism());
 const DEFAULT_OUTPUT_DIRECTORY = '/tmp/aw-balance';
 const DEFAULT_ROUNDS = 200;
 const DEFAULT_MAX_SIM_ROUNDS = 300;
+const DEFAULT_HORIZON_ROUNDS = 13;
 const DEFAULT_MAX_ROLLOUT_STEPS = 600;
 const HELP = `Aroundworld Monte Carlo and balance telemetry
 
@@ -27,7 +28,7 @@ Options
   --max-sim-rounds N          Endless-game observation cap (default ${DEFAULT_MAX_SIM_ROUNDS})
   --agents SPEC,SPEC[,SPEC]   Two to four agent specs (default ${DEFAULT_AGENTS})
   --rollouts-per-action N     CRN samples per candidate (default 6)
-  --horizon-rounds N          Lookahead rounds (default 3)
+  --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
   --out DIR                   Write balance.json and balance.md (default ${DEFAULT_OUTPUT_DIRECTORY})
   --quiet                     Suppress timing and progress on stderr
@@ -85,7 +86,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     agents: specs as AgentSpec[],
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
     rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, 6, 'rollouts-per-action'),
-    horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, 3, 'horizon-rounds'),
+    horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, DEFAULT_HORIZON_ROUNDS, 'horizon-rounds'),
     maxRolloutSteps: integer(values['max-rollout-steps'], DEFAULT_MAX_ROLLOUT_STEPS, 'max-rollout-steps'),
   };
   const outputDirectory = resolve(values.out ?? values['out-dir'] ?? DEFAULT_OUTPUT_DIRECTORY);

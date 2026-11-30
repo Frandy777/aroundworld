@@ -1,4 +1,5 @@
 import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES, cityRent } from '../src/shared/data.ts';
+import { maxRounds } from '../src/shared/state.ts';
 import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
 import { engineFallback, validateAnswer } from './engine.ts';
 import { shuffle, type Random } from './rng.ts';
@@ -87,12 +88,14 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
     case 'deed': case 'confirm': case 'news': return [true];
     case 'pick': return pickCandidates(prompt, state, playerIndex, random);
     case 'dep': {
+      const maxTerm = Math.min(DEPOSIT_MAX_ROUNDS, maxRounds(state) - state.round);
+      if (maxTerm < DEPOSIT_MIN_ROUNDS) return [];
       const maxUnits = Math.floor(prompt.maxPrincipal / DEPOSIT_STEP);
       const reservedUnits = Math.floor((state.players[playerIndex].cash - RESERVE_CASH) / DEPOSIT_STEP);
       const middleTerm = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
       return [
-        [1, DEPOSIT_MIN_ROUNDS], [Math.ceil(maxUnits / 2), middleTerm],
-        [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [maxUnits, DEPOSIT_MAX_ROUNDS],
+        [1, DEPOSIT_MIN_ROUNDS], [Math.ceil(maxUnits / 2), Math.min(middleTerm, maxTerm)],
+        [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [maxUnits, maxTerm],
       ].map(([units, termRounds]) => ({ principal: units * DEPOSIT_STEP, termRounds }));
     }
     case 'casino': {
