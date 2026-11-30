@@ -1,8 +1,8 @@
 import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
 import { emptyDecisions, emptyLedger, emptySubsystems, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 
-const CURVE_ROUNDS = [1, 5, 10, 15, 20, 25, 30, 40, 60, 80];
-const DRAMA_ROUNDS = [10, 15, 20];
+const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
+const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
 const TILE_TYPES = ['city', 'special', 'invest', 'public'] as const;
 const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
 const SKIP_CAUSES = ['jail', 'party', 'stay'] as const;
@@ -236,7 +236,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
         ['First bankruptcy', ...(summary.firstBankruptcyRound ? Object.values(summary.firstBankruptcyRound).map(number) : Array<string>(8).fill('—'))],
       ]),
       table(['Round', 'Games observed', 'Mean cash/player', 'Mean net worth/player', 'Mean Gini', 'Mean alive'],
-        summary.roundCurves.map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
+        summary.roundCurves.filter((slice) => slice.games > 0).map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
       'Round slices include the final partial round when a game ends mid-round. Table-wide means and Gini include bankrupt players at zero.',
     ].join('\n\n')),
     section('Seat, turn order and agents', [
@@ -284,7 +284,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
       `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn swings of at least 20% per game.`,
       fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
       table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
-        fun.drama.map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
+        fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
           percent(slice.comebackWinRate), percent(slice.winnersFromBottomHalfRate)])),
       'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 50% of table worth or 1.6× the runner-up. Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
       `Skipped turns per player-game were ${number(fun.skippedTurnsPerPlayerGame.jail)} jail, ${number(fun.skippedTurnsPerPlayerGame.party)} party and ${number(fun.skippedTurnsPerPlayerGame.stay)} stay. ${percent(fun.passiveTurnRate)} of mover turns offered zero nontrivial choices to that mover. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
@@ -297,7 +297,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...tileHeaders],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
-      'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded. Revenue is direct posted property income. ROI divides that income by purchase and upgrade cash paid. Early buyers are unique player–tile pairs in completed games through round 15. Win rate added subtracts the equal-chance baseline and is shown in percentage points.',
+      'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded. Revenue is direct posted property income. ROI divides that income by purchase and upgrade cash paid. Early buyers are unique player–tile pairs in completed games through round 30. Win rate added subtracts the equal-chance baseline and is shown in percentage points.',
     ].join('\n\n')),
   ].join('\n\n') + '\n';
 }

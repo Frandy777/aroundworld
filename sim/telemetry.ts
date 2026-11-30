@@ -288,7 +288,7 @@ export class Collector {
         if (!event.owned) break;
         const tile = this.tiles[event.tile], previous = state.ownedByTile[event.tile];
         tile.peakLevel = Math.max(tile.peakLevel, event.owned.level);
-        if (!previous && state.round <= 15 && !tile.earlyBuyers.includes(event.owned.owner)) tile.earlyBuyers.push(event.owned.owner);
+        if (!previous && state.round <= 30 && !tile.earlyBuyers.includes(event.owned.owner)) tile.earlyBuyers.push(event.owned.owner);
         break;
       }
       case 'skip': {
