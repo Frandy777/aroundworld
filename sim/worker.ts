@@ -7,22 +7,37 @@ import { deriveSeed, randomFrom, shuffle, withRandom } from './rng.ts';
 import { answerAsk, simulationHost } from './engine.ts';
 import { rolloutAction } from './rollout.ts';
 import { Collector } from './telemetry.ts';
-import type { AgentSpec, DecisionProbe, GameTelemetry, Persona, SimConfig, WorkerJob, WorkerMessage } from './types.ts';
+import type { DecisionProbe, GameTelemetry, Persona, SimConfig, WorkerJob, WorkerMessage } from './types.ts';
 
-function seatAgents(config: SimConfig, gameIndex: number): AgentSpec[] {
+function gameLineup(config: SimConfig, gameIndex: number) {
   const playerCount = config.agents.length, blockIndex = Math.floor(gameIndex / playerCount);
-  const agents = shuffle(config.agents, randomFrom(deriveSeed(deriveSeed(config.seed, 0), blockIndex)));
+  // Rotate lineup entries so custom lineups can use the same agent in multiple seats.
+  const lineupIndices = config.agents.map((_, lineupIndex) => lineupIndex);
+  const seatOrder = shuffle(lineupIndices, randomFrom(deriveSeed(deriveSeed(config.seed, 0), blockIndex)));
   const rotation = gameIndex % playerCount;
-  return [...agents.slice(rotation), ...agents.slice(0, rotation)];
+  const lineupBySeat = [...seatOrder.slice(rotation), ...seatOrder.slice(0, rotation)];
+  const agentsBySeat = lineupBySeat.map((lineupIndex) => config.agents[lineupIndex]);
+  const riggedDraws: number[] = [];
+  if (new Set(config.agents).size > 1) {
+    const baseTurnOrder = shuffle(lineupIndices, randomFrom(deriveSeed(deriveSeed(config.seed, 2), blockIndex)));
+    // The opening roll consumes one pair per seat and sorts by ascending total.
+    for (const lineupIndex of lineupBySeat) {
+      const turnSlot = (baseTurnOrder.indexOf(lineupIndex) + rotation) % playerCount;
+      riggedDraws.push(turnSlot + 1, turnSlot + 1);
+    }
+  }
+  return { agentsBySeat, riggedDraws };
 }
 
 async function runGame(config: SimConfig, gameIndex: number): Promise<GameTelemetry> {
   const seed = deriveSeed(deriveSeed(config.seed, 1), gameIndex);
-  const agentsBySeat = seatAgents(config, gameIndex);
+  const { agentsBySeat, riggedDraws } = gameLineup(config, gameIndex);
   const roundCap = config.settings.mode === 'endless' ? config.maxSimRounds : Infinity;
   const collector = new Collector(gameIndex, seed, agentsBySeat, roundCap);
   const simulation = simulationHost({ emit: (event) => collector.emit(event), onTelemetry: (entry) => collector.onTelemetry(entry) });
-  const game = new Game(simulation.host, fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings), { checkpointing: true, silent: true });
+  const checkpoint = fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings);
+  checkpoint.riggedDraws = riggedDraws;
+  const game = new Game(simulation.host, checkpoint, { checkpointing: true, silent: true });
   const policySeed = deriveSeed(seed, 1);
   let decisionIndex = 0;
   return withRandom(randomFrom(deriveSeed(seed, 0)), async () => {

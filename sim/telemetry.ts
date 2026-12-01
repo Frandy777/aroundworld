@@ -197,6 +197,7 @@ interface TurnSlice {
   playerIndex: number;
   netWorth: number[];
   choices: number;
+  skipped: boolean;
 }
 
 export class Collector {
@@ -223,7 +224,10 @@ export class Collector {
 
   constructor(private gameIndex: number, private seed: number, private agentsBySeat: AgentSpec[], private roundCap: number) {
     this.subsystemsByPlayer = agentsBySeat.map(emptySubsystems);
-    this.players = agentsBySeat.map(() => ({ turns: 0, passiveTurns: 0, skips: { jail: 0, party: 0, stay: 0 }, maxConsecutiveHelplessRounds: 0 }));
+    this.players = agentsBySeat.map(() => ({
+      turns: 0, passiveTurns: 0, activeTurns: 0, activePassiveTurns: 0,
+      skips: { jail: 0, party: 0, stay: 0 }, maxConsecutiveHelplessRounds: 0,
+    }));
     this.helplessRounds = agentsBySeat.map(() => 0);
   }
 
@@ -241,7 +245,7 @@ export class Collector {
         if (event.round > state.round) this.finishRound();
         if (event.round > this.roundCap) { this.capped = true; return; }
         const playerIndex = state.turnOrder[event.turnIndex];
-        this.turn = { playerIndex, netWorth: netWorth(state), choices: 0 };
+        this.turn = { playerIndex, netWorth: netWorth(state), choices: 0, skipped: false };
         this.players[playerIndex].turns++;
         this.roundMovers.add(playerIndex);
         this.landed.clear();
@@ -285,6 +289,7 @@ export class Collector {
       case 'skip': {
         const player = state.players[event.player];
         this.players[event.player].skips[player.jail ? 'jail' : player.party ? 'party' : 'stay']++;
+        if (this.turn?.playerIndex === event.player) this.turn.skipped = true;
         break;
       }
       case 'casino':
@@ -434,7 +439,12 @@ export class Collector {
     if (!this.turn) return;
     const turn = this.turn;
     this.turn = undefined;
-    if (!turn.choices) this.players[turn.playerIndex].passiveTurns++;
+    const experience = this.players[turn.playerIndex];
+    if (!turn.skipped) experience.activeTurns++;
+    if (!turn.choices) {
+      experience.passiveTurns++;
+      if (!turn.skipped) experience.activePassiveTurns++;
+    }
     const values = netWorth(this.state);
     for (let playerIndex = 0; playerIndex < values.length; playerIndex++) {
       const before = turn.netWorth[playerIndex];

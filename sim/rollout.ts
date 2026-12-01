@@ -159,12 +159,12 @@ export async function rolloutAction(
     });
     return [...actionIndices].sort((left, right) => scores[right] - scores[left]);
   };
-  const rankings = Object.fromEntries(PERSONAS.map((utilityPersona) => [utilityPersona, rankActions(utilityPersona)])) as Record<Persona, number[]>;
-  const personaWinners = Object.fromEntries(PERSONAS.map((utilityPersona) => [utilityPersona, rankings[utilityPersona][0]])) as Record<Persona, number>;
-  const [bestIndex, secondIndex] = rankings[persona];
+  const [bestIndex, secondIndex] = rankActions(persona);
   const [best, second] = config.probeRollouts > 0
     ? await sampleActions([bestIndex, secondIndex], config.probeRollouts, config.rolloutsPerAction)
     : [selection[bestIndex], selection[secondIndex]];
+  const probePersonas = config.probeRollouts > 0 && actions.length === 2;
+  const personaUtilityGaps = PERSONAS.map(() => 0);
 
   const bestOutcomes = outcomesByAction[bestIndex], secondOutcomes = outcomesByAction[secondIndex];
   const pairedOutcomes = bestOutcomes.length > 1 ? bestOutcomes : secondOutcomes;
@@ -181,8 +181,19 @@ export async function rolloutAction(
       pairedWins += weight * (Math.abs(difference) <= 1e-9 ? 0.5 : Number(difference > 0));
       winMargin += weight * (Number(bestSample.win) - Number(secondSample.win));
       horizonLeadMargin += weight * (Number(bestSample.firstPlace) - Number(secondSample.firstPlace));
+      if (probePersonas) {
+        for (const [index, utilityPersona] of PERSONAS.entries()) {
+          personaUtilityGaps[index] += weight * (bestSample.utility[utilityPersona] - secondSample.utility[utilityPersona]);
+        }
+      }
     }
   }
+  const personaWinners = Object.fromEntries(PERSONAS.map((utilityPersona, index) => {
+    if (!probePersonas) return [utilityPersona, utilityPersona === persona ? bestIndex : rankActions(utilityPersona)[0]];
+    const gap = personaUtilityGaps[index];
+    if (gap === 0) return [utilityPersona, Math.min(bestIndex, secondIndex)];
+    return [utilityPersona, gap > 0 ? bestIndex : secondIndex];
+  })) as Record<Persona, number>;
   const totalWeight = best.length * weightPerSeed(pairedOutcomes);
   const normalizedUtilityGap = (bestUtility - secondUtility) / Math.max(totalWeight, Math.abs(bestUtility), Math.abs(secondUtility));
   const pairedWinShare = pairedWins / totalWeight;

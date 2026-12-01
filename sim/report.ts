@@ -173,6 +173,8 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
 
   const completed = games.filter((game) => game.outcome !== 'truncated');
   const experiences = games.flatMap((game) => game.players);
+  const turns = sum(experiences.map((player) => player.turns));
+  const skippedTurns = keyed(SKIP_CAUSES, (cause) => sum(experiences.map((player) => player.skips[cause])));
   const summary: BatchTelemetry = {
     games: gameCount, outcomes, completionRate: completed.length / gameCount, truncationRate: outcomes.truncated / gameCount,
     roundDistribution: distribution(games.map((game) => game.finalRound)),
@@ -207,13 +209,15 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
           comebackWinRate: ratio(bottomWins, bottomObservations), winnersFromBottomHalfRate: ratio(bottomWins, gamesReachingRound) };
       }),
       garbageTimeRatio: ratio(sum(completed.map((game) => game.garbageRounds ?? 0)), sum(completed.map((game) => game.finalRound))),
-      skippedTurnsPerPlayerGame: keyed(SKIP_CAUSES, (cause) => sum(experiences.map((player) => player.skips[cause])) / experiences.length),
-      passiveTurnRate: ratio(sum(experiences.map((player) => player.passiveTurns)), sum(experiences.map((player) => player.turns))),
+      skippedTurnsPerPlayerGame: keyed(SKIP_CAUSES, (cause) => skippedTurns[cause] / experiences.length),
+      passiveTurnRate: ratio(sum(experiences.map((player) => player.passiveTurns)), turns),
+      activePassiveTurnRate: ratio(sum(experiences.map((player) => player.activePassiveTurns)), sum(experiences.map((player) => player.activeTurns))),
+      skippedTurnRate: ratio(sum(Object.values(skippedTurns)), turns),
       maxConsecutiveHelplessRounds: experiences.reduce((peak, player) => Math.max(peak, player.maxConsecutiveHelplessRounds), 0),
       meanPlayerMaxConsecutiveHelplessRounds: sum(experiences.map((player) => player.maxConsecutiveHelplessRounds)) / experiences.length,
     },
   };
-  return { schemaVersion: 3, config, summary, games };
+  return { schemaVersion: 4, config, summary, games };
 }
 
 type Cell = string | number;
@@ -368,13 +372,13 @@ function decisionsSection(summary: BatchTelemetry, probeRollouts: number): strin
     percent(decision.closeCallRate), percent(decision.disagreementRate), percent(decision.meanNormalizedUtilityGap),
     percent(decision.meanPairedDominance), percent(decision.meanWinRateMargin), percent(decision.meanHorizonWinRateMargin)];
   const probeNote = probeRollouts > 0
-    ? 'The selected action and runner-up are compared out of sample on fresh shared seeds.'
-    : 'The selected action and runner-up are compared on the same samples used for selection, so estimates can reflect selection bias.';
+    ? 'The selected action and runner-up are compared out of sample on fresh shared seeds. For prompts with two candidates, persona disagreement uses each persona’s winner on those fresh samples. Prompts with more candidates use each persona’s winner from the selection samples.'
+    : 'The selected action and runner-up are compared on the same samples used for selection, so estimates can reflect selection bias. Persona disagreement also uses each persona’s winner from those samples.';
   return section('Decision tension and persona disagreement', [
     `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. ${number(fun.decisions.rollouts)} trajectories, with ${number(fun.decisions.stepLimitedRollouts)} stopped by the answer cap.`,
     table(['Prompt', 'Choices', 'Probed', 'No-brainer', 'Close call', 'Disagreement', 'Utility gap', 'Paired win share', 'Win margin', 'Horizon lead margin'],
       [decisionRow('All', fun.decisions), ...Object.entries(fun.byPrompt).map(([label, decision]) => decisionRow(label, decision))]),
-    `A nontrivial prompt has multiple distinct legal candidates. Persona disagreement uses each persona's winner from the selection samples. ${probeNote} Casino comparisons weight each immediate two-dice outcome class by its exact probability and reuse the cash-out continuation for every class on the same seed. The rational persona scores wealth share and standings across prompts. At the casino, it smooths changes in rank and first place, gives exact standings more weight near the end, and gives immediate cash losses more weight than equal gains.`,
+    `A nontrivial prompt has multiple distinct legal candidates. ${probeNote} Casino comparisons weight each immediate two-dice outcome class by its exact probability and reuse the cash-out continuation for every class on the same seed. The rational persona scores wealth share and standings across prompts. At the casino, it smooths changes in rank and first place, gives exact standings more weight near the end, and gives immediate cash losses more weight than equal gains.`,
     'Paired win share counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The signed utility gap compares mean utilities. Win and horizon lead margins compare completed-game wins and first place at evaluation, respectively.',
   ].join('\n\n'));
 }
@@ -388,7 +392,7 @@ function dramaSection(summary: BatchTelemetry): string {
       fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
         percent(slice.comebackWinRate), percent(slice.winnersFromBottomHalfRate)])),
     'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 1.6× the runner-up (or at least 50% of table worth with 3+ players alive). Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
-    `Skipped turns per player-game were ${number(fun.skippedTurnsPerPlayerGame.jail)} jail, ${number(fun.skippedTurnsPerPlayerGame.party)} party and ${number(fun.skippedTurnsPerPlayerGame.stay)} stay. ${percent(fun.passiveTurnRate)} of mover turns offered zero nontrivial choices to that mover. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
+    `Players skipped ${percent(fun.skippedTurnRate)} of mover turns, averaging ${number(fun.skippedTurnsPerPlayerGame.jail)} skips for jail, ${number(fun.skippedTurnsPerPlayerGame.party)} for party and ${number(fun.skippedTurnsPerPlayerGame.stay)} for stay per player-game. ${percent(fun.passiveTurnRate)} of all mover turns and ${percent(fun.activePassiveTurnRate)} of active turns offered the mover zero nontrivial choices. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
   ].join('\n\n'));
 }
 
@@ -400,7 +404,7 @@ function tileSections(summary: BatchTelemetry): string[] {
         ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
         ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
       ]),
-      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. Win rate added and its Wilson binomial score interval subtract the equal-chance baseline and are shown in percentage points. Multi-tile group observations cluster within games, and group intervals count each player–tile observation as an unweighted trial.`,
+      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its Wilson binomial score interval subtract the equal-chance baseline and are shown in percentage points. Multi-tile group observations cluster within games, and group intervals count each player–tile observation as an unweighted trial.`,
     ].join('\n\n')),
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
@@ -427,9 +431,10 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     metadata.push(`Casino rolls use exact immediate outcome probabilities. Trajectories run for up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers.`);
   }
   if (!symmetric && summary.games % config.agents.length !== 0) {
-    metadata.push(`Seat rotation balances evenly when --games is a multiple of ${config.agents.length}.`);
+    metadata.push(`Seat and turn-order rotations balance evenly when --games is a multiple of ${config.agents.length}.`);
   }
 
+  const positionControlNote = `Seats and turn-order slots both rotate evenly across agents in blocks of ${config.agents.length} games. Win and rank use completed games.`;
   const sections: string[] = [`# ${title}`, `${focus}\n\n${metadata.join(' ')}`];
   if (config.study === 'balance') {
     sections.push(
@@ -446,20 +451,20 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     const agentOrder = standings.map(([agent]) => agent);
     sections.push(
       agentStandingsSection(standings, summary, 'Playstyle standings'),
-      positionFairnessSection(summary, 'Seat and turn order control', 'Checked alongside playstyle standings to verify positional luck did not skew persona results. Win and rank use completed games.'),
+      positionFairnessSection(summary, 'Seat and turn order control', positionControlNote),
       decisionsSection(summary, config.probeRollouts),
       agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle'),
       pacingSection(summary),
       dramaSection(summary),
       ledgerSection(summary),
-      section('Study scope', 'Per-tile balance and early-buyer win-rate added are omitted from the meta report because unequal persona win rates bias early-buyer attribution. Run `--study balance` for unbiased board and tile balance; full raw metrics remain in `balance.json`.'),
+      section('Study scope', 'Per-tile balance and early-buyer win-rate added are omitted from the meta report because unequal persona win rates bias early-buyer attribution. Run `--study balance` for symmetric board and tile metrics. Full raw metrics remain in `balance.json`.'),
     );
   } else {
     const standings = orderedAgents(summary.fairness.byAgent);
     const agentOrder = standings.map(([agent]) => agent);
     sections.push(
       agentStandingsSection(standings, summary, 'Agent strength ladder'),
-      positionFairnessSection(summary, 'Seat and turn order control', 'Seats rotate across agents in blocks; turn order is drawn randomly per game and carries high variance when agent strength differs.'),
+      positionFairnessSection(summary, 'Seat and turn order control', positionControlNote),
       agentSubsystemsSection(agentOrder, summary, 'Subsystems by agent'),
       ledgerSection(summary),
       section('Study scope', 'Table pacing/Gini, drama/garbage time, single-seat decision probes and tile balance are omitted from the ladder report because heterogeneous agent strength confounds them. Run `--study balance` for symmetric game balance or `--study meta` for equal-depth playstyle diversity; full raw metrics remain in `balance.json`.'),

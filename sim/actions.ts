@@ -99,8 +99,10 @@ function pickCandidates(
     case 'any': {
       const sorted = [...items].sort((left, right) => pickAmount(left) - pickAmount(right));
       const byLowestYield = orderByMortgageSacrifice(state, items);
-      return [sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3), byLowestYield.slice(0, 1)]
-        .map((selection) => selection.map((item) => item.index));
+      return [
+        sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3),
+        byLowestYield.slice(0, 1), byLowestYield.slice(0, 2), byLowestYield.slice(0, 3),
+      ].map((selection) => selection.map((item) => item.index));
     }
     case 'redeem': return redeemSelections(state, items, rule.cash);
     case 'raise': {
@@ -134,8 +136,10 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
     case 'casino': {
       const { variant, maxBet } = prompt.view;
       const minimumBet = variant === 'lucky' ? 100 : 200;
+      const modestBet = Math.min(maxBet, 500), oneThirdBet = Math.floor(maxBet / 300) * 100;
+      const intermediateBet = Math.max(modestBet, Math.round(Math.sqrt(modestBet * oneThirdBet) / 100) * 100);
       // Keep the symmetric Lucky number fixed across stakes so comparisons share the same hits.
-      return [minimumBet, Math.min(maxBet, 500), Math.floor(maxBet / 300) * 100, maxBet]
+      return [minimumBet, modestBet, intermediateBet, oneThirdBet, maxBet]
         .map((bet) => ({ act: 'roll', bet, ...(variant === 'lucky' ? { pickedNumber: 6 } : {}) }));
     }
   }

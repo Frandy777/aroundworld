@@ -132,6 +132,8 @@ export interface Subsystems {
 export interface PlayerExperience {
   turns: number;
   passiveTurns: number;
+  activeTurns: number;
+  activePassiveTurns: number;
   skips: Record<Flag, number>;
   maxConsecutiveHelplessRounds: number;
 }
@@ -273,13 +275,15 @@ export interface BatchTelemetry {
     garbageTimeRatio: number | null;
     skippedTurnsPerPlayerGame: Record<Flag, number>;
     passiveTurnRate: number | null;
+    activePassiveTurnRate: number | null;
+    skippedTurnRate: number | null;
     maxConsecutiveHelplessRounds: number;
     meanPlayerMaxConsecutiveHelplessRounds: number;
   };
 }
 
 export interface BalanceReport {
-  schemaVersion: 3;
+  schemaVersion: 4;
   config: Omit<SimConfig, 'workers'>;
   summary: BatchTelemetry;
   games: GameTelemetry[];
