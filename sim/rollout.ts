@@ -38,10 +38,10 @@ async function trajectory(
       engineRandom = randomFrom(turnSeed);
       policyRandom = randomFrom(deriveSeed(turnSeed, 0));
     });
-    const fork = new Game(host, structuredClone(saved.checkpoint));
+    const fork = new Game(host, saved.checkpoint, { checkpointing: false });
     let failure: unknown;
     try {
-      void fork.resume({ ...saved, tape: structuredClone(saved.tape) }).catch((error: unknown) => { failure = error; });
+      void fork.resume(saved).catch((error: unknown) => { failure = error; });
       // An empty replay tape can suppress the boundary ask event, even though the pending ask exists.
       let pending = await nextAsk(fork, () => failure);
       if (pending?.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) {

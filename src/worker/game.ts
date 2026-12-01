@@ -29,7 +29,36 @@ const emptyMoveMods = (): MoveMods => ({ extraSteps: false, halfSteps: false, ba
 // What a restart keeps of a game: how a turn began (a checkpoint), and what that turn has taken from outside since (the tape: its dice, and the answers it was given).
 interface TapeEntry { kind: string; value: unknown } // kind: 'rnd' or the kind of prompt answered
 export interface TurnCheckpoint { S: GameState; moveMods: MoveMods[]; nextAskId: number; forfeitedPlayers: number[]; turnIndex: number; round: number; riggedDraws: number[] }
-export interface Saved { checkpoint: TurnCheckpoint; tape: TapeEntry[]; deadlineAt: number; consecutiveTimeouts: number; pausedAt: number; concededPlayers?: number[] } // concededPlayers: a mid-turn bankruptcy is not on the tape: it was no input the game asked for
+export interface Saved { checkpoint: TurnCheckpoint; tape: readonly TapeEntry[]; deadlineAt: number; consecutiveTimeouts: number; pausedAt: number; concededPlayers?: number[] } // concededPlayers: a mid-turn bankruptcy is not on the tape: it was no input the game asked for
+
+function cloneGameState(state: GameState, includeLog = true): GameState {
+  const ownedByTile: GameState['ownedByTile'] = {};
+  for (const key of Object.keys(state.ownedByTile)) {
+    const tile = +key;
+    ownedByTile[tile] = { ...state.ownedByTile[tile] };
+  }
+  return {
+    ...state,
+    settings: { ...state.settings },
+    players: state.players.map((player) => ({ ...player, deposit: player.deposit && { ...player.deposit } })),
+    ownedByTile,
+    turnOrder: state.turnOrder.slice(),
+    bankruptOrder: state.bankruptOrder.slice(),
+    log: includeLog ? state.log.map((line) => ({ ...line, message: line.message.map((segment) => typeof segment === 'string' ? segment : { ...segment }) })) : [],
+  };
+}
+
+const cloneMoveMods = (moveMods: MoveMods[]): MoveMods[] => moveMods.map((mods) => ({ ...mods }));
+
+function cloneTurnCheckpoint(checkpoint: Omit<TurnCheckpoint, 'forfeitedPlayers'> & { forfeitedPlayers: Iterable<number> }): TurnCheckpoint {
+  return {
+    ...checkpoint,
+    S: cloneGameState(checkpoint.S),
+    moveMods: cloneMoveMods(checkpoint.moveMods),
+    forfeitedPlayers: [...checkpoint.forfeitedPlayers],
+    riggedDraws: checkpoint.riggedDraws.slice(),
+  };
+}
 
 /** The game before its first turn. */
 export const fresh = (players: { name: string; color: number }[], settings: Settings): TurnCheckpoint => ({
@@ -103,17 +132,20 @@ export class Game {
   private pending: Pending | null = null;
   private forfeitedPlayers: Set<number>;
   private concededPlayers = new Set<number>();
-  private turnTape: TapeEntry[] = [];
-  private replayTape: TapeEntry[] | null = null; // null once the game is live
+  private turnTape: TapeEntry[] | null;
+  private replayTape: readonly TapeEntry[] | null = null; // null once the game is live
+  private replayIndex = 0;
   private restoredDeadlineAt = 0;
   private consecutiveTimeouts = 0;
   pausedAt = 0; // a dev room's pause: the epoch ms the game froze at. While set, no question's clock runs (answers are still taken) and a pending `deadlineAt` keeps its frozen deadline
   private onReplayCaughtUp?: () => void;
 
-  /** A game standing at a checkpoint: a new one (`fresh`), or the one a restart found. */
-  constructor(private host: Host, private checkpoint: TurnCheckpoint) {
-    this.S = structuredClone(checkpoint.S);
-    this.moveMods = structuredClone(checkpoint.moveMods);
+  /** A game standing at a checkpoint: a new one (`fresh`), or the one a restart found.
+   * Disable checkpointing for throwaway games that can discard prior log history. */
+  constructor(private host: Host, private checkpoint: TurnCheckpoint, { checkpointing = true } = {}) {
+    this.turnTape = checkpointing ? [] : null;
+    this.S = cloneGameState(checkpoint.S, checkpointing);
+    this.moveMods = cloneMoveMods(checkpoint.moveMods);
     this.nextAskId = checkpoint.nextAskId;
     this.forfeitedPlayers = new Set(checkpoint.forfeitedPlayers);
     this.riggedDraws = [...(checkpoint.riggedDraws ?? [])]; // a game saved before the dev panel has none
@@ -123,16 +155,20 @@ export class Game {
   get openAskEvent() { return this.pending?.askEvent ?? null; }
   get deadlineAt() { return this.pending?.deadlineAt ?? 0; }
   /** What a restart needs to bring the game back. */
-  get saved(): Saved { return { checkpoint: this.checkpoint, tape: this.turnTape, deadlineAt: this.deadlineAt, consecutiveTimeouts: this.consecutiveTimeouts, pausedAt: this.pausedAt, concededPlayers: [...this.concededPlayers] }; }
+  get saved(): Saved {
+    if (!this.turnTape) throw new Error('Checkpointing is disabled');
+    return { checkpoint: this.checkpoint, tape: this.turnTape, deadlineAt: this.deadlineAt, consecutiveTimeouts: this.consecutiveTimeouts, pausedAt: this.pausedAt, concededPlayers: [...this.concededPlayers] };
+  }
 
   // ---- Chance and the tape ----
   // The game is a chain of awaits, which a restart cannot carry over. A turn can be played again though: from its checkpoint, fed from the tape instead of the dice and the
   // players, it ends up where it stood. That holds while everything a turn takes from outside comes through `rnd` and `ask`, and while the clients hear nothing of the replay.
   private next(kind: string): TapeEntry | undefined {
-    const e = this.replayTape?.shift();
+    const e = this.replayTape?.[this.replayIndex];
     if (e) {
+      this.replayIndex++;
       if (e.kind !== kind) throw new Error(`the tape has ${e.kind} where the game wants ${kind}`);
-      this.turnTape.push(e);
+      this.turnTape?.push(e);
       return e;
     }
     if (this.replayTape) { this.replayTape = null; this.onReplayCaughtUp?.(); } // the tape is spent: live from here
@@ -142,7 +178,7 @@ export class Game {
     const e = this.next('rnd'), rigged = this.riggedDraws.shift(); // a draw of the replay takes its turn in the queue too, so the queue stands where it stood
     if (e) return e.value as number;
     const v = Math.min(max, rigged ?? 1 + Math.floor(Math.random() * max));
-    this.turnTape.push({ kind: 'rnd', value: v });
+    this.turnTape?.push({ kind: 'rnd', value: v });
     return v;
   }
   d6() { return this.rnd(6); }
@@ -181,13 +217,13 @@ export class Game {
       this.emit(askEvent);
       if (this.forfeitedPlayers.has(player) || this.S.players[player].bankruptRound) return this.settle(pend, fallback(prompt)); // a gone or bankrupt player is never waited on: the default answer stands
       this.arm(pend);
-      this.host.save();
+      if (this.turnTape) this.host.save();
     });
   }
   private settle(pend: Pending, answer: Answer) {
     if (this.pending !== pend) return;
     this.pending = null;
-    this.turnTape.push({ kind: pend.prompt.k, value: answer });
+    this.turnTape?.push({ kind: pend.prompt.k, value: answer });
     this.emit({ t: 'close', id: pend.id });
     pend.resolve(answer);
   }
@@ -220,7 +256,7 @@ export class Game {
       else if (pend) this.arm(pend); // asked in the freeze: it gets the clock its presence allows
     }
     this.emit({ t: 'paused', paused });
-    this.host.save();
+    if (this.turnTape) this.host.save();
   }
   /** The clock of the open question may have run out: then the default answer is taken (true). */
   tick(now: number) {
@@ -248,7 +284,7 @@ export class Game {
     this.toast(`${p.name} declared bankruptcy`, 'bad');
     this.goBankrupt(player);
     if (this.pending?.player === player) this.settle(this.pending, fallback(this.pending.prompt));
-    this.host.save();
+    if (this.turnTape) this.host.save();
   }
   dispose() { this.pending = null; }
 
@@ -355,7 +391,8 @@ export class Game {
   // ---- The game ----
   /** A turn begins: this is where a restart comes back to. */
   private mark(turnIndex: number, round: number) {
-    this.checkpoint = structuredClone({ S: this.S, moveMods: this.moveMods, nextAskId: this.nextAskId, forfeitedPlayers: [...this.forfeitedPlayers], turnIndex, round, riggedDraws: this.riggedDraws });
+    if (!this.turnTape) return;
+    this.checkpoint = cloneTurnCheckpoint({ S: this.S, moveMods: this.moveMods, nextAskId: this.nextAskId, forfeitedPlayers: this.forfeitedPlayers, turnIndex, round, riggedDraws: this.riggedDraws });
     this.turnTape = [];
   }
 
@@ -363,6 +400,7 @@ export class Game {
   resume({ tape, deadlineAt, consecutiveTimeouts, pausedAt, concededPlayers }: Omit<Saved, 'checkpoint'>) {
     if (this.S.over) return Promise.resolve();
     return new Promise<void>((caughtUp, fail) => {
+      this.replayIndex = 0;
       this.replayTape = tape; this.restoredDeadlineAt = deadlineAt ?? 0; this.consecutiveTimeouts = consecutiveTimeouts ?? 0; this.pausedAt = pausedAt ?? 0; this.concededPlayers = new Set(concededPlayers ?? []); this.onReplayCaughtUp = caughtUp; // a game saved before the count (or before pausing, or before conceding) has none
       this.run(true).then(caughtUp, (err) => { if (this.replayTape) fail(err); else console.error('game crashed', err); });
     });
@@ -371,7 +409,7 @@ export class Game {
   async run(resumed = false) {
     const S = this.S;
     if (!resumed) {
-      this.emit({ t: 'start', state: structuredClone(S) });
+      this.emit({ t: 'start', state: cloneGameState(S) });
       this.rollOrder();
       this.log(['Game started. Good luck!']);
     }
@@ -391,7 +429,7 @@ export class Game {
     }
     this.emit({ t: 'over', rank: ranking(S) });
     this.mark(turnIndex, round); // the finished game is what a restart finds
-    this.host.save();
+    if (this.turnTape) this.host.save();
   }
 
   private rollOrder() {
