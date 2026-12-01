@@ -7,7 +7,7 @@ import { deriveSeed, randomFrom, shuffle, withRandom } from './rng.ts';
 import { answerAsk, simulationHost } from './engine.ts';
 import { rolloutAction } from './rollout.ts';
 import { Collector } from './telemetry.ts';
-import type { DecisionProbe, GameTelemetry, Persona, SimConfig, WorkerJob, WorkerMessage } from './types.ts';
+import type { DecisionProbe, GameTelemetry, Persona, SimConfig, WorkerCommand, WorkerJob, WorkerMessage } from './types.ts';
 
 function gameLineup(config: SimConfig, gameIndex: number) {
   const playerCount = config.agents.length, blockIndex = Math.floor(gameIndex / playerCount);
@@ -69,19 +69,20 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
   });
 }
 
-async function runBatch({ config, workerIndex, workerCount }: WorkerJob): Promise<void> {
-  for (let gameIndex = workerIndex; gameIndex < config.games; gameIndex += workerCount) {
-    try {
-      const game = await runGame(config, gameIndex);
-      parentPort?.postMessage({ game } satisfies WorkerMessage);
-    } catch (error) {
-      const detail = (error instanceof Error ? error.stack ?? error.message : String(error))
-        .replace(/data:text\/javascript;base64,[\w+/=]+/g, 'sim-worker.mjs');
-      parentPort?.postMessage({ error: `Game ${gameIndex} failed: ${detail}` } satisfies WorkerMessage);
-      return;
-    }
-  }
-}
+const port = parentPort;
+if (!port) throw new Error('The simulation worker must run in a worker thread');
+const { config } = workerData as WorkerJob;
 
-if (!parentPort) throw new Error('The simulation worker must run in a worker thread');
-await runBatch(workerData as WorkerJob);
+port.on('message', async (command: WorkerCommand) => {
+  if ('done' in command) { port.close(); return; }
+  const { gameIndex } = command;
+  try {
+    const game = await runGame(config, gameIndex);
+    port.postMessage({ game } satisfies WorkerMessage);
+  } catch (error) {
+    const detail = (error instanceof Error ? error.stack ?? error.message : String(error))
+      .replace(/data:text\/javascript;base64,[\w+/=]+/g, 'sim-worker.mjs');
+    port.postMessage({ error: `Game ${gameIndex} failed: ${detail}` } satisfies WorkerMessage);
+    port.close();
+  }
+});

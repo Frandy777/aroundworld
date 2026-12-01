@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { diffSummary, markdownDiff, readBalanceReport } from './diff.ts';
 import { buildReport, markdownReport } from './report.ts';
 import { runSimulations } from './runner.ts';
 import { BASELINES, isRolloutAgent, PERSONAS, STUDIES, type AgentSpec, type BalanceReport, type SimConfig, type Study } from './types.ts';
@@ -12,7 +13,7 @@ const STUDY_LINEUPS: Record<Exclude<Study, 'balance'>, AgentSpec[]> = {
   meta: ['rollout:rational', 'rollout:averse', 'rollout:gambler', 'rollout:shark'],
   ladder: ['rollout:rational', 'cautious', 'greedy', 'random'],
 };
-const DEFAULT_WORKERS = Math.min(4, availableParallelism());
+const DEFAULT_WORKERS = Math.max(1, availableParallelism() - 1);
 const DEFAULT_OUTPUT_DIRECTORY = '/tmp/aw-balance';
 const DEFAULT_ROUNDS = 200;
 const DEFAULT_MAX_SIM_ROUNDS = 300;
@@ -24,6 +25,7 @@ const HELP = `Aroundworld Monte Carlo simulation and evaluation
 Usage
   npm run balance -- [options]
   node scripts/balance.mjs [options]
+  npm run balance -- --diff BASELINE.json CANDIDATE.json [--out DIR]
 
 Studies (--study)
   balance   Symmetric rational lineup for game balance, economy, tiles, pacing & tension (default)
@@ -45,6 +47,8 @@ Options
   --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
   --out DIR                   Write balance.json and balance.md (default ${DEFAULT_OUTPUT_DIRECTORY})
+  --vs BASELINE.json          Compare the simulation with a baseline and write diff.md to the output directory
+  --diff                      Print a diff of two existing reports and write diff.md if --out is supplied
   --quiet                     Suppress timing and progress on stderr
   --help                      Show this help
 
@@ -116,8 +120,9 @@ function* jsonReport({ schemaVersion, config, summary, games }: BalanceReport): 
 }
 
 export async function main(args: string[] = process.argv.slice(2)): Promise<void> {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args,
+    allowPositionals: true,
     options: {
       study: { type: 'string' }, players: { type: 'string' },
       games: { type: 'string' }, seed: { type: 'string' }, workers: { type: 'string' }, mode: { type: 'string' }, rounds: { type: 'string' },
@@ -125,10 +130,27 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
       'rollouts-per-action': { type: 'string' }, rollouts: { type: 'string' }, 'probe-rollouts': { type: 'string' },
       'horizon-rounds': { type: 'string' }, horizon: { type: 'string' },
       'max-rollout-steps': { type: 'string' }, out: { type: 'string' }, 'out-dir': { type: 'string' },
-      quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      vs: { type: 'string' }, diff: { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values.help) { process.stdout.write(HELP); return; }
+  const outputArg = values.out ?? values['out-dir'];
+  if (values.diff) {
+    const conflict = Object.keys(values).find((option) => !['diff', 'out', 'out-dir'].includes(option));
+    if (conflict) throw new Error(`--diff cannot be combined with --${conflict}`);
+    if (positionals.length !== 2) throw new Error('--diff requires exactly two paths: BASELINE.json CANDIDATE.json');
+    const [baseline, candidate] = await Promise.all(positionals.map(readBalanceReport));
+    const markdown = markdownDiff(baseline, candidate);
+    if (outputArg !== undefined) {
+      const outputDirectory = resolve(outputArg);
+      await mkdir(outputDirectory, { recursive: true });
+      await writeFile(join(outputDirectory, 'diff.md'), markdown);
+    }
+    process.stdout.write(markdown);
+    return;
+  }
+  if (positionals.length) throw new Error('Positional paths require --diff');
+  if (values.vs !== undefined && !values.vs.trim()) throw new Error('--vs requires a baseline JSON path');
   const { study, agents } = resolveStudyAndAgents(values.study, values.players, values.agents);
   const mode = values.mode ?? 'limited';
   if (mode !== 'limited' && mode !== 'endless') throw new Error('--mode must be limited or endless');
@@ -144,7 +166,8 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, DEFAULT_HORIZON_ROUNDS, 'horizon-rounds'),
     maxRolloutSteps: integer(values['max-rollout-steps'], DEFAULT_MAX_ROLLOUT_STEPS, 'max-rollout-steps'),
   };
-  const outputDirectory = resolve(values.out ?? values['out-dir'] ?? DEFAULT_OUTPUT_DIRECTORY);
+  const outputDirectory = resolve(outputArg ?? DEFAULT_OUTPUT_DIRECTORY);
+  const baseline = values.vs === undefined ? undefined : await readBalanceReport(values.vs);
   const startedAt = performance.now();
   let lastProgressAt = startedAt;
   const games = await runSimulations(config, (finished, total) => {
@@ -163,6 +186,11 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   ]);
   const { summary } = report;
   process.stdout.write(`[${config.study}] ${summary.games} games, ${summary.games - summary.outcomes.truncated} completed, ${summary.outcomes.truncated} truncated. Cash residual ${summary.ledger.residual}.\n`);
+  if (baseline) {
+    const diffPath = join(outputDirectory, 'diff.md');
+    await writeFile(diffPath, markdownDiff(baseline, report));
+    process.stdout.write(`A/B diff · ${diffSummary(baseline, report)} · ${diffPath}\n`);
+  }
 }
 
 if (import.meta.main) {

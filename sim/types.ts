@@ -289,7 +289,8 @@ export interface BalanceReport {
   games: GameTelemetry[];
 }
 
-export interface WorkerJob { config: SimConfig; workerIndex: number; workerCount: number; visits: VisitProbabilities }
+export interface WorkerJob { config: SimConfig; visits: VisitProbabilities }
+export type WorkerCommand = { gameIndex: number } | { done: true };
 export type WorkerMessage = { game: GameTelemetry } | { error: string };
 
 const table = <Key extends string, Value>(keys: readonly Key[], create: () => Value) =>

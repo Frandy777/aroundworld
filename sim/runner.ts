@@ -3,7 +3,7 @@ import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { build, type Plugin } from 'esbuild';
-import type { GameTelemetry, SimConfig, WorkerJob, WorkerMessage } from './types.ts';
+import type { GameTelemetry, SimConfig, WorkerCommand, WorkerJob, WorkerMessage } from './types.ts';
 import type { VisitProbabilities } from './visits.ts';
 
 const gamePath = fileURLToPath(new URL('../src/worker/game.ts', import.meta.url));
@@ -46,21 +46,37 @@ export async function runSimulations(
   const workerCount = Math.min(config.games, config.workers);
   const workers: Worker[] = [];
   const games: GameTelemetry[] = [];
-  let finished = 0;
+  let nextGameIndex = 0, finished = 0;
   try {
     await Promise.all(Array.from({ length: workerCount }, (_, workerIndex) => new Promise<void>((resolve, reject) => {
-      const workerData: WorkerJob = { config, workerIndex, workerCount, visits };
+      const workerData: WorkerJob = { config, visits };
       const worker = new Worker(code, { workerData });
       workers.push(worker);
+      let assignedGameIndex: number | null = null;
+      const assignGame = () => {
+        assignedGameIndex = nextGameIndex < config.games ? nextGameIndex++ : null;
+        const command: WorkerCommand = assignedGameIndex === null ? { done: true } : { gameIndex: assignedGameIndex };
+        worker.postMessage(command);
+      };
       worker.on('message', (message: WorkerMessage) => {
         if ('error' in message) { reject(new Error(message.error)); return; }
         const { game } = message;
-        if (games[game.gameIndex]) { reject(new Error(`Worker repeated game ${game.gameIndex}`)); return; }
+        if (game.gameIndex !== assignedGameIndex) {
+          reject(new Error(`Worker ${workerIndex} returned unexpected game ${game.gameIndex}`));
+          return;
+        }
+        // Aggregate in game order regardless of which worker finishes first.
         games[game.gameIndex] = game;
+        assignGame();
         progress(++finished, config.games);
       });
       worker.once('error', reject);
-      worker.once('exit', (exitCode) => exitCode === 0 ? resolve() : reject(new Error(`Worker ${workerIndex} exited with code ${exitCode}`)));
+      worker.once('exit', (exitCode) => {
+        if (exitCode !== 0) reject(new Error(`Worker ${workerIndex} exited with code ${exitCode}`));
+        else if (assignedGameIndex !== null) reject(new Error(`Worker ${workerIndex} exited before returning game ${assignedGameIndex}`));
+        else resolve();
+      });
+      assignGame();
     })));
     if (finished !== config.games) throw new Error(`Workers returned ${finished} of ${config.games} games`);
     return games;
