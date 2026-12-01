@@ -293,7 +293,7 @@ function tableSubsystemsSection(summary: BatchTelemetry): string {
       ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
       : 'No fixed deposits were placed.',
     subsystems.military.picks
-      ? `Military strikes targeted the current net-worth leader ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
+      ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
       : 'No military strikes were made.',
     table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
       CASINO_VARIANTS.map((variant) => {

@@ -355,7 +355,8 @@ export class Collector {
           if (Array.isArray(answer)) {
             const target = this.state.ownedByTile[answer[0]].owner;
             if (target === playerIndex) subsystems.military.selfTargets++;
-            if (target === ranking(this.state)[0].player) subsystems.military.leaderTargets++;
+            const leader = ranking(this.state).find((row) => row.player !== playerIndex)?.player;
+            if (target === leader) subsystems.military.leaderTargets++;
           }
         }
         break;
