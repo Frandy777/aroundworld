@@ -77,7 +77,7 @@ test('concede mid mortgage-pick: the ask\'s continuation must not touch the esta
   const [A, B] = g.S.turnOrder;
   give(g, 1, A, 0); // Wellington: mortgaging raises 800
   give(g, 2, A, 0); // Canberra: 900 more — enough to avoid a forced mortgage
-  give(g, 3, B, 1); // Sydney Lv 1: rent 650
+  give(g, 3, B, 1); // Sydney Lv 1: rent 1040
   setCash(g, A, 500);
   await goto(g, h, A, 3);
   const pick = h.pending;
@@ -112,7 +112,7 @@ test('the creditor concedes mid pick: the payment goes to the bank', async () =>
   await answer(g, h, [1]); // A mortgages Wellington
   assert.equal(g.S.ownedByTile[1].mortgaged, true, 'Wellington mortgaged');
   assert.equal(g.S.ownedByTile[1].owner, A);
-  assert.equal(cash(g, A), 800 - 150, 'the rest of the 650 rent went to the bank, not to B');
+  assert.equal(cash(g, A), 800 - 540, 'the rest of the 1,040 rent went to the bank, not to B');
   assert.equal(cash(g, B), 0, 'bankruptcy took what B had collected');
   g.dispose();
 });

@@ -1,7 +1,7 @@
 // Regular cities: bought, upgraded, rented.
 //   unowned — a BUY offer at the tile's price; nothing is asked when cash can't reach it. Buying records paid 0.
 //   upgrade — an UPGRADE card at `up` per level, to Lv 3; a maxed lot stays silent.
-//   rent    — price/10, /4, /2, /1 by level; a whole region in one hand adds 50% (monopoly);
+//   rent    — 15% / 40% / 80% / 150% of the price by level; a whole region in one hand adds 50% (monopoly);
 //             a mortgaged tile or a jailed owner collects nothing.
 //   redeem  — a turn may open by buying mortgaged lots back at their full lot value — offered only
 //             while the cheapest is affordable, and the pick must fit the cash.
@@ -60,10 +60,10 @@ test('an owned city offers UPGRADE at `up`; a maxed lot stays silent', async () 
   assert.equal(h.pending.player, B);
 });
 
-test('city rent by level: price/10, /4, /2, price', async () => {
+test('city rent by level: 15% / 40% / 80% / 150% of the price', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  const rents = [160, 400, 800, 1600]; // Wellington: price 1600
+  const rents = [240, 640, 1280, 2400]; // Wellington: price 1600
   for (let lv = 0; lv < 4; lv++) {
     give(g, WEL, B, lv);
     const [a0, b0] = [cash(g, A), cash(g, B)];
@@ -79,14 +79,14 @@ test('a whole region in one hand adds 50% to the rent', async () => {
   const [A, B] = g.S.turnOrder;
   give(g, SYD, B, 0);
   await goto(g, h, A, SYD);
-  assert.equal(cash(g, A), START_CASH - 260, 'no monopoly yet');
+  assert.equal(cash(g, A), START_CASH - 390, 'no monopoly yet');
 
   await idle(g, h);
   give(g, WEL, B, 0); give(g, CAN, B, 0); // all of Oceania now
   assert(hasMonopoly(g.S, TILES[SYD]));
   await goto(g, h, A, SYD);
-  assert.equal(cash(g, A), START_CASH - 260 - 390);
-  assert.equal(cash(g, B), START_CASH + 260 + 390);
+  assert.equal(cash(g, A), START_CASH - 390 - 585);
+  assert.equal(cash(g, B), START_CASH + 390 + 585);
 });
 
 test('a mortgaged city, or a jailed owner, collects nothing', async () => {

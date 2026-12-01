@@ -280,7 +280,7 @@ export class Game {
   give(player: number, amount: number, reason: Msg | string, bank = true) {
     if (amount <= 0 || this.S.players[player].bankruptRound) return;
     this.cash(player, amount, reason);
-    if (bank) this.bonus('Zurich', [100, 200, 300], m`${P(player)} got money from the bank`, false);
+    if (bank) this.bonus('Zurich', [50, 100, 150], m`${P(player)} got money from the bank`, false);
   }
   /** A special tile pays its owner by level, for what `reason` says somebody did. */
   private bonus(name: string, vals: number[], reason: Msg, bank = true) {
@@ -437,7 +437,7 @@ export class Game {
       const dieA = this.d6(), dieB = this.d6(), isDoubles = dieA === dieB;
       this.emit({ t: 'dice', dieA, dieB });
       if (isDoubles) {
-        this.bonus('Rio', [200, 500, 1000], m`${P(player)} rolled doubles`);
+        this.bonus('Rio', [150, 300, 450], m`${P(player)} rolled doubles`);
         if (++doubles === 3) {
           this.toast(`${p.name} rolled doubles 3 times!`, 'bad');
           this.log(m`${P(player)} rolled doubles 3 times`);
@@ -502,11 +502,11 @@ export class Game {
   private async toll(player: number, i: number) {
     const S = this.S, t = TILES[i], o = S.ownedByTile[i], p = S.players[player];
     if (t.kind === 'choke') {
-      const fee = [200, 300, 400, 500][this.count(o.owner, 'choke') - 1];
+      const fee = [100, 150, 200, 250][this.count(o.owner, 'choke') - 1];
       this.toast(m`Toll at ${T(i)}: -${money(fee)}`, 'bad');
       await this.pay(player, fee, m`toll at ${T(i, true)}`, o.owner);
     } else if (t.name === 'Hong Kong') {
-      const fee = Math.round((p.cash * [0.05, 0.1, 0.15][o.level]) / 10) * 10;
+      const fee = Math.round((p.cash * [0.03, 0.05, 0.07][o.level]) / 10) * 10;
       this.toast(m`${T(i)} levy: -${money(fee)}`, 'bad');
       await this.pay(player, fee, m`${T(i, true)} levy`, o.owner);
     }

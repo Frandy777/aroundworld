@@ -20,7 +20,7 @@ test('a shortfall hands over the cash first, then opens a mortgage pick at half 
   const [A, B] = g.S.turnOrder;
   give(g, WEL, A, 0); // half of 1600 → 800
   give(g, CAN, A, 0); // 900
-  give(g, SYD, B, 1); // rent 650
+  give(g, SYD, B, 1); // rent 1040
   setCash(g, A, 500);
   await goto(g, h, A, SYD);
   const pick = asked(h, 'pick');
@@ -29,7 +29,7 @@ test('a shortfall hands over the cash first, then opens a mortgage pick at half 
   assert.equal(cash(g, A), 0, 'the cash is already paid');
   assert.equal(cash(g, B), START_CASH + 500, 'the creditor received it');
   assert.equal(pick.prompt.rule.cash, 0);
-  assert.equal(pick.prompt.rule.need, 150, 'what is still owed');
+  assert.equal(pick.prompt.rule.need, 540, 'what is still owed');
   assert.deepEqual(pick.prompt.items, [
     { index: WEL, level: 0, amount: 800 },
     { index: CAN, level: 0, amount: 900 },
@@ -37,22 +37,22 @@ test('a shortfall hands over the cash first, then opens a mortgage pick at half 
   await answer(g, h, [WEL]);
   assert.equal(g.S.ownedByTile[WEL].mortgaged, true);
   assert.equal(g.S.ownedByTile[CAN].mortgaged, false, 'spared');
-  assert.equal(cash(g, A), 800 - 150);
-  assert.equal(cash(g, B), START_CASH + 650);
+  assert.equal(cash(g, A), 800 - 540);
+  assert.equal(cash(g, B), START_CASH + 1040);
 });
 
 test('when even the cheapest lot cannot be spared, everything is mortgaged without asking', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, WEL, A, 0); give(g, CAN, A, 0); // half values 800 + 900
-  give(g, SYD, B, 2); // rent 1300
-  setCash(g, A, 300); // pays the 300 in cash; the other 1,000 needs both lots — never without the cheapest
+  give(g, SYD, B, 2); // rent 2080
+  setCash(g, A, 500); // pays the 500 in cash; the other 1,580 needs both lots — never without the cheapest
   await goto(g, h, A, SYD);
   assert.equal(g.S.ownedByTile[WEL].mortgaged, true);
   assert.equal(g.S.ownedByTile[CAN].mortgaged, true);
   assert(!h.evs.some((e) => e.t === 'ask' && e.prompt.k === 'pick'), 'nothing to choose, nothing asked');
-  assert.equal(cash(g, A), 1700 - 1000);
-  assert.equal(cash(g, B), START_CASH + 1300);
+  assert.equal(cash(g, A), 1700 - 1580);
+  assert.equal(cash(g, B), START_CASH + 2080);
   assert.equal(h.pending.player, B);
 });
 
@@ -60,7 +60,7 @@ test('what cannot be raised pays the creditor as the estate goes bankrupt', asyn
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, WEL, A, 0); // can raise 800
-  give(g, SYD, B, 3); // rent 2600
+  give(g, SYD, B, 3); // rent 3900
   setCash(g, A, 300); // can raise 1100 in all
   await goto(g, h, A, SYD);
   assert.equal(g.S.players[A].bankruptRound, 1);

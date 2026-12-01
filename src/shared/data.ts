@@ -27,19 +27,19 @@ export const INVEST: Record<InvestKind, { label: string; price: number; effect: 
   transport: { label: 'Transport Co.', price: 2000, effect: 'Players landing here pay $500 / $1,000 / $2,000 when the owner holds 1 / 2 / 3 transport companies.' },
   build: { label: 'Construction Co.', price: 4000, effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
   military: { label: 'Military Base', price: 3000, effect: 'When the owner lands here, pay $500 to lower any city by 1 building level.' },
-  choke: { label: 'Chokepoint', price: 1500, effect: 'Players passing or stopping here pay $200 / $300 / $400 / $500 when the owner holds 1 / 2 / 3 / 4 chokepoints.' },
+  choke: { label: 'Chokepoint', price: 2000, effect: 'Players passing or stopping here pay $100 / $150 / $200 / $250 when the owner holds 1 / 2 / 3 / 4 chokepoints.' },
   oil: { label: 'Oil Co.', price: 2000, effect: 'Owner earns $400 whenever they pass this tile.' },
   bbc: { label: 'Media', price: 3000, effect: 'Whenever anyone triggers News, owner earns $200. When the owner triggers News, they may discard it and draw again.' },
   devil: { label: 'Prison Island', price: 3000, effect: 'Whenever anyone goes to jail, owner earns $700. If the owner is jailed, they may pay $700 bail and skip the stay.' },
 };
 
 export const SPECIAL: Record<string, { effect: string; levels: [string, string, string] }> = {
-  'Hong Kong': { effect: 'Charges players passing or stopping here X of their cash.', levels: ['5%', '10%', '15%'] },
+  'Hong Kong': { effect: 'Charges players passing or stopping here X of their cash.', levels: ['3%', '5%', '7%'] },
   Pyongyang: { effect: 'Owner pays X less rent on regular cities.', levels: ['10%', '15%', '20%'] },
-  Zurich: { effect: 'Whenever anyone gets money from the bank, owner earns X.', levels: ['$100', '$200', '$300'] },
+  Zurich: { effect: 'Whenever anyone gets money from the bank, owner earns X.', levels: ['$50', '$100', '$150'] },
   'New York': { effect: 'Whenever anyone upgrades a city, owner earns X.', levels: ['$200', '$300', '$500'] },
   'Las Vegas': { effect: 'Players stopping here roll the dice and pay the owner the total × X.', levels: ['$300', '$500', '$700'] },
-  Rio: { effect: 'Whenever anyone rolls doubles, owner earns X.', levels: ['$200', '$500', '$1,000'] },
+  Rio: { effect: 'Whenever anyone rolls doubles, owner earns X.', levels: ['$150', '$300', '$450'] },
   Jerusalem: { effect: 'When the owner stops here, they roll the dice: every other player pays the total × X.', levels: ['$100', '$200', '$300'] },
   Singapore: { effect: "Owner's rent income from regular cities +X.", levels: ['10%', '15%', '20%'] },
 };
@@ -121,6 +121,6 @@ export const tileAt = (name: string) => TILES.findIndex((t) => t.name === name);
 export const kindAt = (kind: string) => TILES.findIndex((t) => t.kind === kind);
 
 // Regular-city numbers follow one formula in the rules table.
-export const cityRent = (t: Tile) => [t.price / 10, t.price / 4, t.price / 2, t.price];
+export const cityRent = (t: Tile) => [(t.price * 15) / 100, (t.price * 40) / 100, (t.price * 80) / 100, (t.price * 150) / 100];
 export const maxLevel = (t: Tile) => (t.type === 'city' ? 3 : t.type === 'special' ? (t.upgradeCost ? 2 : 0) : 0);
 export const LEVEL_NAMES = ['Empty', 'Lv 1', 'Lv 2', 'Lv 3'];

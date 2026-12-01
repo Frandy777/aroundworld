@@ -4,7 +4,7 @@
 //   Transport Co.  — a visitor pays rent of $500 / $1,000 / $2,000 while the owner holds 1 / 2 / 3 transport companies.
 //   Construction   — the owner's upgrade of any city from empty land to Lv 1 costs nothing (and adds no lot value).
 //   Military Base  — the owner stopping here may pay $500 to bring any built city down by 1 level.
-//   Chokepoint     — players passing or stopping pay $200 / $300 / $400 / $500 while the owner holds 1–4 chokepoints.
+//   Chokepoint     — players passing or stopping pay $100 / $150 / $200 / $250 while the owner holds 1–4 chokepoints.
 //   Oil Co.        — the owner earns $400 whenever they pass their own oil tile; stopping there pays nothing.
 //   Media          — whenever anyone triggers News the owner earns $200; the owner triggering News may discard it and draw again.
 //   Prison Island  — whenever anyone goes to jail the owner earns $700; a jailed owner may pay $700 bail and skip the stay.
@@ -48,21 +48,21 @@ test('Chokepoint: toll on pass and on stop, scaling with count', async () => {
   give(g, MAL, B);
   putAt(g, A, MAL - 2); // on Jakarta
   await roll(g, h, [1, 2]); // passes Malacca, lands on Kuala Lumpur
-  assert.equal(cash(g, A), START_CASH - 200);
-  assert.equal(cash(g, B), START_CASH + 200);
+  assert.equal(cash(g, A), START_CASH - 100);
+  assert.equal(cash(g, B), START_CASH + 100);
   await answer(g, h, false); // Kuala Lumpur deed
 
   await idle(g, h);
   await goto(g, h, A, MAL); // stopping pays the toll too
-  assert.equal(cash(g, A), START_CASH - 400);
-  assert.equal(cash(g, B), START_CASH + 400);
+  assert.equal(cash(g, A), START_CASH - 200);
+  assert.equal(cash(g, B), START_CASH + 200);
 
   await idle(g, h);
-  for (const i of [BER, PAN, HOR]) give(g, i, B); // four chokepoints held: $500
+  for (const i of [BER, PAN, HOR]) give(g, i, B); // four chokepoints held: $250
   putAt(g, A, MAL - 2);
   await roll(g, h, [1, 2]);
-  assert.equal(cash(g, A), START_CASH - 900);
-  assert.equal(cash(g, B), START_CASH + 900);
+  assert.equal(cash(g, A), START_CASH - 450);
+  assert.equal(cash(g, B), START_CASH + 450);
   await answer(g, h, false);
 });
 

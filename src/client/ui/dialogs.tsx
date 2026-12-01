@@ -89,7 +89,7 @@ const RULES: Record<string, ReactNode> = {
     <p><b>Normal moves</b> pass every tile on the way. <b>Event moves</b> (news, jail, Area 51) jump straight to the target.</p>
   </>,
   CITIES: <>
-    <h4>REGULAR CITIES</h4><ul><li>Rent: 10% / 25% / 50% / 100% of price (empty, Lv 1, Lv 2, Lv 3).</li><li>Upgrade cost: 25% of price. Lot value: price + paid upgrade costs.</li><li>Own a whole region: <b>+50% rent</b>. Special cities do not count.</li></ul>
+    <h4>REGULAR CITIES</h4><ul><li>Rent: 15% / 40% / 80% / 150% of price (empty, Lv 1, Lv 2, Lv 3).</li><li>Upgrade cost: 25% of price. Lot value: price + paid upgrade costs.</li><li>Own a whole region: <b>+50% rent</b>. Special cities do not count.</li></ul>
     <h4>SPECIAL CITIES</h4><p>Eight landmark cities with unique passive effects such as taxing passers-by, boosting rent or paying out on dice doubles.</p>
   </>,
   DEBT: <>

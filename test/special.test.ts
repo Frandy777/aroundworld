@@ -1,11 +1,11 @@
 // Special tiles: ownable landmarks, upgraded like cities but to Lv 2 (cost = the tile's `up`), mortgageable.
 // Landing on another player's special city never charges rent — each works by trigger instead:
-//   Hong Kong — players passing or stopping pay the owner 5% / 10% / 15% of their cash by level, rounded to $10.
+//   Hong Kong — players passing or stopping pay the owner 3% / 5% / 7% of their cash by level, rounded to $10.
 //   Pyongyang — its owner pays 10% / 15% / 20% less rent on regular cities.
-//   Zurich    — whenever anyone gets money from the bank, the owner earns $100 / $200 / $300.
+//   Zurich    — whenever anyone gets money from the bank, the owner earns $50 / $100 / $150.
 //   New York  — whenever anyone upgrades a city, the owner earns $200 / $300 / $500.
 //   Las Vegas — a visitor stopping here rolls the dice and pays the owner the total × $300 / $500 / $700.
-//   Rio       — whenever anyone rolls doubles, the owner earns $200 / $500 / $1,000.
+//   Rio       — whenever anyone rolls doubles, the owner earns $150 / $300 / $450.
 //   Jerusalem — the owner stopping here rolls the dice: every other player pays the total × $100 / $200 / $300.
 //   Singapore — the owner's rent income from regular cities +10% / +15% / +20% (stacks with the +50% monopoly).
 // Shared rules: a mortgaged tile pays nothing; a jailed owner collects nothing.
@@ -24,27 +24,27 @@ test('Hong Kong: passers-by pay a share of their cash by owner level', async () 
   setCash(g, A, 19849);
   putAt(g, A, HK - 2);
   await roll(g, h, [1, 2]); // passes Hong Kong, lands on Shenzhen
-  assert.equal(cash(g, A), 19849 - 990); // 5% of 19849 = 992.45, levied 990 after the $10 rounding
-  assert.equal(cash(g, B), START_CASH + 990);
+  assert.equal(cash(g, A), 19849 - 600); // 3% of 19849 = 595.47, levied 600 after the $10 rounding
+  assert.equal(cash(g, B), START_CASH + 600);
   await answer(g, h, false); // declines the Shenzhen deed
 
-  give(g, HK, B, 2); // Lv 2: 15%
+  give(g, HK, B, 2); // Lv 2: 7%
   await idle(g, h);
   setCash(g, A, 20000);
   putAt(g, A, HK - 2);
   await roll(g, h, [1, 2]);
-  assert.equal(cash(g, A), 20000 - 3000);
-  assert.equal(cash(g, B), START_CASH + 990 + 3000);
+  assert.equal(cash(g, A), 20000 - 1400);
+  assert.equal(cash(g, B), START_CASH + 600 + 1400);
   await answer(g, h, false);
 });
 
 test('Hong Kong: stopping pays the levy too', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, HK, B, 1); // Lv 1: 10%
+  give(g, HK, B, 1); // Lv 1: 5%
   await goto(g, h, A, HK);
-  assert.equal(cash(g, A), START_CASH - 2000);
-  assert.equal(cash(g, B), START_CASH + 2000);
+  assert.equal(cash(g, A), START_CASH - 1000);
+  assert.equal(cash(g, B), START_CASH + 1000);
 });
 
 test('Hong Kong: a mortgaged tile, or the owner passing, charges nothing', async () => {
@@ -69,11 +69,11 @@ test('Hong Kong: a mortgaged tile, or the owner passing, charges nothing', async
 test('Zurich: earns when anyone gets bank money, nothing while jailed', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, ZUR, B, 2); // Lv 2: $300
+  give(g, ZUR, B, 2); // Lv 2: $150
   putAt(g, A, TILE_COUNT - 2);
   await roll(g, h, [1, 2]); // passes START: +$3,000
   assert.equal(cash(g, A), START_CASH + 3000);
-  assert.equal(cash(g, B), START_CASH + 300);
+  assert.equal(cash(g, B), START_CASH + 150);
   await answer(g, h, false); // Wellington deed
 
   await idle(g, h);
@@ -81,7 +81,7 @@ test('Zurich: earns when anyone gets bank money, nothing while jailed', async ()
   putAt(g, A, TILE_COUNT - 2);
   await roll(g, h, [1, 2]);
   assert.equal(cash(g, A), START_CASH + 6000);
-  assert.equal(cash(g, B), START_CASH + 300, 'a jailed owner collects nothing');
+  assert.equal(cash(g, B), START_CASH + 150, 'a jailed owner collects nothing');
   await answer(g, h, false);
 });
 
@@ -113,27 +113,27 @@ test('Las Vegas: a visitor pays the owner the dice total × level rate', async (
 test('Rio: owner earns on any doubles, nothing while jailed', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, RIO, B, 1); // $500
+  give(g, RIO, B, 1); // $300
   await roll(g, h, [2, 2]); // A rolls doubles
-  assert.equal(cash(g, B), START_CASH + 500);
+  assert.equal(cash(g, B), START_CASH + 300);
   await answer(g, h, false); // Jakarta deed
 
   setFlag(g, B, 'jail');
   await roll(g, h, [4, 4]); // doubles again on the bonus roll — the owner is jailed now
-  assert.equal(cash(g, B), START_CASH + 500, 'a jailed owner collects nothing');
+  assert.equal(cash(g, B), START_CASH + 300, 'a jailed owner collects nothing');
 });
 
 test('Rio: on a third consecutive double, the owner collects before going to jail', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  give(g, RIO, A, 0); // $200
+  give(g, RIO, A, 0); // $150
   await roll(g, h, [1, 1]);
   await answer(g, h, false);
   await roll(g, h, [2, 2]);
   await answer(g, h, false);
   await roll(g, h, [3, 3]); // 3rd double: Rio pays A before A is jailed
   assert.equal(g.S.players[A].jail, true);
-  assert.equal(cash(g, A), START_CASH + 600, 'collected on all three doubles before being jailed');
+  assert.equal(cash(g, A), START_CASH + 450, 'collected on all three doubles before being jailed');
   const lastCash = h.evs.findLastIndex((e) => e.t === 'cash' && e.player === A);
   const jailedAt = h.evs.findLastIndex((e) => e.t === 'flag' && e.player === A && e.flag === 'jail' && e.active);
   assert(lastCash >= 0 && lastCash < jailedAt, 'Rio payout precedes jailing');
@@ -156,16 +156,16 @@ test('Singapore: adds its level rate to city rent income, stacking with monopoly
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, SG, B, 2); // +20%
-  give(g, SYD, B, 0); // Sydney Lv 0: base rent 260
+  give(g, SYD, B, 0); // Sydney Lv 0: base rent 390
   await goto(g, h, A, SYD);
-  assert.equal(cash(g, A), START_CASH - 312); // 260 × 1.2
-  assert.equal(cash(g, B), START_CASH + 312);
+  assert.equal(cash(g, A), START_CASH - 468); // 390 × 1.2
+  assert.equal(cash(g, B), START_CASH + 468);
 
   await idle(g, h);
   give(g, WEL, B, 0); give(g, CAN, B, 0); // B now holds all of Oceania: monopoly +50%
   give(g, SG, B, 0); // back to +10%
   await goto(g, h, A, SYD);
-  assert.equal(cash(g, A), START_CASH - 312 - 416); // 260 × (1 + 0.5 + 0.1)
+  assert.equal(cash(g, A), START_CASH - 468 - 624); // 390 × (1 + 0.5 + 0.1)
 });
 
 test('Pyongyang: its owner pays less rent on regular cities', async () => {
@@ -174,8 +174,8 @@ test('Pyongyang: its owner pays less rent on regular cities', async () => {
   give(g, PYO, A, 2); // −20%
   give(g, SYD, B, 0);
   await goto(g, h, A, SYD);
-  assert.equal(cash(g, A), START_CASH - 208); // 260 × 0.8
-  assert.equal(cash(g, B), START_CASH + 208);
+  assert.equal(cash(g, A), START_CASH - 312); // 390 × 0.8
+  assert.equal(cash(g, B), START_CASH + 312);
 });
 
 test('specials carry no rent: landing on another player\'s does nothing', async () => {

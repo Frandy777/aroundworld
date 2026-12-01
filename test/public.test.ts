@@ -132,13 +132,13 @@ test('a deposit pays out principal + interest at turn start once matured', async
 test('a shortfall withdraws the deposit early: principal only, no interest', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  setCash(g, A, 500);
+  setCash(g, A, 1500);
   setDep(g, A, 3000, 10, 1);
-  give(g, SYD, B, 3); // Lv 3 rent: the full price, $2,600
+  give(g, SYD, B, 3); // Lv 3 rent: 150% of the price, $3,900
   await goto(g, h, A, SYD); // can't pay → the deposit is broken, then rent is paid
   assert.equal(g.S.players[A].deposit, null);
-  assert.equal(cash(g, A), 500 + 3000 - 2600);
-  assert.equal(cash(g, B), START_CASH + 2600);
+  assert.equal(cash(g, A), 1500 + 3000 - 3900);
+  assert.equal(cash(g, B), START_CASH + 3900);
 });
 
 test('News draws a card and applies its effect', async () => {
