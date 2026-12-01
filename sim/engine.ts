@@ -9,21 +9,38 @@ export const { simulationCheck: validateAnswer, simulationFallback: engineFallba
   simulationFallback(prompt: Prompt): Answer;
 };
 
-export function simulationHost(emit: Host['emit'] = () => {}): Host {
-  return { emit, online: () => true, bot: () => false, anyOnline: () => false, save() {}, dev: false };
+interface SimulationHooks {
+  emit: Host['emit'];
+  answerImmediately?: (ask: OpenAsk) => boolean;
+  stopAtTurn?: Host['stopAtTurn'];
 }
 
-export async function nextAsk(game: Game, readFailure: () => unknown = () => undefined): Promise<OpenAsk | null> {
-  const maxMicrotasks = 10_000;
-  for (let iteration = 0; iteration < maxMicrotasks; iteration++) {
-    const failure = readFailure();
-    if (failure !== undefined) throw failure;
-    const ask = game.openAskEvent;
-    if (ask?.t === 'ask') return ask;
-    if (game.S.over) return null;
-    await Promise.resolve();
-  }
-  throw new Error(`Engine did not reach an ask or finish in round ${game.S.round}`);
+export function simulationHost({ emit, answerImmediately, stopAtTurn }: SimulationHooks) {
+  let pending: OpenAsk | null | undefined;
+  let failure: { error: unknown } | undefined;
+  let wake: (() => void) | undefined;
+  const publish = (ask: OpenAsk | null) => {
+    pending = ask;
+    wake?.();
+    wake = undefined;
+  };
+  const host: Host = {
+    emit, stopAtTurn, online: () => true, bot: () => false, anyOnline: () => false, save() {}, dev: false,
+    onAsk(ask) { if (!answerImmediately?.(ask)) publish(ask); },
+  };
+  return {
+    host,
+    track(run: Promise<void>) {
+      void run.then(() => publish(null), (error: unknown) => { failure = { error }; publish(null); });
+    },
+    async nextAsk(): Promise<OpenAsk | null> {
+      if (pending === undefined) await new Promise<void>((resolve) => { wake = resolve; });
+      if (failure) throw failure.error;
+      const ask = pending ?? null;
+      if (ask) pending = undefined;
+      return ask;
+    },
+  };
 }
 
 export function answerAsk(game: Game, ask: OpenAsk, answer: Answer): void {

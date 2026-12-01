@@ -117,8 +117,26 @@ export const TILES: Tile[] = [
 ].map((t, i) => ({ ...t, i }));
 
 export const TILE_COUNT = TILES.length;
-export const tileAt = (name: string) => TILES.findIndex((t) => t.name === name);
-export const kindAt = (kind: string) => TILES.findIndex((t) => t.kind === kind);
+const tileIndexByName = new Map<string, number>();
+const tileIndicesByKind = new Map<string, number[]>();
+const cityIndicesByRegion = new Map<RegionKey, number[]>();
+const emptyTileIndices: readonly number[] = [];
+for (const tile of TILES) {
+  if (!tileIndexByName.has(tile.name)) tileIndexByName.set(tile.name, tile.i);
+  const kindIndices = tileIndicesByKind.get(tile.kind);
+  if (kindIndices) kindIndices.push(tile.i);
+  else tileIndicesByKind.set(tile.kind, [tile.i]);
+  if (tile.type === 'city' && tile.region) {
+    const cityIndices = cityIndicesByRegion.get(tile.region);
+    if (cityIndices) cityIndices.push(tile.i);
+    else cityIndicesByRegion.set(tile.region, [tile.i]);
+  }
+}
+
+export const tileAt = (name: string) => tileIndexByName.get(name) ?? -1;
+export const tilesOfKind = (kind: string): readonly number[] => tileIndicesByKind.get(kind) ?? emptyTileIndices;
+export const kindAt = (kind: string) => tilesOfKind(kind)[0] ?? -1;
+export const citiesInRegion = (region: RegionKey | null): readonly number[] => (region && cityIndicesByRegion.get(region)) || emptyTileIndices;
 
 // Regular-city numbers follow one formula in the rules table.
 export const cityRent = (t: Tile) => [t.price / 10, t.price / 4, t.price / 2, t.price];

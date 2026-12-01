@@ -1,28 +1,49 @@
 import { TILES, depositInterest } from '../src/shared/data.ts';
 import { lotValue, maxRounds } from '../src/shared/state.ts';
-import type { Answer, GameState } from '../src/shared/types.ts';
-import { RESERVE_CASH, downgradeValue } from './actions.ts';
+import type { Answer, GameState, Prompt } from '../src/shared/types.ts';
+import { RESERVE_CASH, depositCandidates, downgradeValue, legalActions, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
 import type { Random } from './rng.ts';
 import type { Baseline, OpenAsk, Persona } from './types.ts';
 import { remainingRounds, valueBoard } from './valuation.ts';
+
+function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'news' }>, state: GameState, cash: number, reserveCash: number) {
+  switch (prompt.k) {
+    case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
+    case 'confirm': return reserveCash > 0 && cash >= reserveCash + 700;
+    case 'news': return reserveCash > 0 && (prompt.card.amount ?? 0) < 0;
+  }
+}
+
+function preferredDeposit(state: GameState, cash: number, actions: Answer[], reserveCash: number): Answer {
+  let best: Extract<Answer, { principal: number }> | null = null;
+  if (reserveCash > 0) for (const answer of actions) {
+    if (answer && typeof answer === 'object' && 'principal' in answer && cash - answer.principal >= reserveCash
+      && state.round + answer.termRounds <= maxRounds(state)
+      && (!best || depositInterest(answer.principal, answer.termRounds) > depositInterest(best.principal, best.termRounds))) best = answer;
+  }
+  return best;
+}
+
+function preferredRedemption(state: GameState, cash: number, actions: Answer[], reserveCash: number): Answer {
+  let best: number[] | null = null, bestCount = 0, bestCost = Infinity;
+  for (const answer of actions) {
+    if (!Array.isArray(answer) || !answer.length || answer.length < bestCount) continue;
+    const cost = answer.reduce((total, tileIndex) => total + lotValue(TILES[tileIndex], state.ownedByTile[tileIndex]), 0);
+    if (cash - cost < reserveCash || (answer.length === bestCount && cost >= bestCost)) continue;
+    best = answer;
+    bestCount = answer.length;
+    bestCost = cost;
+  }
+  return best;
+}
 
 function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], reserveCash: number): Answer {
   const { prompt, player: playerIndex } = ask;
   const cash = state.players[playerIndex].cash;
   switch (prompt.k) {
     case 'roll': return true;
-    case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
-    case 'confirm': return reserveCash > 0 && cash >= reserveCash + 700;
-    case 'news': return reserveCash > 0 && (prompt.card.amount ?? 0) < 0;
-    case 'dep': {
-      let best: Extract<Answer, { principal: number }> | null = null;
-      if (reserveCash > 0) for (const answer of actions) {
-        if (answer && typeof answer === 'object' && 'principal' in answer && cash - answer.principal >= reserveCash
-          && state.round + answer.termRounds <= maxRounds(state)
-          && (!best || depositInterest(answer.principal, answer.termRounds) > depositInterest(best.principal, best.termRounds))) best = answer;
-      }
-      return best;
-    }
+    case 'deed': case 'confirm': case 'news': return preferredBoolean(prompt, state, cash, reserveCash);
+    case 'dep': return preferredDeposit(state, cash, actions, reserveCash);
     case 'casino': {
       if (prompt.view.stage === 'again') return actions[0];
       return actions.find((answer) => answer && typeof answer === 'object' && 'bet' in answer
@@ -30,18 +51,7 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
     }
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
-      if (prompt.rule.k === 'redeem') {
-        let best = actions[0], bestCount = 0, bestCost = Infinity;
-        for (const answer of actions) {
-          if (!Array.isArray(answer) || answer.length < bestCount) continue;
-          const cost = answer.reduce((total, tileIndex) => total + lotValue(TILES[tileIndex], state.ownedByTile[tileIndex]), 0);
-          if (cash - cost < reserveCash || (answer.length === bestCount && cost >= bestCost)) continue;
-          best = answer;
-          bestCount = answer.length;
-          bestCost = cost;
-        }
-        return best;
-      }
+      if (prompt.rule.k === 'redeem') return preferredRedemption(state, cash, actions, reserveCash);
       if (prompt.rule.k === 'one' && prompt.of === 'tile') {
         let best = actions[0], bestValue = prompt.skip ? 500 : -Infinity;
         if (prompt.skip && (!reserveCash || cash < reserveCash + 500)) return best;
@@ -68,16 +78,67 @@ export function baselineAction(agent: Baseline, ask: OpenAsk, state: GameState, 
   }
 }
 
-export function playoutAction(ask: OpenAsk, state: GameState, actions: Answer[], random: Random): Answer {
-  if (actions.length === 1) return actions[0];
-  if (ask.prompt.k === 'pick' && (ask.prompt.rule.k === 'redeem' || ask.prompt.rule.k === 'any')) {
-    return preferredAction(ask, state, actions, RESERVE_CASH);
+const playoutReserve = (random: Random) => 1_000 + Math.floor(random() * 2_001);
+
+export function playoutAction(ask: OpenAsk, state: GameState, random: Random): Answer {
+  const { prompt, player: playerIndex } = ask;
+  switch (prompt.k) {
+    case 'roll': return true;
+    case 'deed': case 'confirm': case 'news': {
+      const reserveCash = playoutReserve(random);
+      if (prompt.k === 'deed' && prompt.price > 0 && random() < 0.08) return false;
+      return preferredBoolean(prompt, state, state.players[playerIndex].cash, reserveCash);
+    }
+    case 'casino': {
+      const { stage, variant, maxBet } = prompt.view;
+      const minimumBet = variant === 'lucky' ? 100 : 200;
+      if (stage === 'again' || maxBet > minimumBet) {
+        playoutReserve(random);
+        // The exploratory branch needs the full, deduplicated list in its original order.
+        if (random() < 0.15) {
+          const actions = legalActions(ask, state, random);
+          return actions[Math.floor(random() * actions.length)];
+        }
+      }
+      if (stage === 'again') return { act: 'cash' };
+      return variant === 'lucky' ? { act: 'roll', bet: minimumBet, pickedNumber: 6 } : { act: 'roll', bet: minimumBet };
+    }
+    case 'pick': {
+      if (prompt.rule.k === 'any') return null;
+      if (prompt.rule.k === 'one') {
+        const { items, skip } = prompt;
+        if (skip) {
+          if (!items.length || state.players[playerIndex].cash < playoutReserve(random) + 500 || prompt.of === 'player') return null;
+          let best: number | undefined, bestValue = 500;
+          for (const { index } of items) {
+            if (state.ownedByTile[index]?.owner === playerIndex) continue;
+            const value = downgradeValue(state, index);
+            if (value > bestValue) { best = index; bestValue = value; }
+          }
+          return best === undefined ? null : [best];
+        }
+        const first = items[0].index;
+        if (items.length === 1) return [first];
+        playoutReserve(random);
+        if (prompt.of === 'player') return [first];
+        const ordered = orderByDowngradeValue(state, items);
+        const cheapest = ordered[ordered.length - 1], runnerUp = ordered[ordered.length - 2];
+        if (downgradeValue(state, first) <= cheapest.value) return [first];
+        // The old candidate order takes the last two from the stable descending sort.
+        return [runnerUp.value === cheapest.value ? runnerUp.item.index : cheapest.item.index];
+      }
+      if (prompt.rule.k === 'redeem') {
+        const cash = state.players[playerIndex].cash;
+        return preferredRedemption(state, cash, redeemSelections(prompt.items, prompt.rule.cash), RESERVE_CASH);
+      }
+      return playoutRaise(prompt, state, prompt.rule.need - prompt.rule.cash, random);
+    }
+    case 'dep': {
+      const cash = state.players[playerIndex].cash;
+      const deposits = depositCandidates(prompt, state, cash);
+      return deposits.length ? preferredDeposit(state, cash, deposits, playoutReserve(random)) : null;
+    }
   }
-  const reserveCash = 1_000 + Math.floor(random() * 2_001);
-  // Keep some variety in optional decisions while preserving competitive property demand.
-  if (ask.prompt.k === 'deed' && ask.prompt.price > 0 && random() < 0.08) return false;
-  if (ask.prompt.k === 'casino' && random() < 0.15) return actions[Math.floor(random() * actions.length)];
-  return preferredAction(ask, state, actions, reserveCash);
 }
 
 export interface Evaluation {

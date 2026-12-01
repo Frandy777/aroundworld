@@ -1,7 +1,6 @@
-import type { Answer, Ev } from '../src/shared/types.ts';
+import type { Answer } from '../src/shared/types.ts';
 import { Game, type Saved } from '../src/worker/game.ts';
-import { legalActions } from './actions.ts';
-import { answerAsk, nextAsk, simulationHost } from './engine.ts';
+import { answerAsk, simulationHost } from './engine.ts';
 import { evaluate, playoutAction, type Evaluation } from './policy.ts';
 import { deriveSeed, randomFrom, withRandom } from './rng.ts';
 import { PERSONAS, type DecisionProbe, type OpenAsk, type Persona, type RolloutConfig } from './types.ts';
@@ -26,39 +25,40 @@ async function trajectory(
     const playerCount = saved.checkpoint.S.players.length;
     let turnSlot = saved.checkpoint.turnIndex, extraTurns = 0;
     let policyRandom = randomFrom(deriveSeed(seed, 0));
-    let boundary: Evaluation | undefined;
-    const host = simulationHost((event: Ev) => {
-      if (event.t !== 'turn') return;
-      if (event.round >= horizonRound && !boundary) boundary = evaluate(fork.S, ask.player, startRound);
-      // Keep later turns paired even when a choice adds a prompt or dice draw to an earlier turn.
-      const nextSlot = (event.round - startRound) * playerCount + event.turnIndex;
-      extraTurns = nextSlot === turnSlot ? extraTurns + 1 : 0;
-      turnSlot = nextSlot;
-      const turnSeed = deriveSeed(deriveSeed(seed, turnSlot), extraTurns);
-      engineRandom = randomFrom(turnSeed);
-      policyRandom = randomFrom(deriveSeed(turnSeed, 0));
-    });
-    const fork = new Game(host, saved.checkpoint, { checkpointing: false });
-    let failure: unknown;
-    try {
-      void fork.resume(saved).catch((error: unknown) => { failure = error; });
-      // An empty replay tape can suppress the boundary ask event, even though the pending ask exists.
-      let pending = await nextAsk(fork, () => failure);
-      if (pending?.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) {
-        throw new Error(`Replay missed ask ${ask.id} (${ask.prompt.k})`);
-      }
-      answerAsk(fork, pending, answer);
-      let steps = 1;
-      pending = await nextAsk(fork, () => failure);
-      while (pending && !boundary && fork.S.round < horizonRound && steps < config.maxRolloutSteps) {
-        const actions = legalActions(pending, fork.S, policyRandom);
-        answerAsk(fork, pending, playoutAction(pending, fork.S, actions, policyRandom));
+    let steps = 0;
+    const replayMissedAsk = () => new Error(`Replay missed ask ${ask.id} (${ask.prompt.k})`);
+    const simulation = simulationHost({
+      emit(event) {
+        if (event.t !== 'turn' || event.round >= horizonRound) return;
+        // Keep later turns paired even when a choice adds a prompt or dice draw to an earlier turn.
+        const nextSlot = (event.round - startRound) * playerCount + event.turnIndex;
+        extraTurns = nextSlot === turnSlot ? extraTurns + 1 : 0;
+        turnSlot = nextSlot;
+        const turnSeed = deriveSeed(deriveSeed(seed, turnSlot), extraTurns);
+        engineRandom = randomFrom(turnSeed);
+        policyRandom = randomFrom(deriveSeed(turnSeed, 0));
+      },
+      answerImmediately(pending) {
+        if (!steps) {
+          if (pending.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) throw replayMissedAsk();
+          answerAsk(fork, pending, answer);
+        } else {
+          if (steps >= config.maxRolloutSteps) return false;
+          answerAsk(fork, pending, playoutAction(pending, fork.S, policyRandom));
+        }
         steps++;
-        pending = await nextAsk(fork, () => failure);
-      }
+        return true;
+      },
+      stopAtTurn: (round) => round >= horizonRound,
+    });
+    const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true });
+    try {
+      simulation.track(fork.replay(saved));
+      const pending = await simulation.nextAsk();
+      if (!steps) throw replayMissedAsk();
       return {
-        ...(boundary ?? evaluate(fork.S, ask.player, startRound)),
-        stepLimited: !!pending && !boundary && fork.S.round < horizonRound,
+        ...evaluate(fork.S, ask.player, startRound),
+        stepLimited: !!pending,
       };
     } finally {
       fork.dispose();

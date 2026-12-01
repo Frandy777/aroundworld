@@ -5,7 +5,7 @@ import type { Msg, NewsCard } from '../shared/types';
 import type { Game } from './game';
 
 // `reason` is what the log gives as the reason of any money a story moves.
-export interface Story { card: NewsCard; run(reason: Msg): Promise<void> }
+export interface Story { card: NewsCard; run(reason: Msg | string): Promise<void> }
 type Def = (g: Game, pi: number) => Story;
 
 const REGION_OF: (RegionKey | null)[] = TILES.map((_, i) => { for (let k = 0; k < TILE_COUNT; k++) { const r = TILES[(i - k + TILE_COUNT) % TILE_COUNT].region; if (r) return r; } return null; });
@@ -23,7 +23,7 @@ const lose = (title: string, text: string, vals: number[]): Def => (g, pi) => {
   return { card: { category: 'Money', title, text, amount: -v }, run: async (reason) => { await g.pay(pi, v, reason); } };
 };
 const incentive: Def = (g, pi) => {
-  const v = 50 * g.owned(pi, ['invest']);
+  const v = 50 * g.owned(pi, 'invest');
   return { card: { category: 'Money', title: 'Investment Incentive', text: 'New policy: gain $50 × investments owned.', amount: v || undefined }, run: async (reason) => g.give(pi, v, reason) };
 };
 const repairs: Def = (g, pi) => {
@@ -162,11 +162,11 @@ const martial: Def = (g) => ({
 });
 const standoff: Def = (g) => ({
   card: { category: 'Action', title: 'Strait Standoff', text: 'Chokepoint owners stay put for a turn.' },
-  run: async () => { for (const o of g.owners(['choke'])) { g.emit({ t: 'flag', player: o, flag: 'stay', active: true }); g.log(m`${P(o)} is held up at the straits`); } },
+  run: async () => { for (const o of g.owners(['choke'])) { g.emit({ t: 'flag', player: o, flag: 'stay', active: true }); if (!g.silent) g.log(m`${P(o)} is held up at the straits`); } },
 });
 const fuel: Def = (g) => ({
   card: { category: 'Action', title: 'Fuel Surplus', text: 'Cheap fuel: oil company owners move 3 extra steps next turn.' },
-  run: async () => { for (const o of g.owners(['oil'])) { g.moveMods[o].extraSteps = true; g.log(m`${P(o)} will move 3 extra steps next turn`); } },
+  run: async () => { for (const o of g.owners(['oil'])) { g.moveMods[o].extraSteps = true; if (!g.silent) g.log(m`${P(o)} will move 3 extra steps next turn`); } },
 });
 const winds: Def = (g) => ({
   card: { category: 'Action', title: 'Winds of Change', text: 'BBC / Devil’s Island owners move 1-12 tiles forward or back.' },
@@ -190,7 +190,7 @@ const swap: Def = (g, pi) => ({
     })) as number[];
     const [a, b] = [g.S.players[pi].tile, g.S.players[o].tile];
     g.move(pi, b, 'jump'); g.move(o, a, 'jump');
-    g.log(m`${P(pi)} swapped places with ${P(o)}`);
+    if (!g.silent) g.log(m`${P(pi)} swapped places with ${P(o)}`);
   },
 });
 const meet: Def = (g, pi) => ({
@@ -204,7 +204,7 @@ const meet: Def = (g, pi) => ({
     const first = Math.min(3, d), second = Math.min(3, d - first); // you walk up to 3, then they do
     if (first) g.move(pi, (me + dir * first + TILE_COUNT) % TILE_COUNT, 'jump');
     if (second) g.move(o, (there - dir * second + TILE_COUNT) % TILE_COUNT, 'jump');
-    g.log(m`${P(pi)} and ${P(o)} ${first + second === d ? 'met' : 'moved toward each other'}`);
+    if (!g.silent) g.log(m`${P(pi)} and ${P(o)} ${first + second === d ? 'met' : 'moved toward each other'}`);
   },
 });
 const blindDate: Def = (g, pi) => ({
@@ -222,7 +222,7 @@ const weather = (title: string, regions: RegionKey[]): Def => (g) => ({
   run: async () => {
     for (const o of g.alive()) {
       const r = REGION_OF[g.S.players[o].tile];
-      if (r && regions.includes(r)) { g.moveMods[o].halfSteps = true; g.log(m`${P(o)} will move half steps next turn`); }
+      if (r && regions.includes(r)) { g.moveMods[o].halfSteps = true; if (!g.silent) g.log(m`${P(o)} will move half steps next turn`); }
     }
   },
 });

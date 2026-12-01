@@ -1,4 +1,4 @@
-import { TILES, TILE_COUNT, maxLevel, type Tile } from './data';
+import { TILES, TILE_COUNT, citiesInRegion, maxLevel, type Tile } from './data';
 import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types';
 
 const LOG_MAX = 80;
@@ -50,7 +50,11 @@ export function canPick(rule: PickRule, count: number, sum: number): boolean {
 export function hasMonopoly(S: GameState, tile: Tile): boolean {
   const o = S.ownedByTile[tile.i];
   if (!o) return false;
-  return TILES.filter((x) => x.region === tile.region && x.type === 'city').every((x) => S.ownedByTile[x.i]?.owner === o.owner && !S.ownedByTile[x.i].mortgaged);
+  for (const index of citiesInRegion(tile.region)) {
+    const city = S.ownedByTile[index];
+    if (city?.owner !== o.owner || city.mortgaged) return false;
+  }
+  return true;
 }
 
 // A command of the dev panel, if it fits this game (who it names is in, its numbers are whole): a clean copy, so nothing else of what a client sent is kept.

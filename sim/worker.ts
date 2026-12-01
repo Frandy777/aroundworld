@@ -4,7 +4,7 @@ import { Game, fresh } from '../src/worker/game.ts';
 import { legalActions } from './actions.ts';
 import { baselineAction } from './policy.ts';
 import { deriveSeed, randomFrom, shuffle, withRandom } from './rng.ts';
-import { answerAsk, nextAsk, simulationHost } from './engine.ts';
+import { answerAsk, simulationHost } from './engine.ts';
 import { rolloutAction } from './rollout.ts';
 import { Collector } from './telemetry.ts';
 import type { AgentSpec, DecisionProbe, GameTelemetry, Persona, SimConfig, WorkerJob, WorkerMessage } from './types.ts';
@@ -21,14 +21,14 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
   const agentsBySeat = seatAgents(config, gameIndex);
   const roundCap = config.settings.mode === 'endless' ? config.maxSimRounds : Infinity;
   const collector = new Collector(gameIndex, seed, agentsBySeat, roundCap);
-  const game = new Game(simulationHost((event) => collector.emit(event)), fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings));
+  const simulation = simulationHost({ emit: (event) => collector.emit(event) });
+  const game = new Game(simulation.host, fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings));
   const policySeed = deriveSeed(seed, 1);
   let decisionIndex = 0;
   return withRandom(randomFrom(deriveSeed(seed, 0)), async () => {
-    let failure: unknown;
     try {
-      void game.run().catch((error: unknown) => { failure = error; });
-      let ask = await nextAsk(game, () => failure);
+      simulation.track(game.run());
+      let ask = await simulation.nextAsk();
       while (ask && !collector.capped) {
         const decisionSeed = deriveSeed(policySeed, decisionIndex++);
         const random = randomFrom(decisionSeed);
@@ -45,7 +45,7 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
         }
         collector.decision(ask, answer, actions.length, probe);
         answerAsk(game, ask, answer);
-        ask = await nextAsk(game, () => failure);
+        ask = await simulation.nextAsk();
       }
       return collector.finish();
     } finally {

@@ -1,5 +1,6 @@
 import type { CasinoVariant, InvestKind, RegionKey, TileType } from '../src/shared/data.ts';
 import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
+import type { VisitProbabilities } from './visits.ts';
 
 export const PERSONAS = ['rational', 'averse', 'gambler', 'shark'] as const;
 export type Persona = typeof PERSONAS[number];
@@ -270,7 +271,7 @@ export interface BalanceReport {
   games: GameTelemetry[];
 }
 
-export interface WorkerJob { config: SimConfig; workerIndex: number; workerCount: number }
+export interface WorkerJob { config: SimConfig; workerIndex: number; workerCount: number; visits: VisitProbabilities }
 export type WorkerMessage = { game: GameTelemetry } | { error: string };
 
 const table = <Key extends string, Value>(keys: readonly Key[], create: () => Value) =>

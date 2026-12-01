@@ -1,11 +1,11 @@
-import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, START_CASH, TILES, TILE_COUNT, cityRent, depositInterest, kindAt, maxLevel, tileAt, type Tile } from '../shared/data';
+import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, START_CASH, TILES, TILE_COUNT, cityRent, depositInterest, kindAt, maxLevel, tileAt, tilesOfKind, type Tile, type TileType } from '../shared/data';
 import { B, P, T, m, money } from '../shared/msg';
 import { apply, canMortgage, canPick, command, hasMonopoly, lotValue, maxRounds, ranking } from '../shared/state';
 import type { Answer, Block, CasinoRoll, Cmd, Ev, GameState, Msg, Notice, OrderPass, Owned, PickItem, Prompt, Settings, Tone } from '../shared/types';
 import { NEWS } from './news';
 
 const JAIL = kindAt('jail');
-const TAXES = TILES.flatMap((t, i) => (t.kind === 'tax' ? [i] : []));
+const TAXES = tilesOfKind('tax');
 const JERU = tileAt('Jerusalem');
 const VEGAS = tileAt('Las Vegas');
 const PROMPT_TIMEOUT_MS = 60_000;
@@ -20,8 +20,10 @@ export interface Host {
   anyOnline(): boolean;
   save(): void; // the game waits: write down where it stands
   readonly dev: boolean; // a dev room: its roll question also takes the commands of the dev panel
+  onAsk?(ask: Extract<Ev, { t: 'ask' }>): void; // a replay can open a question without broadcasting it
+  stopAtTurn?(round: number): boolean;
 }
-interface Pending { id: number; player: number; prompt: Prompt; askEvent: Ev; resolve(answer: Answer): void; deadlineAt: number; durationMs: number }
+interface Pending { id: number; player: number; prompt: Prompt; askEvent: Extract<Ev, { t: 'ask' }>; resolve(answer: Answer): void; deadlineAt: number; durationMs: number }
 // What the next move of a player is bent by (news events). They never show: the news card said it.
 export interface MoveMods { extraSteps: boolean; halfSteps: boolean; backward: boolean; blindDate: boolean }
 const emptyMoveMods = (): MoveMods => ({ extraSteps: false, halfSteps: false, backward: false, blindDate: false });
@@ -124,6 +126,7 @@ function check(p: Prompt, v: unknown): Answer | undefined {
 
 export class Game {
   readonly S: GameState;
+  readonly silent: boolean;
   moveMods: MoveMods[];
   extraTurn = false;
   passedPlayers = new Set<number>();
@@ -142,9 +145,10 @@ export class Game {
 
   /** A game standing at a checkpoint: a new one (`fresh`), or the one a restart found.
    * Disable checkpointing for throwaway games that can discard prior log history. */
-  constructor(private host: Host, private checkpoint: TurnCheckpoint, { checkpointing = true } = {}) {
+  constructor(private host: Host, private checkpoint: TurnCheckpoint, { checkpointing = true, silent = false } = {}) {
+    this.silent = silent;
     this.turnTape = checkpointing ? [] : null;
-    this.S = cloneGameState(checkpoint.S, checkpointing);
+    this.S = cloneGameState(checkpoint.S, checkpointing && !silent);
     this.moveMods = cloneMoveMods(checkpoint.moveMods);
     this.nextAskId = checkpoint.nextAskId;
     this.forfeitedPlayers = new Set(checkpoint.forfeitedPlayers);
@@ -186,7 +190,11 @@ export class Game {
   coin() { return this.rnd(2) === 1; }
 
   // ---- Events ----
-  emit(ev: Ev) { apply(this.S, ev); if (!this.replayTape) this.host.emit(ev); } // an event of the replay is no news to the clients
+  emit(ev: Ev) {
+    if (this.silent && (ev.t === 'log' || ev.t === 'toast' || ev.t === 'notice')) return;
+    apply(this.S, ev);
+    if (!this.replayTape) this.host.emit(ev); // an event of the replay is no news to the clients
+  }
   log(msg: Msg) { this.emit({ t: 'log', message: msg }); }
   toast(msg: Msg | string, tone: Tone = '') { this.emit({ t: 'toast', message: typeof msg === 'string' ? [msg] : msg, tone }); }
   notice(notice: Notice) { this.emit({ t: 'notice', notice }); }
@@ -194,13 +202,13 @@ export class Game {
   cash(player: number, delta: number, reason: Msg | string) {
     if (!delta) return;
     this.emit({ t: 'cash', player, delta });
-    this.log(m`${P(player)} ${(delta > 0 ? '+' : '') + money(delta)} · ${reason}`);
+    if (!this.silent) this.log(m`${P(player)} ${(delta > 0 ? '+' : '') + money(delta)} · ${reason}`);
   }
   /** Money from one player to another: the same two cash events, but a single log line that names both. `paid` is what the payer's event reports. */
   private xfer(from: number, to: number, amount: number, reason: Msg | string, paid = amount) {
     if (paid) this.emit({ t: 'cash', player: from, delta: -paid });
     this.emit({ t: 'cash', player: to, delta: amount });
-    this.log(m`${P(from)} paid ${P(to)} ${money(amount)} · ${reason}`);
+    if (!this.silent) this.log(m`${P(from)} paid ${P(to)} ${money(amount)} · ${reason}`);
   }
   own(tile: number, owned: Owned | null) { this.emit({ t: 'own', tile, owned }); }
   move(player: number, to: number, how: 'hop' | 'jump') { this.emit({ t: 'move', player, to, how }); }
@@ -209,15 +217,22 @@ export class Game {
   // ---- Prompts ----
   ask(player: number, prompt: Prompt): Promise<Answer> {
     return new Promise((resolve) => {
-      const id = this.nextAskId++, askEvent: Ev = { t: 'ask', id, player, prompt }, pend: Pending = { id, player, prompt, askEvent, resolve, deadlineAt: 0, durationMs: 0 }, replaying = !!this.replayTape;
+      const id = this.nextAskId++, replaying = !!this.replayTape;
       const past = this.next(prompt.k);
       if (past) return resolve(past.value as Answer);
+      const askEvent = { t: 'ask', id, player, prompt } as const;
+      const pend: Pending = { id, player, prompt, askEvent, resolve, deadlineAt: 0, durationMs: 0 };
       this.pending = pend;
-      if (replaying) { pend.deadlineAt = this.restoredDeadlineAt; return; } // it was asked before the restart: the clients know, and its clock runs on
+      if (replaying) { // it was asked before the restart: the clients know, and its clock runs on
+        pend.deadlineAt = this.restoredDeadlineAt;
+        this.host.onAsk?.(askEvent);
+        return;
+      }
       this.emit(askEvent);
       if (this.forfeitedPlayers.has(player) || this.S.players[player].bankruptRound) return this.settle(pend, fallback(prompt)); // a gone or bankrupt player is never waited on: the default answer stands
       this.arm(pend);
       if (this.turnTape) this.host.save();
+      this.host.onAsk?.(askEvent);
     });
   }
   private settle(pend: Pending, answer: Answer) {
@@ -281,7 +296,7 @@ export class Game {
       return;
     }
     this.concededPlayers.add(player);
-    this.toast(`${p.name} declared bankruptcy`, 'bad');
+    if (!this.silent) this.toast(`${p.name} declared bankruptcy`, 'bad');
     this.goBankrupt(player);
     if (this.pending?.player === player) this.settle(this.pending, fallback(this.pending.prompt));
     if (this.turnTape) this.host.save();
@@ -290,11 +305,26 @@ export class Game {
 
   // ---- Who is who ----
   alive() { return this.S.turnOrder.filter((i) => !this.S.players[i].bankruptRound); }
-  over() { return this.alive().length <= 1; }
+  over() { return this.S.bankruptOrder.length >= this.S.players.length - 1; }
   collects(player: number) { return !this.S.players[player].jail; }
   /** Working (not mortgaged) tiles of a kind that a player owns. */
-  count(player: number, kind: string) { return Object.keys(this.S.ownedByTile).filter((k) => this.S.ownedByTile[+k].owner === player && !this.S.ownedByTile[+k].mortgaged && TILES[+k].kind === kind).length; }
-  owned(player: number, types: string[]) { return Object.keys(this.S.ownedByTile).filter((k) => this.S.ownedByTile[+k].owner === player && types.includes(TILES[+k].type)).length; }
+  count(player: number, kind: string) {
+    let count = 0;
+    for (const tile of tilesOfKind(kind)) {
+      const owned = this.S.ownedByTile[tile];
+      if (owned?.owner === player && !owned.mortgaged) count++;
+    }
+    return count;
+  }
+  owned(player: number, type: TileType, otherType?: TileType) {
+    let count = 0;
+    const { ownedByTile } = this.S;
+    for (const key in ownedByTile) {
+      const tile = TILES[+key];
+      if (ownedByTile[key].owner === player && (tile.type === type || tile.type === otherType)) count++;
+    }
+    return count;
+  }
   /** Players with a working tile of any of these kinds, in turn order. */
   owners(kinds: string[]) { return this.alive().filter((player) => kinds.some((k) => this.count(player, k))); }
   private activeLotByName(name: string) { const o = this.S.ownedByTile[tileAt(name)]; return o && !o.mortgaged ? o : null; }
@@ -316,14 +346,15 @@ export class Game {
   give(player: number, amount: number, reason: Msg | string, bank = true) {
     if (amount <= 0 || this.S.players[player].bankruptRound) return;
     this.cash(player, amount, reason);
-    if (bank) this.bonus('Zurich', [100, 200, 300], m`${P(player)} got money from the bank`, false);
+    if (bank) this.bonus('Zurich', [100, 200, 300], this.silent ? '' : m`${P(player)} got money from the bank`, false);
   }
   /** A special tile pays its owner by level, for what `reason` says somebody did. */
-  private bonus(name: string, vals: number[], reason: Msg, bank = true) {
-    const o = this.activeLotByName(name), i = tileAt(name);
+  private bonus(name: string, vals: number[], reason: Msg | string, bank = true) {
+    const o = this.activeLotByName(name);
     if (!o || !this.collects(o.owner)) return;
-    this.toast(m`${T(i)}: ${this.playerName(o.owner)} earns ${money(vals[o.level])}`, 'good');
-    this.give(o.owner, vals[o.level], m`${T(i, true)}: ${reason}`, bank);
+    const i = tileAt(name);
+    if (!this.silent) this.toast(m`${T(i)}: ${this.playerName(o.owner)} earns ${money(vals[o.level])}`, 'good');
+    this.give(o.owner, vals[o.level], this.silent ? '' : m`${T(i, true)}: ${reason}`, bank);
   }
   /** Take `amount` from a player for the bank or for `to`. False when they went bankrupt instead. */
   async pay(player: number, amount: number, reason: Msg | string, to: number | null = null): Promise<boolean> {
@@ -333,22 +364,26 @@ export class Game {
     if (p.cash < amount && p.deposit) {
       const d = p.deposit;
       this.emit({ t: 'dep', player, deposit: null });
-      this.give(player, d.principal, m`withdrew a ${String(d.termRounds)}-round deposit early: no interest`);
-      this.toast(`${p.name} withdrew a deposit early (no interest)`, 'bad');
+      this.give(player, d.principal, this.silent ? '' : m`withdrew a ${String(d.termRounds)}-round deposit early: no interest`);
+      if (!this.silent) this.toast(`${p.name} withdrew a deposit early (no interest)`, 'bad');
     }
     if (p.cash < amount) {
       const had = p.cash, rest = amount - had, items = this.mortgageable(player, 0.5), raised = items.reduce((s, x) => s + (x.amount ?? 0), 0);
-      if (had) { if (to === null || S.players[to].bankruptRound) this.cash(player, -had, m`${reason} (part)`); else this.xfer(player, to, had, m`${reason} (part)`); }
+      if (had) {
+        const partialReason = this.silent ? '' : m`${reason} (part)`;
+        if (to === null || S.players[to].bankruptRound) this.cash(player, -had, partialReason);
+        else this.xfer(player, to, had, partialReason);
+      }
       if (raised < rest) {
-        this.notice({ title: 'BANKRUPT!', sub: [p.name], tone: 0xb13e53, label: 'OH NO...', danger: true, body: [
+        if (!this.silent) this.notice({ title: 'BANKRUPT!', sub: [p.name], tone: 0xb13e53, label: 'OH NO...', danger: true, body: [
           { k: 'face', player },
           note(`${p.name} owes ${money(amount)} but can only raise ${money(had + raised)} (cash + deposit + mortgage value). ${to !== null ? S.players[to].name + ' receives what can be raised.' : 'The bank takes everything.'}`)] });
-        if (to !== null && raised) this.xfer(player, to, raised, m`${reason} (bankrupt)`, 0);
+        if (to !== null && raised) this.xfer(player, to, raised, this.silent ? '' : m`${reason} (bankrupt)`, 0);
         this.goBankrupt(player);
         return false;
       }
       const forced = raised - Math.min(...items.map((x) => x.amount ?? 0)) < rest;
-      if (forced) this.toast(`${p.name} must mortgage every property to pay ${money(rest)}`, 'bad');
+      if (forced && !this.silent) this.toast(`${p.name} must mortgage every property to pay ${money(rest)}`, 'bad');
       const sel = forced ? items.map((x) => x.index) : (await this.ask(player, { k: 'pick', of: 'tile', title: 'MORTGAGE TO PAY', sub: [`${p.name} owes ${money(rest)}`], tone: 0x3b7bd9,
         hint: 'You can\'t afford this. Mortgage properties to cover it: each pays half its lot value.', items, rule: { k: 'raise', cash: 0, need: rest }, label: 'MORTGAGE & PAY' })) as number[];
       if (p.bankruptRound) return false;
@@ -362,7 +397,7 @@ export class Game {
   private mortgage(player: number, sel: number[], rate: number) {
     let sum = 0;
     for (const i of sel) { sum += Math.floor(lotValue(TILES[i], this.S.ownedByTile[i]) * rate); this.own(i, { ...this.S.ownedByTile[i], mortgaged: true }); }
-    this.cash(player, sum, m`mortgaged ${tiles(sel)}`);
+    this.cash(player, sum, this.silent ? '' : m`mortgaged ${tiles(sel)}`);
   }
   private canDeposit(player: number) { const p = this.S.players[player]; return !p.deposit && p.cash >= DEPOSIT_STEP; }
   private async deposit(player: number, step?: string) {
@@ -372,20 +407,20 @@ export class Game {
     const d = (await this.ask(player, { k: 'dep', maxPrincipal, step })) as { principal: number; termRounds: number } | null;
     if (!d) return;
     this.emit({ t: 'dep', player, deposit: { principal: d.principal, termRounds: d.termRounds, placedRound: S.round } });
-    this.cash(player, -d.principal, m`placed a ${String(d.termRounds)}-round fixed deposit`);
-    this.toast(m`${P(player)} deposited ${money(d.principal)} for ${String(d.termRounds)} rounds`, 'good');
+    this.cash(player, -d.principal, this.silent ? '' : m`placed a ${String(d.termRounds)}-round fixed deposit`);
+    if (!this.silent) this.toast(m`${P(player)} deposited ${money(d.principal)} for ${String(d.termRounds)} rounds`, 'good');
   }
   private goBankrupt(player: number) {
     for (const k of Object.keys(this.S.ownedByTile).map(Number)) if (this.S.ownedByTile[k].owner === player) this.own(k, null);
     if (this.S.players[player].deposit) this.emit({ t: 'dep', player, deposit: null });
     this.emit({ t: 'out', player });
-    this.log(m`${P(player)} went bankrupt`);
+    if (!this.silent) this.log(m`${P(player)} went bankrupt`);
   }
   lower(i: number) {
     const o = this.S.ownedByTile[i];
     if (!o || !o.level) return; // the lot left hands (its owner went bankrupt) since the choice was made
     this.own(i, { ...o, level: o.level - 1, upgradePaid: Math.max(0, (o.upgradePaid ?? o.level * TILES[i].upgradeCost) - TILES[i].upgradeCost) });
-    this.log(m`${T(i, true)} was lowered to Lv ${String(o.level - 1)}`);
+    if (!this.silent) this.log(m`${T(i, true)} was lowered to Lv ${String(o.level - 1)}`);
   }
 
   // ---- The game ----
@@ -397,13 +432,19 @@ export class Game {
   }
 
   /** After a restart: play the turn in progress again from its checkpoint, fed from the tape. Resolves once it stands where it stood; rejects when the code no longer plays it the same way. */
-  resume({ tape, deadlineAt, consecutiveTimeouts, pausedAt, concededPlayers }: Omit<Saved, 'checkpoint'>) {
+  resume(saved: Omit<Saved, 'checkpoint'>) {
     if (this.S.over) return Promise.resolve();
     return new Promise<void>((caughtUp, fail) => {
-      this.replayIndex = 0;
-      this.replayTape = tape; this.restoredDeadlineAt = deadlineAt ?? 0; this.consecutiveTimeouts = consecutiveTimeouts ?? 0; this.pausedAt = pausedAt ?? 0; this.concededPlayers = new Set(concededPlayers ?? []); this.onReplayCaughtUp = caughtUp; // a game saved before the count (or before pausing, or before conceding) has none
-      this.run(true).then(caughtUp, (err) => { if (this.replayTape) fail(err); else console.error('game crashed', err); });
+      this.replay(saved, caughtUp).then(caughtUp, (err) => { if (this.replayTape) fail(err); else console.error('game crashed', err); });
     });
+  }
+
+  /** Drive a saved turn and report completion or failure for the full run. */
+  replay({ tape, deadlineAt, consecutiveTimeouts, pausedAt, concededPlayers }: Omit<Saved, 'checkpoint'>, caughtUp?: () => void) {
+    if (this.S.over) return Promise.resolve();
+    this.replayIndex = 0;
+    this.replayTape = tape; this.restoredDeadlineAt = deadlineAt ?? 0; this.consecutiveTimeouts = consecutiveTimeouts ?? 0; this.pausedAt = pausedAt ?? 0; this.concededPlayers = new Set(concededPlayers ?? []); this.onReplayCaughtUp = caughtUp; // a game saved before the count (or before pausing, or before conceding) has none
+    return this.run(true);
   }
 
   async run(resumed = false) {
@@ -411,7 +452,7 @@ export class Game {
     if (!resumed) {
       this.emit({ t: 'start', state: cloneGameState(S) });
       this.rollOrder();
-      this.log(['Game started. Good luck!']);
+      if (!this.silent) this.log(['Game started. Good luck!']);
     }
     let { turnIndex, round } = this.checkpoint;
     for (;;) {
@@ -420,6 +461,7 @@ export class Game {
         this.extraTurn = false;
         if (resumed) resumed = false; else this.mark(turnIndex, round); // a resumed run begins in a turn that is marked already
         this.emit({ t: 'turn', turnIndex, round });
+        if (this.host.stopAtTurn?.(round)) return;
         await this.play(player);
         if (this.replayTape) throw new Error('the turn ended before its tape did'); // the code plays it differently than it was played
       } while (this.extraTurn && !this.over() && !S.players[player].bankruptRound);
@@ -446,13 +488,13 @@ export class Game {
 
   private async play(player: number) {
     const S = this.S, p = S.players[player];
-    this.log(m`${P(player)}'s turn`);
-    if (this.forfeitedPlayers.has(player)) { this.toast(`${p.name} left the game`, 'bad'); this.goBankrupt(player); return; }
+    if (!this.silent) this.log(m`${P(player)}'s turn`);
+    if (this.forfeitedPlayers.has(player)) { if (!this.silent) this.toast(`${p.name} left the game`, 'bad'); this.goBankrupt(player); return; }
     if (p.deposit && S.round >= p.deposit.placedRound + p.deposit.termRounds) { // a fixed deposit that ran its term pays out even on a skipped turn
       const d = p.deposit, interest = depositInterest(d.principal, d.termRounds);
       this.emit({ t: 'dep', player, deposit: null });
-      this.give(player, d.principal + interest, m`${String(d.termRounds)}-round deposit matured (${money(d.principal)} + ${money(interest)} interest)`);
-      this.toast(m`${P(player)}'s deposit matured: +${money(d.principal + interest)}`, 'good');
+      this.give(player, d.principal + interest, this.silent ? '' : m`${String(d.termRounds)}-round deposit matured (${money(d.principal)} + ${money(interest)} interest)`);
+      if (!this.silent) this.toast(m`${P(player)}'s deposit matured: +${money(d.principal + interest)}`, 'good');
     }
     if (p.jail || p.party || p.stay) {
       this.emit({ t: 'skip', player, message: [`${p.name} ${p.jail ? 'is in jail' : p.party ? 'is partying' : 'is held up'}: turn skipped`] });
@@ -461,11 +503,21 @@ export class Game {
     }
     // 1. Redeem
     this.emit({ t: 'step', step: 'redeem' });
-    const mortgagedTiles = Object.keys(S.ownedByTile).map(Number).filter((i) => S.ownedByTile[i].owner === player && S.ownedByTile[i].mortgaged);
-    if (mortgagedTiles.length && p.cash >= Math.min(...mortgagedTiles.map((i) => lotValue(TILES[i], S.ownedByTile[i])))) {
+    let redeemItems: PickItem[] | undefined, canRedeem = false;
+    for (const key in S.ownedByTile) {
+      const owned = S.ownedByTile[key];
+      if (owned.owner !== player || !owned.mortgaged) continue;
+      const index = +key, amount = lotValue(TILES[index], owned);
+      (redeemItems ??= []).push({ index, amount });
+      if (p.cash >= amount) canRedeem = true;
+    }
+    if (redeemItems && canRedeem) {
       const sel = (await this.ask(player, { k: 'pick', of: 'tile', title: 'REDEEM PROPERTIES?', sub: [`${p.name} · optional`], tone: 0x2d7d6f,
-        hint: 'Pay the full lot value to bring a property back to life. Skipping is fine.', items: mortgagedTiles.map((i) => ({ index: i, amount: lotValue(TILES[i], S.ownedByTile[i]) })), rule: { k: 'redeem', cash: p.cash }, label: 'REDEEM', skip: 'SKIP' })) as number[] | null;
-      if (sel?.length) { for (const i of sel) this.own(i, { ...S.ownedByTile[i], mortgaged: false }); this.cash(player, -sel.reduce((s, i) => s + lotValue(TILES[i], S.ownedByTile[i]), 0), m`redeemed ${tiles(sel)}`); }
+        hint: 'Pay the full lot value to bring a property back to life. Skipping is fine.', items: redeemItems, rule: { k: 'redeem', cash: p.cash }, label: 'REDEEM', skip: 'SKIP' })) as number[] | null;
+      if (sel?.length) {
+        for (const i of sel) this.own(i, { ...S.ownedByTile[i], mortgaged: false });
+        this.cash(player, -sel.reduce((s, i) => s + lotValue(TILES[i], S.ownedByTile[i]), 0), this.silent ? '' : m`redeemed ${tiles(sel)}`);
+      }
     }
     // 2. Roll (in a dev room the question may be answered with a command of the panel instead: it runs, and the question is asked again)
     for (let doubles = 0; ;) {
@@ -475,10 +527,12 @@ export class Game {
       const dieA = this.d6(), dieB = this.d6(), isDoubles = dieA === dieB;
       this.emit({ t: 'dice', dieA, dieB });
       if (isDoubles) {
-        this.bonus('Rio', [200, 500, 1000], m`${P(player)} rolled doubles`);
+        this.bonus('Rio', [200, 500, 1000], this.silent ? '' : m`${P(player)} rolled doubles`);
         if (++doubles === 3) {
-          this.toast(`${p.name} rolled doubles 3 times!`, 'bad');
-          this.log(m`${P(player)} rolled doubles 3 times`);
+          if (!this.silent) {
+            this.toast(`${p.name} rolled doubles 3 times!`, 'bad');
+            this.log(m`${P(player)} rolled doubles 3 times`);
+          }
           this.emit({ t: 'step', step: 'resolve' });
           await this.sendToJail(player);
           return;
@@ -491,14 +545,14 @@ export class Game {
       this.emit({ t: 'step', step: 'resolve' });
       await this.landOn(player, p.tile);
       if (!isDoubles || p.bankruptRound || this.over() || p.jail || p.party || p.stay) return;
-      this.toast(`${p.name} rolled doubles: roll again!`, 'good');
+      if (!this.silent) this.toast(`${p.name} rolled doubles: roll again!`, 'good');
     }
   }
 
   /** A command of the dev panel, which came as the answer to the roll question. It is an input like the dice and the answers: it is on the tape and plays again after a restart, and the clients hear it in order, so neither needs anything of its own. True when it played the turn out, in the roll's place. */
   private async debug(c: Cmd): Promise<boolean> {
     switch (c.c) {
-      case 'draw': this.riggedDraws = [...c.draws]; this.toast(`DEV: next draws ${c.draws.join(', ') || 'by chance'}`); break; // a copy: the tape keeps the command as it came
+      case 'draw': this.riggedDraws = [...c.draws]; if (!this.silent) this.toast(`DEV: next draws ${c.draws.join(', ') || 'by chance'}`); break; // a copy: the tape keeps the command as it came
       case 'cash': this.cash(c.player, c.cash - this.S.players[c.player].cash, 'DEV: set cash'); break;
       case 'own': this.own(c.tile, c.owned); break;
       case 'goto':
@@ -519,10 +573,20 @@ export class Game {
       const to = (p.tile + (backward ? TILE_COUNT - 1 : 1)) % TILE_COUNT;
       this.move(player, to, 'hop');
       if (backward || k === steps) continue;
-      const here = this.alive().filter((o) => o !== player && S.players[o].tile === to);
-      const date = here.find((o) => this.moveMods[o].blindDate);
-      if (date !== undefined) { this.toast(`${p.name} stops to meet ${this.playerName(date)}`); break; }
-      here.forEach((o) => this.passedPlayers.add(o));
+      let encounters = false, date: number | undefined;
+      for (const other of S.turnOrder) {
+        if (other === player || S.players[other].bankruptRound || S.players[other].tile !== to) continue;
+        if (this.moveMods[other].blindDate) { date = other; break; }
+        encounters = true;
+      }
+      if (date !== undefined) {
+        if (!this.silent) this.toast(`${p.name} stops to meet ${this.playerName(date)}`);
+        break;
+      }
+      // A Blind Date turns the hop into a landing, so record passes only after checking for it.
+      if (encounters) for (const other of S.turnOrder) {
+        if (other !== player && !S.players[other].bankruptRound && S.players[other].tile === to) this.passedPlayers.add(other);
+      }
       await this.passEffect(player, to);
       if (p.bankruptRound || this.over()) return;
     }
@@ -530,9 +594,19 @@ export class Game {
 
   private async passEffect(player: number, i: number) {
     const S = this.S, t = TILES[i], o = S.ownedByTile[i], p = S.players[player];
-    if (t.kind === 'start') { this.give(player, 3000, 'passed START'); return this.toast(`${p.name} passed START: +$3,000`, 'good'); }
+    if (t.kind === 'start') {
+      this.give(player, 3000, 'passed START');
+      if (!this.silent) this.toast(`${p.name} passed START: +$3,000`, 'good');
+      return;
+    }
     if (!o || o.mortgaged) return;
-    if (o.owner === player) { if (t.kind === 'oil') { this.give(player, 400, m`passed ${T(i, true)}`); this.toast(m`${T(i)}: +$400`, 'good'); } return; }
+    if (o.owner === player) {
+      if (t.kind === 'oil') {
+        this.give(player, 400, this.silent ? '' : m`passed ${T(i, true)}`);
+        if (!this.silent) this.toast(m`${T(i)}: +$400`, 'good');
+      }
+      return;
+    }
     if (!this.collects(o.owner)) return;
     await this.toll(player, i);
   }
@@ -541,49 +615,51 @@ export class Game {
     const S = this.S, t = TILES[i], o = S.ownedByTile[i], p = S.players[player];
     if (t.kind === 'choke') {
       const fee = [200, 300, 400, 500][this.count(o.owner, 'choke') - 1];
-      this.toast(m`Toll at ${T(i)}: -${money(fee)}`, 'bad');
-      await this.pay(player, fee, m`toll at ${T(i, true)}`, o.owner);
+      if (!this.silent) this.toast(m`Toll at ${T(i)}: -${money(fee)}`, 'bad');
+      await this.pay(player, fee, this.silent ? '' : m`toll at ${T(i, true)}`, o.owner);
     } else if (t.name === 'Hong Kong') {
       const fee = Math.round((p.cash * [0.05, 0.1, 0.15][o.level]) / 10) * 10;
-      this.toast(m`${T(i)} levy: -${money(fee)}`, 'bad');
-      await this.pay(player, fee, m`${T(i, true)} levy`, o.owner);
+      if (!this.silent) this.toast(m`${T(i)} levy: -${money(fee)}`, 'bad');
+      await this.pay(player, fee, this.silent ? '' : m`${T(i, true)} levy`, o.owner);
     }
   }
 
   // ---- Landing ----
   async landOn(player: number, i: number) {
     const S = this.S, p = S.players[player], t = TILES[i], o = S.ownedByTile[i];
-    this.log(m`${P(player)} stops at ${T(i, true)}`);
+    if (!this.silent) this.log(m`${P(player)} stops at ${T(i, true)}`);
     if (t.type === 'public') return this.publicTile(player, t);
     if (!o) {
-      if (!(await this.offer(player, i, 'buy', t.price)) || !(await this.pay(player, t.price, m`bought ${T(i, true)}`))) return;
+      if (!(await this.offer(player, i, 'buy', t.price)) || !(await this.pay(player, t.price, this.silent ? '' : m`bought ${T(i, true)}`))) return;
       this.own(i, { owner: player, level: 0, mortgaged: false, upgradePaid: 0 });
-      this.toast(m`${p.name} bought ${T(i)}`, 'good');
+      if (!this.silent) this.toast(m`${p.name} bought ${T(i)}`, 'good');
       return;
     }
     if (o.owner === player) {
-      if (o.mortgaged) return this.toast(m`${T(i)} is mortgaged`);
+      if (o.mortgaged) { if (!this.silent) this.toast(m`${T(i)} is mortgaged`); return; }
       if (t.kind === 'military') return this.strike(player, i);
       if (i === JERU) { await this.jerusalem(player, o); if (this.over()) return; }
       const price = o.level === 0 && this.count(player, 'build') ? 0 : t.upgradeCost;
-      const level = o.level + 1, what = m`upgraded ${T(i, true)} to Lv ${String(level)}`;
-      if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price)) || !(await this.pay(player, price, what))) return;
-      if (!price) this.log(m`${P(player)} ${what}`); // a free one has no payment to say it — and adds nothing to the lot value
+      if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
+      const level = o.level + 1, what = this.silent ? '' : m`upgraded ${T(i, true)} to Lv ${String(level)}`;
+      if (!(await this.pay(player, price, what))) return;
+      if (!price && !this.silent) this.log(m`${P(player)} ${what}`); // a free one has no payment to say it — and adds nothing to the lot value
       this.own(i, { ...o, level, upgradePaid: (o.upgradePaid ?? o.level * t.upgradeCost) + price });
-      this.toast(m`${T(i)} upgraded to Lv ${String(level)}`, 'good');
-      this.bonus('New York', [200, 300, 500], m`${P(player)} upgraded ${T(i, true)}`);
+      if (!this.silent) this.toast(m`${T(i)} upgraded to Lv ${String(level)}`, 'good');
+      this.bonus('New York', [200, 300, 500], this.silent ? '' : m`${P(player)} upgraded ${T(i, true)}`);
       return;
     }
     const owner = S.players[o.owner];
-    if (o.mortgaged) return this.toast(m`${T(i)} is mortgaged: no fee`);
-    if (!this.collects(o.owner)) return this.toast(`${owner.name} is in jail: no fee`);
+    if (o.mortgaged) { if (!this.silent) this.toast(m`${T(i)} is mortgaged: no fee`); return; }
+    if (!this.collects(o.owner)) { if (!this.silent) this.toast(`${owner.name} is in jail: no fee`); return; }
     if (i === VEGAS) return this.vegas(player, o);
     const fee = this.rent(player, t, o);
     if (!fee) {
       if (t.kind === 'choke' || t.name === 'Hong Kong') return this.toll(player, i);
-      return this.toast(m`${owner.name} owns ${T(i)} (passive effect, no toll)`);
+      if (!this.silent) this.toast(m`${owner.name} owns ${T(i)} (passive effect, no toll)`);
+      return;
     }
-    await this.pay(player, fee, m`rent at ${T(i, true)}`, o.owner);
+    await this.pay(player, fee, this.silent ? '' : m`rent at ${T(i, true)}`, o.owner);
   }
 
   private async strike(player: number, i: number) {
@@ -591,8 +667,8 @@ export class Game {
     if (p.cash < 500 || !items.length) return;
     const sel = (await this.ask(player, { k: 'pick', of: 'tile', title: 'MILITARY BASE', sub: [`${p.name} · optional`], tone: TILES[i].color,
       hint: 'Pay $500 to bring any city down by 1 level.', items, rule: { k: 'one', msg: 'Pick a city' }, label: 'LOWER FOR $500', skip: 'SKIP' })) as number[] | null;
-    if (!sel || !(await this.pay(player, 500, m`strike on ${T(sel[0], true)}`))) return;
-    this.toast(m`${p.name} paid $500: ${T(sel[0])} is lowered`, 'bad');
+    if (!sel || !(await this.pay(player, 500, this.silent ? '' : m`strike on ${T(sel[0], true)}`))) return;
+    if (!this.silent) this.toast(m`${p.name} paid $500: ${T(sel[0])} is lowered`, 'bad');
     this.emit({ t: 'strike', from: i, to: sel[0] });
     this.lower(sel[0]);
   }
@@ -600,10 +676,12 @@ export class Game {
   private async jerusalem(player: number, o: Owned) {
     const dieA = this.d6(), dieB = this.d6(), fee = (dieA + dieB) * [100, 200, 300][o.level];
     this.emit({ t: 'dice', dieA, dieB });
-    this.toast(m`${T(JERU)}: rolled ${String(dieA + dieB)}, every other player pays ${money(fee)}`, 'good');
-    this.log(m`${P(player)} rolled ${String(dieA + dieB)} at ${T(JERU, true)}`);
+    if (!this.silent) {
+      this.toast(m`${T(JERU)}: rolled ${String(dieA + dieB)}, every other player pays ${money(fee)}`, 'good');
+      this.log(m`${P(player)} rolled ${String(dieA + dieB)} at ${T(JERU, true)}`);
+    }
     for (const q of this.alive()) {
-      if (q !== player) await this.pay(q, fee, m`${T(JERU, true)}: rolled ${String(dieA + dieB)}`, player);
+      if (q !== player) await this.pay(q, fee, this.silent ? '' : m`${T(JERU, true)}: rolled ${String(dieA + dieB)}`, player);
       if (this.S.players[player].bankruptRound || this.over()) return;
     }
   }
@@ -611,16 +689,18 @@ export class Game {
   private async vegas(player: number, o: Owned) {
     const dieA = this.d6(), dieB = this.d6(), fee = (dieA + dieB) * [300, 500, 700][o.level];
     this.emit({ t: 'dice', dieA, dieB });
-    this.toast(m`${T(VEGAS)}: rolled ${String(dieA + dieB)}, pays ${money(fee)}`, 'bad');
-    this.log(m`${P(player)} rolled ${String(dieA + dieB)} at ${T(VEGAS, true)}`);
-    await this.pay(player, fee, m`${T(VEGAS, true)}: rolled ${String(dieA + dieB)}`, o.owner);
+    if (!this.silent) {
+      this.toast(m`${T(VEGAS)}: rolled ${String(dieA + dieB)}, pays ${money(fee)}`, 'bad');
+      this.log(m`${P(player)} rolled ${String(dieA + dieB)} at ${T(VEGAS, true)}`);
+    }
+    await this.pay(player, fee, this.silent ? '' : m`${T(VEGAS, true)}: rolled ${String(dieA + dieB)}`, o.owner);
   }
 
   // BUY / UPGRADE card; `sel` shows the tile in the side panel.
   private async offer(player: number, i: number, mode: 'buy' | 'upgrade', price: number) {
     const p = this.S.players[player];
     if (p.cash >= price) return (await this.ask(player, { k: 'deed', tile: i, mode, price })) === true;
-    this.toast(m`${p.name} can't afford to ${mode} ${T(i)}: ${money(price)}`, 'bad');
+    if (!this.silent) this.toast(m`${p.name} can't afford to ${mode} ${T(i)}: ${money(price)}`, 'bad');
     this.emit({ t: 'sel', player, tile: i });
     return false;
   }
@@ -643,54 +723,58 @@ export class Game {
     if (p.jail || p.bankruptRound) return;
     if (this.activeLotOwnedBy(player, "Devil's Island") && p.cash >= 700 && (await this.ask(player, { k: 'confirm', title: "DEVIL'S ISLAND", sub: [p.name], tone: TILES[tileAt("Devil's Island")].color,
       body: [note("You own Devil's Island. Pay $700 bail and only visit the Jail tile, with no stay?")], yes: 'PAY $700', no: 'GO TO JAIL' })) === true) {
-      await this.pay(player, 700, m`bail at ${T(tileAt("Devil's Island"), true)}`);
-      this.toast(`${p.name} paid bail`);
+      await this.pay(player, 700, this.silent ? '' : m`bail at ${T(tileAt("Devil's Island"), true)}`);
+      if (!this.silent) this.toast(`${p.name} paid bail`);
       this.move(player, JAIL, 'jump');
       return;
     }
     this.emit({ t: 'flag', player, flag: 'jail', active: true });
-    this.toast(`${p.name} goes to JAIL!`, 'bad');
-    this.log(m`${P(player)} was sent to jail`);
+    if (!this.silent) {
+      this.toast(`${p.name} goes to JAIL!`, 'bad');
+      this.log(m`${P(player)} was sent to jail`);
+    }
     this.move(player, JAIL, 'jump');
-    this.bonus("Devil's Island", [700], m`${P(player)} went to jail`);
+    this.bonus("Devil's Island", [700], this.silent ? '' : m`${P(player)} went to jail`);
   }
 
   // ---- Public tiles ----
   private async publicTile(player: number, t: Tile) {
-    const S = this.S, p = S.players[player], investments = this.owned(player, ['invest']), cities = this.owned(player, ['city', 'special']);
+    const p = this.S.players[player];
     switch (t.kind) {
       case 'start':
         this.give(player, 3000, 'landed on START');
-        this.toast('Landed on START: +$3,000', 'good');
+        if (!this.silent) this.toast('Landed on START: +$3,000', 'good');
         break;
-      case 'jail': this.toast(`${p.name} is just visiting`); break;
+      case 'jail': if (!this.silent) this.toast(`${p.name} is just visiting`); break;
       case 'gojail':
         await this.sendToJail(player);
         break;
-      case 'exchange':
-        if (!investments) { this.toast(`${t.name}: no investments, no dividend`); break; }
-        this.toast(m`${t.name}: +${money(investments * 500)}`, 'good');
-        this.give(player, investments * 500, `${t.name} dividend`);
+      case 'exchange': {
+        const investments = this.owned(player, 'invest');
+        if (!investments) { if (!this.silent) this.toast(`${t.name}: no investments, no dividend`); break; }
+        if (!this.silent) this.toast(m`${t.name}: +${money(investments * 500)}`, 'good');
+        this.give(player, investments * 500, this.silent ? '' : `${t.name} dividend`);
         break;
+      }
       case 'tax': {
         const amount = t.i === TAXES[1]
           ? Math.round((p.cash * 0.03 + (p.deposit?.principal ?? 0) * 0.05) / 10) * 10
-          : cities * 30 + investments * 50;
-        if (!amount) { this.toast(`${t.name}: nothing to tax`); break; }
-        this.toast(m`${t.name}: -${money(amount)}`, 'bad');
+          : this.owned(player, 'city', 'special') * 30 + this.owned(player, 'invest') * 50;
+        if (!amount) { if (!this.silent) this.toast(`${t.name}: nothing to tax`); break; }
+        if (!this.silent) this.toast(m`${t.name}: -${money(amount)}`, 'bad');
         await this.pay(player, amount, t.name);
         break;
       }
       case 'casino': await this.casino(player, t); break;
       case 'club':
-        this.toast(m`${t.name}: -${money(100)} & party`, 'bad');
+        if (!this.silent) this.toast(m`${t.name}: -${money(100)} & party`, 'bad');
         if (await this.pay(player, 100, t.name)) this.emit({ t: 'flag', player, flag: 'party', active: true });
         break;
       case 'bank': {
         const items = this.mortgageable(player, 1), canDep = this.canDeposit(player);
         if (!items.length) { // nothing to mortgage: the deposit is the only offer, if any
           if (canDep) await this.deposit(player);
-          else this.toast(`${t.name}: nothing to do`);
+          else if (!this.silent) this.toast(`${t.name}: nothing to do`);
           break;
         }
         const sel = (await this.ask(player, { k: 'pick', of: 'tile', title: 'BANK', sub: [`${p.name} · optional${canDep ? ' · 1/2' : ''}`], tone: t.color,
@@ -701,8 +785,8 @@ export class Game {
       }
       case 'news': await this.news(player); break;
       case 'area51': {
-        const to = this.pick(TILES.filter((x) => x.i !== t.i)).i;
-        this.toast(m`${t.name}: teleported to ${T(to)}`);
+        const draw = this.rnd(TILE_COUNT - 1) - 1, to = draw < t.i ? draw : draw + 1;
+        if (!this.silent) this.toast(m`${t.name}: teleported to ${T(to)}`);
         this.move(player, to, 'jump');
         await this.landOn(player, to);
         break;
@@ -711,12 +795,12 @@ export class Game {
   }
 
   private async news(player: number) {
-    this.bonus('BBC', [200], m`${P(player)} triggered News`);
+    this.bonus('BBC', [200], this.silent ? '' : m`${P(player)} triggered News`);
     let story = this.pick(NEWS)(this, player);
     if (this.activeLotOwnedBy(player, 'BBC') && (await this.ask(player, { k: 'news', card: story.card })) === true) story = this.pick(NEWS)(this, player);
     this.emit({ t: 'news', card: story.card }); // kept or drawn again, the story is read by everyone (the ask only decided which)
-    const reason = m`News: ${B(story.card.title)}`;
-    this.log(reason);
+    const reason = this.silent ? '' : m`News: ${B(story.card.title)}`;
+    if (reason) this.log(reason);
     await story.run(reason);
   }
 
@@ -727,12 +811,13 @@ export class Game {
     if (variant === 'lucky') {
       const rolls: CasinoRoll[] = [];
       let won = 0, maxBet = Math.floor(p.cash / 100) * 100, jackpots = 0;
-      if (maxBet < 100) { this.toast(m`${t.name}: the minimum bet is ${money(100)}`); return; }
+      if (maxBet < 100) { if (!this.silent) this.toast(m`${t.name}: the minimum bet is ${money(100)}`); return; }
       let w = (await this.ask(player, { k: 'casino', view: { ...view, stage: 'bet', bet: Math.min(500, maxBet), maxBet } })) as { bet: number; pickedNumber: number };
       for (let n = 1; n <= 2; n++) {
-        if (!(await this.pay(player, w.bet, `${t.name} bet`))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
+        if (!(await this.pay(player, w.bet, this.silent ? '' : `${t.name} bet`))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
         const dieA = this.d6(), dieB = this.d6(), hits = (dieA === w.pickedNumber ? 1 : 0) + (dieB === w.pickedNumber ? 1 : 0);
-        const gain = hits === 2 ? w.bet * 5 - 100 : hits === 1 ? w.bet * 2 - 10 : 0, reason = m`${t.name}: rolled ${String(dieA)} & ${String(dieB)} on ${String(w.pickedNumber)}`;
+        const gain = hits === 2 ? w.bet * 5 - 100 : hits === 1 ? w.bet * 2 - 10 : 0;
+        const reason = this.silent || !gain ? '' : m`${t.name}: rolled ${String(dieA)} & ${String(dieB)} on ${String(w.pickedNumber)}`;
         jackpots += hits === 2 ? 1 : 0;
         rolls.push([dieA, dieB, gain, w.bet, w.pickedNumber]);
         won += gain;
@@ -750,11 +835,12 @@ export class Game {
       let won = 0, maxBet = Math.max(200, Math.floor(p.cash / 100) * 100);
       let bet = ((await this.ask(player, { k: 'casino', view: { ...view, stage: 'bet', bet: Math.min(500, maxBet), maxBet } })) as { bet: number }).bet;
       for (let n = 1; n <= 2; n++) {
-        if (!(await this.pay(player, bet, `${t.name} bet`))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
-        const dieA = this.d6(), dieB = this.d6(), sum = dieA + dieB, gain = Math.round(((sum - 2) / 5) * (bet - 100)), prev = rolls.at(-1), reason = m`${t.name}: rolled ${String(sum)}`;
+        if (!(await this.pay(player, bet, this.silent ? '' : `${t.name} bet`))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
+        const dieA = this.d6(), dieB = this.d6(), sum = dieA + dieB, gain = Math.round(((sum - 2) / 5) * (bet - 100)), prev = rolls.at(-1);
+        const reason = this.silent || !gain ? '' : m`${t.name}: rolled ${String(sum)}`;
         rolls.push([dieA, dieB, gain, bet]);
         won += gain;
-        jailed = !!prev && [prev[0], prev[1]].sort().join() === [dieA, dieB].sort().join() && sum > 7;
+        jailed = !!prev && sum > 7 && ((prev[0] === dieA && prev[1] === dieB) || (prev[0] === dieB && prev[1] === dieA));
         maxBet = Math.floor((p.cash + gain) / 100) * 100; // what the next wager may be, once this round pays out
         const now = { ...view, bet, maxBet, rolls: [...rolls], won, jailed };
         if (jailed || n === 2 || maxBet < 200) { this.emit({ t: 'casino', view: { ...now, stage: 'end' } }); this.give(player, gain, reason); break; } // not the smallest stake for another round: the table closes
