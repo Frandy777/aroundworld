@@ -119,15 +119,28 @@ async function trajectory(
   });
 }
 
+function weightPerSeed(outcomes: Outcome[]): number {
+  return outcomes.reduce((total, { weight }) => total + weight, 0);
+}
+
+function meanUtility(samples: Trajectory[][], outcomes: Outcome[], utilityPersona: Persona): number {
+  let totalUtility = 0;
+  for (const continuation of samples) {
+    for (const [outcomeIndex, { weight }] of outcomes.entries()) {
+      totalUtility += weight * continuation[outcomeIndex].utility[utilityPersona];
+    }
+  }
+  return totalUtility / (samples.length * weightPerSeed(outcomes));
+}
+
 export async function rolloutAction(
   game: Game, ask: OpenAsk, actions: Answer[], persona: Persona, config: RolloutConfig, decisionSeed: number,
 ): Promise<{ answer: Answer; probe: DecisionProbe }> {
   const startRound = game.S.round, saved = game.saved;
   const outcomesByAction = actions.map((answer) => immediateOutcomes(ask, answer));
-  const weightPerSeed = (outcomes: Outcome[]) => outcomes.reduce((total, { weight }) => total + weight, 0);
   let rollouts = 0, stepLimitedRollouts = 0;
-  const sampleActions = async (actionIndices: number[], seedCount: number, seedOffset: number) => {
-    const samplesByAction = actionIndices.map((): Trajectory[][] => []);
+  const sampleActions = async (actionIndices: readonly number[], seedCount: number, seedOffset: number) => {
+    const samplesBySlot = actionIndices.map((): Trajectory[][] => []);
     for (let seedIndex = 0; seedIndex < seedCount; seedIndex++) {
       const seed = deriveSeed(decisionSeed, seedOffset + seedIndex);
       for (const [sampleIndex, actionIndex] of actionIndices.entries()) {
@@ -138,33 +151,56 @@ export async function rolloutAction(
           rollouts++;
           stepLimitedRollouts += Number(sample.stepLimited);
         }
-        samplesByAction[sampleIndex].push(samples);
+        samplesBySlot[sampleIndex].push(samples);
       }
     }
-    return samplesByAction;
+    return samplesBySlot;
+  };
+
+  const scoreSamples = (indices: readonly number[], samplesBySlot: Trajectory[][][], utilityPersona: Persona) =>
+    indices.map((actionIndex, slot) => ({
+      actionIndex, score: meanUtility(samplesBySlot[slot], outcomesByAction[actionIndex], utilityPersona),
+    }));
+  const rankBySamples = (indices: readonly number[], samplesBySlot: Trajectory[][][], utilityPersona: Persona): number[] =>
+    scoreSamples(indices, samplesBySlot, utilityPersona)
+      .sort((left, right) => right.score - left.score || left.actionIndex - right.actionIndex)
+      .map(({ actionIndex }) => actionIndex);
+  const winnerOfSamples = (indices: readonly number[], samplesBySlot: Trajectory[][][], utilityPersona: Persona): number => {
+    const scores = scoreSamples(indices, samplesBySlot, utilityPersona);
+    const maxScore = Math.max(...scores.map(({ score }) => score));
+    return Math.min(...scores.filter(({ score }) => maxScore - score <= 1e-9).map(({ actionIndex }) => actionIndex));
   };
 
   const actionIndices = actions.map((_, index) => index);
-  const selection = await sampleActions(actionIndices, config.rolloutsPerAction, 0);
-  const rankActions = (utilityPersona: Persona) => {
-    const scores = selection.map((samples, actionIndex) => {
-      const outcomes = outcomesByAction[actionIndex];
-      let totalUtility = 0;
-      for (const continuation of samples) {
-        for (const [outcomeIndex, { weight }] of outcomes.entries()) {
-          totalUtility += weight * continuation[outcomeIndex].utility[utilityPersona];
-        }
-      }
-      return totalUtility / (samples.length * weightPerSeed(outcomes));
-    });
-    return [...actionIndices].sort((left, right) => scores[right] - scores[left]);
-  };
-  const [bestIndex, secondIndex] = rankActions(persona);
-  const [best, second] = config.probeRollouts > 0
-    ? await sampleActions([bestIndex, secondIndex], config.probeRollouts, config.rolloutsPerAction)
-    : [selection[bestIndex], selection[secondIndex]];
-  const probePersonas = config.probeRollouts > 0 && actions.length === 2;
-  const personaUtilityGaps = PERSONAS.map(() => 0);
+  const stage1 = await sampleActions(actionIndices, config.rolloutsPerAction, 0);
+  const stage1Ranking = rankBySamples(actionIndices, stage1, persona);
+  let finalistIndices = actionIndices, finalistSamples = stage1, finalRanking = stage1Ranking;
+  if (config.finalistRollouts > 0) {
+    finalistIndices = stage1Ranking.slice(0, 3);
+    const refinement = await sampleActions(finalistIndices, config.finalistRollouts, config.rolloutsPerAction);
+    finalistSamples = finalistIndices.map((actionIndex, slot) => stage1[actionIndex].concat(refinement[slot]));
+    finalRanking = rankBySamples(finalistIndices, finalistSamples, persona);
+  }
+  const bestIndex = winnerOfSamples(finalistIndices, finalistSamples, persona);
+  const secondIndex = finalRanking.find((actionIndex) => actionIndex !== bestIndex)!;
+  const allActionsSameDepth = finalistIndices.length === actions.length;
+  const selectionWinners = PERSONAS.map((utilityPersona) => allActionsSameDepth
+    ? winnerOfSamples(finalistIndices, finalistSamples, utilityPersona)
+    : utilityPersona === persona ? bestIndex : winnerOfSamples(actionIndices, stage1, utilityPersona));
+
+  const topTwoIndices = [bestIndex, secondIndex];
+  let pairSamples: Trajectory[][][], winners: number[];
+  if (config.probeRollouts > 0) {
+    const probeActionIndices = [...new Set([...topTwoIndices, ...selectionWinners])];
+    const probeSamples = await sampleActions(probeActionIndices, config.probeRollouts, config.rolloutsPerAction + config.finalistRollouts);
+    pairSamples = probeSamples;
+    winners = PERSONAS.map((utilityPersona) => winnerOfSamples(probeActionIndices, probeSamples, utilityPersona));
+  } else {
+    pairSamples = topTwoIndices.map((actionIndex) => finalistSamples[finalistIndices.indexOf(actionIndex)]);
+    winners = selectionWinners;
+  }
+  const [best, second] = pairSamples;
+  const personaWinners = Object.fromEntries(PERSONAS.map((utilityPersona, index) => [utilityPersona, winners[index]])) as Record<Persona, number>;
 
   const bestOutcomes = outcomesByAction[bestIndex], secondOutcomes = outcomesByAction[secondIndex];
   const pairedOutcomes = bestOutcomes.length > 1 ? bestOutcomes : secondOutcomes;
@@ -181,19 +217,8 @@ export async function rolloutAction(
       pairedWins += weight * (Math.abs(difference) <= 1e-9 ? 0.5 : Number(difference > 0));
       winMargin += weight * (Number(bestSample.win) - Number(secondSample.win));
       horizonLeadMargin += weight * (Number(bestSample.firstPlace) - Number(secondSample.firstPlace));
-      if (probePersonas) {
-        for (const [index, utilityPersona] of PERSONAS.entries()) {
-          personaUtilityGaps[index] += weight * (bestSample.utility[utilityPersona] - secondSample.utility[utilityPersona]);
-        }
-      }
     }
   }
-  const personaWinners = Object.fromEntries(PERSONAS.map((utilityPersona, index) => {
-    if (!probePersonas) return [utilityPersona, utilityPersona === persona ? bestIndex : rankActions(utilityPersona)[0]];
-    const gap = personaUtilityGaps[index];
-    if (gap === 0) return [utilityPersona, Math.min(bestIndex, secondIndex)];
-    return [utilityPersona, gap > 0 ? bestIndex : secondIndex];
-  })) as Record<Persona, number>;
   const totalWeight = best.length * weightPerSeed(pairedOutcomes);
   const normalizedUtilityGap = (bestUtility - secondUtility) / Math.max(totalWeight, Math.abs(bestUtility), Math.abs(secondUtility));
   const pairedWinShare = pairedWins / totalWeight;

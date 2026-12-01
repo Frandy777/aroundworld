@@ -372,8 +372,8 @@ function decisionsSection(summary: BatchTelemetry, probeRollouts: number): strin
     percent(decision.closeCallRate), percent(decision.disagreementRate), percent(decision.meanNormalizedUtilityGap),
     percent(decision.meanPairedDominance), percent(decision.meanWinRateMargin), percent(decision.meanHorizonWinRateMargin)];
   const probeNote = probeRollouts > 0
-    ? 'The selected action and runner-up are compared out of sample on fresh shared seeds. For prompts with two candidates, persona disagreement uses each persona’s winner on those fresh samples. Prompts with more candidates use each persona’s winner from the selection samples.'
-    : 'The selected action and runner-up are compared on the same samples used for selection, so estimates can reflect selection bias. Persona disagreement also uses each persona’s winner from those samples.';
+    ? 'The selected action, runner-up, and any distinct persona selection winners are compared out of sample on fresh shared seeds. For every nontrivial prompt probed, persona disagreement uses each persona’s winner on those fresh samples.'
+    : 'The selected action and runner-up are compared on their final selection samples, so estimates can reflect selection bias. Persona disagreement uses the winners determined during selection.';
   return section('Decision tension and persona disagreement', [
     `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. ${number(fun.decisions.rollouts)} trajectories, with ${number(fun.decisions.stepLimitedRollouts)} stopped by the answer cap.`,
     table(['Prompt', 'Choices', 'Probed', 'No-brainer', 'Close call', 'Disagreement', 'Utility gap', 'Paired win share', 'Win margin', 'Horizon lead margin'],
@@ -424,9 +424,14 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
   ];
   if (config.agents.some(isRolloutAgent)) {
-    metadata.push(`Selection uses ${config.rolloutsPerAction} shared continuation seeds per candidate.`);
+    if (config.finalistRollouts > 0) {
+      metadata.push(`Screening uses ${config.rolloutsPerAction} shared continuation seeds per candidate.`);
+      metadata.push(`Up to three finalists are ranked using the screening samples plus ${config.finalistRollouts} additional shared seeds each.`);
+    } else {
+      metadata.push(`Selection uses ${config.rolloutsPerAction} shared continuation seeds per candidate.`);
+    }
     metadata.push(config.probeRollouts > 0
-      ? `Decision probes use ${config.probeRollouts} fresh paired seeds for the selected action and runner-up.`
+      ? `Decision probes use ${config.probeRollouts} fresh shared seeds for the selected action, runner-up, and any distinct persona selection winners.`
       : 'Decision probes reuse the selection samples.');
     metadata.push(`Casino rolls use exact immediate outcome probabilities. Trajectories run for up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers.`);
   }

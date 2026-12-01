@@ -14,6 +14,7 @@ export type PromptKind = Prompt['k'] | `pick:${Extract<Prompt, { k: 'pick' }>['r
 
 export interface RolloutConfig {
   rolloutsPerAction: number;
+  finalistRollouts: number;
   probeRollouts: number;
   horizonRounds: number;
   maxRolloutSteps: number;

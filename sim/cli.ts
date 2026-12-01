@@ -17,7 +17,9 @@ const DEFAULT_WORKERS = Math.max(1, availableParallelism() - 1);
 const DEFAULT_OUTPUT_DIRECTORY = '/tmp/aw-balance';
 const DEFAULT_ROUNDS = 200;
 const DEFAULT_MAX_SIM_ROUNDS = 300;
-const DEFAULT_PROBE_ROLLOUTS = 16;
+const DEFAULT_ROLLOUTS_PER_ACTION = 16;
+const DEFAULT_FINALIST_ROLLOUTS = 16;
+const DEFAULT_PROBE_ROLLOUTS = 24;
 const DEFAULT_HORIZON_ROUNDS = 13;
 const DEFAULT_MAX_ROLLOUT_STEPS = 600;
 const HELP = `Aroundworld Monte Carlo simulation and evaluation
@@ -42,8 +44,9 @@ Options
   --mode limited|endless      Game mode (default limited)
   --rounds N                  Limited-game rounds (default ${DEFAULT_ROUNDS})
   --max-sim-rounds N          Endless-game observation cap (default ${DEFAULT_MAX_SIM_ROUNDS})
-  --rollouts-per-action N     Shared continuation seeds per candidate (default 6)
-  --probe-rollouts N          Fresh paired seeds for the top two candidates (default ${DEFAULT_PROBE_ROLLOUTS}, 0 reuses selection samples)
+  --rollouts-per-action N     Shared screening seeds for every candidate (default ${DEFAULT_ROLLOUTS_PER_ACTION})
+  --finalist-rollouts N       Additional shared seeds for up to three finalists (default ${DEFAULT_FINALIST_ROLLOUTS}, 0 skips refinement)
+  --probe-rollouts N          Fresh shared seeds for the selected action, runner-up, and distinct persona winners (default ${DEFAULT_PROBE_ROLLOUTS}, 0 reuses selection samples)
   --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
   --out DIR                   Write balance.json and balance.md (default ${DEFAULT_OUTPUT_DIRECTORY})
@@ -127,7 +130,8 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
       study: { type: 'string' }, players: { type: 'string' },
       games: { type: 'string' }, seed: { type: 'string' }, workers: { type: 'string' }, mode: { type: 'string' }, rounds: { type: 'string' },
       'max-sim-rounds': { type: 'string' }, 'max-rounds': { type: 'string' }, agents: { type: 'string' },
-      'rollouts-per-action': { type: 'string' }, rollouts: { type: 'string' }, 'probe-rollouts': { type: 'string' },
+      'rollouts-per-action': { type: 'string' }, rollouts: { type: 'string' },
+      'finalist-rollouts': { type: 'string' }, 'probe-rollouts': { type: 'string' },
       'horizon-rounds': { type: 'string' }, horizon: { type: 'string' },
       'max-rollout-steps': { type: 'string' }, out: { type: 'string' }, 'out-dir': { type: 'string' },
       vs: { type: 'string' }, diff: { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
@@ -161,7 +165,8 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
     agents,
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
-    rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, 6, 'rollouts-per-action'),
+    rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, DEFAULT_ROLLOUTS_PER_ACTION, 'rollouts-per-action'),
+    finalistRollouts: integer(values['finalist-rollouts'], DEFAULT_FINALIST_ROLLOUTS, 'finalist-rollouts', 0),
     probeRollouts: integer(values['probe-rollouts'], DEFAULT_PROBE_ROLLOUTS, 'probe-rollouts', 0),
     horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, DEFAULT_HORIZON_ROUNDS, 'horizon-rounds'),
     maxRolloutSteps: integer(values['max-rollout-steps'], DEFAULT_MAX_ROLLOUT_STEPS, 'max-rollout-steps'),
