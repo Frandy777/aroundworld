@@ -1,7 +1,7 @@
-import { TILES, depositInterest } from '../src/shared/data.ts';
+import { START_CASH, TILES, depositInterest } from '../src/shared/data.ts';
 import { lotValue, maxRounds } from '../src/shared/state.ts';
 import type { Answer, GameState, Prompt } from '../src/shared/types.ts';
-import { RESERVE_CASH, depositCandidates, downgradeValue, legalActions, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
+import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
 import type { Random } from './rng.ts';
 import type { Baseline, OpenAsk, Persona } from './types.ts';
 import { remainingRounds, valueBoard } from './valuation.ts';
@@ -90,17 +90,9 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       return preferredBoolean(prompt, state, state.players[playerIndex].cash, reserveCash);
     }
     case 'casino': {
-      const { stage, variant, maxBet } = prompt.view;
-      const minimumBet = variant === 'lucky' ? 100 : 200;
-      if (stage === 'again' || maxBet > minimumBet) {
-        playoutReserve(random);
-        // The exploratory branch needs the full, deduplicated list in its original order.
-        if (random() < 0.15) {
-          const actions = legalActions(ask, state, random);
-          return actions[Math.floor(random() * actions.length)];
-        }
-      }
+      const { stage, variant } = prompt.view;
       if (stage === 'again') return { act: 'cash' };
+      const minimumBet = variant === 'lucky' ? 100 : 200;
       return variant === 'lucky' ? { act: 'roll', bet: minimumBet, pickedNumber: 6 } : { act: 'roll', bet: minimumBet };
     }
     case 'pick': {
@@ -150,7 +142,7 @@ export interface Evaluation {
   depositExpectedInterest: number;
 }
 
-export function evaluate(state: GameState, playerIndex: number, startRound: number): Evaluation {
+export function evaluate(state: GameState, playerIndex: number, startRound: number, casinoLiquidity?: number): Evaluation {
   const player = state.players[playerIndex];
   if (player.bankruptRound) {
     const earlyFailure = 1 / (1 + Math.max(0, player.bankruptRound - startRound));
@@ -181,6 +173,10 @@ export function evaluate(state: GameState, playerIndex: number, startRound: numb
   const rankScore = (state.players.length - 1 - rankIndex) / Math.max(1, state.players.length - 1);
   const leadScore = 0.5 * (1 + (economicWorth - maxOpponentWorth) / (economicWorth + maxOpponentWorth + 1));
   const endgameWeight = 1 - Math.min(1, effectiveRounds / 60);
+  // A rank jump can dominate a wager's cost. Diminishing returns to liquidity and horizon worth price that risk directly.
+  const rationalUtility = casinoLiquidity === undefined
+    ? 0.10 + (0.75 - 0.35 * endgameWeight) * share + (0.25 + 0.35 * endgameWeight) * rankScore + 0.25 * endgameWeight * isFirst
+    : (Math.log1p(casinoLiquidity / START_CASH) + Math.log1p(economicWorth / START_CASH)) / 2;
   return {
     firstPlace,
     win: state.over && firstPlace,
@@ -188,7 +184,7 @@ export function evaluate(state: GameState, playerIndex: number, startRound: numb
     economicWorth,
     depositExpectedInterest,
     utility: {
-      rational: 0.10 + (0.75 - 0.35 * endgameWeight) * share + (0.25 + 0.35 * endgameWeight) * rankScore + 0.25 * endgameWeight * isFirst,
+      rational: rationalUtility,
       averse: 0.20 + Math.sqrt(share) + 0.20 * rankScore + 0.10 * liquiditySafety,
       gambler: 0.05 + share * share + 0.40 * isFirst + 0.20 * rankScore,
       shark: 0.10 + 0.65 * leadScore + 0.30 * rankScore + 0.20 * endgameWeight * isFirst,

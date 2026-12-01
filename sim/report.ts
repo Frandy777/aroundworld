@@ -328,7 +328,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
   ].join('\n\n'));
 }
 
-function decisionsSection(summary: BatchTelemetry): string {
+function decisionsSection(summary: BatchTelemetry, probeRollouts: number): string {
   const { fun } = summary;
   if (!fun.decisions.probed) {
     return section('Decision tension and persona disagreement',
@@ -337,11 +337,15 @@ function decisionsSection(summary: BatchTelemetry): string {
   const decisionRow = (label: string, decision: DecisionBalance) => [label, decision.nontrivial, decision.probed, percent(decision.noBrainerRate),
     percent(decision.closeCallRate), percent(decision.disagreementRate), percent(decision.meanNormalizedUtilityGap),
     percent(decision.meanPairedDominance), percent(decision.meanWinRateMargin), percent(decision.meanHorizonWinRateMargin)];
+  const probeNote = probeRollouts > 0
+    ? 'The selected action and runner-up are compared out of sample on fresh shared seeds.'
+    : 'The selected action and runner-up are compared on the same samples used for selection, so estimates can reflect selection bias.';
   return section('Decision tension and persona disagreement', [
     `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. ${number(fun.decisions.rollouts)} trajectories, with ${number(fun.decisions.stepLimitedRollouts)} stopped by the answer cap.`,
     table(['Prompt', 'Choices', 'Probed', 'No-brainer', 'Close call', 'Disagreement', 'Utility gap', 'Paired win share', 'Win margin', 'Horizon lead margin'],
       [decisionRow('All', fun.decisions), ...Object.entries(fun.byPrompt).map(([label, decision]) => decisionRow(label, decision))]),
-    'A nontrivial prompt has multiple distinct legal candidates. Tension and disagreement use rollout-agent probes. Paired win share compares the top two actions on matching random seeds and counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The pick row includes all pick subtypes. Win and horizon lead margins compare the top two actions using completed-game wins and first place at evaluation, respectively.',
+    `A nontrivial prompt has multiple distinct legal candidates. Persona disagreement uses each persona's winner from the selection samples. ${probeNote} Casino comparisons weight each immediate two-dice outcome class by its exact probability and reuse the cash-out continuation for every class on the same seed. For surviving players, rational casino utility averages logarithmic post-wager liquidity and horizon economic worth.`,
+    'Paired win share counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The signed utility gap compares mean utilities. Win and horizon lead margins compare completed-game wins and first place at evaluation, respectively.',
   ].join('\n\n'));
 }
 
@@ -382,7 +386,11 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
   ];
   if (config.agents.some(isRolloutAgent)) {
-    metadata.push(`Each probe uses ${config.rolloutsPerAction} samples per candidate over up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers per trajectory.`);
+    metadata.push(`Selection uses ${config.rolloutsPerAction} shared continuation seeds per candidate.`);
+    metadata.push(config.probeRollouts > 0
+      ? `Decision probes use ${config.probeRollouts} fresh paired seeds for the selected action and runner-up.`
+      : 'Decision probes reuse the selection samples.');
+    metadata.push(`Casino rolls use exact immediate outcome probabilities. Trajectories run for up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers.`);
   }
   if (!symmetric && summary.games % config.agents.length !== 0) {
     metadata.push(`Seat rotation balances evenly when --games is a multiple of ${config.agents.length}.`);
@@ -395,7 +403,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
       positionFairnessSection(summary, 'Seat and turn order fairness', 'Win and rank use completed games. Final worth and observed bankruptcies include capped games.'),
       ledgerSection(summary),
       tableSubsystemsSection(summary),
-      decisionsSection(summary),
+      decisionsSection(summary, config.probeRollouts),
       dramaSection(summary),
       ...tileSections(summary),
     );
@@ -405,7 +413,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     sections.push(
       agentStandingsSection(standings, summary, 'Playstyle standings'),
       positionFairnessSection(summary, 'Seat and turn order control', 'Checked alongside playstyle standings to verify positional luck did not skew persona results. Win and rank use completed games.'),
-      decisionsSection(summary),
+      decisionsSection(summary, config.probeRollouts),
       agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle'),
       pacingSection(summary),
       dramaSection(summary),

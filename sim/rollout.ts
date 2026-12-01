@@ -6,30 +6,75 @@ import { deriveSeed, randomFrom, withRandom } from './rng.ts';
 import { PERSONAS, type DecisionProbe, type OpenAsk, type Persona, type RolloutConfig } from './types.ts';
 
 interface Trajectory extends Evaluation { stepLimited: boolean }
+type Dice = readonly [number, number];
+// Dice weights count ordered pairs and are normalized over the outcome classes for each seed.
+interface Outcome { dice?: Dice; weight: number }
 
-function pairedStandardError(samples: Trajectory[], skipped: Trajectory[], persona: Persona, meanGain: number): number {
-  if (samples.length < 2) return 0;
-  const squaredError = samples.reduce((total, sample, index) => {
-    const gain = sample.utility[persona] - skipped[index].utility[persona];
-    return total + (gain - meanGain) ** 2;
-  }, 0);
-  return Math.sqrt(squaredError / (samples.length * (samples.length - 1)));
+function immediateOutcomes({ prompt }: OpenAsk, answer: Answer): Outcome[] {
+  if (prompt.k !== 'casino' || !answer || typeof answer !== 'object' || !('act' in answer) || answer.act !== 'roll') {
+    return [{ weight: 1 }];
+  }
+  const { variant, stage, rolls } = prompt.view;
+  if (variant === 'lucky') {
+    const pickedNumber = answer.pickedNumber ?? 6;
+    const miss = pickedNumber === 1 ? 2 : 1;
+    return [
+      { dice: [miss, pickedNumber <= 2 ? 3 : 2], weight: 25 },
+      { dice: [pickedNumber, miss], weight: 10 },
+      { dice: [pickedNumber, pickedNumber], weight: 1 },
+    ];
+  }
+
+  const previous = stage === 'again' ? rolls.at(-1) : undefined;
+  const outcomesByResult = new Map<number | 'jail', Outcome>();
+  for (let dieA = 1; dieA <= 6; dieA++) {
+    for (let dieB = 1; dieB <= 6; dieB++) {
+      const sum = dieA + dieB;
+      const jailed = previous && sum > 7
+        && ((dieA === previous[0] && dieB === previous[1]) || (dieA === previous[1] && dieB === previous[0]));
+      const key = jailed ? 'jail' : sum;
+      const outcome = outcomesByResult.get(key);
+      if (outcome) outcome.weight++;
+      else outcomesByResult.set(key, { dice: [dieA, dieB], weight: 1 });
+    }
+  }
+  return [...outcomesByResult.values()];
 }
 
 async function trajectory(
-  saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number,
+  saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number, dice?: Dice,
 ): Promise<Trajectory> {
   let engineRandom = randomFrom(seed);
-  return withRandom(() => engineRandom(), async () => {
+  let forcedDice: Dice | undefined, nextCasinoDie = 0;
+  const random = () => {
+    if (!forcedDice) return engineRandom();
+    const die = forcedDice[nextCasinoDie++];
+    if (nextCasinoDie === forcedDice.length) forcedDice = undefined;
+    return (die - 0.5) / 6;
+  };
+  return withRandom(random, async () => {
     const horizonRound = startRound + config.horizonRounds;
     const playerCount = saved.checkpoint.S.players.length;
     let turnSlot = saved.checkpoint.turnIndex, extraTurns = 0;
     let policyRandom = randomFrom(deriveSeed(seed, 0));
     let steps = 0;
+    const casinoVisitId = ask.prompt.k === 'casino' ? ask.prompt.view.visitId : undefined;
+    let casinoLiquidity: number | undefined;
     const replayMissedAsk = () => new Error(`Replay missed ask ${ask.id} (${ask.prompt.k})`);
     const simulation = simulationHost({
       emit(event) {
+        if (steps && casinoLiquidity === undefined && casinoVisitId !== undefined) {
+          const view = event.t === 'casino' ? event.view
+            : event.t === 'ask' && event.prompt.k === 'casino' && event.prompt.view.stage === 'again' ? event.prompt.view : undefined;
+          if (view?.visitId === casinoVisitId) {
+            const player = fork.S.players[ask.player];
+            // The engine publishes the roll before crediting the payout. Cash-out is emitted after crediting it.
+            const pendingGain = view.stage === 'cash' ? 0 : view.rolls.at(-1)?.[2] ?? 0;
+            casinoLiquidity = player.cash + pendingGain + (player.deposit?.principal ?? 0);
+          }
+        }
         if (event.t !== 'turn' || event.round >= horizonRound) return;
+        forcedDice = undefined; // A failed wager payment can end the turn before any dice are drawn.
         // Keep later turns paired even when a choice adds a prompt or dice draw to an earlier turn.
         const nextSlot = (event.round - startRound) * playerCount + event.turnIndex;
         extraTurns = nextSlot === turnSlot ? extraTurns + 1 : 0;
@@ -42,6 +87,7 @@ async function trajectory(
         if (!steps) {
           if (pending.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) throw replayMissedAsk();
           answerAsk(fork, pending, answer);
+          forcedDice = dice;
         } else {
           if (steps >= config.maxRolloutSteps) return false;
           answerAsk(fork, pending, playoutAction(pending, fork.S, policyRandom));
@@ -57,7 +103,7 @@ async function trajectory(
       const pending = await simulation.nextAsk();
       if (!steps) throw replayMissedAsk();
       return {
-        ...evaluate(fork.S, ask.player, startRound),
+        ...evaluate(fork.S, ask.player, startRound, casinoLiquidity),
         stepLimited: !!pending,
       };
     } finally {
@@ -70,51 +116,76 @@ export async function rolloutAction(
   game: Game, ask: OpenAsk, actions: Answer[], persona: Persona, config: RolloutConfig, decisionSeed: number,
 ): Promise<{ answer: Answer; probe: DecisionProbe }> {
   const startRound = game.S.round, saved = game.saved;
-  const trajectories: Trajectory[][] = actions.map(() => []);
-  for (let sampleIndex = 0; sampleIndex < config.rolloutsPerAction; sampleIndex++) {
-    const seed = deriveSeed(decisionSeed, sampleIndex);
-    for (const [actionIndex, answer] of actions.entries()) {
-      trajectories[actionIndex].push(await trajectory(saved, ask, answer, startRound, config, seed));
-    }
-  }
-
-  const personaWinners: Record<Persona, number> = { rational: 0, averse: 0, gambler: 0, shark: 0 };
-  const bankMortgage = ask.prompt.k === 'pick' && ask.prompt.rule.k === 'any' && actions[0] === null;
-  let bestIndex = 0, secondIndex = 0, normalizedUtilityGap = 0;
-  for (const utilityPersona of PERSONAS) {
-    const scores = trajectories.map((samples) => samples.reduce((sum, sample) => sum + sample.utility[utilityPersona], 0) / samples.length);
-    if (bankMortgage) {
-      // An optional mortgage should beat leaving the deed productive by more than the sampling noise.
-      for (let index = 1; index < scores.length; index++) {
-        scores[index] -= 2 * pairedStandardError(trajectories[index], trajectories[0], utilityPersona, scores[index] - scores[0]);
+  const outcomesByAction = actions.map((answer) => immediateOutcomes(ask, answer));
+  const weightPerSeed = (outcomes: Outcome[]) => outcomes.reduce((total, { weight }) => total + weight, 0);
+  let rollouts = 0, stepLimitedRollouts = 0;
+  const sampleActions = async (actionIndices: number[], seedCount: number, seedOffset: number) => {
+    const samplesByAction = actionIndices.map((): Trajectory[][] => []);
+    for (let seedIndex = 0; seedIndex < seedCount; seedIndex++) {
+      const seed = deriveSeed(decisionSeed, seedOffset + seedIndex);
+      for (const [sampleIndex, actionIndex] of actionIndices.entries()) {
+        const samples: Trajectory[] = [];
+        for (const { dice } of outcomesByAction[actionIndex]) {
+          const sample = await trajectory(saved, ask, actions[actionIndex], startRound, config, seed, dice);
+          samples.push(sample);
+          rollouts++;
+          stepLimitedRollouts += Number(sample.stepLimited);
+        }
+        samplesByAction[sampleIndex].push(samples);
       }
     }
-    const [best, second] = scores.map((_, index) => index).sort((left, right) => scores[right] - scores[left]);
-    personaWinners[utilityPersona] = best;
-    if (utilityPersona === persona) {
-      bestIndex = best;
-      secondIndex = second;
-      normalizedUtilityGap = (scores[best] - scores[second]) / Math.max(1, Math.abs(scores[best]), Math.abs(scores[second]));
+    return samplesByAction;
+  };
+
+  const actionIndices = actions.map((_, index) => index);
+  const selection = await sampleActions(actionIndices, config.rolloutsPerAction, 0);
+  const rankActions = (utilityPersona: Persona) => {
+    const scores = selection.map((samples, actionIndex) => {
+      const outcomes = outcomesByAction[actionIndex];
+      let totalUtility = 0;
+      for (const continuation of samples) {
+        for (const [outcomeIndex, { weight }] of outcomes.entries()) {
+          totalUtility += weight * continuation[outcomeIndex].utility[utilityPersona];
+        }
+      }
+      return totalUtility / (samples.length * weightPerSeed(outcomes));
+    });
+    return [...actionIndices].sort((left, right) => scores[right] - scores[left]);
+  };
+  const rankings = Object.fromEntries(PERSONAS.map((utilityPersona) => [utilityPersona, rankActions(utilityPersona)])) as Record<Persona, number[]>;
+  const personaWinners = Object.fromEntries(PERSONAS.map((utilityPersona) => [utilityPersona, rankings[utilityPersona][0]])) as Record<Persona, number>;
+  const [bestIndex, secondIndex] = rankings[persona];
+  const [best, second] = config.probeRollouts > 0
+    ? await sampleActions([bestIndex, secondIndex], config.probeRollouts, config.rolloutsPerAction)
+    : [selection[bestIndex], selection[secondIndex]];
+
+  const bestOutcomes = outcomesByAction[bestIndex], secondOutcomes = outcomesByAction[secondIndex];
+  const pairedOutcomes = bestOutcomes.length > 1 ? bestOutcomes : secondOutcomes;
+  let bestUtility = 0, secondUtility = 0, pairedWins = 0, winMargin = 0, horizonLeadMargin = 0;
+  for (const [seedIndex, bestContinuation] of best.entries()) {
+    const secondContinuation = second[seedIndex];
+    for (const [outcomeIndex, { weight }] of pairedOutcomes.entries()) {
+      // Cashing out has one continuation per seed, shared across all of the roll's outcomes.
+      const bestSample = bestContinuation[outcomeIndex] ?? bestContinuation[0];
+      const secondSample = secondContinuation[outcomeIndex] ?? secondContinuation[0];
+      const difference = bestSample.utility[persona] - secondSample.utility[persona];
+      bestUtility += weight * bestSample.utility[persona];
+      secondUtility += weight * secondSample.utility[persona];
+      pairedWins += weight * (Math.abs(difference) <= 1e-9 ? 0.5 : Number(difference > 0));
+      winMargin += weight * (Number(bestSample.win) - Number(secondSample.win));
+      horizonLeadMargin += weight * (Number(bestSample.firstPlace) - Number(secondSample.firstPlace));
     }
   }
-
-  const best = trajectories[bestIndex], second = trajectories[secondIndex];
-  let strictWins = 0, ties = 0;
-  for (const [index, sample] of best.entries()) {
-    const difference = sample.utility[persona] - second[index].utility[persona];
-    if (Math.abs(difference) <= 1e-9) ties++;
-    else if (difference > 0) strictWins++;
-  }
-  const pairedWinShare = (strictWins + 0.5 * ties) / best.length;
-  const margin = (metric: 'win' | 'firstPlace') => (best.filter((sample) => sample[metric]).length - second.filter((sample) => sample[metric]).length) / best.length;
+  const totalWeight = best.length * weightPerSeed(pairedOutcomes);
+  const normalizedUtilityGap = (bestUtility - secondUtility) / Math.max(totalWeight, Math.abs(bestUtility), Math.abs(secondUtility));
+  const pairedWinShare = pairedWins / totalWeight;
   const tension = pairedWinShare >= 0.85 ? 'noBrainer' : pairedWinShare < 0.65 ? 'closeCall' : 'intermediate';
   return {
     answer: actions[bestIndex],
     probe: {
       personaWinners, normalizedUtilityGap, pairedDominance: pairedWinShare, tension,
-      winRateMargin: margin('win'), horizonWinRateMargin: margin('firstPlace'),
-      rollouts: config.rolloutsPerAction * actions.length,
-      stepLimitedRollouts: trajectories.flat().filter((sample) => sample.stepLimited).length,
+      winRateMargin: winMargin / totalWeight, horizonWinRateMargin: horizonLeadMargin / totalWeight,
+      rollouts, stepLimitedRollouts,
     },
   };
 }
