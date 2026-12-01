@@ -21,8 +21,8 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
   const agentsBySeat = seatAgents(config, gameIndex);
   const roundCap = config.settings.mode === 'endless' ? config.maxSimRounds : Infinity;
   const collector = new Collector(gameIndex, seed, agentsBySeat, roundCap);
-  const simulation = simulationHost({ emit: (event) => collector.emit(event) });
-  const game = new Game(simulation.host, fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings));
+  const simulation = simulationHost({ emit: (event) => collector.emit(event), onTelemetry: (entry) => collector.onTelemetry(entry) });
+  const game = new Game(simulation.host, fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings), { checkpointing: true, silent: true });
   const policySeed = deriveSeed(seed, 1);
   let decisionIndex = 0;
   return withRandom(randomFrom(deriveSeed(seed, 0)), async () => {

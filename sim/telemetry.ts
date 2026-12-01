@@ -1,6 +1,7 @@
 import { TILES, TILE_COUNT, cityRent, tileAt, tilesOfKind, type Tile } from '../src/shared/data.ts';
 import { apply, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
-import type { Answer, Deposit, Ev, GameState, Msg, RankRow } from '../src/shared/types.ts';
+import type { Answer, Deposit, Ev, GameState, RankRow } from '../src/shared/types.ts';
+import type { TelemetryEntry } from '../src/worker/game.ts';
 import { actionKind } from './actions.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TileTotals } from './types.ts';
 
@@ -11,19 +12,8 @@ const tileTotals = (): TileTotals => ({
 });
 
 type CashEvent = Extract<Ev, { t: 'cash' }>;
-type CashAttribution = { category: 'exchangeDividend'; playerIndex: number }
-  | { category: 'cityRent'; payer: number; tileIndex: number; amount: number };
-
-interface CashContext {
-  state: GameState;
-  landed: Map<number, Tile>;
-  removedDeposits: Map<number, Deposit>;
-}
-
-const BONUS_CATEGORIES = {
-  Zurich: 'zurichBonus', Rio: 'rioBonus', 'New York': 'newYorkBonus', BBC: 'bbcBonus', "Devil's Island": 'devilsIslandBonus',
-} as const satisfies Record<string, LedgerCategory>;
-const secondTax = TILES.filter((tile) => tile.kind === 'tax')[1]?.i;
+type CashTelemetry = Extract<TelemetryEntry, { t: 'cash' }>;
+type TransferTelemetry = Extract<TelemetryEntry, { t: 'transfer' }>;
 
 class CashLedger {
   readonly totals = emptyLedger();
@@ -35,7 +25,7 @@ class CashLedger {
     this.totals.initialCash = sum(initialCash);
   }
 
-  cash(event: CashEvent): void {
+  observe(event: CashEvent): void {
     this.pending.push(event);
     this.totals.cashEventDelta += event.delta;
   }
@@ -52,124 +42,94 @@ class CashLedger {
     this.balances[playerIndex] += delta;
   }
 
-  private revenue(tile: Tile | undefined, amount: number): void {
-    if (tile && tile.type !== 'public') this.tiles[tile.i].revenue += amount;
-  }
-
-  log(message: Msg, context: CashContext): CashAttribution | undefined {
-    if (!this.pending.length) return;
-    const first = message[0];
-    const transfer = message[1] === ' paid ';
-    const recipient = transfer ? message[2] : first;
-    const delimiterIndex = transfer ? 5 : 3;
-    const journalAmount = message[delimiterIndex - 1];
-    if (typeof first !== 'object' || !('player' in first) || typeof recipient !== 'object' || !('player' in recipient)
-      || message[delimiterIndex] !== ' · ' || typeof journalAmount !== 'string' || !/^[+-]?\$[\d,]+$/.test(journalAmount)) {
-      throw new Error(`Cash events lack a matching journal entry: ${JSON.stringify(this.pending)} / ${JSON.stringify(message)}`);
-    }
-    const reason = message.slice(delimiterIndex + 1);
-    const reasonTiles = reason.flatMap((segment) => typeof segment === 'object' && 'tile' in segment ? [TILES[segment.tile]] : []);
-    const [namedTile] = reasonTiles;
-    const words = reason.map((segment) => typeof segment === 'string' ? segment : '').join('').trim();
-    const text = words.replace(/ \((part|bankrupt)\)$/, '');
-    const amount = Number(journalAmount.replace(/[$,]/g, ''));
-    const playerIndex = recipient.player;
-    const landed = context.landed.get(first.player);
-
-    if (transfer) {
-      const [credit] = this.pending.slice(-1);
-      const debit = this.pending.length === 2 ? this.pending[0] : undefined;
-      if (amount <= 0 || credit.player !== playerIndex || credit.delta !== amount || this.pending.length > 2
-        || (debit ? debit.player !== first.player || debit.delta !== -amount : !words.endsWith(' (bankrupt)'))) {
-        throw new Error(`Cash journal transfer disagrees with events for ${text}`);
-      }
-      let category: LedgerCategory;
-      if (text.startsWith('News:')) category = 'newsTransfer';
-      else if (text.startsWith('rent at')) category = namedTile?.kind === 'transport' ? 'transportRent' : 'cityRent';
-      else if (text.startsWith('toll at')) category = 'chokepointToll';
-      else if (text === 'levy') category = 'hongKongLevy';
-      else if (namedTile?.name === 'Las Vegas') category = 'lasVegas';
-      else if (namedTile?.name === 'Jerusalem') category = 'jerusalem';
-      else throw new Error(`Unclassified transfer: ${JSON.stringify(reason)}`);
-      if (debit) this.balances[debit.player] += debit.delta;
-      this.post(category, debit ? 'playerTransfers' : 'estateLiquidationIn', amount, playerIndex, amount);
-      const studyTour = category === 'newsTransfer' && reason.some((segment) =>
-        typeof segment === 'object' && 'bold' in segment && segment.bold === 'Study Tour');
-      this.revenue(studyTour ? TILES[context.state.players[first.player].tile] : namedTile, amount);
-      this.pending.length = 0;
-      if (category === 'cityRent' && namedTile) return { category, payer: first.player, tileIndex: namedTile.i, amount };
-      return;
-    }
-
-    if (this.pending.length !== 1 || this.pending[0].player !== playerIndex || this.pending[0].delta !== amount) {
-      throw new Error(`Cash journal amount disagrees with events for ${text}`);
+  cash({ player, delta, meta }: CashTelemetry, state: GameState, removedDeposits: Map<number, Deposit>): void {
+    if (this.pending.length !== 1 || this.pending[0].player !== player || this.pending[0].delta !== delta) {
+      throw new Error(`Cash telemetry disagrees with events for player ${player}: ${meta.source}`);
     }
     this.pending.length = 0;
 
+    const subsystems = this.subsystemsByPlayer[player];
     let category: LedgerCategory;
-    if (text === 'passed START') category = 'startPass';
-    else if (text === 'landed on START') category = 'startLand';
-    else if (text === 'passed' && namedTile?.kind === 'oil') {
-      category = 'oilPass';
-      this.revenue(namedTile, amount);
-    } else if (namedTile && Object.hasOwn(BONUS_CATEGORIES, namedTile.name) && text.startsWith(':')) {
-      category = BONUS_CATEGORIES[namedTile.name as keyof typeof BONUS_CATEGORIES];
-      this.revenue(namedTile, amount);
-    } else if (text.endsWith(' dividend') && landed?.kind === 'exchange') category = 'exchangeDividend';
-    else if (text.startsWith('News:')) category = amount > 0 ? 'newsGain' : 'newsLoss';
-    else if (text === 'bought' || text.startsWith('upgraded')) {
-      if (!namedTile) throw new Error('Property expense lacks its tile');
-      category = text === 'bought' ? 'propertyBuy' : 'upgrade';
-      this.tiles[namedTile.i].capitalInvested -= amount;
-    } else if (text === landed?.name && landed.kind === 'tax') category = landed.i === secondTax ? 'taxPercentage' : 'taxFlat';
-    else if (text === landed?.name && landed.kind === 'club') category = 'nightclub';
-    else if (text === 'strike on') category = 'strikeFee';
-    else if (text === 'bail at') category = 'bail';
-    else if (landed?.kind === 'casino' && text.startsWith(landed.name)) {
-      category = 'casino';
-      const totals = this.subsystemsByPlayer[playerIndex].casino[landed.variant ?? 'lucky'];
-      if (amount < 0) totals.totalStakes -= amount;
-      else totals.totalPayouts += amount;
-    } else if (text.startsWith('mortgaged')) {
-      const fullValue = reasonTiles.reduce((total, tile) => total + lotValue(tile, context.state.ownedByTile[tile.i]), 0);
-      const halfValue = reasonTiles.reduce((total, tile) => total + Math.floor(lotValue(tile, context.state.ownedByTile[tile.i]) / 2), 0);
-      if (amount === fullValue) {
-        category = 'voluntaryMortgage';
-        this.subsystemsByPlayer[playerIndex].voluntaryMortgagedLots += reasonTiles.length;
-      } else if (amount === halfValue) {
-        category = 'forcedMortgage';
-        this.subsystemsByPlayer[playerIndex].forcedMortgagedLots += reasonTiles.length;
-      } else throw new Error(`Mortgage journal amount ${amount} has no matching lot value`);
-    } else if (text.startsWith('redeemed')) {
-      category = 'redeem';
-      this.subsystemsByPlayer[playerIndex].redeemedLots += reasonTiles.length;
-    } else if (text.endsWith('-round fixed deposit')) category = 'depositPlacement';
-    else if (text.includes(' deposit matured ') || text.endsWith(' deposit early: no interest')) {
-      const deposit = context.removedDeposits.get(playerIndex);
-      if (!deposit || deposit.principal > amount) throw new Error('Deposit return lacks its principal');
-      context.removedDeposits.delete(playerIndex);
-      if (text.endsWith(' deposit early: no interest')) {
-        category = 'depositEarlyPrincipal';
-        this.subsystemsByPlayer[playerIndex].deposits.earlyWithdrawals++;
-      } else {
-        category = 'depositMaturityPrincipal';
-        this.subsystemsByPlayer[playerIndex].deposits.matured++;
+    switch (meta.source) {
+      case 'news': category = delta > 0 ? 'newsGain' : 'newsLoss'; break;
+      case 'oilPass': case 'zurichBonus': case 'rioBonus': case 'newYorkBonus': case 'bbcBonus': case 'devilsIslandBonus':
+        category = meta.source;
+        this.tiles[meta.tile].revenue += delta;
+        break;
+      case 'propertyBuy': case 'upgrade':
+        category = meta.source;
+        this.tiles[meta.tile].capitalInvested -= delta;
+        break;
+      case 'casinoStake':
+        category = 'casino';
+        subsystems.casino[meta.variant].totalStakes -= delta;
+        break;
+      case 'casinoPayout':
+        category = 'casino';
+        subsystems.casino[meta.variant].totalPayouts += delta;
+        break;
+      case 'mortgage': {
+        const value = sum(meta.tiles.map((tile) => Math.floor(lotValue(TILES[tile], state.ownedByTile[tile]) * meta.rate)));
+        if (delta !== value) throw new Error(`Mortgage amount ${delta} disagrees with lot value ${value}`);
+        if (meta.rate === 1) {
+          category = 'voluntaryMortgage';
+          subsystems.voluntaryMortgagedLots += meta.tiles.length;
+        } else {
+          category = 'forcedMortgage';
+          subsystems.forcedMortgagedLots += meta.tiles.length;
+        }
+        break;
       }
-      this.post(category, 'bankIn', deposit.principal, playerIndex, deposit.principal);
-      if (amount !== deposit.principal) {
-        if (category !== 'depositMaturityPrincipal') throw new Error('Early deposit return included interest');
-        this.post('depositInterest', 'bankIn', amount - deposit.principal, playerIndex, amount - deposit.principal);
+      case 'redeem':
+        category = meta.source;
+        subsystems.redeemedLots += meta.tiles.length;
+        break;
+      case 'depositPlacement':
+        if (state.players[player].deposit?.principal !== -delta) throw new Error(`Deposit placement disagrees with cash for player ${player}`);
+        category = meta.source;
+        break;
+      case 'depositEarlyPrincipal': case 'depositMaturityPrincipal': {
+        const { principal, source } = meta;
+        if (removedDeposits.get(player)?.principal !== principal || delta < principal) {
+          throw new Error(`Deposit return disagrees with principal for player ${player}`);
+        }
+        removedDeposits.delete(player);
+        if (source === 'depositEarlyPrincipal') {
+          if (delta !== principal) throw new Error('Early deposit return included interest');
+          subsystems.deposits.earlyWithdrawals++;
+        } else {
+          subsystems.deposits.matured++;
+          this.post('depositInterest', 'bankIn', delta - principal, player, delta - principal);
+        }
+        this.post(source, 'bankIn', principal, player, principal);
+        return;
       }
-      return;
-    } else {
-      throw new Error(`Unclassified cash change for player ${playerIndex}: ${JSON.stringify(reason)}`);
+      case 'devCash': throw new Error('Unexpected developer cash adjustment in simulation');
+      default: category = meta.source;
     }
-    this.post(category, amount < 0 ? 'bankOut' : 'bankIn', Math.abs(amount), playerIndex, amount);
-    if (category === 'exchangeDividend') return { category, playerIndex };
+    this.post(category, delta < 0 ? 'bankOut' : 'bankIn', Math.abs(delta), player, delta);
+  }
+
+  transfer({ payer, recipient, amount, cashPaid, meta }: TransferTelemetry): void {
+    const credit = this.pending[cashPaid ? 1 : 0], debit = this.pending[0];
+    if (amount <= 0 || this.pending.length !== (cashPaid ? 2 : 1) || credit?.player !== recipient || credit.delta !== amount
+      || (cashPaid && (cashPaid !== amount || debit.player !== payer || debit.delta !== -cashPaid))) {
+      throw new Error(`Transfer telemetry disagrees with cash events: ${meta.source}`);
+    }
+    this.pending.length = 0;
+
+    switch (meta.source) {
+      case 'cityRent': case 'transportRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'jerusalem': case 'news':
+        this.balances[payer] -= cashPaid;
+        this.post(meta.source === 'news' ? 'newsTransfer' : meta.source, cashPaid ? 'playerTransfers' : 'estateLiquidationIn', amount, recipient, amount);
+        if (meta.tile !== undefined && TILES[meta.tile].type !== 'public') this.tiles[meta.tile].revenue += amount;
+        break;
+      default: throw new Error(`Unexpected transfer source: ${meta.source}`);
+    }
   }
 
   assertSettled(): void {
-    if (this.pending.length) throw new Error(`Cash events without a reason: ${JSON.stringify(this.pending)}`);
+    if (this.pending.length) throw new Error(`Cash events without telemetry: ${JSON.stringify(this.pending)}`);
   }
 
   finish(state: GameState): Ledger {
@@ -179,7 +139,7 @@ class CashLedger {
     totals.maxPlayerResidual = Math.max(...state.players.map((player, index) => Math.abs(player.cash - this.balances[index])));
     totals.residual = totals.finalCash - (totals.initialCash + totals.bankIn - totals.bankOut + totals.estateLiquidationIn);
     const rawResidual = totals.finalCash - (totals.initialCash + totals.cashEventDelta - totals.bankruptcyCashReset);
-    if (totals.residual || rawResidual || totals.maxPlayerResidual) {
+    if (totals.residual !== 0 || rawResidual !== 0 || totals.maxPlayerResidual !== 0) {
       throw new Error(`Cash ledger does not conserve: classified ${totals.residual}, raw ${rawResidual}, max player ${totals.maxPlayerResidual}`);
     }
     return totals;
@@ -296,24 +256,7 @@ export class Collector {
           this.pendingHop = { playerIndex: event.player, tileIndex: event.to };
         }
         break;
-      case 'log': {
-        const attribution = this.ledger.log(event.message, { state, landed: this.landed, removedDeposits: this.removedDeposits });
-        if (attribution) this.attributeCash(attribution);
-        const [player, action, tile] = event.message;
-        if (action === ' stops at ' && typeof player === 'object' && 'player' in player && typeof tile === 'object' && 'tile' in tile) {
-          if (this.pendingHop?.playerIndex === player.player && this.pendingHop.tileIndex === tile.tile) this.pendingHop = undefined;
-          const landedTile = TILES[tile.tile];
-          this.landed.set(player.player, landedTile);
-          // A forced mortgage can deactivate Pyongyang after the rent has been set.
-          const rent = cityRentAttribution(state, landedTile, player.player);
-          if (rent) this.rentByPayer.set(player.player, rent);
-          else this.rentByPayer.delete(player.player);
-          if (landedTile.kind === 'casino') this.subsystemsByPlayer[player.player].casino[landedTile.variant ?? 'lucky'].visits++;
-          this.tiles[tile.tile].lands++;
-        }
-        return;
-      }
-      case 'cash': this.ledger.cash(event); break;
+      case 'cash': this.ledger.observe(event); break;
       case 'dep': {
         const previous = state.players[event.player].deposit;
         if (!event.deposit && previous) this.removedDeposits.set(event.player, previous);
@@ -361,21 +304,47 @@ export class Collector {
     apply(state, event);
   }
 
-  private attributeCash(attribution: CashAttribution): void {
-    if (attribution.category === 'exchangeDividend') {
-      for (const [index, owned] of Object.entries(this.state.ownedByTile)) {
-        const tileIndex = Number(index);
-        if (owned.owner === attribution.playerIndex && TILES[tileIndex].type === 'invest') this.tiles[tileIndex].indirectValue += 500;
+  onTelemetry(entry: TelemetryEntry): void {
+    if (this.capped) return;
+    const state = this.state;
+    switch (entry.t) {
+      case 'land': {
+        const { player, tile } = entry, landedTile = TILES[tile];
+        if (this.pendingHop?.playerIndex === player && this.pendingHop.tileIndex === tile) this.pendingHop = undefined;
+        this.landed.set(player, landedTile);
+        // A forced mortgage can deactivate Pyongyang after the rent has been set.
+        const rent = cityRentAttribution(state, landedTile, player);
+        if (rent) this.rentByPayer.set(player, rent);
+        else this.rentByPayer.delete(player);
+        if (landedTile.kind === 'casino') this.subsystemsByPlayer[player].casino[landedTile.variant ?? 'lucky'].visits++;
+        this.tiles[tile].lands++;
+        break;
       }
-      return;
+      case 'cash':
+        this.ledger.cash(entry, state, this.removedDeposits);
+        if (entry.meta.source === 'exchangeDividend') {
+          for (const [index, owned] of Object.entries(state.ownedByTile)) {
+            const tile = Number(index);
+            if (owned.owner === entry.player && TILES[tile].type === 'invest') this.tiles[tile].indirectValue += 500;
+          }
+        }
+        break;
+      case 'transfer': {
+        this.ledger.transfer(entry);
+        if (entry.meta.source !== 'cityRent') break;
+        const rent = this.rentByPayer.get(entry.payer);
+        if (rent?.tileIndex !== entry.meta.tile) break;
+        this.tiles[singaporeTile].indirectValue += rent.singaporeBonus * (entry.amount / rent.fullRent);
+        // One rent can post multiple cash transfers, but the discount applies once.
+        this.tiles[pyongyangTile].indirectValue += rent.pendingPyongyangSavings;
+        rent.pendingPyongyangSavings = 0;
+        break;
+      }
+      case 'bail':
+        pickRate(this.subsystemsByPlayer[entry.player].bail, entry.accepted);
+        if (entry.accepted && this.casinoJail?.playerIndex === entry.player) this.casinoJail = undefined;
+        break;
     }
-
-    const rent = this.rentByPayer.get(attribution.payer);
-    if (rent?.tileIndex !== attribution.tileIndex) return;
-    this.tiles[singaporeTile].indirectValue += rent.singaporeBonus * (attribution.amount / rent.fullRent);
-    // One rent can post multiple cash transfers, but the discount applies once.
-    this.tiles[pyongyangTile].indirectValue += rent.pendingPyongyangSavings;
-    rent.pendingPyongyangSavings = 0;
   }
 
   decision(ask: OpenAsk, answer: Answer, actionCount: number, probe?: DecisionProbe): void {
@@ -435,12 +404,6 @@ export class Collector {
         break;
       }
       case 'news': pickRate(subsystems.redraw, answer === true); break;
-      case 'confirm':
-        if (prompt.title === "DEVIL'S ISLAND") {
-          pickRate(subsystems.bail, answer === true);
-          if (answer === true && this.casinoJail?.playerIndex === playerIndex) this.casinoJail = undefined;
-        }
-        break;
       case 'casino': {
         const totals = subsystems.casino[prompt.view.variant];
         if (prompt.view.stage === 'bet') {

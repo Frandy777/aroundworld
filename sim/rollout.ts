@@ -54,8 +54,10 @@ async function trajectory(
   };
   return withRandom(random, async () => {
     const horizonRound = startRound + config.horizonRounds;
+    const startTurnIndex = saved.checkpoint.turnIndex;
+    const stopAtTurn = (round: number, turnIndex: number) => round > horizonRound || (round === horizonRound && turnIndex >= startTurnIndex);
     const playerCount = saved.checkpoint.S.players.length;
-    let turnSlot = saved.checkpoint.turnIndex, extraTurns = 0;
+    let turnSlot = startTurnIndex, extraTurns = 0;
     let policyRandom = randomFrom(deriveSeed(seed, 0));
     let steps = 0;
     const casinoVisitId = ask.prompt.k === 'casino' ? ask.prompt.view.visitId : undefined;
@@ -73,7 +75,7 @@ async function trajectory(
             casinoLiquidity = player.cash + pendingGain + (player.deposit?.principal ?? 0);
           }
         }
-        if (event.t !== 'turn' || event.round >= horizonRound) return;
+        if (event.t !== 'turn' || stopAtTurn(event.round, event.turnIndex)) return;
         forcedDice = undefined; // A failed wager payment can end the turn before any dice are drawn.
         // Keep later turns paired even when a choice adds a prompt or dice draw to an earlier turn.
         const nextSlot = (event.round - startRound) * playerCount + event.turnIndex;
@@ -95,7 +97,7 @@ async function trajectory(
         steps++;
         return true;
       },
-      stopAtTurn: (round) => round >= horizonRound,
+      stopAtTurn,
     });
     const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true });
     try {

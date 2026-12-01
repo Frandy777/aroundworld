@@ -12,23 +12,24 @@ const REGION_OF: (RegionKey | null)[] = TILES.map((_, i) => { for (let k = 0; k 
 const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);
 const investments = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
 const forwardDistance = (fromTile: number, toTile: number) => (((toTile - fromTile) % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
+const newsCash = { source: 'news' } as const;
 
 // ---- Money: the player who drew it ----
 const win = (title: string, text: string, vals: number[]): Def => (g, pi) => {
   const v = g.pick(vals);
-  return { card: { category: 'Money', title, text, amount: v }, run: async (reason) => g.give(pi, v, reason) };
+  return { card: { category: 'Money', title, text, amount: v }, run: async (reason) => g.give(pi, v, reason, newsCash) };
 };
 const lose = (title: string, text: string, vals: number[]): Def => (g, pi) => {
   const v = g.pick(vals);
-  return { card: { category: 'Money', title, text, amount: -v }, run: async (reason) => { await g.pay(pi, v, reason); } };
+  return { card: { category: 'Money', title, text, amount: -v }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
 const incentive: Def = (g, pi) => {
   const v = 50 * g.owned(pi, 'invest');
-  return { card: { category: 'Money', title: 'Investment Incentive', text: 'New policy: gain $50 × investments owned.', amount: v || undefined }, run: async (reason) => g.give(pi, v, reason) };
+  return { card: { category: 'Money', title: 'Investment Incentive', text: 'New policy: gain $50 × investments owned.', amount: v || undefined }, run: async (reason) => g.give(pi, v, reason, newsCash) };
 };
 const repairs: Def = (g, pi) => {
   const v = 10 * stats(g.S, pi).levels;
-  return { card: { category: 'Money', title: 'Home Repairs', text: 'Lose $10 × the sum of your building levels.', amount: v ? -v : undefined }, run: async (reason) => { await g.pay(pi, v, reason); } };
+  return { card: { category: 'Money', title: 'Home Repairs', text: 'Lose $10 × the sum of your building levels.', amount: v ? -v : undefined }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
 
 // ---- Asset: everyone who owns a kind of investment, gaining or losing the same sum ----
@@ -38,7 +39,7 @@ const boom = (kinds: InvestKind[], who: string, up: [string, string], down: [str
     card: { category: 'Asset', title, text: `${text} ${who} ${gain ? 'gain' : 'lose'} ${money(v)}.` },
     run: async (reason) => {
       for (const o of g.owners(kinds)) {
-        if (gain) { if (g.collects(o)) g.give(o, v, reason); } else await g.pay(o, v, reason);
+        if (gain) { if (g.collects(o)) g.give(o, v, reason, newsCash); } else await g.pay(o, v, reason, newsCash);
         if (g.over()) return;
       }
     },
@@ -48,7 +49,7 @@ const strike: Def = (g) => {
   const v = g.pick([100, 200, 300]);
   return {
     card: { category: 'Asset', title: 'Labor Strike', text: `Walkouts hit chokepoints, transport, construction and oil. Their owners lose ${money(v)}.` },
-    run: async (reason) => { for (const o of g.owners(['choke', 'transport', 'build', 'oil'])) { await g.pay(o, v, reason); if (g.over()) return; } },
+    run: async (reason) => { for (const o of g.owners(['choke', 'transport', 'build', 'oil'])) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
   };
 };
 
@@ -57,14 +58,14 @@ const wedding: Def = (g, pi) => {
   const v = g.pick([50, 100, 150, 200, 250]);
   return {
     card: { category: 'Players', title: 'Wedding Bells', text: `Collect ${money(v)} from every other player.` },
-    run: async (reason) => { for (const o of g.alive()) { if (o !== pi) await g.pay(o, v, reason, pi); if (g.over()) return; } },
+    run: async (reason) => { for (const o of g.alive()) { if (o !== pi) await g.pay(o, v, reason, newsCash, pi); if (g.over()) return; } },
   };
 };
 const banquet: Def = (g, pi) => {
   const v = g.pick([20, 40, 60, 80, 100]);
   return {
     card: { category: 'Players', title: 'Grand Banquet', text: `Pay every other player ${money(v)}.` },
-    run: async (reason) => { for (const o of g.alive()) { if (o !== pi && !(await g.pay(pi, v, reason, o))) return; if (g.over()) return; } },
+    run: async (reason) => { for (const o of g.alive()) { if (o !== pi && !(await g.pay(pi, v, reason, newsCash, o))) return; if (g.over()) return; } },
   };
 };
 const pickpocket: Def = (g, pi) => {
@@ -75,7 +76,7 @@ const pickpocket: Def = (g, pi) => {
     run: async (reason) => {
       for (const o of hit) {
         if (g.S.players[o].bankruptRound) continue;
-        if (take) await g.pay(o, v, reason, pi); else if (!(await g.pay(pi, v, reason, o))) return;
+        if (take) await g.pay(o, v, reason, newsCash, pi); else if (!(await g.pay(pi, v, reason, newsCash, o))) return;
         if (g.over()) return;
       }
     },
@@ -85,7 +86,7 @@ const finders: Def = (g, pi) => {
   const v = g.pick([50, 100, 150]), o = g.nearest(pi, -1);
   return {
     card: { category: 'Players', title: 'Finders Keepers', text: o < 0 ? 'There is nobody behind you.' : `Pay ${money(v)} to the nearest player behind you.` },
-    run: async (reason) => { if (o >= 0) await g.pay(pi, v, reason, o); },
+    run: async (reason) => { if (o >= 0) await g.pay(pi, v, reason, newsCash, o); },
   };
 };
 
@@ -94,25 +95,26 @@ const olympics: Def = (g) => {
   const at = g.pick(places), v = 200;
   return {
     card: { category: 'Position', title: 'Olympic Fever', text: `Players standing on ${TILES[at].name} lose ${money(v)}.` },
-    run: async (reason) => { for (const o of g.alive()) { if (g.S.players[o].tile === at) await g.pay(o, v, reason); if (g.over()) return; } },
+    run: async (reason) => { for (const o of g.alive()) { if (g.S.players[o].tile === at) await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
   };
 };
 const visas: Def = (g) => {
   const r = g.pick(Object.keys(REGIONS) as RegionKey[]), v = 300;
   return {
     card: { category: 'Position', title: 'Visa Crackdown', text: `Players standing in ${REGIONS[r][0]} lose ${money(v)}.` },
-    run: async (reason) => { for (const o of g.alive()) { if (REGION_OF[g.S.players[o].tile] === r) await g.pay(o, v, reason); if (g.over()) return; } },
+    run: async (reason) => { for (const o of g.alive()) { if (REGION_OF[g.S.players[o].tile] === r) await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
   };
 };
 const tour: Def = (g) => {
   const at = g.pick(investments), v = 100;
+  const cash = { ...newsCash, tile: at };
   return {
     card: { category: 'Position', title: 'Study Tour', text: `Players on ${TILES[at].name} pay ${money(v)} to its owner.` },
     run: async (reason) => {
       for (const o of g.alive()) {
         if (g.S.players[o].tile !== at) continue;
         const own = g.S.ownedByTile[at]; // a jailed owner collects nothing: the bank gets it
-        await g.pay(o, v, reason, own && own.owner !== o && g.collects(own.owner) ? own.owner : null);
+        await g.pay(o, v, reason, cash, own && own.owner !== o && g.collects(own.owner) ? own.owner : null);
         if (g.over()) return;
       }
     },
@@ -137,7 +139,7 @@ const homecoming: Def = (g) => ({
     for (const o of g.owners(['transport'])) {
       g.move(o, 0, 'jump');
       await g.landOn(o, 0);
-      if (!g.S.players[o].bankruptRound) await g.pay(o, 1000, reason);
+      if (!g.S.players[o].bankruptRound) await g.pay(o, 1000, reason, newsCash);
       if (g.over()) return;
     }
   },

@@ -12,10 +12,11 @@ export const { simulationCheck: validateAnswer, simulationFallback: engineFallba
 interface SimulationHooks {
   emit: Host['emit'];
   answerImmediately?: (ask: OpenAsk) => boolean;
+  onTelemetry?: Host['onTelemetry'];
   stopAtTurn?: Host['stopAtTurn'];
 }
 
-export function simulationHost({ emit, answerImmediately, stopAtTurn }: SimulationHooks) {
+export function simulationHost({ emit, answerImmediately, onTelemetry, stopAtTurn }: SimulationHooks) {
   let pending: OpenAsk | null | undefined;
   let failure: { error: unknown } | undefined;
   let wake: (() => void) | undefined;
@@ -25,7 +26,7 @@ export function simulationHost({ emit, answerImmediately, stopAtTurn }: Simulati
     wake = undefined;
   };
   const host: Host = {
-    emit, stopAtTurn, online: () => true, bot: () => false, anyOnline: () => false, save() {}, dev: false,
+    emit, onTelemetry, stopAtTurn, online: () => true, bot: () => false, anyOnline: () => false, save() {}, dev: false,
     onAsk(ask) { if (!answerImmediately?.(ask)) publish(ask); },
   };
   return {
