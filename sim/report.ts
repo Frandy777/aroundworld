@@ -1,11 +1,12 @@
 import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
-import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
 const TILE_TYPES = ['city', 'special', 'invest', 'public'] as const;
 const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
 const SKIP_CAUSES = ['jail', 'party', 'stay'] as const;
+const MIN_EARLY_BUYER_OBSERVATIONS = 20;
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const ratio = (numerator: number, denominator: number) => denominator ? numerator / denominator : null;
 const rate = ({ picks, opportunities }: RateCounts) => ratio(picks, opportunities);
@@ -28,6 +29,17 @@ function distribution(values: number[]) {
     p75: quantile(0.75), p90: quantile(0.9), max: quantile(1) };
 }
 
+function wilsonCi95(wins: number, observations: number): ConfidenceInterval | null {
+  if (!observations) return null;
+  const z = 1.959963984540054, zSquared = z * z;
+  const proportion = wins / observations;
+  const denominator = 1 + zSquared / observations;
+  const center = proportion + zSquared / (2 * observations);
+  const margin = z * Math.sqrt((proportion * (1 - proportion) + zSquared / (4 * observations)) / observations);
+  return { low: wins === 0 ? 0 : (center - margin) / denominator,
+    high: wins === observations ? 1 : (center + margin) / denominator };
+}
+
 interface FairnessCounts { games: number; completedGames: number; wins: number; rankSum: number; bankruptcies: number; netWorthSum: number }
 const fairnessCounts = (): FairnessCounts => ({ games: 0, completedGames: 0, wins: 0, rankSum: 0, bankruptcies: 0, netWorthSum: 0 });
 
@@ -44,7 +56,8 @@ function recordFairness(counts: FairnessCounts, game: GameTelemetry, playerIndex
 function fairness(counts: FairnessCounts): Fairness {
   return {
     games: counts.games, completedGames: counts.completedGames, wins: counts.wins,
-    winRate: ratio(counts.wins, counts.completedGames), meanRank: ratio(counts.rankSum, counts.completedGames),
+    winRate: ratio(counts.wins, counts.completedGames), winRateCi95: wilsonCi95(counts.wins, counts.completedGames),
+    meanRank: ratio(counts.rankSum, counts.completedGames),
     bankruptcyRate: counts.bankruptcies / counts.games, meanFinalNetWorth: counts.netWorthSum / counts.games,
   };
 }
@@ -80,10 +93,11 @@ function subsystemRates(subsystems: Subsystems): SubsystemRates {
 }
 
 const TILE_SUM_KEYS = ['passes', 'lands', 'buyOpportunities', 'buys', 'upgradeOpportunities', 'upgrades', 'peakLevel',
-  'revenue', 'capitalInvested', 'earlyBuyerObservations', 'earlyBuyerWins'] as const;
+  'revenue', 'indirectValue', 'endingAssetValue', 'capitalInvested', 'earlyBuyerObservations', 'earlyBuyerWins'] as const;
 type TileSums = Record<typeof TILE_SUM_KEYS[number], number>;
 
 function aggregateTiles(games: GameTelemetry[], playerCount: number) {
+  const equalChance = 1 / playerCount;
   const totals = TILES.map((tile): TileSums => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
     for (const game of games) {
@@ -96,15 +110,22 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
   const measure = (indices: number[]): TileBalance => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
     for (const tileIndex of indices) addNumbers(total, totals[tileIndex], TILE_SUM_KEYS);
+    const { revenue, indirectValue, endingAssetValue, capitalInvested, earlyBuyerObservations, earlyBuyerWins } = total;
+    const earlyBuyerWinRate = ratio(earlyBuyerWins, earlyBuyerObservations);
+    const earlyBuyerCi = wilsonCi95(earlyBuyerWins, earlyBuyerObservations);
     return {
       tileCount: indices.length, passesPerGame: total.passes / games.length, landsPerGame: total.lands / games.length,
       buyOpportunities: total.buyOpportunities, buyOpportunitiesPerGame: total.buyOpportunities / games.length,
       buyPickRate: ratio(total.buys, total.buyOpportunities), upgradeOpportunities: total.upgradeOpportunities,
       upgradePickRate: ratio(total.upgrades, total.upgradeOpportunities),
       meanPeakLevel: total.peakLevel / (games.length * indices.length),
-      meanRevenuePerGame: total.revenue / games.length, revenue: total.revenue, capitalInvested: total.capitalInvested,
-      realizedRoi: ratio(total.revenue, total.capitalInvested), earlyBuyerObservations: total.earlyBuyerObservations,
-      earlyBuyerWinRateAdded: total.earlyBuyerObservations ? total.earlyBuyerWins / total.earlyBuyerObservations - 1 / playerCount : null,
+      meanRevenuePerGame: revenue / games.length, meanIndirectValuePerGame: indirectValue / games.length,
+      revenue, indirectValue, endingAssetValue, capitalInvested,
+      realizedRoi: ratio(revenue, capitalInvested), attributedRoi: ratio(revenue + indirectValue, capitalInvested),
+      totalReturnRoi: ratio(revenue + indirectValue + endingAssetValue, capitalInvested),
+      earlyBuyerObservations, earlyBuyerWinRateAdded: earlyBuyerWinRate === null ? null : earlyBuyerWinRate - equalChance,
+      earlyBuyerWinRateAddedCi95: earlyBuyerCi ? { low: earlyBuyerCi.low - equalChance, high: earlyBuyerCi.high - equalChance } : null,
+      lowSampleEarlyBuyer: earlyBuyerObservations < MIN_EARLY_BUYER_OBSERVATIONS,
     };
   };
   const investKind = (tile: typeof TILES[number]) => tile.type === 'invest' ? tile.kind as InvestKind : null;
@@ -154,7 +175,8 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
   const experiences = games.flatMap((game) => game.players);
   const summary: BatchTelemetry = {
     games: gameCount, outcomes, completionRate: completed.length / gameCount, truncationRate: outcomes.truncated / gameCount,
-    roundDistribution: distribution(games.map((game) => game.finalRound)), firstBankruptcyGames: firstBankruptcies.length,
+    roundDistribution: distribution(games.map((game) => game.finalRound)),
+    completedRoundDistribution: distribution(games.map((game) => game.completedRounds)), firstBankruptcyGames: firstBankruptcies.length,
     firstBankruptcyRound: firstBankruptcies.length ? distribution(firstBankruptcies) : null,
     roundCurves: CURVE_ROUNDS.flatMap((round) => {
       const slices = games.flatMap((game) => game.rounds[round - 1] ?? []);
@@ -191,23 +213,28 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
       meanPlayerMaxConsecutiveHelplessRounds: sum(experiences.map((player) => player.maxConsecutiveHelplessRounds)) / experiences.length,
     },
   };
-  return { schemaVersion: 2, config, summary, games };
+  return { schemaVersion: 3, config, summary, games };
 }
 
 type Cell = string | number;
 const number = (value: number | null) => value === null ? '—' : Number(value.toFixed(2)).toLocaleString('en-US');
 const percent = (value: number | null) => value === null ? '—' : `${(value * 100).toFixed(1)}%`;
 const percentagePoints = (value: number | null) => value === null ? '—' : `${(value * 100).toFixed(1)} pp`;
+const interval = (value: ConfidenceInterval | null, format: (bound: number) => string) =>
+  value ? `${format(value.low)} to ${format(value.high)}` : '—';
 const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
 const ledgerLabel = { startPass: 'START pass', startLand: 'START land', bbcBonus: 'BBC bonus', devilsIslandBonus: "Devil's Island bonus",
   taxFlat: 'Tax 1 (flat)', taxPercentage: 'Tax 2 (percentage)' } as Partial<Record<typeof LEDGER_CATEGORIES[number], string>>;
 const row = (cells: Cell[]) => `| ${cells.join(' | ')} |`;
 const table = (headers: string[], rows: Cell[][]) => [row(headers), row(headers.map(() => '---')), ...rows.map(row)].join('\n');
 const section = (title: string, body: string) => `## ${title}\n\n${body}`;
-const fairnessRow = (label: Cell, value: Fairness) => [label, value.games, value.completedGames, percent(value.winRate), number(value.meanRank), percent(value.bankruptcyRate), number(value.meanFinalNetWorth)];
+const fairnessRow = (label: Cell, value: Fairness) => [label, value.games, value.completedGames, percent(value.winRate),
+  interval(value.winRateCi95, percent), number(value.meanRank), percent(value.bankruptcyRate), number(value.meanFinalNetWorth)];
 const tileRow = (label: Cell[], tile: TileBalance) => [...label, number(tile.passesPerGame), number(tile.landsPerGame), number(tile.buyOpportunitiesPerGame),
   percent(tile.buyPickRate), tile.upgradeOpportunities, percent(tile.upgradePickRate), number(tile.meanPeakLevel), number(tile.meanRevenuePerGame),
-  number(tile.capitalInvested), number(tile.realizedRoi), tile.earlyBuyerObservations, percentagePoints(tile.earlyBuyerWinRateAdded)];
+  number(tile.meanIndirectValuePerGame), number(tile.endingAssetValue), number(tile.capitalInvested), number(tile.realizedRoi),
+  number(tile.attributedRoi), number(tile.totalReturnRoi), `${tile.earlyBuyerObservations}${tile.lowSampleEarlyBuyer ? '\\*' : ''}`,
+  percentagePoints(tile.earlyBuyerWinRateAdded), interval(tile.earlyBuyerWinRateAddedCi95, percentagePoints)];
 
 const STUDY_META: Record<Study, { title: string; focus: string }> = {
   balance: {
@@ -223,8 +250,10 @@ const STUDY_META: Record<Study, { title: string; focus: string }> = {
     focus: 'Focus: agent strength separation, skill expression and per-agent subsystem behavior.',
   },
 };
-const FAIRNESS_HEADERS = ['Group', 'Player-games', 'Completed', 'Win rate', 'Mean rank', 'Bankruptcy rate', 'Final net worth'];
-const TILE_HEADERS = ['Passes/game', 'Lands/game', 'Buy offers/game', 'Buy pick', 'Upgrade offers', 'Upgrade pick', 'Mean peak level', 'Revenue/game', 'Capital', 'ROI (×)', 'Early buyers', 'Win rate added'];
+const FAIRNESS_HEADERS = ['Group', 'Player-games', 'Completed', 'Win rate', 'Win rate 95% CI', 'Mean rank', 'Bankruptcy rate', 'Final net worth'];
+const TILE_HEADERS = ['Passes/game', 'Lands/game', 'Buy offers/game', 'Buy pick', 'Upgrade offers', 'Upgrade pick', 'Mean peak level',
+  'Revenue/game', 'Indirect value/game', 'Ending assets (total)', 'Capital', 'Cash ROI (×)', 'Attributed ROI (×)', 'Total return (×)',
+  'Early buyers', 'Win rate added', '95% CI (pp)'];
 
 function orderedAgents(byAgent: Partial<Record<AgentSpec, Fairness>>): [AgentSpec, Fairness][] {
   return (Object.entries(byAgent) as [AgentSpec, Fairness][]).sort(([, left], [, right]) =>
@@ -238,11 +267,12 @@ function pacingSection(summary: BatchTelemetry): string {
     `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy.`,
     table(['Milestone', 'Min', 'P10', 'P25', 'Median', 'Mean', 'P75', 'P90', 'Max'], [
       ['Final round', ...Object.values(summary.roundDistribution).map(number)],
+      ['Completed rounds', ...Object.values(summary.completedRoundDistribution).map(number)],
       ['First bankruptcy', ...(summary.firstBankruptcyRound ? Object.values(summary.firstBankruptcyRound).map(number) : Array<string>(8).fill('—'))],
     ]),
     table(['Round', 'Games observed', 'Mean cash/player', 'Mean net worth/player', 'Mean Gini', 'Mean alive'],
       summary.roundCurves.filter((slice) => slice.games > 0).map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
-    'Round slices include the final partial round when a game ends mid-round. Table-wide means and Gini include bankrupt players at zero.',
+    'Final round and round slices include the last partial round when a game ends mid-round. Completed rounds count full rounds only. Table-wide means and Gini include bankrupt players at zero.',
   ].join('\n\n'));
 }
 
@@ -352,7 +382,7 @@ function decisionsSection(summary: BatchTelemetry, probeRollouts: number): strin
 function dramaSection(summary: BatchTelemetry): string {
   const { fun } = summary;
   return section('Drama and agency', [
-    `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% per game.`,
+    `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% and $2,000 per game.`,
     fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
     table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
       fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
@@ -364,15 +394,19 @@ function dramaSection(summary: BatchTelemetry): string {
 
 function tileSections(summary: BatchTelemetry): string[] {
   return [
-    section('Tile groups', table(['Group', 'Tiles', ...TILE_HEADERS], [
-      ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
-      ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
-      ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
-    ])),
+    section('Tile groups', [
+      table(['Group', 'Tiles', ...TILE_HEADERS], [
+        ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
+        ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
+        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
+      ]),
+      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. Win rate added and its Wilson binomial score interval subtract the equal-chance baseline and are shown in percentage points. Multi-tile group observations cluster within games, and group intervals count each player–tile observation as an unweighted trial.`,
+    ].join('\n\n')),
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
-      'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded. Revenue is direct posted property income. ROI divides that income by purchase and upgrade cash paid. Early buyers are unique player–tile pairs in completed games through round 30. Win rate added subtracts the equal-chance baseline and is shown in percentage points.',
+      'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded.',
+      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts exchange dividends credited to investments, free city upgrades credited to Construction Co., and city rent bonuses or savings credited to Singapore and Pyongyang. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
     ].join('\n\n')),
   ];
 }

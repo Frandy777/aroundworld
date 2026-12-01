@@ -1,5 +1,5 @@
-import { TILES, TILE_COUNT, type Tile } from '../src/shared/data.ts';
-import { apply, lotValue, ranking } from '../src/shared/state.ts';
+import { TILES, TILE_COUNT, cityRent, tileAt, tilesOfKind, type Tile } from '../src/shared/data.ts';
+import { apply, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, Msg, RankRow } from '../src/shared/types.ts';
 import { actionKind } from './actions.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TileTotals } from './types.ts';
@@ -7,10 +7,12 @@ import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type Agent
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const tileTotals = (): TileTotals => ({
   passes: 0, lands: 0, buyOpportunities: 0, buys: 0, upgradeOpportunities: 0, upgrades: 0,
-  peakLevel: 0, revenue: 0, capitalInvested: 0, earlyBuyers: [],
+  peakLevel: 0, revenue: 0, indirectValue: 0, endingAssetValue: 0, capitalInvested: 0, earlyBuyers: [],
 });
 
 type CashEvent = Extract<Ev, { t: 'cash' }>;
+type CashAttribution = { category: 'exchangeDividend'; playerIndex: number }
+  | { category: 'cityRent'; payer: number; tileIndex: number; amount: number };
 
 interface CashContext {
   state: GameState;
@@ -54,7 +56,7 @@ class CashLedger {
     if (tile && tile.type !== 'public') this.tiles[tile.i].revenue += amount;
   }
 
-  log(message: Msg, context: CashContext): void {
+  log(message: Msg, context: CashContext): CashAttribution | undefined {
     if (!this.pending.length) return;
     const first = message[0];
     const transfer = message[1] === ' paid ';
@@ -95,6 +97,7 @@ class CashLedger {
         typeof segment === 'object' && 'bold' in segment && segment.bold === 'Study Tour');
       this.revenue(studyTour ? TILES[context.state.players[first.player].tile] : namedTile, amount);
       this.pending.length = 0;
+      if (category === 'cityRent' && namedTile) return { category, payer: first.player, tileIndex: namedTile.i, amount };
       return;
     }
 
@@ -162,6 +165,7 @@ class CashLedger {
       throw new Error(`Unclassified cash change for player ${playerIndex}: ${JSON.stringify(reason)}`);
     }
     this.post(category, amount < 0 ? 'bankOut' : 'bankIn', Math.abs(amount), playerIndex, amount);
+    if (category === 'exchangeDividend') return { category, playerIndex };
   }
 
   assertSettled(): void {
@@ -180,6 +184,34 @@ class CashLedger {
     }
     return totals;
   }
+}
+
+const singaporeTile = tileAt('Singapore'), pyongyangTile = tileAt('Pyongyang');
+const RENT_MODIFIERS = [0.1, 0.15, 0.2];
+
+interface CityRentAttribution {
+  tileIndex: number;
+  fullRent: number;
+  singaporeBonus: number;
+  pendingPyongyangSavings: number;
+}
+
+function cityRentAttribution(state: GameState, tile: Tile, payer: number): CityRentAttribution | undefined {
+  const owned = state.ownedByTile[tile.i];
+  if (tile.type !== 'city' || !owned || owned.owner === payer) return;
+  const singapore = state.ownedByTile[singaporeTile], pyongyang = state.ownedByTile[pyongyangTile];
+  const boost = singapore?.owner === owned.owner && !singapore.mortgaged ? RENT_MODIFIERS[singapore.level] : 0;
+  const discount = pyongyang?.owner === payer && !pyongyang.mortgaged ? RENT_MODIFIERS[pyongyang.level] : 0;
+  if (!boost && !discount) return;
+
+  const base = cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile) ? 0.5 : 0;
+  const increasedRent = base * (1 + (monopolyBoost + boost));
+  const fullRent = Math.round(increasedRent * (1 - discount));
+  return {
+    tileIndex: tile.i, fullRent,
+    singaporeBonus: fullRent - Math.round(base * (1 + monopolyBoost) * (1 - discount)),
+    pendingPyongyangSavings: Math.max(0, Math.round(increasedRent) - fullRent),
+  };
 }
 
 function netWorth(state: GameState): number[] {
@@ -219,6 +251,7 @@ export class Collector {
   private readonly roundChoices = new Set<number>();
   private readonly roundMovers = new Set<number>();
   private readonly landed = new Map<number, Tile>();
+  private readonly rentByPayer = new Map<number, CityRentAttribution>();
   private readonly removedDeposits = new Map<number, Deposit>();
   private turn: TurnSlice | undefined;
   private pendingHop: { playerIndex: number; tileIndex: number } | undefined;
@@ -252,6 +285,7 @@ export class Collector {
         this.players[playerIndex].turns++;
         this.roundMovers.add(playerIndex);
         this.landed.clear();
+        this.rentByPayer.clear();
         this.casinoVisitor = undefined;
         this.casinoJail = undefined;
         break;
@@ -263,12 +297,17 @@ export class Collector {
         }
         break;
       case 'log': {
-        this.ledger.log(event.message, { state, landed: this.landed, removedDeposits: this.removedDeposits });
+        const attribution = this.ledger.log(event.message, { state, landed: this.landed, removedDeposits: this.removedDeposits });
+        if (attribution) this.attributeCash(attribution);
         const [player, action, tile] = event.message;
         if (action === ' stops at ' && typeof player === 'object' && 'player' in player && typeof tile === 'object' && 'tile' in tile) {
           if (this.pendingHop?.playerIndex === player.player && this.pendingHop.tileIndex === tile.tile) this.pendingHop = undefined;
           const landedTile = TILES[tile.tile];
           this.landed.set(player.player, landedTile);
+          // A forced mortgage can deactivate Pyongyang after the rent has been set.
+          const rent = cityRentAttribution(state, landedTile, player.player);
+          if (rent) this.rentByPayer.set(player.player, rent);
+          else this.rentByPayer.delete(player.player);
           if (landedTile.kind === 'casino') this.subsystemsByPlayer[player.player].casino[landedTile.variant ?? 'lucky'].visits++;
           this.tiles[tile.tile].lands++;
         }
@@ -285,10 +324,19 @@ export class Collector {
         if (this.removedDeposits.delete(event.player)) this.subsystemsByPlayer[event.player].deposits.forfeited++;
         break;
       case 'own': {
-        if (!event.owned) break;
-        const tile = this.tiles[event.tile], previous = state.ownedByTile[event.tile];
-        tile.peakLevel = Math.max(tile.peakLevel, event.owned.level);
-        if (!previous && state.round <= 30 && !tile.earlyBuyers.includes(event.owned.owner)) tile.earlyBuyers.push(event.owned.owner);
+        const { owned, tile: tileIndex } = event;
+        if (!owned) break;
+        const totals = this.tiles[tileIndex], previous = state.ownedByTile[tileIndex], tile = TILES[tileIndex];
+        totals.peakLevel = Math.max(totals.peakLevel, owned.level);
+        if (!previous && state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
+        if (tile.type === 'city' && owned.level === 1 && owned.upgradePaid === 0
+          && previous?.owner === owned.owner && previous.level === 0 && (previous.upgradePaid ?? 0) === 0) {
+          const buildTiles = tilesOfKind('build').filter((index) => {
+            const build = state.ownedByTile[index];
+            return build?.owner === owned.owner && !build.mortgaged;
+          });
+          for (const index of buildTiles) this.tiles[index].indirectValue += tile.upgradeCost / buildTiles.length;
+        }
         break;
       }
       case 'skip': {
@@ -311,6 +359,23 @@ export class Collector {
       case 'over': this.rank = event.rank; break;
     }
     apply(state, event);
+  }
+
+  private attributeCash(attribution: CashAttribution): void {
+    if (attribution.category === 'exchangeDividend') {
+      for (const [index, owned] of Object.entries(this.state.ownedByTile)) {
+        const tileIndex = Number(index);
+        if (owned.owner === attribution.playerIndex && TILES[tileIndex].type === 'invest') this.tiles[tileIndex].indirectValue += 500;
+      }
+      return;
+    }
+
+    const rent = this.rentByPayer.get(attribution.payer);
+    if (rent?.tileIndex !== attribution.tileIndex) return;
+    this.tiles[singaporeTile].indirectValue += rent.singaporeBonus * (attribution.amount / rent.fullRent);
+    // One rent can post multiple cash transfers, but the discount applies once.
+    this.tiles[pyongyangTile].indirectValue += rent.pendingPyongyangSavings;
+    rent.pendingPyongyangSavings = 0;
   }
 
   decision(ask: OpenAsk, answer: Answer, actionCount: number, probe?: DecisionProbe): void {
@@ -410,7 +475,8 @@ export class Collector {
     const values = netWorth(this.state);
     for (let playerIndex = 0; playerIndex < values.length; playerIndex++) {
       const before = turn.netWorth[playerIndex];
-      if (before > 0 && Math.abs(values[playerIndex] - before) >= before * 0.2) this.bigSwings++;
+      const swing = Math.abs(values[playerIndex] - before);
+      if (before > 0 && swing >= before * 0.2 && swing >= 2_000) this.bigSwings++;
     }
   }
 
@@ -443,6 +509,11 @@ export class Collector {
     if (!this.capped) {
       this.finishTurn();
       this.finishRound(!partialRound);
+    }
+    for (const [index, owned] of Object.entries(state.ownedByTile)) {
+      if (owned.mortgaged || state.players[owned.owner].bankruptRound) continue;
+      const tileIndex = Number(index);
+      this.tiles[tileIndex].endingAssetValue += lotValue(TILES[tileIndex], owned);
     }
     const subsystems = emptySubsystems();
     for (const [playerIndex, player] of state.players.entries()) {

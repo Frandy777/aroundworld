@@ -88,6 +88,8 @@ export interface TileTotals {
   upgrades: number;
   peakLevel: number;
   revenue: number;
+  indirectValue: number;
+  endingAssetValue: number;
   capitalInvested: number;
   earlyBuyers: number[];
 }
@@ -168,11 +170,14 @@ export interface Distribution {
   max: number;
 }
 
+export interface ConfidenceInterval { low: number; high: number }
+
 export interface Fairness {
   games: number;
   completedGames: number;
   wins: number;
   winRate: number | null;
+  winRateCi95: ConfidenceInterval | null;
   meanRank: number | null;
   bankruptcyRate: number;
   meanFinalNetWorth: number;
@@ -189,11 +194,18 @@ export interface TileBalance {
   upgradePickRate: number | null;
   meanPeakLevel: number;
   meanRevenuePerGame: number;
+  meanIndirectValuePerGame: number;
   revenue: number;
+  indirectValue: number;
+  endingAssetValue: number;
   capitalInvested: number;
   realizedRoi: number | null;
+  attributedRoi: number | null;
+  totalReturnRoi: number | null;
   earlyBuyerObservations: number;
   earlyBuyerWinRateAdded: number | null;
+  earlyBuyerWinRateAddedCi95: ConfidenceInterval | null;
+  lowSampleEarlyBuyer: boolean;
 }
 
 export interface DecisionBalance extends DecisionTotals {
@@ -233,6 +245,7 @@ export interface BatchTelemetry {
   completionRate: number;
   truncationRate: number;
   roundDistribution: Distribution;
+  completedRoundDistribution: Distribution;
   firstBankruptcyGames: number;
   firstBankruptcyRound: Distribution | null;
   roundCurves: { round: number; games: number; meanCash: number; meanNetWorth: number; meanGini: number; meanAlive: number }[];
@@ -266,7 +279,7 @@ export interface BatchTelemetry {
 }
 
 export interface BalanceReport {
-  schemaVersion: 2;
+  schemaVersion: 3;
   config: Omit<SimConfig, 'workers'>;
   summary: BatchTelemetry;
   games: GameTelemetry[];
