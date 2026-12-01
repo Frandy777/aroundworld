@@ -30,6 +30,7 @@ interface PlayerForecast {
   bookWorth: number;
   economicWorth: number;
   depositExpectedInterest: number;
+  depositExpectedTax: number;
   liquiditySafety: number;
   netFlowPerRound: number;
   cities: number;
@@ -40,7 +41,8 @@ interface PlayerForecast {
   hasOil: boolean;
   hasMilitary: boolean;
   leveledLots: number;
-  cityGrowth: number;
+  ownCityGrowth: number;
+  opponentCityGrowth: number;
   activeFactor: number;
   effectiveCash: number;
   outgoingRentHazard: number;
@@ -49,17 +51,20 @@ interface PlayerForecast {
   levyRate: number;
 }
 
-function forecastDeposit(state: GameState, playerIndex: number, outgoingRentHazard: number) {
+function forecastDeposit(state: GameState, playerIndex: number, outgoingRentHazard: number, roundsLeft: number) {
   const { cash, deposit } = state.players[playerIndex];
-  if (!deposit) return { interest: 0, survival: 0 };
+  if (!deposit) return { interest: 0, tax: 0, survival: 0 };
   const { principal, termRounds, placedRound } = deposit;
   const maturityRound = placedRound + termRounds;
-  if (maturityRound > maxRounds(state)) return { interest: 0, survival: 0 };
   const roundsToMaturity = Math.max(0, maturityRound - state.round);
+  const activeRounds = Math.min(roundsToMaturity, roundsLeft);
   const survival = cash <= 0 ? 0.25 : Math.exp(
-    -roundsToMaturity * Math.max(0, outgoingRentHazard - cash * 0.25) / Math.max(1500, cash + 1500),
+    -activeRounds * Math.max(0, outgoingRentHazard - cash * 0.25) / Math.max(1500, cash + 1500),
   );
-  return { interest: DISCOUNT ** roundsToMaturity * survival * depositInterest(principal, termRounds), survival };
+  const depositEffectiveRounds = (1 - DISCOUNT ** activeRounds) / (1 - DISCOUNT);
+  const tax = (taxVisits[1] ?? 0) * 0.05 * principal * depositEffectiveRounds * (0.5 + 0.5 * survival);
+  if (maturityRound > maxRounds(state)) return { interest: 0, tax, survival: 0 };
+  return { interest: DISCOUNT ** roundsToMaturity * survival * depositInterest(principal, termRounds), tax, survival };
 }
 
 export function valueBoard(state: GameState) {
@@ -70,10 +75,10 @@ export function valueBoard(state: GameState) {
   const cashWeight = 12 / (12 + roundsLeft);
   const forecasts = state.players.map((player): PlayerForecast => ({
     bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
-    economicWorth: 0, depositExpectedInterest: 0, liquiditySafety: 1, netFlowPerRound: 0,
+    economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
     cities: 0, investments: 0, chokes: 0, transports: 0, hasConstruction: false,
-    hasOil: false, hasMilitary: false, leveledLots: 0, cityGrowth: 0,
-    activeFactor: player.jail ? Math.max(0, 1 - 1 / effectiveRounds) : 0.95,
+    hasOil: false, hasMilitary: false, leveledLots: 0, ownCityGrowth: 0, opponentCityGrowth: 0,
+    activeFactor: 0.95 * (player.jail ? Math.max(0, 1 - 1 / effectiveRounds) : 1),
     effectiveCash: Math.max(0, player.cash) * cashWeight + 6000 * (1 - cashWeight),
     outgoingRentHazard: 0, worstLandingFee: 0, worstPassToll: 0, levyRate: 0,
   }));
@@ -149,20 +154,26 @@ export function valueBoard(state: GameState) {
         regionMonopolies.set(region, monopoly);
       }
       const rents = cityRents[tileIndex], ownerMultiplier = 1 + (monopoly ? 0.5 : 0) + increases[owned.owner];
+      const baseStep = upgradeable > 0 ? rents[level + 1] - rents[level] : 0;
       let rentGrowth = 0;
       for (const opponent of alive) {
         if (opponent === owned.owner) continue;
         const multiplier = ownerMultiplier * (1 - discounts[opponent]);
         const rent = Math.round(rents[level] * multiplier);
         transfer(owner, forecasts[opponent], visits, rent);
-        if (upgradeable > 0) rentGrowth += Math.round(rents[level + 1] * multiplier) - rent;
+        if (upgradeable > 0) {
+          rentGrowth += Math.round(rents[level + 1] * multiplier) - rent;
+          if (roundsLeft > 6) {
+            owner.ownCityGrowth += visits * baseStep * (1 - discounts[opponent]);
+            forecasts[opponent].opponentCityGrowth += visits * baseStep * ownerMultiplier * owner.activeFactor;
+          }
+        }
       }
       if (upgradeable > 0 && roundsLeft > 6) {
         // A future landing can unlock one rent step. Average its remaining collection time and cap repeated visits.
         const optionRate = 0.25 * Math.min(upgradeChance, 1 / effectiveRounds);
         owner.netFlowPerRound += optionRate * (0.5 * effectiveRounds * visits * rentGrowth * owner.activeFactor
           + (freeUpgrade ? tile.upgradeCost : 0));
-        owner.cityGrowth += visits * rentGrowth;
       }
       continue;
     }
@@ -235,19 +246,23 @@ export function valueBoard(state: GameState) {
   }
 
   for (const playerIndex of alive) {
-    const player = state.players[playerIndex], forecast = forecasts[playerIndex];
+    const forecast = forecasts[playerIndex];
     forecast.netFlowPerRound += startVisits * 3000
       - (taxVisits[0] ?? 0) * (30 * forecast.cities + 50 * forecast.investments)
-      - (taxVisits[1] ?? 0) * (0.03 * player.cash + 0.05 * (player.deposit?.principal ?? 0));
-    forecast.netFlowPerRound += Math.min(1, Math.max(0, (roundsLeft - 6) / 24))
-      * forecast.cityGrowth * (increases[playerIndex] + discounts[playerIndex]) * forecast.activeFactor;
+      - (taxVisits[1] ?? 0) * 0.03 * forecast.effectiveCash;
+    const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - 6) / 24));
+    forecast.netFlowPerRound += growthHorizon * (
+      forecast.ownCityGrowth * increases[playerIndex] * forecast.activeFactor
+      + forecast.opponentCityGrowth * discounts[playerIndex]
+    );
     const positiveNews = 3 + Number(forecast.investments > 0) +
       0.5 * (Number(forecast.hasOil) + Number(forecast.transports > 0) + Number(forecast.chokes > 0)
         + Number(forecast.hasConstruction) + Number(forecast.hasMilitary)) * forecast.activeFactor;
     bankPayouts += newsVisits * positiveNews / NEWS.length;
     if (forecast.investments) bankPayouts += exchangeVisits;
-    const deposit = forecastDeposit(state, playerIndex, forecast.outgoingRentHazard);
+    const deposit = forecastDeposit(state, playerIndex, forecast.outgoingRentHazard, roundsLeft);
     forecast.depositExpectedInterest = deposit.interest;
+    forecast.depositExpectedTax = deposit.tax;
     bankPayouts += deposit.survival / Math.max(1, effectiveRounds);
 
     for (const first of passTolls) {
@@ -273,7 +288,7 @@ export function valueBoard(state: GameState) {
     const liquidityPenalty = 0.5 * uncovered * shortage * riskWeight;
     forecast.liquiditySafety = 1 - shortage * riskWeight;
     forecast.economicWorth = Math.max(1, forecast.bookWorth + effectiveRounds * forecast.netFlowPerRound
-      + forecast.depositExpectedInterest - liquidityPenalty);
+      + forecast.depositExpectedInterest - forecast.depositExpectedTax - liquidityPenalty);
   }
   return { forecasts, effectiveRounds };
 }

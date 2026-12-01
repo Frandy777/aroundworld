@@ -281,12 +281,12 @@ export function markdownReport({ config, summary }: BalanceReport): string {
       'A nontrivial prompt has multiple distinct legal candidates. Tension and disagreement use rollout-agent probes. Paired win share compares the top two actions on matching random seeds and counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The pick row includes all pick subtypes. Win and horizon lead margins compare the top two actions using completed-game wins and first place at evaluation, respectively.',
     ].join('\n\n')),
     section('Drama and agency', [
-      `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn swings of at least 20% per game.`,
+      `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% per game.`,
       fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
       table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
         fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
           percent(slice.comebackWinRate), percent(slice.winnersFromBottomHalfRate)])),
-      'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 50% of table worth or 1.6× the runner-up. Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
+      'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 1.6× the runner-up (or at least 50% of table worth with 3+ players alive). Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
       `Skipped turns per player-game were ${number(fun.skippedTurnsPerPlayerGame.jail)} jail, ${number(fun.skippedTurnsPerPlayerGame.party)} party and ${number(fun.skippedTurnsPerPlayerGame.stay)} stay. ${percent(fun.passiveTurnRate)} of mover turns offered zero nontrivial choices to that mover. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
     ].join('\n\n')),
     section('Tile groups', table(['Group', 'Tiles', ...tileHeaders], [

@@ -1,5 +1,5 @@
 import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES, cityRent } from '../src/shared/data.ts';
-import { maxRounds } from '../src/shared/state.ts';
+import { hasMonopoly, maxRounds, ranking } from '../src/shared/state.ts';
 import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
 import { engineFallback, validateAnswer } from './engine.ts';
 import { shuffle, type Random } from './rng.ts';
@@ -38,11 +38,60 @@ function minimalRaise(items: PickItem[], need: number): number[] {
   return selection.map((item) => item.index);
 }
 
+function workingRegularCityRentSum(state: GameState, predicate: (owner: number) => boolean): number {
+  let total = 0;
+  for (const [key, owned] of Object.entries(state.ownedByTile)) {
+    if (owned.mortgaged || !predicate(owned.owner)) continue;
+    const tile = TILES[Number(key)];
+    if (tile.type === 'city') total += cityRent(tile)[owned.level];
+  }
+  return total;
+}
+
+function specialIncomeScale(state: GameState, tileIndex: number, level: number, ownerIndex: number): number {
+  const tile = TILES[tileIndex];
+  const alive = state.players.filter((player) => !player.bankruptRound);
+  const aliveCount = Math.max(2, alive.length);
+  const opponents = aliveCount - 1;
+  switch (tile.name) {
+    case 'Hong Kong': {
+      const opponentCash = state.players.reduce((sum, player, index) =>
+        index === ownerIndex || player.bankruptRound ? sum : sum + Math.max(3_000, player.cash), 0);
+      return [0.05, 0.10, 0.15][level] * 0.75 * opponentCash;
+    }
+    case 'Zurich': return [100, 200, 300][level] * aliveCount * 3;
+    case 'Rio': return [200, 500, 1000][level] * aliveCount * 2;
+    case 'New York': return [200, 300, 500][level] * aliveCount * 0.8;
+    case 'Las Vegas': return [300, 500, 700][level] * 7;
+    case 'Jerusalem': return [100, 200, 300][level] * 7;
+    case 'Singapore': return [0.10, 0.15, 0.20][level] * workingRegularCityRentSum(state, (owner) => owner === ownerIndex);
+    case 'Pyongyang': return [0.10, 0.15, 0.20][level] * workingRegularCityRentSum(state, (owner) => owner !== ownerIndex) / opponents;
+    default: return 0;
+  }
+}
+
+function mortgageSacrificeRatio(state: GameState, item: PickItem): number {
+  const tile = TILES[item.index], owned = state.ownedByTile[item.index];
+  if (!owned) return 0;
+  const keepValue = tile.type === 'city'
+    ? cityRent(tile)[owned.level] * (hasMonopoly(state, tile) ? 2 : 1)
+    : specialIncomeScale(state, item.index, owned.level, owned.owner);
+  return keepValue / Math.max(1, pickAmount(item));
+}
+
 export function downgradeValue(state: GameState, tileIndex: number): number {
   const tile = TILES[tileIndex], owned = state.ownedByTile[tileIndex];
   if (!owned?.level) return 0;
-  const rent = tile.type === 'city' ? cityRent(tile) : null;
-  const incomeLoss = rent && !owned.mortgaged ? rent[owned.level] - rent[owned.level - 1] : 0;
+  let incomeLoss = 0;
+  if (!owned.mortgaged) {
+    if (tile.type === 'city') {
+      const rent = cityRent(tile);
+      incomeLoss = (rent[owned.level] - rent[owned.level - 1]) * (hasMonopoly(state, tile) ? 1.5 : 1);
+    } else if (tile.type === 'special') {
+      incomeLoss = specialIncomeScale(state, tileIndex, owned.level, owned.owner)
+        - specialIncomeScale(state, tileIndex, owned.level - 1, owned.owner);
+    }
+  }
   return tile.upgradeCost + 2 * incomeLoss;
 }
 
@@ -56,12 +105,17 @@ function pickCandidates(
       const sorted = [...items].sort((left, right) => downgradeValue(state, right.index) - downgradeValue(state, left.index));
       if (!prompt.skip) return [...sorted.slice(-2), ...sorted.slice(0, 1)].map((item) => [item.index]);
       const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
+      const opponentItems = sorted.filter(isOpponent);
+      const leader = ranking(state).find((row) => row.player !== playerIndex)?.player;
+      const leaderTop = leader === undefined ? undefined : opponentItems.find((item) => state.ownedByTile[item.index]?.owner === leader);
       const self = sorted.findLast((item) => !isOpponent(item));
-      return [...sorted.filter(isOpponent).slice(0, 3), ...(self ? [self] : [])].map((item) => [item.index]);
+      return [...opponentItems.slice(0, 3), ...(leaderTop ? [leaderTop] : []), ...(self ? [self] : [])].map((item) => [item.index]);
     }
     case 'any': {
       const sorted = [...items].sort((left, right) => pickAmount(left) - pickAmount(right));
-      return [sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3)].map((selection) => selection.map((item) => item.index));
+      const byLowestYield = [...items].sort((left, right) => mortgageSacrificeRatio(state, left) - mortgageSacrificeRatio(state, right));
+      return [sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3), byLowestYield.slice(0, 1)]
+        .map((selection) => selection.map((item) => item.index));
     }
     case 'redeem': {
       const sorted = items.filter((item) => pickAmount(item) <= rule.cash).sort((left, right) => pickAmount(left) - pickAmount(right));
@@ -76,7 +130,8 @@ function pickCandidates(
     case 'raise': {
       const need = rule.need - rule.cash;
       const sorted = [...items].sort((left, right) => pickAmount(right) - pickAmount(left));
-      return [sorted, [...sorted].reverse(), shuffle(items, random)].map((order) => minimalRaise(order, need));
+      const byLowestYield = [...items].sort((left, right) => mortgageSacrificeRatio(state, left) - mortgageSacrificeRatio(state, right));
+      return [byLowestYield, sorted, [...sorted].reverse(), shuffle(items, random)].map((order) => minimalRaise(order, need));
     }
   }
 }
@@ -95,7 +150,7 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
       const middleTerm = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
       return [
         [1, DEPOSIT_MIN_ROUNDS], [Math.ceil(maxUnits / 2), Math.min(middleTerm, maxTerm)],
-        [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [maxUnits, maxTerm],
+        [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [Math.max(1, reservedUnits), maxTerm], [maxUnits, maxTerm],
       ].map(([units, termRounds]) => ({ principal: units * DEPOSIT_STEP, termRounds }));
     }
     case 'casino': {

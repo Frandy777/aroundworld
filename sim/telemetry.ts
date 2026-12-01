@@ -203,7 +203,6 @@ function pickRate(rate: RateCounts, picked: boolean): void {
 
 interface TurnSlice {
   playerIndex: number;
-  cash: number[];
   netWorth: number[];
   choices: number;
 }
@@ -248,7 +247,7 @@ export class Collector {
         if (event.round > state.round) this.finishRound();
         if (event.round > this.roundCap) { this.capped = true; return; }
         const playerIndex = state.turnOrder[event.turnIndex];
-        this.turn = { playerIndex, cash: state.players.map((player) => player.cash), netWorth: netWorth(state), choices: 0 };
+        this.turn = { playerIndex, netWorth: netWorth(state), choices: 0 };
         this.players[playerIndex].turns++;
         this.roundMovers.add(playerIndex);
         this.landed.clear();
@@ -407,10 +406,9 @@ export class Collector {
     this.turn = undefined;
     if (!turn.choices) this.players[turn.playerIndex].passiveTurns++;
     const values = netWorth(this.state);
-    for (const [playerIndex, player] of this.state.players.entries()) {
+    for (let playerIndex = 0; playerIndex < values.length; playerIndex++) {
       const before = turn.netWorth[playerIndex];
-      const change = Math.max(Math.abs(values[playerIndex] - before), Math.abs(player.cash - turn.cash[playerIndex]));
-      if (before > 0 && change >= before * 0.2) this.bigSwings++;
+      if (before > 0 && Math.abs(values[playerIndex] - before) >= before * 0.2) this.bigSwings++;
     }
   }
 
@@ -454,7 +452,9 @@ export class Collector {
       garbageRounds = 0;
       for (const slice of [...this.rounds].reverse()) {
         const winnerWorth = slice.netWorth[winner], runnerUpWorth = Math.max(...slice.netWorth.filter((_, index) => index !== winner));
-        if (slice.rank[0] !== winner || winnerWorth <= 0 || (winnerWorth < sum(slice.netWorth) * 0.5 && winnerWorth < runnerUpWorth * 1.6)) break;
+        const dominantShare = slice.alive > 2 && winnerWorth >= sum(slice.netWorth) * 0.5;
+        const dominantLead = winnerWorth >= runnerUpWorth * 1.6;
+        if (slice.rank[0] !== winner || winnerWorth <= 0 || (!dominantShare && !dominantLead)) break;
         garbageRounds++;
       }
     }
