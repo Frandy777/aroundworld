@@ -1,15 +1,15 @@
-import { TILES, cityRent, depositInterest, maxLevel, tileAt } from '../src/shared/data.ts';
+import { TILES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt } from '../src/shared/data.ts';
 import { hasMonopoly, lotValue, maxRounds } from '../src/shared/state.ts';
 import type { GameState } from '../src/shared/types.ts';
 import { NEWS } from '../src/worker/news.ts';
 import { jailRate, landProb, passProb } from './visits.ts';
 
 const DISCOUNT = 0.985;
-const ENDLESS_ROUNDS = 120;
 const RENT_MODIFIERS = [0.10, 0.15, 0.20];
 const CHOKE_TOLLS = [200, 300, 400, 500];
 const TRANSPORT_RENTS = [500, 1000, 2000];
 const HONG_KONG_RATES = [0.05, 0.10, 0.15];
+const ZURICH_BONUSES = [100, 200, 300];
 const totalLand = (kind: string) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
 const startVisits = TILES.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] + landProb[tile.i] : 0), 0);
 const newsVisits = totalLand('news');
@@ -17,13 +17,71 @@ const exchangeVisits = totalLand('exchange');
 const taxVisits = TILES.filter((tile) => tile.kind === 'tax').map((tile) => landProb[tile.i]);
 const casinoPayouts = TILES.reduce((total, tile) => total + (tile.kind === 'casino'
   ? landProb[tile.i] * (tile.variant === 'stakes' ? 35 / 36 : 11 / 36) : 0), 0);
-const singapore = tileAt('Singapore'), pyongyang = tileAt('Pyongyang');
+const singapore = tileAt('Singapore'), pyongyang = tileAt('Pyongyang'), zurich = tileAt('Zurich');
 const cityRents = TILES.map(cityRent);
 
 export function remainingRounds(state: GameState): number {
   if (state.over) return 0;
-  if (state.settings.mode === 'endless') return ENDLESS_ROUNDS;
+  if (state.settings.mode === 'endless') {
+    const aliveCount = state.players.length - state.bankruptOrder.length;
+    return aliveCount <= 2 ? 45 : aliveCount === 3 ? 80 : 120;
+  }
   return Math.max(0, state.settings.rounds - state.round + (1 - state.turnIndex / Math.max(1, state.turnOrder.length)));
+}
+
+// Include the yield a lot would regain on redemption, even while it is mortgaged.
+export function lotYieldPerRound(state: GameState, tileIndex: number, level = state.ownedByTile[tileIndex]?.level ?? 0): number {
+  const bankPayoutsPerRound = tileIndex === zurich ? valueBoard(state).bankPayoutsPerRound : 0;
+  return estimateLotYield(state, tileIndex, level, bankPayoutsPerRound);
+}
+
+function estimateLotYield(state: GameState, tileIndex: number, level: number, bankPayoutsPerRound: number): number {
+  const tile = TILES[tileIndex];
+  const owned = state.ownedByTile[tileIndex];
+  if (!owned || state.players[owned.owner].bankruptRound) return 0;
+  const aliveCount = state.players.length - state.bankruptOrder.length;
+  const opponents = aliveCount - 1;
+  const visits = landProb[tileIndex];
+  if (tile.type === 'city') {
+    const monopoly = owned.mortgaged ? citiesInRegion(tile.region).every((index) =>
+      index === tileIndex || (state.ownedByTile[index]?.owner === owned.owner && !state.ownedByTile[index].mortgaged))
+      : hasMonopoly(state, tile);
+    return visits * opponents * cityRents[tileIndex][level] * (monopoly ? 1.5 : 1);
+  }
+  switch (tile.name) {
+    case 'Hong Kong': {
+      const opponentCash = state.players.reduce((total, player, playerIndex) =>
+        playerIndex === owned.owner || player.bankruptRound ? total : total + Math.max(3_000, player.cash), 0);
+      return (visits + passProb[tileIndex]) * HONG_KONG_RATES[level] * opponentCash;
+    }
+    case 'Zurich': return ZURICH_BONUSES[level] * bankPayoutsPerRound;
+    case 'Rio': return [200, 500, 1000][level] * aliveCount * 0.20;
+    case 'New York': {
+      let upgradeVisits = 0;
+      for (const tile of TILES) {
+        const city = state.ownedByTile[tile.i];
+        if (!city || state.players[city.owner].bankruptRound || city.level >= maxLevel(tile)) continue;
+        if (!city.mortgaged || tile.i === tileIndex) upgradeVisits += landProb[tile.i];
+      }
+      return [200, 300, 500][level] * upgradeVisits;
+    }
+    case 'Las Vegas': return [300, 500, 700][level] * 7 * visits * opponents;
+    case 'Jerusalem': return [100, 200, 300][level] * 7 * visits * opponents;
+    case 'Singapore': case 'Pyongyang': {
+      const singapore = tile.name === 'Singapore';
+      let affectedRent = 0;
+      for (const city of TILES) {
+        const lot = state.ownedByTile[city.i];
+        if (city.type !== 'city' || !lot || lot.mortgaged || state.players[lot.owner].bankruptRound) continue;
+        if ((lot.owner === owned.owner) !== singapore) continue;
+        // Singapore adds to base rent. Pyongyang discounts the fees its owner would pay.
+        const multiplier = singapore ? opponents : hasMonopoly(state, city) ? 1.5 : 1;
+        affectedRent += landProb[city.i] * cityRents[city.i][lot.level] * multiplier;
+      }
+      return [0.10, 0.15, 0.20][level] * affectedRent;
+    }
+    default: return 0;
+  }
 }
 
 interface PlayerForecast {
@@ -87,14 +145,14 @@ export function valueBoard(state: GameState) {
     effectiveCash: Math.max(0, player.cash) * cashWeight + cashAnchor * (1 - cashWeight),
     outgoingRentHazard: 0, worstLandingFee: 0, worstPassToll: 0, levyRate: 0,
   }));
-  const workingLots: number[] = [];
+  const workingLots: number[] = [], mortgagedLots: number[] = [];
   for (const tile of TILES) {
     const owned = state.ownedByTile[tile.i];
     if (!owned || state.players[owned.owner].bankruptRound) continue;
     const owner = forecasts[owned.owner];
     if (tile.type === 'invest') owner.investments++;
     else owner.cities++;
-    if (owned.mortgaged) continue;
+    if (owned.mortgaged) { mortgagedLots.push(tile.i); continue; }
     owner.bookWorth += lotValue(tile, owned);
     workingLots.push(tile.i);
     if (owned.level > 0) owner.leveledLots++;
@@ -111,7 +169,7 @@ export function valueBoard(state: GameState) {
       const player = forecasts[playerIndex];
       player.economicWorth = Math.max(1, player.bookWorth);
     }
-    return { forecasts, effectiveRounds };
+    return { forecasts, effectiveRounds, bankPayoutsPerRound: 0 };
   }
 
   const rentModifier = (tile: number, owner: number) => {
@@ -126,7 +184,7 @@ export function valueBoard(state: GameState) {
   const expectedJails = jailRate * alive.length + newsVisits * alive.length * militaryOwners / NEWS.length;
   const expectedDoubles = alive.length * 0.20;
   const passTolls: { tile: number; owner: number; fee: number }[] = [];
-  let bankPayouts = alive.length * (startVisits + casinoPayouts);
+  let bankPayoutsPerRound = alive.length * (startVisits + casinoPayouts);
   let upgradeRate = 0;
   let zurichYield = 0, newYorkYield = 0;
   let zurichOwner = -1, newYorkOwner = -1;
@@ -198,11 +256,11 @@ export function valueBoard(state: GameState) {
       }
       case 'Zurich':
         zurichOwner = owned.owner;
-        zurichYield = [100, 200, 300][level] * owner.activeFactor;
+        zurichYield = ZURICH_BONUSES[level] * owner.activeFactor;
         break;
       case 'Rio':
         owner.netFlowPerRound += expectedDoubles * [200, 500, 1000][level] * owner.activeFactor;
-        bankPayouts += expectedDoubles * owner.activeFactor;
+        bankPayoutsPerRound += expectedDoubles * owner.activeFactor;
         break;
       case 'Las Vegas': case 'Jerusalem': {
         const feePerPip = tile.name === 'Las Vegas' ? [300, 500, 700][level] : [100, 200, 300][level];
@@ -231,17 +289,17 @@ export function valueBoard(state: GameState) {
           }
           case 'oil':
             owner.netFlowPerRound += passes * 400;
-            bankPayouts += passes;
+            bankPayoutsPerRound += passes;
             break;
           case 'bbc': {
             const triggers = alive.length * newsVisits * owner.activeFactor;
             owner.netFlowPerRound += 200 * triggers + 75 * newsVisits * owner.activeFactor;
-            bankPayouts += triggers;
+            bankPayoutsPerRound += triggers;
             break;
           }
           case 'devil':
             owner.netFlowPerRound += expectedJails * 700 * owner.activeFactor;
-            bankPayouts += expectedJails * owner.activeFactor;
+            bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;
           case 'military':
             if (cash >= 500) owner.netFlowPerRound += visits * Math.min(400, 100 * (leveledLots - owner.leveledLots));
@@ -263,8 +321,8 @@ export function valueBoard(state: GameState) {
     const positiveNews = 3 + Number(forecast.investments > 0) +
       0.5 * (Number(forecast.hasOil) + Number(forecast.transports > 0) + Number(forecast.chokes > 0)
         + Number(forecast.hasConstruction) + Number(forecast.hasMilitary)) * forecast.activeFactor;
-    bankPayouts += newsVisits * positiveNews / NEWS.length;
-    if (forecast.investments) bankPayouts += exchangeVisits;
+    bankPayoutsPerRound += newsVisits * positiveNews / NEWS.length;
+    if (forecast.investments) bankPayoutsPerRound += exchangeVisits;
     for (const first of passTolls) {
       if (first.owner === playerIndex) continue;
       let tolls = 0;
@@ -276,24 +334,31 @@ export function valueBoard(state: GameState) {
     const deposit = forecastDeposit(state, playerIndex, forecast, roundsLeft);
     forecast.depositExpectedInterest = deposit.interest;
     forecast.depositExpectedTax = deposit.tax;
-    bankPayouts += deposit.survival / Math.max(1, effectiveRounds);
+    bankPayoutsPerRound += deposit.survival / Math.max(1, effectiveRounds);
   }
   if (newYorkOwner >= 0) {
     forecasts[newYorkOwner].netFlowPerRound += upgradeRate * newYorkYield;
-    bankPayouts += upgradeRate * forecasts[newYorkOwner].activeFactor;
+    bankPayoutsPerRound += upgradeRate * forecasts[newYorkOwner].activeFactor;
   }
-  if (zurichOwner >= 0) forecasts[zurichOwner].netFlowPerRound += bankPayouts * zurichYield;
+  if (zurichOwner >= 0) forecasts[zurichOwner].netFlowPerRound += bankPayoutsPerRound * zurichYield;
 
+  const redemptionOptionValues = state.players.map(() => 0);
+  for (const tileIndex of mortgagedLots) {
+    const owned = state.ownedByTile[tileIndex], owner = forecasts[owned.owner];
+    const discountedYield = estimateLotYield(state, tileIndex, owned.level, bankPayoutsPerRound) * owner.activeFactor * effectiveRounds;
+    // The owner may redeem later, so credit only a fraction of the surplus from immediate redemption.
+    redemptionOptionValues[owned.owner] += 0.25 * Math.max(0, discountedYield - lotValue(TILES[tileIndex], owned));
+  }
   for (const playerIndex of alive) {
     const player = state.players[playerIndex], forecast = forecasts[playerIndex];
     const reserve = (forecast.worstLandingFee + forecast.worstPassToll) / (1 - forecast.levyRate);
     const shortage = reserve > 0 ? 1 - Math.min(1, Math.max(0, player.cash) / reserve) : 0;
     const uncovered = Math.max(0, reserve - player.cash - (player.deposit?.principal ?? 0));
-    const liquidityPenalty = (0.5 * uncovered + forecast.depositExpectedInterest) * shortage * riskWeight;
+    const liquidityPenalty = 0.5 * uncovered * shortage * riskWeight;
     forecast.liquiditySafety = 1 - shortage * riskWeight;
-    forecast.economicWorth = Math.max(1, forecast.bookWorth + effectiveRounds * forecast.netFlowPerRound
+    forecast.economicWorth = Math.max(1, forecast.bookWorth + redemptionOptionValues[playerIndex] + effectiveRounds * forecast.netFlowPerRound
       + forecast.depositExpectedInterest - forecast.depositExpectedTax - liquidityPenalty);
   }
-  return { forecasts, effectiveRounds };
+  return { forecasts, effectiveRounds, bankPayoutsPerRound };
 }
 

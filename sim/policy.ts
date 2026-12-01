@@ -1,11 +1,11 @@
-import { REGIONS, START_CASH, TILES, depositInterest, tilesOfKind } from '../src/shared/data.ts';
+import { REGIONS, TILES, depositInterest, tilesOfKind } from '../src/shared/data.ts';
 import type { InvestKind } from '../src/shared/data.ts';
 import { lotValue, maxRounds } from '../src/shared/state.ts';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../src/shared/types.ts';
-import { RESERVE_CASH, depositCandidates, downgradeValue, lotYieldPerRound, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
+import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
 import type { Random } from './rng.ts';
 import type { Baseline, OpenAsk, Persona } from './types.ts';
-import { remainingRounds, valueBoard } from './valuation.ts';
+import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation.ts';
 
 // News assigns public and investment tiles to the last region along the loop, including at START.
 const newsRegionNames = TILES.map((_, tileIndex) => {
@@ -210,7 +210,9 @@ export interface Evaluation {
   depositExpectedInterest: number;
 }
 
-export function evaluate(state: GameState, playerIndex: number, startRound: number, casinoLiquidity?: number): Evaluation {
+export function evaluate(
+  state: GameState, playerIndex: number, startRound: number, casinoLiquidity?: { cashBeforeWager: number; cashAfterWager: number },
+): Evaluation {
   const player = state.players[playerIndex];
   if (player.bankruptRound) {
     const earlyFailure = 1 / (1 + Math.max(0, player.bankruptRound - startRound));
@@ -228,23 +230,35 @@ export function evaluate(state: GameState, playerIndex: number, startRound: numb
   const { bookWorth, economicWorth, depositExpectedInterest, liquiditySafety } = forecasts[playerIndex];
   const worthField = state.over ? 'bookWorth' : 'economicWorth';
   const rankWorth = forecasts[playerIndex][worthField];
-  let totalWorth = economicWorth, maxOpponentWorth = 0, rankIndex = 0;
+  let totalWorth = economicWorth, maxOpponentWorth = 0, rankIndex = 0, smoothedRankIndex = 0;
   for (const [opponent, forecast] of forecasts.entries()) {
     if (opponent === playerIndex || state.players[opponent].bankruptRound) continue;
     totalWorth += forecast.economicWorth;
     maxOpponentWorth = Math.max(maxOpponentWorth, forecast.economicWorth);
     // ranking() sorts the seat-ordered player array, so tied values keep their seat order.
     if (forecast[worthField] > rankWorth || (forecast[worthField] === rankWorth && opponent < playerIndex)) rankIndex++;
+    if (casinoLiquidity) smoothedRankIndex += forecast.economicWorth / (economicWorth + forecast.economicWorth);
   }
   const firstPlace = rankIndex === 0, isFirst = Number(firstPlace);
   const share = economicWorth / totalWorth;
-  const rankScore = (state.players.length - 1 - rankIndex) / Math.max(1, state.players.length - 1);
+  const rankSlots = Math.max(1, state.players.length - 1);
+  const rankScore = (state.players.length - 1 - rankIndex) / rankSlots;
   const leadScore = 0.5 * (1 + (economicWorth - maxOpponentWorth) / (economicWorth + maxOpponentWorth + 1));
   const endgameWeight = 1 - Math.min(1, effectiveRounds / 60);
-  // A rank jump can dominate a wager's cost. Diminishing returns to liquidity and horizon worth price that risk directly.
-  const rationalUtility = casinoLiquidity === undefined
-    ? 0.10 + (0.75 - 0.35 * endgameWeight) * share + (0.25 + 0.35 * endgameWeight) * rankScore + 0.25 * endgameWeight * isFirst
-    : (Math.log1p(casinoLiquidity / START_CASH) + Math.log1p(economicWorth / START_CASH)) / 2;
+  let rationalRank = rankScore, rationalFirst = isFirst, liquidityAdjustment = 0;
+  if (casinoLiquidity) {
+    // A single roll can flip the standings. Keep most of the rank credit proportional to wealth gaps.
+    const rankSharpness = 0.10 * endgameWeight ** 2;
+    rationalRank += (1 - rankSharpness) * (rankIndex - smoothedRankIndex) / rankSlots;
+    rationalFirst += (1 - rankSharpness) * (leadScore - isFirst);
+    const { cashBeforeWager, cashAfterWager } = casinoLiquidity;
+    const cashChange = cashAfterWager - cashBeforeWager;
+    // Cash losses consume the reserve for mandatory bills, so they cost more than equal gains add.
+    liquidityAdjustment = 0.10 * (cashChange / (cashAfterWager + cashBeforeWager + RESERVE_CASH)
+      + Math.min(0, cashChange) / (cashBeforeWager + RESERVE_CASH));
+  }
+  const rationalUtility = 0.10 + (0.75 - 0.35 * endgameWeight) * share
+    + (0.25 + 0.35 * endgameWeight) * rationalRank + 0.25 * endgameWeight * rationalFirst + liquidityAdjustment;
   return {
     firstPlace,
     win: state.over && firstPlace,
@@ -252,7 +266,7 @@ export function evaluate(state: GameState, playerIndex: number, startRound: numb
     economicWorth,
     depositExpectedInterest,
     utility: {
-      rational: rationalUtility,
+      rational: Math.max(0, rationalUtility),
       averse: 0.20 + Math.sqrt(share) + 0.20 * rankScore + 0.10 * liquiditySafety,
       gambler: 0.05 + share * share + 0.40 * isFirst + 0.20 * rankScore,
       shark: 0.10 + 0.65 * leadScore + 0.30 * rankScore + 0.20 * endgameWeight * isFirst,

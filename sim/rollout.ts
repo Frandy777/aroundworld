@@ -61,18 +61,17 @@ async function trajectory(
     let policyRandom = randomFrom(deriveSeed(seed, 0));
     let steps = 0;
     const casinoVisitId = ask.prompt.k === 'casino' ? ask.prompt.view.visitId : undefined;
-    let casinoLiquidity: number | undefined;
+    let cashBeforeWager = 0, cashAfterWager: number | undefined;
     const replayMissedAsk = () => new Error(`Replay missed ask ${ask.id} (${ask.prompt.k})`);
     const simulation = simulationHost({
       emit(event) {
-        if (steps && casinoLiquidity === undefined && casinoVisitId !== undefined) {
+        if (steps && cashAfterWager === undefined && casinoVisitId !== undefined) {
           const view = event.t === 'casino' ? event.view
             : event.t === 'ask' && event.prompt.k === 'casino' && event.prompt.view.stage === 'again' ? event.prompt.view : undefined;
           if (view?.visitId === casinoVisitId) {
-            const player = fork.S.players[ask.player];
             // The engine publishes the roll before crediting the payout. Cash-out is emitted after crediting it.
             const pendingGain = view.stage === 'cash' ? 0 : view.rolls.at(-1)?.[2] ?? 0;
-            casinoLiquidity = player.cash + pendingGain + (player.deposit?.principal ?? 0);
+            cashAfterWager = fork.S.players[ask.player].cash + pendingGain;
           }
         }
         if (event.t !== 'turn' || stopAtTurn(event.round, event.turnIndex)) return;
@@ -88,6 +87,10 @@ async function trajectory(
       answerImmediately(pending) {
         if (!steps) {
           if (pending.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) throw replayMissedAsk();
+          if (pending.prompt.k === 'casino') {
+            // The previous roll's payout is still pending when the engine asks whether to continue.
+            cashBeforeWager = fork.S.players[ask.player].cash + (pending.prompt.view.rolls.at(-1)?.[2] ?? 0);
+          }
           answerAsk(fork, pending, answer);
           forcedDice = dice;
         } else {
@@ -104,6 +107,8 @@ async function trajectory(
       simulation.track(fork.replay(saved));
       const pending = await simulation.nextAsk();
       if (!steps) throw replayMissedAsk();
+      const casinoLiquidity = casinoVisitId === undefined ? undefined
+        : { cashBeforeWager, cashAfterWager: cashAfterWager ?? fork.S.players[ask.player].cash };
       return {
         ...evaluate(fork.S, ask.player, startRound, casinoLiquidity),
         stepLimited: !!pending,

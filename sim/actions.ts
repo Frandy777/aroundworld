@@ -1,10 +1,10 @@
-import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES, citiesInRegion, cityRent, maxLevel } from '../src/shared/data.ts';
-import { hasMonopoly, maxRounds, ranking } from '../src/shared/state.ts';
+import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES } from '../src/shared/data.ts';
+import { maxRounds, ranking } from '../src/shared/state.ts';
 import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
 import { engineFallback, validateAnswer } from './engine.ts';
 import { shuffle, type Random } from './rng.ts';
 import type { OpenAsk, PromptKind } from './types.ts';
-import { landProb, passProb } from './visits.ts';
+import { lotYieldPerRound, remainingRounds } from './valuation.ts';
 
 export const RESERVE_CASH = 3_000;
 export const actionKind = (prompt: Prompt): PromptKind => prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k;
@@ -39,69 +39,6 @@ function minimalRaise(items: PickItem[], need: number): number[] {
   return selection.map((item) => item.index);
 }
 
-const startVisits = TILES.reduce((total, tile) => total + (tile.kind === 'start' ? landProb[tile.i] + passProb[tile.i] : 0), 0);
-const exchangeVisits = TILES.reduce((total, tile) => total + (tile.kind === 'exchange' ? landProb[tile.i] : 0), 0);
-const casinoPayouts = TILES.reduce((total, tile) => total + (tile.kind === 'casino'
-  ? landProb[tile.i] * (tile.variant === 'stakes' ? 35 / 36 : 11 / 36) : 0), 0);
-
-// Include the yield a lot would regain on redemption, even while it is mortgaged.
-export function lotYieldPerRound(state: GameState, tileIndex: number, level = state.ownedByTile[tileIndex]?.level ?? 0): number {
-  const tile = TILES[tileIndex];
-  const owned = state.ownedByTile[tileIndex];
-  if (!owned || state.players[owned.owner].bankruptRound) return 0;
-  const aliveCount = state.players.length - state.bankruptOrder.length;
-  const opponents = aliveCount - 1;
-  const visits = landProb[tileIndex];
-  if (tile.type === 'city') {
-    const monopoly = owned.mortgaged ? citiesInRegion(tile.region).every((index) =>
-      index === tileIndex || (state.ownedByTile[index]?.owner === owned.owner && !state.ownedByTile[index].mortgaged))
-      : hasMonopoly(state, tile);
-    return visits * opponents * cityRent(tile)[level] * (monopoly ? 1.5 : 1);
-  }
-  switch (tile.name) {
-    case 'Hong Kong': {
-      const opponentCash = state.players.reduce((total, player, playerIndex) =>
-        playerIndex === owned.owner || player.bankruptRound ? total : total + Math.max(3_000, player.cash), 0);
-      return (visits + passProb[tileIndex]) * [0.05, 0.10, 0.15][level] * opponentCash;
-    }
-    case 'Zurich': {
-      const investors = new Set<number>();
-      for (const tile of TILES) {
-        const investment = state.ownedByTile[tile.i];
-        if (tile.type === 'invest' && investment && !state.players[investment.owner].bankruptRound) investors.add(investment.owner);
-      }
-      const bankPayouts = aliveCount * (startVisits + casinoPayouts) + investors.size * exchangeVisits;
-      return [100, 200, 300][level] * bankPayouts;
-    }
-    case 'Rio': return [200, 500, 1000][level] * aliveCount * 0.20;
-    case 'New York': {
-      let upgradeVisits = 0;
-      for (const tile of TILES) {
-        const city = state.ownedByTile[tile.i];
-        if (!city || state.players[city.owner].bankruptRound || city.level >= maxLevel(tile)) continue;
-        if (!city.mortgaged || tile.i === tileIndex) upgradeVisits += landProb[tile.i];
-      }
-      return [200, 300, 500][level] * upgradeVisits;
-    }
-    case 'Las Vegas': return [300, 500, 700][level] * 7 * visits * opponents;
-    case 'Jerusalem': return [100, 200, 300][level] * 7 * visits * opponents;
-    case 'Singapore': case 'Pyongyang': {
-      const singapore = tile.name === 'Singapore';
-      let affectedRent = 0;
-      for (const city of TILES) {
-        const lot = state.ownedByTile[city.i];
-        if (city.type !== 'city' || !lot || lot.mortgaged || state.players[lot.owner].bankruptRound) continue;
-        if ((lot.owner === owned.owner) !== singapore) continue;
-        // Singapore adds to base rent. Pyongyang discounts the fees its owner would pay.
-        const multiplier = singapore ? opponents : hasMonopoly(state, city) ? 1.5 : 1;
-        affectedRent += landProb[city.i] * cityRent(city)[lot.level] * multiplier;
-      }
-      return [0.10, 0.15, 0.20][level] * affectedRent;
-    }
-    default: return 0;
-  }
-}
-
 function mortgageSacrificeRatio(state: GameState, item: PickItem): number {
   return lotYieldPerRound(state, item.index) / Math.max(1, pickAmount(item));
 }
@@ -110,7 +47,8 @@ export function downgradeValue(state: GameState, tileIndex: number): number {
   const tile = TILES[tileIndex], owned = state.ownedByTile[tileIndex];
   if (!owned?.level) return 0;
   const incomeLoss = owned.mortgaged ? 0 : lotYieldPerRound(state, tileIndex) - lotYieldPerRound(state, tileIndex, owned.level - 1);
-  return tile.upgradeCost + 2 * incomeLoss;
+  const rentRounds = Math.min(20, Math.max(2, remainingRounds(state)));
+  return tile.upgradeCost + rentRounds * incomeLoss;
 }
 
 export function orderByDowngradeValue(state: GameState, items: PickItem[]) {
