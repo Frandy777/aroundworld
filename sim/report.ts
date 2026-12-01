@@ -1,13 +1,12 @@
 import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
+import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
 const TILE_TYPES = ['city', 'special', 'invest', 'public'] as const;
-const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
-const SKIP_CAUSES = ['jail', 'party', 'stay'] as const;
 const MIN_EARLY_BUYER_OBSERVATIONS = 20;
-const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const ratio = (numerator: number, denominator: number) => denominator ? numerator / denominator : null;
 const rate = ({ picks, opportunities }: RateCounts) => ratio(picks, opportunities);
 
@@ -21,27 +20,23 @@ function addNumbers<Key extends string>(target: Record<Key, number>, source: Rec
 
 function distribution(values: number[]) {
   const sorted = [...values].sort((left, right) => left - right);
-  const quantile = (fraction: number) => {
-    const position = (sorted.length - 1) * fraction, lower = Math.floor(position);
-    return sorted[lower] + (sorted[Math.ceil(position)] - sorted[lower]) * (position - lower);
-  };
+  const quantile = (fraction: number) => sortedQuantile(sorted, fraction);
   return { min: quantile(0), p10: quantile(0.1), p25: quantile(0.25), median: quantile(0.5), mean: sum(values) / values.length,
     p75: quantile(0.75), p90: quantile(0.9), max: quantile(1) };
 }
 
-function wilsonCi95(wins: number, observations: number): ConfidenceInterval | null {
-  if (!observations) return null;
-  const z = 1.959963984540054, zSquared = z * z;
-  const proportion = wins / observations;
-  const denominator = 1 + zSquared / observations;
-  const center = proportion + zSquared / (2 * observations);
-  const margin = z * Math.sqrt((proportion * (1 - proportion) + zSquared / (4 * observations)) / observations);
-  return { low: wins === 0 ? 0 : (center - margin) / denominator,
-    high: wins === observations ? 1 : (center + margin) / denominator };
+interface FairnessCounts {
+  games: number;
+  completedGames: number;
+  wins: number;
+  rankSum: number;
+  bankruptcies: number;
+  netWorthSum: number;
+  winSamples: RatioSample[];
 }
-
-interface FairnessCounts { games: number; completedGames: number; wins: number; rankSum: number; bankruptcies: number; netWorthSum: number }
-const fairnessCounts = (): FairnessCounts => ({ games: 0, completedGames: 0, wins: 0, rankSum: 0, bankruptcies: 0, netWorthSum: 0 });
+const fairnessCounts = (): FairnessCounts => ({
+  games: 0, completedGames: 0, wins: 0, rankSum: 0, bankruptcies: 0, netWorthSum: 0, winSamples: [],
+});
 
 function recordFairness(counts: FairnessCounts, game: GameTelemetry, playerIndex: number, rank: number, worth: number): void {
   counts.games++;
@@ -50,13 +45,18 @@ function recordFairness(counts: FairnessCounts, game: GameTelemetry, playerIndex
   if (game.outcome === 'truncated') return;
   counts.completedGames++;
   counts.rankSum += rank;
-  if (rank === 1) counts.wins++;
+  const sample = counts.winSamples.at(-1)!;
+  sample.den++;
+  if (rank === 1) {
+    counts.wins++;
+    sample.num++;
+  }
 }
 
 function fairness(counts: FairnessCounts): Fairness {
   return {
     games: counts.games, completedGames: counts.completedGames, wins: counts.wins,
-    winRate: ratio(counts.wins, counts.completedGames), winRateCi95: wilsonCi95(counts.wins, counts.completedGames),
+    winRate: ratio(counts.wins, counts.completedGames), winRateCi95: ratioCi95(counts.winSamples, { bounds: [0, 1] }),
     meanRank: ratio(counts.rankSum, counts.completedGames),
     bankruptcyRate: counts.bankruptcies / counts.games, meanFinalNetWorth: counts.netWorthSum / counts.games,
   };
@@ -94,25 +94,32 @@ function subsystemRates(subsystems: Subsystems): SubsystemRates {
 
 const TILE_SUM_KEYS = ['passes', 'lands', 'buyOpportunities', 'buys', 'upgradeOpportunities', 'upgrades', 'peakLevel',
   'revenue', 'indirectValue', 'endingAssetValue', 'capitalInvested', 'earlyBuyerObservations', 'earlyBuyerWins'] as const;
-type TileSums = Record<typeof TILE_SUM_KEYS[number], number>;
 
 function aggregateTiles(games: GameTelemetry[], playerCount: number) {
   const equalChance = 1 / playerCount;
-  const totals = TILES.map((tile): TileSums => {
+  const tiles = TILES.map((tile) => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
-    for (const game of games) {
+    const buyerSamples = games.map((game) => {
       const { earlyBuyers, ...observed } = game.tiles[tile.i];
-      const buyers = game.outcome === 'truncated' ? [] : earlyBuyers;
-      addNumbers(total, { ...observed, earlyBuyerObservations: buyers.length, earlyBuyerWins: Number(buyers.includes(game.finalRank[0].player)) }, TILE_SUM_KEYS);
-    }
-    return total;
+      const sample = earlyBuyerSample(game, earlyBuyers);
+      addNumbers(total, { ...observed, earlyBuyerObservations: sample.den, earlyBuyerWins: sample.num }, TILE_SUM_KEYS);
+      return sample;
+    });
+    return { total, buyerSamples };
   });
   const measure = (indices: number[]): TileBalance => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
-    for (const tileIndex of indices) addNumbers(total, totals[tileIndex], TILE_SUM_KEYS);
+    const buyerSamples = games.map(() => ({ num: 0, den: 0 }));
+    for (const tileIndex of indices) {
+      const tile = tiles[tileIndex];
+      addNumbers(total, tile.total, TILE_SUM_KEYS);
+      tile.buyerSamples.forEach(({ num, den }, gameIndex) => {
+        buyerSamples[gameIndex].num += num;
+        buyerSamples[gameIndex].den += den;
+      });
+    }
     const { revenue, indirectValue, endingAssetValue, capitalInvested, earlyBuyerObservations, earlyBuyerWins } = total;
     const earlyBuyerWinRate = ratio(earlyBuyerWins, earlyBuyerObservations);
-    const earlyBuyerCi = wilsonCi95(earlyBuyerWins, earlyBuyerObservations);
     return {
       tileCount: indices.length, passesPerGame: total.passes / games.length, landsPerGame: total.lands / games.length,
       buyOpportunities: total.buyOpportunities, buyOpportunitiesPerGame: total.buyOpportunities / games.length,
@@ -124,16 +131,15 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
       realizedRoi: ratio(revenue, capitalInvested), attributedRoi: ratio(revenue + indirectValue, capitalInvested),
       totalReturnRoi: ratio(revenue + indirectValue + endingAssetValue, capitalInvested),
       earlyBuyerObservations, earlyBuyerWinRateAdded: earlyBuyerWinRate === null ? null : earlyBuyerWinRate - equalChance,
-      earlyBuyerWinRateAddedCi95: earlyBuyerCi ? { low: earlyBuyerCi.low - equalChance, high: earlyBuyerCi.high - equalChance } : null,
+      earlyBuyerWinRateAddedCi95: ratioCi95(buyerSamples, { bounds: [0, 1], offset: equalChance }),
       lowSampleEarlyBuyer: earlyBuyerObservations < MIN_EARLY_BUYER_OBSERVATIONS,
     };
   };
-  const investKind = (tile: typeof TILES[number]) => tile.type === 'invest' ? tile.kind as InvestKind : null;
   return {
     tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tile.name, type: tile.type, region: tile.region, investKind: investKind(tile), ...measure([tile.i]) })),
-    byTileType: keyed(TILE_TYPES, (type) => measure(TILES.filter((tile) => tile.type === type).map((tile) => tile.i))),
-    byRegion: keyed(Object.keys(REGIONS) as RegionKey[], (region) => measure(TILES.filter((tile) => tile.region === region).map((tile) => tile.i))),
-    byInvestKind: keyed(Object.keys(INVEST) as InvestKind[], (kind) => measure(TILES.filter((tile) => investKind(tile) === kind).map((tile) => tile.i))),
+    byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
+    byRegion: keyed(Object.keys(REGIONS) as RegionKey[], (region) => measure(tileGroupIndices.byRegion(region))),
+    byInvestKind: keyed(Object.keys(INVEST) as InvestKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
   };
 }
 
@@ -149,7 +155,9 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
   const decisionKeys = Object.keys(decisions) as (keyof DecisionTotals)[];
   const firstBankruptcies: number[] = [];
 
+  const fairnessRecords = [...seatCounts, ...slotCounts, ...Object.values(agentCounts)];
   for (const game of games) {
+    for (const record of fairnessRecords) record.winSamples.push({ num: 0, den: 0 });
     outcomes[game.outcome]++;
     if (game.firstBankruptcyRound !== null) firstBankruptcies.push(game.firstBankruptcyRound);
     for (const [index, row] of game.finalRank.entries()) {
@@ -280,6 +288,11 @@ function pacingSection(summary: BatchTelemetry): string {
   ].join('\n\n'));
 }
 
+function winUniformity(label: string, groups: readonly Fairness[]): string | null {
+  const test = uniformityChiSquare(groups.map(({ wins, completedGames }) => ({ count: wins, weight: completedGames })));
+  return test ? `${label} win uniformity had χ²(${test.df}) = ${number(test.statistic)} and p = ${formatPValue(test.pValue)}.` : null;
+}
+
 function positionFairnessSection(summary: BatchTelemetry, title: string, note: string): string {
   return section(title, [
     table(FAIRNESS_HEADERS, [
@@ -287,6 +300,7 @@ function positionFairnessSection(summary: BatchTelemetry, title: string, note: s
       ...summary.fairness.bySeat.map((value, index) => fairnessRow(`Seat ${index + 1}`, value)),
     ]),
     note,
+    winUniformity('Turn-order', summary.fairness.byTurnOrderSlot) ?? 'Turn-order win uniformity requires at least five expected wins per slot.',
   ].join('\n\n'));
 }
 
@@ -300,6 +314,8 @@ function agentStandingsSection(agents: [AgentSpec, Fairness][], summary: BatchTe
   }
   parts.push(table(FAIRNESS_HEADERS, agents.map(([agent, value]) => fairnessRow(agent, value))));
   parts.push('Win and rank use completed games. Final worth and observed bankruptcies include capped games.');
+  const uniformity = winUniformity('Agent', agents.map(([, value]) => value));
+  if (uniformity) parts.push(uniformity);
   return section(title, parts.join('\n\n'));
 }
 
@@ -404,7 +420,7 @@ function tileSections(summary: BatchTelemetry): string[] {
         ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
         ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
       ]),
-      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its Wilson binomial score interval subtract the equal-chance baseline and are shown in percentage points. Multi-tile group observations cluster within games, and group intervals count each player–tile observation as an unweighted trial.`,
+      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],

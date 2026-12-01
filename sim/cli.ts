@@ -9,6 +9,7 @@ import { BASELINES, isRolloutAgent, PERSONAS, STUDIES, type AgentSpec, type Bala
 
 const DEFAULT_STUDY: Study = 'balance';
 const DEFAULT_PLAYERS = 4;
+const DEFAULT_GAMES = 96;
 const STUDY_LINEUPS: Record<Exclude<Study, 'balance'>, AgentSpec[]> = {
   meta: ['rollout:rational', 'rollout:averse', 'rollout:gambler', 'rollout:shark'],
   ladder: ['rollout:rational', 'cautious', 'greedy', 'random'],
@@ -38,7 +39,7 @@ Options
   --study NAME                ${STUDIES.join(' | ')} (default ${DEFAULT_STUDY}, or inferred from --agents)
   --players N                 Player count 2-4 for --study balance (default ${DEFAULT_PLAYERS})
   --agents SPEC,SPEC[,SPEC]   Custom 2-4 agent specs (must match --study if both are set)
-  --games N                   Number of games (default 20)
+  --games N                   Number of games (default ${DEFAULT_GAMES})
   --seed N                    Unsigned 32-bit seed (default 1)
   --workers N                 Parallel workers (default ${DEFAULT_WORKERS})
   --mode limited|endless      Game mode (default limited)
@@ -160,7 +161,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   if (mode !== 'limited' && mode !== 'endless') throw new Error('--mode must be limited or endless');
   const config: SimConfig = {
     study,
-    games: integer(values.games, 20, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
+    games: integer(values.games, DEFAULT_GAMES, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
     workers: integer(values.workers, DEFAULT_WORKERS, 'workers'),
     settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
     agents,

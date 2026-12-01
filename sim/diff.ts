@@ -1,155 +1,11 @@
-import { readFile } from 'node:fs/promises';
-import { STUDIES, type BalanceReport, type BatchTelemetry, type Fairness, type LedgerFlow, type TileBalance } from './types.ts';
+import { DECISION_METRICS, SUBSYSTEM_METRICS, TILE_METRICS, type BalanceDiffInput, type CashFlow, type DiffGame, type TileStats } from './diff-input.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
+import { benjaminiHochberg, compareMedians, compareRatios, formatPValue, MIN_TEST_GAMES, uniformityChiSquare, type ComparisonResult, type RatioSample } from './stats.ts';
 
-const DECISION_METRICS = [
-  ['No-brainer rate', 'noBrainerRate'],
-  ['Close-call rate', 'closeCallRate'],
-  ['Persona disagreement rate', 'disagreementRate'],
-  ['Mean normalized utility gap', 'meanNormalizedUtilityGap'],
-] as const;
-const SUBSYSTEM_METRICS = [
-  ['Voluntary mortgage', 'voluntaryMortgageRate'],
-  ['Deposit placement', 'depositPlacementRate'],
-  ['Early deposit break (per deposit placed)', 'depositEarlyWithdrawalRate'],
-  ['Redeem', 'redeemRate'],
-  ['Military strike', 'militaryStrikeRate'],
-  ['BBC redraw', 'redrawRate'],
-  ['Bail', 'bailRate'],
-] as const;
-const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
-const TILE_METRICS = [
-  ['Passes/game', 'passesPerGame', 'number'],
-  ['Lands/game', 'landsPerGame', 'number'],
-  ['Buy offers/game', 'buyOpportunitiesPerGame', 'number'],
-  ['Buy pick', 'buyPickRate', 'rate'],
-  ['Upgrade pick', 'upgradePickRate', 'rate'],
-  ['Revenue/game', 'meanRevenuePerGame', 'number'],
-  ['Indirect value/game', 'meanIndirectValuePerGame', 'number'],
-  ['Attributed ROI', 'attributedRoi', 'roi'],
-] as const;
-const TOP_MOVERS = 10;
-
-type RoundStats = Pick<BatchTelemetry['roundDistribution'], 'median' | 'mean'>;
-type AgentStats = Pick<Fairness, 'completedGames' | 'wins' | 'winRate' | 'meanRank' | 'bankruptcyRate' | 'meanFinalNetWorth'>;
-type CashFlow = Pick<LedgerFlow, 'bankIn' | 'bankOut' | 'estateLiquidationIn'>;
-type TileStats = Pick<TileBalance, typeof TILE_METRICS[number][1] | 'earlyBuyerWinRateAdded' | 'earlyBuyerObservations' | 'lowSampleEarlyBuyer'>;
-type TileRow = TileStats & { tileIndex: number; name: string };
-type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankruptcyGames'> & {
-  outcomes: Pick<BatchTelemetry['outcomes'], 'lastSurvivor' | 'roundLimit'>;
-  roundDistribution: RoundStats;
-  firstBankruptcyRound: Pick<RoundStats, 'median'> | null;
-  fun: Pick<BatchTelemetry['fun'], 'leadChangesPerGame' | 'bigSwingsPerGame' | 'garbageTimeRatio' | 'passiveTurnRate'> &
-    Partial<Pick<BatchTelemetry['fun'], 'activePassiveTurnRate' | 'skippedTurnRate'>> & {
-      decisions: Pick<BatchTelemetry['fun']['decisions'], typeof DECISION_METRICS[number][1]>;
-    };
-  fairness: { byAgent: Record<string, AgentStats | undefined>; byTurnOrderSlot: Pick<Fairness, 'winRate'>[] };
-  ledger: CashFlow & { categories: Record<string, CashFlow | undefined> };
-  subsystemRates: Pick<BatchTelemetry['subsystemRates'], typeof SUBSYSTEM_METRICS[number][1]> & {
-    casino: Record<typeof CASINO_VARIANTS[number], { meanStake: number | null; continueRate: number | null; net: number }>;
-  };
-  tiles: TileRow[];
-  byTileType: Record<string, TileStats | undefined>;
-  byRegion: Record<string, TileStats | undefined>;
-  byInvestKind: Record<string, TileStats | undefined>;
-};
-
-export interface BalanceDiffInput {
-  schemaVersion: 3 | 4;
-  config: Pick<BalanceReport['config'], 'study' | 'games' | 'seed' | 'settings' | 'agents' | 'maxSimRounds'>;
-  summary: DiffSummary;
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-const isNullableNumber = (value: unknown) => value === null || isNumber(value);
-const hasNumbers = <Key extends string>(value: unknown, keys: readonly Key[]): value is Record<string, unknown> & Record<Key, number> =>
-  isRecord(value) && keys.every((key) => isNumber(value[key]));
-const hasNullableNumbers = (value: Record<string, unknown>, keys: readonly string[]) =>
-  keys.every((key) => isNullableNumber(value[key]));
-const valuesMatch = (value: unknown, check: (entry: unknown) => boolean) =>
-  isRecord(value) && Object.values(value).every(check);
-
-function isAgentStats(value: unknown): boolean {
-  return hasNumbers(value, ['completedGames', 'wins', 'bankruptcyRate', 'meanFinalNetWorth'])
-    && Number.isSafeInteger(value.completedGames) && Number.isSafeInteger(value.wins)
-    && value.wins >= 0 && value.wins <= value.completedGames
-    && hasNullableNumbers(value, ['winRate', 'meanRank']);
-}
-
-function isTileStats(value: unknown): value is Record<string, unknown> {
-  return hasNumbers(value, ['earlyBuyerObservations', ...TILE_METRICS.filter(([, , unit]) => unit === 'number').map(([, key]) => key)])
-    && hasNullableNumbers(value, ['earlyBuyerWinRateAdded', ...TILE_METRICS.filter(([, , unit]) => unit !== 'number').map(([, key]) => key)])
-    && typeof value.lowSampleEarlyBuyer === 'boolean';
-}
-
-function validateReport(report: unknown): asserts report is BalanceDiffInput {
-  if (!isRecord(report)) throw new Error('expected a balance report object');
-  if (report.schemaVersion !== 3 && report.schemaVersion !== 4) {
-    throw new Error(`unsupported balance report schema version ${report.schemaVersion ?? '(missing)'} (expected 3 or 4)`);
-  }
-  const { config, summary, games } = report;
-  if (!hasNumbers(config, ['games', 'seed', 'maxSimRounds'])
-    || !STUDIES.some((study) => study === config.study)
-    || !hasNumbers(config.settings, ['rounds']) || (config.settings.mode !== 'limited' && config.settings.mode !== 'endless')
-    || !Array.isArray(config.agents) || config.agents.length < 2 || config.agents.length > 4
-    || !config.agents.every((agent) => typeof agent === 'string' && agent.length > 0)) {
-    throw new Error('invalid simulation config');
-  }
-  // The diff uses batch summaries so it can compare either version's per-game telemetry.
-  if (!hasNumbers(summary, ['games', 'completionRate', 'firstBankruptcyGames'])
-    || !Array.isArray(games) || !games.length || summary.games !== games.length || config.games !== summary.games
-    || !hasNumbers(summary.outcomes, ['lastSurvivor', 'roundLimit'])
-    || !hasNumbers(summary.roundDistribution, ['median', 'mean'])
-    || !(summary.firstBankruptcyRound === null || hasNumbers(summary.firstBankruptcyRound, ['median']))) {
-    throw new Error('invalid game counts or pacing summary');
-  }
-  const { fun, fairness, ledger, subsystemRates } = summary;
-  if (!hasNumbers(fun, ['leadChangesPerGame', 'bigSwingsPerGame'])
-    || !hasNullableNumbers(fun, ['garbageTimeRatio', 'passiveTurnRate'])
-    || !['activePassiveTurnRate', 'skippedTurnRate'].every((key) =>
-      (report.schemaVersion === 3 && !Object.hasOwn(fun, key)) || isNullableNumber(fun[key]))
-    || !isRecord(fun.decisions) || !hasNullableNumbers(fun.decisions, DECISION_METRICS.map(([, key]) => key))) {
-    throw new Error('invalid drama or decision summary');
-  }
-  if (!isRecord(fairness) || !valuesMatch(fairness.byAgent, isAgentStats) || !Array.isArray(fairness.byTurnOrderSlot)
-    || fairness.byTurnOrderSlot.length !== config.agents.length
-    || !fairness.byTurnOrderSlot.every((slot) => isRecord(slot) && isNullableNumber(slot.winRate))) {
-    throw new Error('invalid fairness summary');
-  }
-  const cashKeys = ['bankIn', 'bankOut', 'estateLiquidationIn'] as const;
-  if (!hasNumbers(ledger, cashKeys) || !valuesMatch(ledger.categories, (flow) => hasNumbers(flow, cashKeys))) {
-    throw new Error('invalid cash ledger');
-  }
-  if (!isRecord(subsystemRates) || !hasNullableNumbers(subsystemRates, SUBSYSTEM_METRICS.map(([, key]) => key))
-    || !isRecord(subsystemRates.casino)) {
-    throw new Error('invalid subsystem rates');
-  }
-  const { casino } = subsystemRates;
-  if (!CASINO_VARIANTS.every((variant) => {
-    const stats = casino[variant];
-    return hasNumbers(stats, ['net']) && hasNullableNumbers(stats, ['meanStake', 'continueRate']);
-  })) throw new Error('invalid casino rates');
-  if (!Array.isArray(summary.tiles) || !summary.tiles.every((tile) => isTileStats(tile)
-    && Number.isSafeInteger(tile.tileIndex) && typeof tile.name === 'string')
-    || ![summary.byTileType, summary.byRegion, summary.byInvestKind].every((group) => valuesMatch(group, isTileStats))) {
-    throw new Error('invalid tile summary');
-  }
-}
-
-export async function readBalanceReport(path: string): Promise<BalanceDiffInput> {
-  try {
-    const report: unknown = JSON.parse(await readFile(path, 'utf8'));
-    validateReport(report);
-    return report;
-  } catch (error) {
-    throw new Error(`Cannot read balance report ${path}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
+export { readBalanceReport, type BalanceDiffInput } from './diff-input.ts';
 
 type MetricValue = number | null | undefined;
 type Unit = 'number' | 'rate' | 'roi';
-type MetricRow = [label: string, baseline: MetricValue, candidate: MetricValue, unit?: Unit];
 const MISSING = '—';
 const quantity = (value: number, decimals = 2) => value.toLocaleString('en-US', { maximumFractionDigits: decimals });
 const format = (value: MetricValue, unit: Unit = 'number') => {
@@ -170,13 +26,10 @@ const tableRow = (cells: (string | number)[]) => `| ${cells.map((cell) => String
 const table = (headers: string[], rows: (string | number)[][]) =>
   [tableRow(headers), tableRow(headers.map(() => '---')), ...rows.map(tableRow)].join('\n');
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts].join('\n\n');
-const metricTable = (rows: MetricRow[], firstHeader = 'Metric') =>
-  table([firstHeader, 'Baseline', 'Candidate', 'Δ'], rows.map(([label, baseline, candidate, unit]) =>
-    [label, format(baseline, unit), format(candidate, unit), formatDelta(difference(baseline, candidate), unit)]));
 const unionKeys = (left: object, right: object) => [...new Set([...Object.keys(left), ...Object.keys(right)])];
 const ownEntry = <Value>(entries: Record<string, Value | undefined>, key: string) => Object.hasOwn(entries, key) ? entries[key] : undefined;
 
-function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiffInput): string {
+function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiffInput, paired: boolean): string {
   const left = baseline.config, right = candidate.config;
   const lineup = (config: BalanceDiffInput['config']) => config.agents.join(', ');
   const settings = (config: BalanceDiffInput['config']) => config.settings.mode === 'endless' ? config.maxSimRounds : MISSING;
@@ -193,99 +46,12 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
     ['Mode', left.settings.mode, right.settings.mode], ['Round setting', left.settings.rounds, right.settings.rounds],
     ['Endless observation cap', settings(left), settings(right)],
     ['Seed', left.seed, right.seed], ['Lineup', lineup(left), lineup(right)],
-  ]), ...(mismatches.length ? [`**Comparability warning** — Settings differ for ${mismatches.join(', ')}.`] : []));
-}
-
-function pacingSection(left: DiffSummary, right: DiffSummary): string {
-  const before = left.fun, after = right.fun;
-  return section('Pacing and drama', metricTable([
-    ['Completion rate', left.completionRate, right.completionRate, 'rate'],
-    ['Last-survivor share', left.outcomes.lastSurvivor / left.games, right.outcomes.lastSurvivor / right.games, 'rate'],
-    ['Round-limit share', left.outcomes.roundLimit / left.games, right.outcomes.roundLimit / right.games, 'rate'],
-    ['Final round median', left.roundDistribution.median, right.roundDistribution.median],
-    ['Final round mean', left.roundDistribution.mean, right.roundDistribution.mean],
-    ['First bankruptcy rate', left.firstBankruptcyGames / left.games, right.firstBankruptcyGames / right.games, 'rate'],
-    ['First bankruptcy median round', left.firstBankruptcyRound?.median, right.firstBankruptcyRound?.median],
-    ['Lead changes/game', before.leadChangesPerGame, after.leadChangesPerGame],
-    ['Big swings/game', before.bigSwingsPerGame, after.bigSwingsPerGame],
-    ['Garbage time ratio', before.garbageTimeRatio, after.garbageTimeRatio, 'rate'],
-    ['Passive turn rate', before.passiveTurnRate, after.passiveTurnRate, 'rate'],
-    ['Active-passive turn rate', before.activePassiveTurnRate, after.activePassiveTurnRate, 'rate'],
-    ['Skipped turn rate', before.skippedTurnRate, after.skippedTurnRate, 'rate'],
-    ...DECISION_METRICS.map(([label, key]): MetricRow => [label, before.decisions[key], after.decisions[key], 'rate']),
-  ]));
-}
-
-function winRatePValue(left: AgentStats | undefined, right: AgentStats | undefined): string {
-  if (!left || !right || left.completedGames < 10 || right.completedGames < 10) return MISSING;
-  const pooledRate = (left.wins + right.wins) / (left.completedGames + right.completedGames);
-  const error = Math.sqrt(pooledRate * (1 - pooledRate) * (1 / left.completedGames + 1 / right.completedGames));
-  const change = Math.abs(right.wins / right.completedGames - left.wins / left.completedGames);
-  if (change === 0) return '1.0000';
-  const x = change / (error * Math.SQRT2);
-  // Abramowitz and Stegun 7.1.26 gives erfc(|z| / √2), the two-sided normal tail.
-  const t = 1 / (1 + 0.3275911 * x);
-  const p = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
-  return p < 0.0001 ? '<0.0001' : p.toFixed(4);
-}
-
-function fairnessSection(left: DiffSummary['fairness'], right: DiffSummary['fairness']): string {
-  return section('Agent and position fairness', table(
-    ['Agent', 'Baseline win rate', 'Candidate win rate', 'Win rate Δ', 'p-value', 'Mean rank Δ', 'Bankruptcy rate Δ', 'Final net worth Δ'],
-    unionKeys(left.byAgent, right.byAgent).map((agent) => {
-      const before = ownEntry(left.byAgent, agent), after = ownEntry(right.byAgent, agent);
-      return [agent, format(before?.winRate, 'rate'), format(after?.winRate, 'rate'),
-        formatDelta(difference(before?.winRate, after?.winRate), 'rate'), winRatePValue(before, after),
-        formatDelta(difference(before?.meanRank, after?.meanRank)),
-        formatDelta(difference(before?.bankruptcyRate, after?.bankruptcyRate), 'rate'),
-        formatDelta(difference(before?.meanFinalNetWorth, after?.meanFinalNetWorth))];
-    }),
-  ), 'P-values use a two-sided pooled two-proportion z-test with at least 10 completed player-games per agent in each report. The test assumes independent samples. Entries from the same game can be correlated.',
-  metricTable(Array.from({ length: Math.max(left.byTurnOrderSlot.length, right.byTurnOrderSlot.length) }, (_, slot) =>
-    [`Mover ${slot + 1}`, left.byTurnOrderSlot[slot]?.winRate, right.byTurnOrderSlot[slot]?.winRate, 'rate']), 'Turn order'));
-}
-
-const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
-
-function largestChanges<Row extends { shift: number }>(rows: Row[]): Row[] {
-  return rows.filter(({ shift }) => shift !== 0).sort((a, b) => Math.abs(b.shift) - Math.abs(a.shift)).slice(0, TOP_MOVERS);
-}
-
-function cashSection(left: DiffSummary, right: DiffSummary): string {
-  const before = left.ledger, after = right.ledger;
-  const categoryRows = unionKeys(before.categories, after.categories).flatMap((category) => {
-    const leftFlow = ownEntry(before.categories, category), rightFlow = ownEntry(after.categories, category);
-    if (!leftFlow || !rightFlow) return [];
-    const baseline = netTableCash(leftFlow) / left.games, candidate = netTableCash(rightFlow) / right.games;
-    return [{ category, baseline, candidate, shift: candidate - baseline }];
-  });
-  const movers = largestChanges(categoryRows);
-  return section('Cash ledger per game', metricTable([
-    ['Bank in/game', before.bankIn / left.games, after.bankIn / right.games],
-    ['Bank out/game', before.bankOut / left.games, after.bankOut / right.games],
-    ['Net table cash/game', netTableCash(before) / left.games, netTableCash(after) / right.games],
-  ]), 'Net table cash includes estate liquidation.', '### Largest category net cash shifts per game',
-  movers.length ? metricTable(movers.map(({ category, baseline, candidate }) => [heading(category), baseline, candidate]), 'Category')
-    : 'No comparable category net cash shifts.');
-}
-
-function subsystemSection(left: DiffSummary, right: DiffSummary): string {
-  const before = left.subsystemRates, after = right.subsystemRates;
-  return section('Subsystems', metricTable(SUBSYSTEM_METRICS.map(([label, key]) => [label, before[key], after[key], 'rate']), 'Action pick rate'),
-    metricTable(CASINO_VARIANTS.flatMap((variant): MetricRow[] => {
-      const leftCasino = before.casino[variant], rightCasino = after.casino[variant];
-      const name = heading(variant);
-      return [
-        [`${name} mean wager`, leftCasino.meanStake, rightCasino.meanStake],
-        [`${name} continue rate`, leftCasino.continueRate, rightCasino.continueRate, 'rate'],
-        [`${name} net/game`, leftCasino.net / left.games, rightCasino.net / right.games],
-      ];
-    }), 'Casino metric'));
+  ]), paired ? `Statistical mode: Paired by game seed (CRN, n = ${left.games})`
+    : `Statistical mode: Unpaired (independent games, ${left.games} vs ${right.games})`, ...(mismatches.length ? [`**Comparability warning** — Settings differ for ${mismatches.join(', ')}.`] : []));
 }
 
 const lowSampleMark = (tile: TileStats | undefined) => tile?.lowSampleEarlyBuyer ? '\\*' : '';
 const buyerObservations = (tile: TileStats | undefined) => tile ? quantity(tile.earlyBuyerObservations) + lowSampleMark(tile) : MISSING;
-const buyerRate = (rate: MetricValue, tile: TileStats) => rate == null ? MISSING : `${quantity(rate * 100, 1)} pp${lowSampleMark(tile)}`;
 const buyerDelta = (delta: MetricValue, baseline: TileStats | undefined, candidate: TileStats | undefined) =>
   formatDelta(delta, 'rate') + (delta == null ? '' : lowSampleMark(baseline) || lowSampleMark(candidate));
 
@@ -299,43 +65,344 @@ function tileGroupTable(label: string, left: Record<string, TileStats | undefine
     }));
 }
 
-function tileMoverTable(left: TileRow[], right: TileRow[], field: 'attributedRoi' | 'earlyBuyerWinRateAdded'): string {
-  const baselineByTile = new Map(left.map((tile) => [tile.tileIndex, tile]));
-  const movers = largestChanges(right.flatMap((candidate) => {
-    const baseline = baselineByTile.get(candidate.tileIndex);
-    const shift = difference(baseline?.[field], candidate[field]);
-    return baseline && shift !== null ? [{ baseline, candidate, shift }] : [];
+const TOP_MOVERS = 10;
+const CORE_P = 0.05;
+const FAMILY_Q = 0.10;
+const isSignificant = (pValue: number | null, threshold: number) => pValue !== null && pValue < threshold;
+const formatP = formatPValue;
+const perGame = (num: number): RatioSample => ({ num, den: 1 });
+const noObservation: RatioSample = { num: 0, den: 0 };
+const pickRate = ({ picks, opportunities }: { picks: number; opportunities: number }): RatioSample => ({ num: picks, den: opportunities });
+const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
+const sameLineup = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((agent, seat) => agent === right[seat]);
+
+export function detectPairing(baseline: BalanceDiffInput, candidate: BalanceDiffInput): boolean {
+  const left = baseline.config, right = candidate.config;
+  const baselineGames = baseline.games, candidateGames = candidate.games;
+  return baselineGames !== undefined && candidateGames !== undefined && baselineGames.length === candidateGames.length
+    && left.study === right.study && left.settings.mode === right.settings.mode && left.settings.rounds === right.settings.rounds
+    && left.seed === right.seed && sameLineup(left.agents, right.agents)
+    && baselineGames.every((game, index) => {
+      const other = candidateGames[index];
+      return game.gameIndex === other.gameIndex && game.seed === other.seed && sameLineup(game.agentsBySeat, other.agentsBySeat);
+    });
+}
+
+type Metric = { label: string; unit: Unit; result: ComparisonResult; qValue?: number | null; earlyBuyers?: string };
+type SummaryValue = (report: BalanceDiffInput) => MetricValue;
+type GameSample = (game: DiffGame, report: BalanceDiffInput) => RatioSample;
+type GameValue = (game: DiffGame) => number | null;
+
+function comparisons(baseline: BalanceDiffInput, candidate: BalanceDiffInput, paired: boolean) {
+  const withSummaryFallback = (result: ComparisonResult, summaryValue: SummaryValue): ComparisonResult => {
+    if (baseline.games && candidate.games) return result;
+    const before = baseline.games ? result.baseline : summaryValue(baseline) ?? null;
+    const after = candidate.games ? result.candidate : summaryValue(candidate) ?? null;
+    return { ...result, baseline: before, candidate: after, delta: difference(before, after) };
+  };
+  return {
+    ratio(label: string, unit: Unit, summaryValue: SummaryValue, sample: GameSample, offset?: number): Metric {
+      const result = compareRatios(
+        baseline.games?.map((game) => sample(game, baseline)) ?? [],
+        candidate.games?.map((game) => sample(game, candidate)) ?? [], paired, { offset });
+      return { label, unit, result: withSummaryFallback(result, summaryValue) };
+    },
+    median(label: string, summaryValue: SummaryValue, value: GameValue): Metric {
+      const result = compareMedians(baseline.games?.map(value) ?? [], candidate.games?.map(value) ?? [], paired);
+      return { label, unit: 'number', result: withSummaryFallback(result, summaryValue) };
+    },
+  };
+}
+
+type Comparisons = ReturnType<typeof comparisons>;
+
+function interval(metric: Metric): string {
+  const ci = metric.result.ci95;
+  return ci === null ? MISSING : `${formatDelta(ci.low, metric.unit)} to ${formatDelta(ci.high, metric.unit)}`;
+}
+
+function metricTable(metrics: readonly Metric[], firstHeader = 'Metric', options?: { fdr?: boolean; earlyBuyers?: boolean; addedRate?: boolean }): string {
+  return table([firstHeader, 'Baseline', 'Candidate', 'Δ', '95% CI', 'p-value',
+    ...(options?.fdr ? ['q (FDR)'] : []), ...(options?.earlyBuyers ? ['Baseline → candidate early buyers'] : [])],
+  metrics.map((metric) => {
+    const { label, unit, result, qValue, earlyBuyers } = metric;
+    const point = (value: number | null) => options?.addedRate && value !== null ? `${quantity(value * 100, 1)} pp` : format(value, unit);
+    return [label, point(result.baseline), point(result.candidate), formatDelta(result.delta, unit), interval(metric), formatP(result.pValue),
+      ...(options?.fdr ? [formatP(qValue ?? null)] : []), ...(options?.earlyBuyers ? [earlyBuyers ?? MISSING] : [])];
   }));
-  if (!movers.length) return 'No comparable tile shifts.';
-  const earlyBuyer = field === 'earlyBuyerWinRateAdded';
-  return table(['Tile', 'Baseline', 'Candidate', 'Δ', ...(earlyBuyer ? ['Baseline → candidate early buyers'] : [])],
-    movers.map(({ baseline, candidate, shift }) => {
-      const label = `${candidate.tileIndex} · ${candidate.name}`;
-      return earlyBuyer
-        ? [label, buyerRate(baseline[field], baseline), buyerRate(candidate[field], candidate),
-          buyerDelta(shift, baseline, candidate), `${buyerObservations(baseline)} → ${buyerObservations(candidate)}`]
-        : [label, format(baseline[field], 'roi'), format(candidate[field], 'roi'), formatDelta(shift, 'roi')];
+}
+
+function pacingMetrics(compare: Comparisons): Metric[] {
+  const turns = (game: DiffGame) => sum(game.players.map((player) => player.turns));
+  const decisions = (game: DiffGame, key: keyof DiffGame['decisions'][string]) =>
+    sum(Object.values(game.decisions).map((totals) => totals[key]));
+  return [
+    compare.ratio('Completion rate', 'rate', ({ summary }) => summary.completionRate, (game) => perGame(Number(game.outcome !== 'truncated'))),
+    compare.ratio('Last-survivor share', 'rate', ({ summary }) => summary.outcomes.lastSurvivor / summary.games,
+      (game) => perGame(Number(game.outcome === 'lastSurvivor'))),
+    compare.ratio('Round-limit share', 'rate', ({ summary }) => summary.outcomes.roundLimit / summary.games,
+      (game) => perGame(Number(game.outcome === 'roundLimit'))),
+    compare.median('Final round median', ({ summary }) => summary.roundDistribution.median, (game) => game.finalRound),
+    compare.ratio('Final round mean', 'number', ({ summary }) => summary.roundDistribution.mean, (game) => perGame(game.finalRound)),
+    compare.ratio('First bankruptcy rate', 'rate', ({ summary }) => summary.firstBankruptcyGames / summary.games,
+      (game) => perGame(Number(game.firstBankruptcyRound !== null))),
+    compare.median('First bankruptcy median round', ({ summary }) => summary.firstBankruptcyRound?.median, (game) => game.firstBankruptcyRound),
+    compare.ratio('Lead changes/game', 'number', ({ summary }) => summary.fun.leadChangesPerGame, (game) => perGame(game.leadChanges)),
+    compare.ratio('Big swings/game', 'number', ({ summary }) => summary.fun.bigSwingsPerGame, (game) => perGame(game.bigSwings)),
+    compare.ratio('Garbage time ratio', 'rate', ({ summary }) => summary.fun.garbageTimeRatio,
+      (game) => game.outcome === 'truncated' ? noObservation : { num: game.garbageRounds ?? 0, den: game.finalRound }),
+    compare.ratio('Passive turn rate', 'rate', ({ summary }) => summary.fun.passiveTurnRate,
+      (game) => ({ num: sum(game.players.map((player) => player.passiveTurns)), den: turns(game) })),
+    compare.ratio('Active-passive turn rate', 'rate', ({ summary }) => summary.fun.activePassiveTurnRate,
+      (game) => game.players.some((player) => player.activeTurns === undefined || player.activePassiveTurns === undefined)
+        ? noObservation : { num: sum(game.players.map((player) => player.activePassiveTurns!)),
+          den: sum(game.players.map((player) => player.activeTurns!)) }),
+    compare.ratio('Skipped turn rate', 'rate', ({ summary }) => summary.fun.skippedTurnRate,
+      (game) => ({ num: sum(game.players.map((player) => sum(SKIP_CAUSES.map((cause) => player.skips[cause])))), den: turns(game) })),
+    compare.ratio('Nontrivial decisions/game', 'number', ({ summary }) => summary.fun.nontrivialDecisionsPerGame,
+      (game) => perGame(decisions(game, 'nontrivial'))),
+    ...DECISION_METRICS.map(([label, field, numerator]) => compare.ratio(label, 'rate', ({ summary }) => summary.fun.decisions[field],
+      (game) => ({ num: decisions(game, numerator), den: decisions(game, 'probed') }))),
+  ];
+}
+
+function agentSample(game: DiffGame, agent: string, field: 'winRate' | 'meanRank' | 'bankruptcyRate' | 'meanFinalNetWorth'): RatioSample {
+  let num = 0, den = 0;
+  for (const [index, { player, netWorth }] of game.finalRank.entries()) {
+    if (game.agentsBySeat[player] !== agent) continue;
+    if ((field === 'winRate' || field === 'meanRank') && game.outcome === 'truncated') continue;
+    den++;
+    switch (field) {
+      case 'winRate': num += Number(index === 0); break;
+      case 'meanRank': num += index + 1; break;
+      case 'bankruptcyRate': num += Number(Boolean(game.bankruptRounds[player])); break;
+      case 'meanFinalNetWorth': num += netWorth; break;
+    }
+  }
+  return { num, den };
+}
+
+function slotSample(game: DiffGame, slot: number): RatioSample {
+  if (game.outcome === 'truncated' || slot >= game.turnOrder.length) return noObservation;
+  return perGame(Number(game.turnOrder[slot] === game.finalRank[0].player));
+}
+
+function turnOrderUniformity(report: BalanceDiffInput): string {
+  const games = report.games;
+  if (!games) return MISSING;
+  const test = uniformityChiSquare(report.config.agents.map((_, slot) => {
+    const samples = games.map((game) => slotSample(game, slot));
+    return { count: sum(samples.map(({ num }) => num)), weight: sum(samples.map(({ den }) => den)) };
+  }));
+  return test ? `χ²(${test.df}) = ${quantity(test.statistic)}, p = ${formatP(test.pValue)}` : 'fewer than five expected wins per slot';
+}
+
+function fairnessMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
+  const agentFields = [
+    ['Win rate', 'winRate', 'rate'], ['Mean rank', 'meanRank', 'number'],
+    ['Bankruptcy rate', 'bankruptcyRate', 'rate'], ['Final net worth', 'meanFinalNetWorth', 'number'],
+  ] as const;
+  const agentMetrics = unionKeys(baseline.summary.fairness.byAgent, candidate.summary.fairness.byAgent).flatMap((agent) =>
+    agentFields.map(([label, field, unit]) => compare.ratio(`${agent} · ${label}`, unit,
+      ({ summary }) => ownEntry(summary.fairness.byAgent, agent)?.[field], (game) => agentSample(game, agent, field))));
+  const slots = Math.max(baseline.config.agents.length, candidate.config.agents.length);
+  const slotMetrics = Array.from({ length: slots }, (_, slot) => compare.ratio(`Mover ${slot + 1}`, 'rate',
+    ({ summary }) => summary.fairness.byTurnOrderSlot[slot]?.winRate, (game) => slotSample(game, slot)));
+  return { agentMetrics, slotMetrics };
+}
+
+function cashMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
+  const overall = [
+    ['Bank in/game', (flow: CashFlow) => flow.bankIn],
+    ['Bank out/game', (flow: CashFlow) => flow.bankOut],
+    ['Net table cash/game', netTableCash],
+  ] as const;
+  const totals = overall.map(([label, value]) => compare.ratio(label, 'number',
+    ({ summary }) => value(summary.ledger) / summary.games, (game) => perGame(value(game.ledger))));
+  const categories = unionKeys(baseline.summary.ledger.categories, candidate.summary.ledger.categories).flatMap((category) => {
+    const flow = ({ summary }: BalanceDiffInput) => ownEntry(summary.ledger.categories, category);
+    if (!flow(baseline) || !flow(candidate)) return [];
+    return [compare.ratio(heading(category), 'number', (report) => netTableCash(flow(report)!) / report.summary.games,
+      (game) => {
+        const entry = ownEntry(game.ledger.categories, category);
+        return perGame(entry ? netTableCash(entry) : 0);
+      })];
+  });
+  return { totals, categories: adjustFamily(categories) };
+}
+
+function subsystemMetrics(compare: Comparisons) {
+  const actions = SUBSYSTEM_METRICS.map(([label, field, action]) => compare.ratio(label, 'rate',
+    ({ summary }) => summary.subsystemRates[field], (game) => {
+      const { deposits } = game.subsystems;
+      return field === 'depositEarlyWithdrawalRate'
+        ? { num: deposits.earlyWithdrawals, den: deposits.picks } : pickRate(game.subsystems[action]);
     }));
+  const casino = CASINO_VARIANTS.flatMap((variant) => {
+    const name = heading(variant);
+    return [
+      compare.ratio(`${name} mean wager`, 'number', ({ summary }) => summary.subsystemRates.casino[variant].meanStake,
+        ({ subsystems }) => ({ num: subsystems.casino[variant].totalWagered, den: subsystems.casino[variant].bets })),
+      compare.ratio(`${name} continue rate`, 'rate', ({ summary }) => summary.subsystemRates.casino[variant].continueRate,
+        ({ subsystems }) => pickRate(subsystems.casino[variant].continue)),
+      compare.ratio(`${name} net/game`, 'number', ({ summary }) => summary.subsystemRates.casino[variant].net / summary.games,
+        ({ subsystems }) => perGame(subsystems.casino[variant].totalPayouts - subsystems.casino[variant].totalStakes)),
+    ];
+  });
+  return { actions, casino };
+}
+
+const ATTRIBUTION_METRICS = [
+  ['Revenue/game', 'meanRevenuePerGame', 'number'],
+  ['Attributed ROI', 'attributedRoi', 'roi'],
+  ['Early-buyer win rate added', 'earlyBuyerWinRateAdded', 'rate'],
+] as const;
+type AttributionMetric = typeof ATTRIBUTION_METRICS[number];
+
+function attributionSample(game: DiffGame, indices: readonly number[], field: AttributionMetric[1]): RatioSample {
+  let num = 0, den = 0;
+  for (const index of indices) {
+    const tile = game.tiles[index];
+    switch (field) {
+      case 'meanRevenuePerGame': num += tile.revenue; break;
+      case 'attributedRoi': num += tile.revenue + tile.indirectValue; den += tile.capitalInvested; break;
+      case 'earlyBuyerWinRateAdded': {
+        const sample = earlyBuyerSample(game, tile.earlyBuyers);
+        num += sample.num;
+        den += sample.den;
+        break;
+      }
+    }
+  }
+  return { num, den: field === 'meanRevenuePerGame' ? 1 : den };
+}
+
+function attributionMetric(compare: Comparisons, [name, field, unit]: AttributionMetric, label: string,
+  tile: (report: BalanceDiffInput) => TileStats | undefined, indices: readonly number[], offset?: number): Metric {
+  return compare.ratio(label, unit, (report) => tile(report)?.[field], (game, report) => {
+    const sample = attributionSample(game, indices, field);
+    // Runs with different player counts have different equal-chance baselines.
+    return name === 'Early-buyer win rate added' && offset === undefined
+      ? { num: sample.num - sample.den / report.config.agents.length, den: sample.den } : sample;
+  }, name === 'Early-buyer win rate added' ? offset : undefined);
+}
+
+const GROUPS = [['Tile type', 'byTileType'], ['Region', 'byRegion'], ['Investment kind', 'byInvestKind']] as const;
+
+function attributionFamilies(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
+  const offset = baseline.config.agents.length === candidate.config.agents.length ? 1 / baseline.config.agents.length : undefined;
+  const groups = ATTRIBUTION_METRICS.map((definition) => adjustFamily(GROUPS.flatMap(([label, group]) =>
+    unionKeys(baseline.summary[group], candidate.summary[group]).flatMap((key) => {
+      const lookup = ({ summary }: BalanceDiffInput) => ownEntry(summary[group], key);
+      return lookup(baseline) && lookup(candidate)
+        ? [attributionMetric(compare, definition, `${label} · ${key}`, lookup, tileGroupIndices[group](key), offset)] : [];
+    }))));
+  const baselineTiles = new Map(baseline.summary.tiles.map((tile) => [tile.tileIndex, tile]));
+  const tiles = ATTRIBUTION_METRICS.slice(1).map((definition) => adjustFamily(candidate.summary.tiles.flatMap((after) => {
+    const before = baselineTiles.get(after.tileIndex);
+    if (!before) return [];
+    const metric = attributionMetric(compare, definition, `${after.tileIndex} · ${after.name}`,
+      (report) => report === baseline ? before : after, [after.tileIndex], offset);
+    return [{ ...metric, earlyBuyers: `${buyerObservations(before)} → ${buyerObservations(after)}` }];
+  })));
+  return { groups, tiles };
+}
+
+function adjustFamily(metrics: readonly Metric[]): Metric[] {
+  const adjusted = benjaminiHochberg(metrics.map(({ result }) => result.pValue));
+  return metrics.map((metric, index) => ({ ...metric, qValue: adjusted[index] }));
+}
+
+function significantFamily(metrics: readonly Metric[]): Metric[] {
+  return metrics.filter(({ qValue }) => isSignificant(qValue ?? null, FAMILY_Q))
+    .sort((left, right) => left.qValue! - right.qValue! || left.result.pValue! - right.result.pValue!);
+}
+
+function largestShifts(metrics: readonly Metric[]): Metric[] {
+  return metrics.filter(({ result }) => result.delta !== null && result.delta !== 0)
+    .sort((left, right) => Math.abs(right.result.delta!) - Math.abs(left.result.delta!)).slice(0, TOP_MOVERS);
+}
+
+function familySummary(metrics: readonly Metric[], label: 'tiles' | 'categories'): string {
+  const rawCount = metrics.filter(({ result }) => isSignificant(result.pValue, CORE_P)).length;
+  const activeCount = metrics.filter(({ result }) =>
+    result.effectiveBaselineGames >= MIN_TEST_GAMES && result.effectiveCandidateGames >= MIN_TEST_GAMES).length;
+  const active = label === 'tiles' ? `, ${activeCount} had >= ${MIN_TEST_GAMES} active games in both runs` : '';
+  return `Across ${metrics.length} ${label}: ${significantFamily(metrics).length} passed FDR q < 0.10, ${rawCount} had raw p < 0.05${active}.`;
+}
+
+function tileMoverSection(metrics: readonly Metric[], earlyBuyers: boolean): string {
+  const significant = significantFamily(metrics);
+  const largest = largestShifts(metrics);
+  const options = { fdr: true, earlyBuyers, addedRate: earlyBuyers };
+  return [
+    familySummary(metrics, 'tiles'),
+    ...(significant.length ? ['#### Statistically significant shifts (FDR q < 0.10)', metricTable(significant, 'Tile', options)] : []),
+    '#### Top 10 largest shifts by |Δ|', largest.length ? metricTable(largest, 'Tile', options) : 'No nonzero tile shifts.',
+  ].join('\n\n');
+}
+
+function significantShifts(core: [string, Metric[]][], families: [string, Metric[]][]): string {
+  const shifted = (group: string, metric: Metric) => [
+    group, metric.label, formatDelta(metric.result.delta, metric.unit), interval(metric), formatP(metric.result.pValue), formatP(metric.qValue ?? null),
+  ];
+  const rows = [
+    ...core.flatMap(([group, metrics]) => metrics.filter(({ result }) => isSignificant(result.pValue, CORE_P)).map((metric) => shifted(group, metric))),
+    ...families.flatMap(([group, metrics]) => significantFamily(metrics).map((metric) => shifted(group, metric))),
+  ];
+  return section('Significant shifts at a glance', rows.length
+    ? table(['Section', 'Metric', 'Δ', '95% CI', 'p-value', 'q (FDR)'], rows)
+    : 'No statistically significant shifts detected (core metrics p < 0.05; multi-test families FDR q < 0.10).');
 }
 
 export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffInput): string {
-  const left = baseline.summary, right = candidate.summary;
+  const paired = detectPairing(baseline, candidate);
+  const compare = comparisons(baseline, candidate, paired);
+  const pacing = pacingMetrics(compare);
+  const { agentMetrics, slotMetrics } = fairnessMetrics(compare, baseline, candidate);
+  const { totals, categories } = cashMetrics(compare, baseline, candidate);
+  const { actions, casino } = subsystemMetrics(compare);
+  const { groups, tiles } = attributionFamilies(compare, baseline, candidate);
+  const significantCategories = significantFamily(categories);
+  const largestCategories = largestShifts(categories);
   return [
     '# Balance report A/B diff',
     'Deltas are candidate minus baseline. A dash indicates unavailable data.',
-    configurationSection(baseline, candidate), pacingSection(left, right), fairnessSection(left.fairness, right.fairness),
-    cashSection(left, right), subsystemSection(left, right),
+    configurationSection(baseline, candidate, paired),
+    significantShifts([
+      ['Pacing and drama', pacing], ['Agent fairness', agentMetrics], ['Turn order', slotMetrics],
+      ['Cash ledger', totals], ['Subsystems', actions], ['Casino', casino],
+    ], [
+      ['Cash categories', categories],
+      ...ATTRIBUTION_METRICS.map(([name], index): [string, Metric[]] => [`Tile groups · ${name}`, groups[index]]),
+      ['Tiles · Attributed ROI', tiles[0]], ['Tiles · Early-buyer win rate added', tiles[1]],
+    ]),
+    section('Pacing and drama', metricTable(pacing)),
+    section('Agent and position fairness', metricTable(agentMetrics, 'Agent · Metric'), metricTable(slotMetrics, 'Turn order'),
+      `Turn-order win uniformity (Pearson χ²). Baseline — ${turnOrderUniformity(baseline)}. Candidate — ${turnOrderUniformity(candidate)}.`),
+    section('Cash ledger per game', metricTable(totals), 'Net table cash includes estate liquidation.',
+      familySummary(categories, 'categories'),
+      ...(significantCategories.length
+        ? ['### Significant category shifts (FDR q < 0.10)', metricTable(significantCategories, 'Category', { fdr: true })] : []),
+      '### Largest category net cash shifts per game', largestCategories.length ? metricTable(largestCategories, 'Category', { fdr: true }) : 'No nonzero category net cash shifts.'),
+    section('Subsystems', metricTable(actions, 'Action pick rate'), metricTable(casino, 'Casino metric')),
     section('Tile groups',
-      tileGroupTable('Tile type', left.byTileType, right.byTileType),
-      tileGroupTable('Region', left.byRegion, right.byRegion),
-      tileGroupTable('Investment kind', left.byInvestKind, right.byInvestKind)),
+      ...GROUPS.map(([label, key]) => tileGroupTable(label, baseline.summary[key], candidate.summary[key])),
+      '### Tile group attribution significance',
+      ...ATTRIBUTION_METRICS.map(([name, field], index) => `#### ${name}\n\n${metricTable(groups[index], 'Group',
+        { fdr: true, addedRate: field === 'earlyBuyerWinRateAdded' })}`)),
     section('Largest individual tile shifts',
-      '### Attributed ROI', tileMoverTable(left.tiles, right.tiles, 'attributedRoi'),
-      '### Early-buyer win rate added', tileMoverTable(left.tiles, right.tiles, 'earlyBuyerWinRateAdded'),
-      'An asterisk marks low-sample early-buyer figures (fewer than 20 observations).'),
+      '### Attributed ROI', tileMoverSection(tiles[0], false),
+      '### Early-buyer win rate added', tileMoverSection(tiles[1], true),
+      'An asterisk marks fewer than 20 early-buyer observations.'),
+    section('Statistical methodology',
+      `Ratio estimates pool the numerator and denominator across games. Intervals and two-sided t-tests use game-level ratio influences. Pairing requires matching study, mode, round setting, run seed, lineup, and game-by-game indices, seeds, and seating. Independent runs use Welch degrees of freedom. Each run needs at least ${MIN_TEST_GAMES} games with a positive denominator (or an observed value for medians).`,
+      'Median differences use percentile intervals from 2,000 fixed-seed game-level bootstrap replicates. Rank-test p-values use the normal approximation with tie adjustment. Fully observed pairs use the Wilcoxon signed-rank test. Independent or conditionally observed values use the Mann–Whitney U test.',
+      'Win uniformity compares wins with expected counts proportional to completed seats and requires at least five expected wins per slot. Early-buyer win rate added subtracts each run’s equal-chance win rate.',
+      'Core metrics use raw p-values. Benjamini–Hochberg adjusts tested p-values separately for cash categories, for each attribution metric across all tile groups, and for each attribution metric across all individual tiles. Intervals are pointwise.'),
   ].join('\n\n') + '\n';
 }
-
 export function diffSummary(baseline: BalanceDiffInput, candidate: BalanceDiffInput): string {
   const left = baseline.summary, right = candidate.summary;
   const cashShift = netTableCash(right.ledger) / right.games - netTableCash(left.ledger) / left.games;
