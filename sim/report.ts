@@ -406,7 +406,7 @@ function tileSections(summary: BatchTelemetry): string[] {
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
       'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded.',
-      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts exchange dividends credited to investments, free city upgrades credited to Construction Co., and city rent bonuses or savings credited to Singapore and Pyongyang. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
+      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts exchange dividends credited to investments, savings credited to Construction Co. for free Lv0-to-Lv1 upgrades in regular and special cities, and city rent bonuses or savings credited to Singapore and Pyongyang. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
     ].join('\n\n')),
   ];
 }

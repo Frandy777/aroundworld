@@ -148,6 +148,7 @@ export function valueBoard(state: GameState) {
     const upgradeable = maxLevel(tile) - level;
     const freeUpgrade = level === 0 && owner.hasConstruction;
     const upgradeChance = visits * (freeUpgrade ? 0.9 : cash >= tile.upgradeCost + 1500 ? 0.65 : 0.25);
+    const optionRate = upgradeable > 0 && roundsLeft > 6 ? 0.25 * Math.min(upgradeChance, 1 / effectiveRounds) : 0;
     if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / 4);
 
     if (tile.type === 'city') {
@@ -173,15 +174,15 @@ export function valueBoard(state: GameState) {
           }
         }
       }
-      if (upgradeable > 0 && roundsLeft > 6) {
+      if (optionRate > 0) {
         // A future landing can unlock one rent step. Average its remaining collection time and cap repeated visits.
-        const optionRate = 0.25 * Math.min(upgradeChance, 1 / effectiveRounds);
         owner.netFlowPerRound += optionRate * (0.5 * effectiveRounds * visits * rentGrowth * owner.activeFactor
           + (freeUpgrade ? tile.upgradeCost : 0));
       }
       continue;
     }
 
+    if (tile.type === 'special' && freeUpgrade && optionRate > 0) owner.netFlowPerRound += optionRate * tile.upgradeCost;
     if (tile.type === 'invest') owner.netFlowPerRound += exchangeVisits * 500;
     switch (tile.name) {
       case 'Hong Kong': {

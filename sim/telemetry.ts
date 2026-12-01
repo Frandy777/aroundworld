@@ -272,7 +272,7 @@ export class Collector {
         const totals = this.tiles[tileIndex], previous = state.ownedByTile[tileIndex], tile = TILES[tileIndex];
         totals.peakLevel = Math.max(totals.peakLevel, owned.level);
         if (!previous && state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
-        if (tile.type === 'city' && owned.level === 1 && owned.upgradePaid === 0
+        if ((tile.type === 'city' || tile.type === 'special') && owned.level === 1 && owned.upgradePaid === 0
           && previous?.owner === owned.owner && previous.level === 0 && (previous.upgradePaid ?? 0) === 0) {
           const buildTiles = tilesOfKind('build').filter((index) => {
             const build = state.ownedByTile[index];
