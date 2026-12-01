@@ -1,5 +1,5 @@
 import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
-import { emptyDecisions, emptyLedger, emptySubsystems, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
@@ -61,19 +61,6 @@ function decisionBalance(totals: DecisionTotals): DecisionBalance {
   };
 }
 
-function addSubsystems(total: Subsystems, source: Subsystems): void {
-  for (const key of ['voluntaryMortgage', 'redeem', 'redraw', 'bail'] as const) {
-    addNumbers(total[key], source[key], ['opportunities', 'picks']);
-  }
-  addNumbers(total, source, ['voluntaryMortgagedLots', 'forcedMortgagedLots', 'redeemedLots']);
-  addNumbers(total.deposits, source.deposits, ['opportunities', 'picks', 'totalPrincipal', 'totalTermRounds', 'earlyWithdrawals', 'matured', 'forfeited', 'outstanding']);
-  addNumbers(total.military, source.military, ['opportunities', 'picks', 'leaderTargets', 'selfTargets']);
-  for (const variant of CASINO_VARIANTS) {
-    addNumbers(total.casino[variant], source.casino[variant], ['visits', 'bettingVisits', 'bets', 'totalWagered', 'totalStakes', 'totalPayouts', 'jailResults', 'jailed']);
-    addNumbers(total.casino[variant].continue, source.casino[variant].continue, ['opportunities', 'picks']);
-  }
-}
-
 function subsystemRates(subsystems: Subsystems): SubsystemRates {
   const { deposits, military } = subsystems;
   return {
@@ -131,10 +118,12 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
 
 export function buildReport({ workers: _workers, ...config }: SimConfig, games: GameTelemetry[]): BalanceReport {
   const gameCount = games.length, playerCount = config.agents.length;
+  const uniqueAgents = [...new Set(config.agents)];
   const seatCounts = config.agents.map(fairnessCounts), slotCounts = config.agents.map(fairnessCounts);
-  const agentCounts = keyed([...new Set(config.agents)], fairnessCounts);
+  const agentCounts = keyed(uniqueAgents, fairnessCounts);
   const outcomes = { lastSurvivor: 0, roundLimit: 0, truncated: 0 };
   const ledger = emptyLedger(), subsystems = emptySubsystems(), decisions = emptyDecisions();
+  const subsystemsByAgent = keyed(uniqueAgents, emptySubsystems);
   const byPrompt: Partial<Record<PromptKind, DecisionTotals>> = {};
   const decisionKeys = Object.keys(decisions) as (keyof DecisionTotals)[];
   const firstBankruptcies: number[] = [];
@@ -150,6 +139,9 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
     ledger.maxPlayerResidual = Math.max(ledger.maxPlayerResidual, game.ledger.maxPlayerResidual);
     for (const category of LEDGER_CATEGORIES) addNumbers(ledger.categories[category], game.ledger.categories[category], LEDGER_FLOW_KEYS);
     addSubsystems(subsystems, game.subsystems);
+    for (const [playerIndex, agent] of game.agentsBySeat.entries()) {
+      addSubsystems(subsystemsByAgent[agent], game.subsystemsByPlayer[playerIndex]);
+    }
     for (const kind of Object.keys(game.decisions) as PromptKind[]) {
       const totals = game.decisions[kind]!;
       addNumbers(decisions, totals, decisionKeys);
@@ -171,8 +163,9 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
         meanNetWorth: sum(slices.map((slice) => sum(slice.netWorth))) / (slices.length * playerCount),
         meanGini: sum(slices.map((slice) => slice.gini)) / slices.length, meanAlive: sum(slices.map((slice) => slice.alive)) / slices.length }];
     }),
-    fairness: { bySeat: seatCounts.map(fairness), byTurnOrderSlot: slotCounts.map(fairness), byAgent: keyed(Object.keys(agentCounts) as AgentSpec[], (agent) => fairness(agentCounts[agent])) },
+    fairness: { bySeat: seatCounts.map(fairness), byTurnOrderSlot: slotCounts.map(fairness), byAgent: keyed(uniqueAgents, (agent) => fairness(agentCounts[agent])) },
     ledger, ...aggregateTiles(games, playerCount), subsystems, subsystemRates: subsystemRates(subsystems),
+    subsystemsByAgent, subsystemRatesByAgent: keyed(uniqueAgents, (agent) => subsystemRates(subsystemsByAgent[agent])),
     fun: {
       nontrivialDecisionsPerGame: decisions.nontrivial / gameCount, decisions: decisionBalance(decisions),
       byPrompt: keyed((Object.keys(byPrompt) as PromptKind[]).sort(), (kind) => decisionBalance(byPrompt[kind]!)),
@@ -198,7 +191,7 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
       meanPlayerMaxConsecutiveHelplessRounds: sum(experiences.map((player) => player.maxConsecutiveHelplessRounds)) / experiences.length,
     },
   };
-  return { schemaVersion: 1, config, summary, games };
+  return { schemaVersion: 2, config, summary, games };
 }
 
 type Cell = string | number;
@@ -216,88 +209,219 @@ const tileRow = (label: Cell[], tile: TileBalance) => [...label, number(tile.pas
   percent(tile.buyPickRate), tile.upgradeOpportunities, percent(tile.upgradePickRate), number(tile.meanPeakLevel), number(tile.meanRevenuePerGame),
   number(tile.capitalInvested), number(tile.realizedRoi), tile.earlyBuyerObservations, percentagePoints(tile.earlyBuyerWinRateAdded)];
 
-export function markdownReport({ config, summary }: BalanceReport): string {
-  const { ledger, subsystems, subsystemRates: rates, fun } = summary;
-  const tileHeaders = ['Passes/game', 'Lands/game', 'Buy offers/game', 'Buy pick', 'Upgrade offers', 'Upgrade pick', 'Mean peak level', 'Revenue/game', 'Capital', 'ROI (×)', 'Early buyers', 'Win rate added'];
+const STUDY_META: Record<Study, { title: string; focus: string }> = {
+  balance: {
+    title: 'Aroundworld balance study',
+    focus: 'Focus: symmetric game balance, economy, tile value, pacing, drama and decision tension.',
+  },
+  meta: {
+    title: 'Aroundworld playstyle meta study',
+    focus: 'Focus: equal-depth playstyle competitiveness, decision divergence and subsystem preferences.',
+  },
+  ladder: {
+    title: 'Aroundworld AI strength ladder',
+    focus: 'Focus: agent strength separation, skill expression and per-agent subsystem behavior.',
+  },
+};
+const FAIRNESS_HEADERS = ['Group', 'Player-games', 'Completed', 'Win rate', 'Mean rank', 'Bankruptcy rate', 'Final net worth'];
+const TILE_HEADERS = ['Passes/game', 'Lands/game', 'Buy offers/game', 'Buy pick', 'Upgrade offers', 'Upgrade pick', 'Mean peak level', 'Revenue/game', 'Capital', 'ROI (×)', 'Early buyers', 'Win rate added'];
+
+function orderedAgents(byAgent: Partial<Record<AgentSpec, Fairness>>): [AgentSpec, Fairness][] {
+  return (Object.entries(byAgent) as [AgentSpec, Fairness][]).sort(([, left], [, right]) =>
+    (right.winRate ?? -1) - (left.winRate ?? -1)
+    || (left.meanRank ?? Infinity) - (right.meanRank ?? Infinity)
+    || right.meanFinalNetWorth - left.meanFinalNetWorth);
+}
+
+function pacingSection(summary: BatchTelemetry): string {
+  return section('Pacing', [
+    `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy.`,
+    table(['Milestone', 'Min', 'P10', 'P25', 'Median', 'Mean', 'P75', 'P90', 'Max'], [
+      ['Final round', ...Object.values(summary.roundDistribution).map(number)],
+      ['First bankruptcy', ...(summary.firstBankruptcyRound ? Object.values(summary.firstBankruptcyRound).map(number) : Array<string>(8).fill('—'))],
+    ]),
+    table(['Round', 'Games observed', 'Mean cash/player', 'Mean net worth/player', 'Mean Gini', 'Mean alive'],
+      summary.roundCurves.filter((slice) => slice.games > 0).map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
+    'Round slices include the final partial round when a game ends mid-round. Table-wide means and Gini include bankrupt players at zero.',
+  ].join('\n\n'));
+}
+
+function positionFairnessSection(summary: BatchTelemetry, title: string, note: string): string {
+  return section(title, [
+    table(FAIRNESS_HEADERS, [
+      ...summary.fairness.byTurnOrderSlot.map((value, index) => fairnessRow(`Mover ${index + 1}`, value)),
+      ...summary.fairness.bySeat.map((value, index) => fairnessRow(`Seat ${index + 1}`, value)),
+    ]),
+    note,
+  ].join('\n\n'));
+}
+
+function agentStandingsSection(agents: [AgentSpec, Fairness][], summary: BatchTelemetry, title: string): string {
+  const parts: string[] = [];
+  if (agents.length >= 2) {
+    const [topAgent, top] = agents[0], [bottomAgent, bottom] = agents[agents.length - 1];
+    const spread = top.winRate !== null && bottom.winRate !== null ? ` (${percentagePoints(top.winRate - bottom.winRate)} spread)` : '';
+    const rankGap = top.meanRank !== null && bottom.meanRank !== null ? `, mean rank ${number(top.meanRank)} vs ${number(bottom.meanRank)}` : '';
+    parts.push(`${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). Top agent ${topAgent} at ${percent(top.winRate)} vs ${bottomAgent} at ${percent(bottom.winRate)}${spread}${rankGap}.`);
+  }
+  parts.push(table(FAIRNESS_HEADERS, agents.map(([agent, value]) => fairnessRow(agent, value))));
+  parts.push('Win and rank use completed games. Final worth and observed bankruptcies include capped games.');
+  return section(title, parts.join('\n\n'));
+}
+
+function ledgerSection(summary: BatchTelemetry): string {
+  const { ledger } = summary;
+  return section('Cash ledger', [
+    `Initial cash ${number(ledger.initialCash)} + bank inflows ${number(ledger.bankIn)} − bank outflows ${number(ledger.bankOut)} + estate liquidation ${number(ledger.estateLiquidationIn)} = final cash ${number(ledger.finalCash)}. Total residual ${number(ledger.residual)}. Largest per-player residual ${number(ledger.maxPlayerResidual)}.`,
+    table(['Category', 'Bank in', 'Bank out', 'Between players', 'Estate liquidation', 'Net table cash'],
+      LEDGER_CATEGORIES.map((key) => {
+        const entry = ledger.categories[key];
+        return [ledgerLabel[key] ?? heading(key), number(entry.bankIn), number(entry.bankOut), number(entry.playerTransfers), number(entry.estateLiquidationIn), number(entry.bankIn - entry.bankOut + entry.estateLiquidationIn)];
+      })),
+  ].join('\n\n'));
+}
+
+function tableSubsystemsSection(summary: BatchTelemetry): string {
+  const { subsystems, subsystemRates: rates } = summary;
+  return section('Subsystems', [
+    table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
+      ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
+      ['Military strike', subsystems.military], ['BBC redraw', subsystems.redraw], ['Bail', subsystems.bail],
+    ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
+    `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
+    subsystems.deposits.picks
+      ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
+      : 'No fixed deposits were placed.',
+    subsystems.military.picks
+      ? `Military strikes targeted the current net-worth leader ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
+      : 'No military strikes were made.',
+    table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
+      CASINO_VARIANTS.map((variant) => {
+        const stats = subsystems.casino[variant], casino = rates.casino[variant];
+        return [heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(stats.totalStakes), number(casino.meanStake), number(casino.net),
+          percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
+      })),
+  ].join('\n\n'));
+}
+
+function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, title: string): string {
+  const pickRows = agents.map((agent) => {
+    const rates = summary.subsystemRatesByAgent[agent]!;
+    return [agent, percent(rates.voluntaryMortgageRate), percent(rates.depositPlacementRate), number(rates.meanDepositTermRounds),
+      percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.militaryStrikeRate),
+      percent(rates.militaryLeaderTargetRate), percent(rates.militarySelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
+  });
+  const volumeRows = agents.map((agent) => {
+    const stats = summary.subsystemsByAgent[agent]!, rates = summary.subsystemRatesByAgent[agent]!;
+    return [agent, stats.voluntaryMortgagedLots, stats.forcedMortgagedLots, stats.redeemedLots, stats.deposits.picks,
+      number(rates.meanDepositPrincipal), stats.deposits.matured, stats.deposits.earlyWithdrawals, stats.deposits.forfeited, stats.deposits.outstanding];
+  });
+  const casinoRows = agents.flatMap((agent) => CASINO_VARIANTS.map((variant) => {
+    const stats = summary.subsystemsByAgent[agent]!.casino[variant], casino = summary.subsystemRatesByAgent[agent]!.casino[variant];
+    return [agent, heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(casino.meanStake), number(casino.net),
+      percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
+  }));
+  return section(title, [
+    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Military', 'Leader target', 'Self target', 'BBC redraw', 'Bail'], pickRows),
+    table(['Agent', 'Vol. lots', 'Forced lots', 'Redeemed', 'Deposits', 'Avg principal', 'Matured', 'Early', 'Forfeited', 'Active'], volumeRows),
+    table(['Agent', 'Casino', 'Visits', 'Betting visits', 'Bets', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'], casinoRows),
+  ].join('\n\n'));
+}
+
+function decisionsSection(summary: BatchTelemetry): string {
+  const { fun } = summary;
+  if (!fun.decisions.probed) {
+    return section('Decision tension and persona disagreement',
+      `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. No rollout agents were seated, so decision tension and persona disagreement were not probed.`);
+  }
   const decisionRow = (label: string, decision: DecisionBalance) => [label, decision.nontrivial, decision.probed, percent(decision.noBrainerRate),
     percent(decision.closeCallRate), percent(decision.disagreementRate), percent(decision.meanNormalizedUtilityGap),
     percent(decision.meanPairedDominance), percent(decision.meanWinRateMargin), percent(decision.meanHorizonWinRateMargin)];
+  return section('Decision tension and persona disagreement', [
+    `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. ${number(fun.decisions.rollouts)} trajectories, with ${number(fun.decisions.stepLimitedRollouts)} stopped by the answer cap.`,
+    table(['Prompt', 'Choices', 'Probed', 'No-brainer', 'Close call', 'Disagreement', 'Utility gap', 'Paired win share', 'Win margin', 'Horizon lead margin'],
+      [decisionRow('All', fun.decisions), ...Object.entries(fun.byPrompt).map(([label, decision]) => decisionRow(label, decision))]),
+    'A nontrivial prompt has multiple distinct legal candidates. Tension and disagreement use rollout-agent probes. Paired win share compares the top two actions on matching random seeds and counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The pick row includes all pick subtypes. Win and horizon lead margins compare the top two actions using completed-game wins and first place at evaluation, respectively.',
+  ].join('\n\n'));
+}
+
+function dramaSection(summary: BatchTelemetry): string {
+  const { fun } = summary;
+  return section('Drama and agency', [
+    `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% per game.`,
+    fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
+    table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
+      fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
+        percent(slice.comebackWinRate), percent(slice.winnersFromBottomHalfRate)])),
+    'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 1.6× the runner-up (or at least 50% of table worth with 3+ players alive). Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
+    `Skipped turns per player-game were ${number(fun.skippedTurnsPerPlayerGame.jail)} jail, ${number(fun.skippedTurnsPerPlayerGame.party)} party and ${number(fun.skippedTurnsPerPlayerGame.stay)} stay. ${percent(fun.passiveTurnRate)} of mover turns offered zero nontrivial choices to that mover. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
+  ].join('\n\n'));
+}
+
+function tileSections(summary: BatchTelemetry): string[] {
   return [
-    '# Aroundworld balance and fun',
-    [
-      `${number(summary.games)} games · seed ${config.seed} · ${config.agents.join(', ')}`,
-      config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
-      `Each probe uses ${config.rolloutsPerAction} samples per candidate over up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers per trajectory.`,
-    ].join(' '),
-    section('Pacing', [
-      `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy.`,
-      table(['Milestone', 'Min', 'P10', 'P25', 'Median', 'Mean', 'P75', 'P90', 'Max'], [
-        ['Final round', ...Object.values(summary.roundDistribution).map(number)],
-        ['First bankruptcy', ...(summary.firstBankruptcyRound ? Object.values(summary.firstBankruptcyRound).map(number) : Array<string>(8).fill('—'))],
-      ]),
-      table(['Round', 'Games observed', 'Mean cash/player', 'Mean net worth/player', 'Mean Gini', 'Mean alive'],
-        summary.roundCurves.filter((slice) => slice.games > 0).map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
-      'Round slices include the final partial round when a game ends mid-round. Table-wide means and Gini include bankrupt players at zero.',
-    ].join('\n\n')),
-    section('Seat, turn order and agents', [
-      table(['Group', 'Player-games', 'Completed', 'Win rate', 'Mean rank', 'Bankruptcy rate', 'Final net worth'], [
-        ...summary.fairness.byTurnOrderSlot.map((value, index) => fairnessRow(`Mover ${index + 1}`, value)),
-        ...summary.fairness.bySeat.map((value, index) => fairnessRow(`Seat ${index + 1}`, value)),
-        ...Object.entries(summary.fairness.byAgent).map(([agent, value]) => fairnessRow(agent, value)),
-      ]),
-      'Win and rank use completed games. Final worth and observed bankruptcies include capped games.',
-    ].join('\n\n')),
-    section('Cash ledger', [
-      `Initial cash ${number(ledger.initialCash)} + bank inflows ${number(ledger.bankIn)} − bank outflows ${number(ledger.bankOut)} + estate liquidation ${number(ledger.estateLiquidationIn)} = final cash ${number(ledger.finalCash)}. Total residual ${number(ledger.residual)}. Largest per-player residual ${number(ledger.maxPlayerResidual)}.`,
-      table(['Category', 'Bank in', 'Bank out', 'Between players', 'Estate liquidation', 'Net table cash'],
-        LEDGER_CATEGORIES.map((key) => {
-          const entry = ledger.categories[key];
-          return [ledgerLabel[key] ?? heading(key), number(entry.bankIn), number(entry.bankOut), number(entry.playerTransfers), number(entry.estateLiquidationIn), number(entry.bankIn - entry.bankOut + entry.estateLiquidationIn)];
-        })),
-    ].join('\n\n')),
-    section('Subsystems', [
-      table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
-        ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
-        ['Military strike', subsystems.military], ['BBC redraw', subsystems.redraw], ['Bail', subsystems.bail],
-      ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
-      `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
-      subsystems.deposits.picks
-        ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
-        : 'No fixed deposits were placed.',
-      subsystems.military.picks
-        ? `Military strikes targeted the current net-worth leader ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
-        : 'No military strikes were made.',
-      table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
-        CASINO_VARIANTS.map((variant) => {
-          const stats = subsystems.casino[variant], casino = rates.casino[variant];
-          return [heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(stats.totalStakes), number(casino.meanStake), number(casino.net),
-            percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
-        })),
-    ].join('\n\n')),
-    section('Decision tension and persona disagreement', [
-      `${number(fun.nontrivialDecisionsPerGame)} nontrivial decisions per game. ${number(fun.decisions.rollouts)} trajectories, with ${number(fun.decisions.stepLimitedRollouts)} stopped by the answer cap.`,
-      table(['Prompt', 'Choices', 'Probed', 'No-brainer', 'Close call', 'Disagreement', 'Utility gap', 'Paired win share', 'Win margin', 'Horizon lead margin'],
-        [decisionRow('All', fun.decisions), ...Object.entries(fun.byPrompt).map(([label, decision]) => decisionRow(label, decision))]),
-      'A nontrivial prompt has multiple distinct legal candidates. Tension and disagreement use rollout-agent probes. Paired win share compares the top two actions on matching random seeds and counts each utility tie as half a win. A share of 85% or more is a no-brainer, below 65% is a close call, and the range from 65% up to 85% is intermediate. The pick row includes all pick subtypes. Win and horizon lead margins compare the top two actions using completed-game wins and first place at evaluation, respectively.',
-    ].join('\n\n')),
-    section('Drama and agency', [
-      `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% per game.`,
-      fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
-      table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
-        fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
-          percent(slice.comebackWinRate), percent(slice.winnersFromBottomHalfRate)])),
-      'Garbage time counts the trailing run of round slices in which the eventual winner led with at least 1.6× the runner-up (or at least 50% of table worth with 3+ players alive). Comeback odds use one observation per bottom-half player, excluding the middle rank in odd-sized games.',
-      `Skipped turns per player-game were ${number(fun.skippedTurnsPerPlayerGame.jail)} jail, ${number(fun.skippedTurnsPerPlayerGame.party)} party and ${number(fun.skippedTurnsPerPlayerGame.stay)} stay. ${percent(fun.passiveTurnRate)} of mover turns offered zero nontrivial choices to that mover. The longest helpless streak was ${fun.maxConsecutiveHelplessRounds} rounds (mean personal maximum ${number(fun.meanPlayerMaxConsecutiveHelplessRounds)}).`,
-    ].join('\n\n')),
-    section('Tile groups', table(['Group', 'Tiles', ...tileHeaders], [
+    section('Tile groups', table(['Group', 'Tiles', ...TILE_HEADERS], [
       ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
       ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
       ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
     ])),
     section('All board tiles', [
-      table(['Index', 'Tile', 'Type', ...tileHeaders],
+      table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
       'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded. Revenue is direct posted property income. ROI divides that income by purchase and upgrade cash paid. Early buyers are unique player–tile pairs in completed games through round 30. Win rate added subtracts the equal-chance baseline and is shown in percentage points.',
     ].join('\n\n')),
-  ].join('\n\n') + '\n';
+  ];
+}
+
+export function markdownReport({ config, summary }: BalanceReport): string {
+  const { title, focus } = STUDY_META[config.study];
+  const symmetric = new Set(config.agents).size === 1;
+  const lineup = symmetric ? `${config.agents[0]} × ${config.agents.length}` : config.agents.join(', ');
+  const metadata = [
+    `${number(summary.games)} games · seed ${config.seed} · study ${config.study} · ${lineup}.`,
+    config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
+  ];
+  if (config.agents.some(isRolloutAgent)) {
+    metadata.push(`Each probe uses ${config.rolloutsPerAction} samples per candidate over up to ${config.horizonRounds} rounds and ${config.maxRolloutSteps} answers per trajectory.`);
+  }
+  if (!symmetric && summary.games % config.agents.length !== 0) {
+    metadata.push(`Seat rotation balances evenly when --games is a multiple of ${config.agents.length}.`);
+  }
+
+  const sections: string[] = [`# ${title}`, `${focus}\n\n${metadata.join(' ')}`];
+  if (config.study === 'balance') {
+    sections.push(
+      pacingSection(summary),
+      positionFairnessSection(summary, 'Seat and turn order fairness', 'Win and rank use completed games. Final worth and observed bankruptcies include capped games.'),
+      ledgerSection(summary),
+      tableSubsystemsSection(summary),
+      decisionsSection(summary),
+      dramaSection(summary),
+      ...tileSections(summary),
+    );
+  } else if (config.study === 'meta') {
+    const standings = orderedAgents(summary.fairness.byAgent);
+    const agentOrder = standings.map(([agent]) => agent);
+    sections.push(
+      agentStandingsSection(standings, summary, 'Playstyle standings'),
+      positionFairnessSection(summary, 'Seat and turn order control', 'Checked alongside playstyle standings to verify positional luck did not skew persona results. Win and rank use completed games.'),
+      decisionsSection(summary),
+      agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle'),
+      pacingSection(summary),
+      dramaSection(summary),
+      ledgerSection(summary),
+      section('Study scope', 'Per-tile balance and early-buyer win-rate added are omitted from the meta report because unequal persona win rates bias early-buyer attribution. Run `--study balance` for unbiased board and tile balance; full raw metrics remain in `balance.json`.'),
+    );
+  } else {
+    const standings = orderedAgents(summary.fairness.byAgent);
+    const agentOrder = standings.map(([agent]) => agent);
+    sections.push(
+      agentStandingsSection(standings, summary, 'Agent strength ladder'),
+      positionFairnessSection(summary, 'Seat and turn order control', 'Seats rotate across agents in blocks; turn order is drawn randomly per game and carries high variance when agent strength differs.'),
+      agentSubsystemsSection(agentOrder, summary, 'Subsystems by agent'),
+      ledgerSection(summary),
+      section('Study scope', 'Table pacing/Gini, drama/garbage time, single-seat decision probes and tile balance are omitted from the ladder report because heterogeneous agent strength confounds them. Run `--study balance` for symmetric game balance or `--study meta` for equal-depth playstyle diversity; full raw metrics remain in `balance.json`.'),
+    );
+  }
+  return sections.join('\n\n') + '\n';
 }

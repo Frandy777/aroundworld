@@ -2,7 +2,7 @@ import { TILES, TILE_COUNT, type Tile } from '../src/shared/data.ts';
 import { apply, lotValue, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, Msg, RankRow } from '../src/shared/types.ts';
 import { actionKind } from './actions.ts';
-import { emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TileTotals } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TileTotals } from './types.ts';
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const tileTotals = (): TileTotals => ({
@@ -28,7 +28,7 @@ class CashLedger {
   private readonly pending: CashEvent[] = [];
   private readonly balances: number[];
 
-  constructor(initialCash: number[], private tiles: TileTotals[], private subsystems: Subsystems) {
+  constructor(initialCash: number[], private tiles: TileTotals[], private subsystemsByPlayer: Subsystems[]) {
     this.balances = [...initialCash];
     this.totals.initialCash = sum(initialCash);
   }
@@ -124,7 +124,7 @@ class CashLedger {
     else if (text === 'bail at') category = 'bail';
     else if (landed?.kind === 'casino' && text.startsWith(landed.name)) {
       category = 'casino';
-      const totals = this.subsystems.casino[landed.variant ?? 'lucky'];
+      const totals = this.subsystemsByPlayer[playerIndex].casino[landed.variant ?? 'lucky'];
       if (amount < 0) totals.totalStakes -= amount;
       else totals.totalPayouts += amount;
     } else if (text.startsWith('mortgaged')) {
@@ -132,14 +132,14 @@ class CashLedger {
       const halfValue = reasonTiles.reduce((total, tile) => total + Math.floor(lotValue(tile, context.state.ownedByTile[tile.i]) / 2), 0);
       if (amount === fullValue) {
         category = 'voluntaryMortgage';
-        this.subsystems.voluntaryMortgagedLots += reasonTiles.length;
+        this.subsystemsByPlayer[playerIndex].voluntaryMortgagedLots += reasonTiles.length;
       } else if (amount === halfValue) {
         category = 'forcedMortgage';
-        this.subsystems.forcedMortgagedLots += reasonTiles.length;
+        this.subsystemsByPlayer[playerIndex].forcedMortgagedLots += reasonTiles.length;
       } else throw new Error(`Mortgage journal amount ${amount} has no matching lot value`);
     } else if (text.startsWith('redeemed')) {
       category = 'redeem';
-      this.subsystems.redeemedLots += reasonTiles.length;
+      this.subsystemsByPlayer[playerIndex].redeemedLots += reasonTiles.length;
     } else if (text.endsWith('-round fixed deposit')) category = 'depositPlacement';
     else if (text.includes(' deposit matured ') || text.endsWith(' deposit early: no interest')) {
       const deposit = context.removedDeposits.get(playerIndex);
@@ -147,10 +147,10 @@ class CashLedger {
       context.removedDeposits.delete(playerIndex);
       if (text.endsWith(' deposit early: no interest')) {
         category = 'depositEarlyPrincipal';
-        this.subsystems.deposits.earlyWithdrawals++;
+        this.subsystemsByPlayer[playerIndex].deposits.earlyWithdrawals++;
       } else {
         category = 'depositMaturityPrincipal';
-        this.subsystems.deposits.matured++;
+        this.subsystemsByPlayer[playerIndex].deposits.matured++;
       }
       this.post(category, 'bankIn', deposit.principal, playerIndex, deposit.principal);
       if (amount !== deposit.principal) {
@@ -211,7 +211,7 @@ export class Collector {
   private state!: GameState;
   private ledger!: CashLedger;
   private readonly tiles = TILES.map(tileTotals);
-  private readonly subsystems = emptySubsystems();
+  private readonly subsystemsByPlayer: Subsystems[];
   private readonly rounds: RoundSlice[] = [];
   private readonly decisions: GameTelemetry['decisions'] = {};
   private readonly players: PlayerExperience[];
@@ -229,6 +229,7 @@ export class Collector {
   capped = false;
 
   constructor(private gameIndex: number, private seed: number, private agentsBySeat: AgentSpec[], private roundCap: number) {
+    this.subsystemsByPlayer = agentsBySeat.map(emptySubsystems);
     this.players = agentsBySeat.map(() => ({ turns: 0, passiveTurns: 0, skips: { jail: 0, party: 0, stay: 0 }, maxConsecutiveHelplessRounds: 0 }));
     this.helplessRounds = agentsBySeat.map(() => 0);
   }
@@ -237,7 +238,7 @@ export class Collector {
     if (this.capped) return;
     if (event.t === 'start') {
       this.state = event.state;
-      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystems);
+      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystemsByPlayer);
       return;
     }
     const state = this.state;
@@ -268,7 +269,7 @@ export class Collector {
           if (this.pendingHop?.playerIndex === player.player && this.pendingHop.tileIndex === tile.tile) this.pendingHop = undefined;
           const landedTile = TILES[tile.tile];
           this.landed.set(player.player, landedTile);
-          if (landedTile.kind === 'casino') this.subsystems.casino[landedTile.variant ?? 'lucky'].visits++;
+          if (landedTile.kind === 'casino') this.subsystemsByPlayer[player.player].casino[landedTile.variant ?? 'lucky'].visits++;
           this.tiles[tile.tile].lands++;
         }
         return;
@@ -281,7 +282,7 @@ export class Collector {
       }
       case 'out':
         this.ledger.bankruptcy(event.player, state.players[event.player].cash);
-        if (this.removedDeposits.delete(event.player)) this.subsystems.deposits.forfeited++;
+        if (this.removedDeposits.delete(event.player)) this.subsystemsByPlayer[event.player].deposits.forfeited++;
         break;
       case 'own': {
         if (!event.owned) break;
@@ -297,13 +298,13 @@ export class Collector {
       }
       case 'casino':
         if (event.view.stage === 'end' && event.view.jailed && this.casinoVisitor?.visitId === event.view.visitId) {
-          this.subsystems.casino[event.view.variant].jailResults++;
+          this.subsystemsByPlayer[this.casinoVisitor.playerIndex].casino[event.view.variant].jailResults++;
           this.casinoJail = { playerIndex: this.casinoVisitor.playerIndex, variant: event.view.variant };
         }
         break;
       case 'flag':
         if (event.active && event.flag === 'jail' && this.casinoJail?.playerIndex === event.player) {
-          this.subsystems.casino[this.casinoJail.variant].jailed++;
+          this.subsystemsByPlayer[this.casinoJail.playerIndex].casino[this.casinoJail.variant].jailed++;
           this.casinoJail = undefined;
         }
         break;
@@ -333,7 +334,7 @@ export class Collector {
       }
     }
 
-    const subsystems = this.subsystems;
+    const subsystems = this.subsystemsByPlayer[playerIndex];
     switch (prompt.k) {
       case 'deed': {
         const tile = this.tiles[prompt.tile];
@@ -442,11 +443,17 @@ export class Collector {
       this.finishTurn();
       this.finishRound(!partialRound);
     }
-    this.subsystems.deposits.outstanding = state.players.filter((player) => player.deposit).length;
-    if (this.removedDeposits.size || this.subsystems.deposits.picks !== this.subsystems.deposits.earlyWithdrawals
-      + this.subsystems.deposits.matured + this.subsystems.deposits.forfeited + this.subsystems.deposits.outstanding) {
-      throw new Error('Deposit placements do not reconcile with their outcomes');
+    const subsystems = emptySubsystems();
+    for (const [playerIndex, player] of state.players.entries()) {
+      const playerSubsystems = this.subsystemsByPlayer[playerIndex];
+      if (player.deposit) playerSubsystems.deposits.outstanding++;
+      const { deposits } = playerSubsystems;
+      if (deposits.picks !== deposits.earlyWithdrawals + deposits.matured + deposits.forfeited + deposits.outstanding) {
+        throw new Error(`Deposit placements do not reconcile for player ${playerIndex}`);
+      }
+      addSubsystems(subsystems, playerSubsystems);
     }
+    if (this.removedDeposits.size) throw new Error('Removed deposits were not reconciled with outcomes');
     let garbageRounds: number | null = null;
     if (!this.capped) {
       garbageRounds = 0;
@@ -463,7 +470,7 @@ export class Collector {
       outcome, completedRounds: state.round - Number(partialRound), finalRound: state.round,
       firstBankruptcyRound: state.players[state.bankruptOrder[0]]?.bankruptRound ?? null,
       bankruptRounds: state.players.map((player) => player.bankruptRound), finalRank, ledger: this.ledger.finish(state),
-      tiles: this.tiles, subsystems: this.subsystems, rounds: this.rounds, decisions: this.decisions, bigSwings: this.bigSwings,
+      tiles: this.tiles, subsystems, subsystemsByPlayer: this.subsystemsByPlayer, rounds: this.rounds, decisions: this.decisions, bigSwings: this.bigSwings,
       leadChanges: this.rounds.filter((slice, index) => index > 0 && slice.rank[0] !== this.rounds[index - 1].rank[0]).length,
       garbageRounds, players: this.players,
     };

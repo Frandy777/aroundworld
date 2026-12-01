@@ -4,29 +4,41 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildReport, markdownReport } from './report.ts';
 import { runSimulations } from './runner.ts';
-import { BASELINES, PERSONAS, type AgentSpec, type BalanceReport, type SimConfig } from './types.ts';
+import { BASELINES, isRolloutAgent, PERSONAS, STUDIES, type AgentSpec, type BalanceReport, type SimConfig, type Study } from './types.ts';
 
-const DEFAULT_AGENTS = 'rollout:rational,cautious,greedy,random';
+const DEFAULT_STUDY: Study = 'balance';
+const DEFAULT_PLAYERS = 4;
+const STUDY_LINEUPS: Record<Exclude<Study, 'balance'>, AgentSpec[]> = {
+  meta: ['rollout:rational', 'rollout:averse', 'rollout:gambler', 'rollout:shark'],
+  ladder: ['rollout:rational', 'cautious', 'greedy', 'random'],
+};
 const DEFAULT_WORKERS = Math.min(4, availableParallelism());
 const DEFAULT_OUTPUT_DIRECTORY = '/tmp/aw-balance';
 const DEFAULT_ROUNDS = 200;
 const DEFAULT_MAX_SIM_ROUNDS = 300;
 const DEFAULT_HORIZON_ROUNDS = 13;
 const DEFAULT_MAX_ROLLOUT_STEPS = 600;
-const HELP = `Aroundworld Monte Carlo and balance telemetry
+const HELP = `Aroundworld Monte Carlo simulation and evaluation
 
 Usage
   npm run balance -- [options]
   node scripts/balance.mjs [options]
 
+Studies (--study)
+  balance   Symmetric rational lineup for game balance, economy, tiles, pacing & tension (default)
+  meta      All four rollout personas at equal depth for playstyle competitiveness & divergence
+  ladder    Rollout rational vs cautious, greedy, random for AI strength & skill expression
+
 Options
+  --study NAME                ${STUDIES.join(' | ')} (default ${DEFAULT_STUDY}, or inferred from --agents)
+  --players N                 Player count 2-4 for --study balance (default ${DEFAULT_PLAYERS})
+  --agents SPEC,SPEC[,SPEC]   Custom 2-4 agent specs (must match --study if both are set)
   --games N                   Number of games (default 20)
   --seed N                    Unsigned 32-bit seed (default 1)
   --workers N                 Parallel workers (default ${DEFAULT_WORKERS})
   --mode limited|endless      Game mode (default limited)
   --rounds N                  Limited-game rounds (default ${DEFAULT_ROUNDS})
   --max-sim-rounds N          Endless-game observation cap (default ${DEFAULT_MAX_SIM_ROUNDS})
-  --agents SPEC,SPEC[,SPEC]   Two to four agent specs (default ${DEFAULT_AGENTS})
   --rollouts-per-action N     CRN samples per candidate (default 6)
   --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
@@ -40,6 +52,47 @@ Agent specs
 Aliases
   --rollouts, --horizon, --max-rounds, --out-dir
 `;
+
+function inferStudy(agents: readonly AgentSpec[]): Study {
+  if (new Set(agents).size === 1) return 'balance';
+  return agents.every(isRolloutAgent) ? 'meta' : 'ladder';
+}
+
+function resolveStudyAndAgents(studyArg: string | undefined, playersArg: string | undefined, agentsArg: string | undefined): { study: Study; agents: AgentSpec[] } {
+  let explicitStudy: Study | undefined;
+  if (studyArg !== undefined) {
+    if (!(STUDIES as readonly string[]).includes(studyArg)) {
+      throw new Error(`--study must be one of ${STUDIES.join(', ')}`);
+    }
+    explicitStudy = studyArg as Study;
+  }
+  if (agentsArg !== undefined) {
+    if (playersArg !== undefined) throw new Error('--players cannot be combined with --agents');
+    const specs = agentsArg.split(',').map((agent) => agent.trim());
+    const validAgents = new Set<string>([...BASELINES, ...PERSONAS.map((persona) => `rollout:${persona}`)]);
+    if (specs.length < 2 || specs.length > 4 || !specs.every((spec) => validAgents.has(spec))) {
+      throw new Error('--agents must contain two to four valid agent specs (see --help)');
+    }
+    const agents = specs as AgentSpec[];
+    const inferred = inferStudy(agents);
+    if (explicitStudy && explicitStudy !== inferred) {
+      const expectation = explicitStudy === 'balance'
+        ? 'identical agents across all seats (symmetric lineup)'
+        : explicitStudy === 'meta'
+          ? 'at least two distinct rollout personas and no baselines'
+          : 'at least two distinct agents including a baseline';
+      throw new Error(`--study ${explicitStudy} requires ${expectation}; lineup [${agents.join(', ')}] belongs to --study ${inferred}`);
+    }
+    return { study: explicitStudy ?? inferred, agents };
+  }
+  const study = explicitStudy ?? DEFAULT_STUDY;
+  if (study !== 'balance') {
+    if (playersArg !== undefined) throw new Error('--players only applies to --study balance (pass --agents to customize meta or ladder)');
+    return { study, agents: [...STUDY_LINEUPS[study]] };
+  }
+  const players = integer(playersArg, DEFAULT_PLAYERS, 'players', 2, 4);
+  return { study, agents: Array.from({ length: players }, () => 'rollout:rational' as const) };
+}
 
 function integer(value: string | undefined, fallback: number, option: string, minimum = 1, maximum = Number.MAX_SAFE_INTEGER): number {
   if (value === undefined) return fallback;
@@ -64,6 +117,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   const { values } = parseArgs({
     args,
     options: {
+      study: { type: 'string' }, players: { type: 'string' },
       games: { type: 'string' }, seed: { type: 'string' }, workers: { type: 'string' }, mode: { type: 'string' }, rounds: { type: 'string' },
       'max-sim-rounds': { type: 'string' }, 'max-rounds': { type: 'string' }, agents: { type: 'string' },
       'rollouts-per-action': { type: 'string' }, rollouts: { type: 'string' }, 'horizon-rounds': { type: 'string' }, horizon: { type: 'string' },
@@ -72,18 +126,15 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     },
   });
   if (values.help) { process.stdout.write(HELP); return; }
-  const specs = (values.agents ?? DEFAULT_AGENTS).split(',').map((agent) => agent.trim());
-  const validAgents = new Set<string>([...BASELINES, ...PERSONAS.map((persona) => `rollout:${persona}`)]);
-  if (specs.length < 2 || specs.length > 4 || !specs.every((spec) => validAgents.has(spec))) {
-    throw new Error('--agents must contain two to four valid agent specs (see --help)');
-  }
+  const { study, agents } = resolveStudyAndAgents(values.study, values.players, values.agents);
   const mode = values.mode ?? 'limited';
   if (mode !== 'limited' && mode !== 'endless') throw new Error('--mode must be limited or endless');
   const config: SimConfig = {
+    study,
     games: integer(values.games, 20, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
     workers: integer(values.workers, DEFAULT_WORKERS, 'workers'),
     settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
-    agents: specs as AgentSpec[],
+    agents,
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
     rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, 6, 'rollouts-per-action'),
     horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, DEFAULT_HORIZON_ROUNDS, 'horizon-rounds'),
@@ -107,7 +158,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     writeFile(join(outputDirectory, 'balance.md'), markdownReport(report)),
   ]);
   const { summary } = report;
-  process.stdout.write(`${summary.games} games, ${summary.games - summary.outcomes.truncated} completed, ${summary.outcomes.truncated} truncated. Cash residual ${summary.ledger.residual}.\n`);
+  process.stdout.write(`[${config.study}] ${summary.games} games, ${summary.games - summary.outcomes.truncated} completed, ${summary.outcomes.truncated} truncated. Cash residual ${summary.ledger.residual}.\n`);
 }
 
 if (import.meta.main) {

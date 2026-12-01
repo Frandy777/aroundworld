@@ -6,6 +6,8 @@ export type Persona = typeof PERSONAS[number];
 export const BASELINES = ['passive', 'random', 'greedy', 'cautious'] as const;
 export type Baseline = typeof BASELINES[number];
 export type AgentSpec = Baseline | `rollout:${Persona}`;
+export const STUDIES = ['balance', 'meta', 'ladder'] as const;
+export type Study = typeof STUDIES[number];
 export type OpenAsk = Extract<Ev, { t: 'ask' }>;
 export type PromptKind = Prompt['k'] | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
 
@@ -16,6 +18,7 @@ export interface RolloutConfig {
 }
 
 export interface SimConfig extends RolloutConfig {
+  study: Study;
   games: number;
   seed: number;
   workers: number;
@@ -143,6 +146,7 @@ export interface GameTelemetry {
   ledger: Ledger;
   tiles: TileTotals[];
   subsystems: Subsystems;
+  subsystemsByPlayer: Subsystems[];
   rounds: RoundSlice[];
   decisions: Partial<Record<PromptKind, DecisionTotals>>;
   leadChanges: number;
@@ -242,6 +246,8 @@ export interface BatchTelemetry {
   byInvestKind: Record<InvestKind, TileBalance>;
   subsystems: Subsystems;
   subsystemRates: SubsystemRates;
+  subsystemsByAgent: Partial<Record<AgentSpec, Subsystems>>;
+  subsystemRatesByAgent: Partial<Record<AgentSpec, SubsystemRates>>;
   fun: {
     nontrivialDecisionsPerGame: number;
     decisions: DecisionBalance;
@@ -258,7 +264,7 @@ export interface BatchTelemetry {
 }
 
 export interface BalanceReport {
-  schemaVersion: 1;
+  schemaVersion: 2;
   config: Omit<SimConfig, 'workers'>;
   summary: BatchTelemetry;
   games: GameTelemetry[];
@@ -283,6 +289,30 @@ export const emptySubsystems = (): Subsystems => ({
   redeem: counts(), redeemedLots: 0, military: { ...counts(), leaderTargets: 0, selfTargets: 0 },
   redraw: counts(), bail: counts(), casino: { lucky: casino(), stakes: casino() },
 });
+export const addSubsystems = (target: Subsystems, source: Subsystems): void => {
+  for (const key of ['voluntaryMortgage', 'redeem', 'redraw', 'bail'] as const) {
+    target[key].opportunities += source[key].opportunities;
+    target[key].picks += source[key].picks;
+  }
+  target.voluntaryMortgagedLots += source.voluntaryMortgagedLots;
+  target.forcedMortgagedLots += source.forcedMortgagedLots;
+  target.redeemedLots += source.redeemedLots;
+  for (const key of ['opportunities', 'picks', 'totalPrincipal', 'totalTermRounds', 'earlyWithdrawals', 'matured', 'forfeited', 'outstanding'] as const) {
+    target.deposits[key] += source.deposits[key];
+  }
+  for (const key of ['opportunities', 'picks', 'leaderTargets', 'selfTargets'] as const) {
+    target.military[key] += source.military[key];
+  }
+  for (const variant of ['lucky', 'stakes'] as const) {
+    const targetCasino = target.casino[variant], sourceCasino = source.casino[variant];
+    for (const key of ['visits', 'bettingVisits', 'bets', 'totalWagered', 'totalStakes', 'totalPayouts', 'jailResults', 'jailed'] as const) {
+      targetCasino[key] += sourceCasino[key];
+    }
+    targetCasino.continue.opportunities += sourceCasino.continue.opportunities;
+    targetCasino.continue.picks += sourceCasino.continue.picks;
+  }
+};
+export const isRolloutAgent = (agent: AgentSpec): agent is `rollout:${Persona}` => agent.startsWith('rollout:');
 export const emptyDecisions = (): DecisionTotals => ({
   nontrivial: 0, probed: 0, disagreements: 0, noBrainer: 0, closeCall: 0, intermediate: 0,
   normalizedUtilityGap: 0, pairedDominance: 0, winRateMargin: 0, horizonWinRateMargin: 0, rollouts: 0, stepLimitedRollouts: 0,
