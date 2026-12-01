@@ -1,4 +1,4 @@
-import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES } from '../src/shared/data.ts';
+import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES } from '../src/shared/data.ts';
 import { maxRounds, ranking } from '../src/shared/state.ts';
 import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
 import { engineFallback, validateAnswer } from './engine.ts';
@@ -135,9 +135,9 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
     case 'dep': return depositCandidates(prompt, state, state.players[playerIndex].cash);
     case 'casino': {
       const { variant, maxBet } = prompt.view;
-      const minimumBet = variant === 'lucky' ? 100 : 200;
-      const modestBet = Math.min(maxBet, 500), oneThirdBet = Math.floor(maxBet / 300) * 100;
-      const intermediateBet = Math.max(modestBet, Math.round(Math.sqrt(modestBet * oneThirdBet) / 100) * 100);
+      const minimumBet = CASINO_MIN_BET[variant];
+      const modestBet = Math.min(maxBet, CASINO_DEFAULT_BET), oneThirdBet = Math.floor(maxBet / (3 * CASINO_BET_STEP)) * CASINO_BET_STEP;
+      const intermediateBet = Math.max(modestBet, Math.round(Math.sqrt(modestBet * oneThirdBet) / CASINO_BET_STEP) * CASINO_BET_STEP);
       // Keep the symmetric Lucky number fixed across stakes so comparisons share the same hits.
       return [minimumBet, modestBet, intermediateBet, oneThirdBet, maxBet]
         .map((bet) => ({ act: 'roll', bet, ...(variant === 'lucky' ? { pickedNumber: 6 } : {}) }));

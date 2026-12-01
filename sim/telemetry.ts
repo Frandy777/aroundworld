@@ -1,5 +1,5 @@
-import { TILES, TILE_COUNT, cityRent, tileAt, tilesOfKind, type Tile } from '../src/shared/data.ts';
-import { apply, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
+import { EXCHANGE_DIVIDEND, TILES, TILE_COUNT, VOLUNTARY_MORTGAGE_RATE, tileAt, tilesOfKind, type Tile } from '../src/shared/data.ts';
+import { apply, cityRentQuote, lotValue, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, RankRow } from '../src/shared/types.ts';
 import type { TelemetryEntry } from '../src/worker/game.ts';
 import { actionKind } from './actions.ts';
@@ -71,7 +71,7 @@ class CashLedger {
       case 'mortgage': {
         const value = sum(meta.tiles.map((tile) => Math.floor(lotValue(TILES[tile], state.ownedByTile[tile]) * meta.rate)));
         if (delta !== value) throw new Error(`Mortgage amount ${delta} disagrees with lot value ${value}`);
-        if (meta.rate === 1) {
+        if (meta.rate === VOLUNTARY_MORTGAGE_RATE) {
           category = 'voluntaryMortgage';
           subsystems.voluntaryMortgagedLots += meta.tiles.length;
         } else {
@@ -147,31 +147,12 @@ class CashLedger {
 }
 
 const singaporeTile = tileAt('Singapore'), pyongyangTile = tileAt('Pyongyang');
-const RENT_MODIFIERS = [0.1, 0.15, 0.2];
 
 interface CityRentAttribution {
   tileIndex: number;
   fullRent: number;
   singaporeBonus: number;
   pendingPyongyangSavings: number;
-}
-
-function cityRentAttribution(state: GameState, tile: Tile, payer: number): CityRentAttribution | undefined {
-  const owned = state.ownedByTile[tile.i];
-  if (tile.type !== 'city' || !owned || owned.owner === payer) return;
-  const singapore = state.ownedByTile[singaporeTile], pyongyang = state.ownedByTile[pyongyangTile];
-  const boost = singapore?.owner === owned.owner && !singapore.mortgaged ? RENT_MODIFIERS[singapore.level] : 0;
-  const discount = pyongyang?.owner === payer && !pyongyang.mortgaged ? RENT_MODIFIERS[pyongyang.level] : 0;
-  if (!boost && !discount) return;
-
-  const base = cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile) ? 0.5 : 0;
-  const increasedRent = base * (1 + (monopolyBoost + boost));
-  const fullRent = Math.round(increasedRent * (1 - discount));
-  return {
-    tileIndex: tile.i, fullRent,
-    singaporeBonus: fullRent - Math.round(base * (1 + monopolyBoost) * (1 - discount)),
-    pendingPyongyangSavings: Math.max(0, Math.round(increasedRent) - fullRent),
-  };
 }
 
 function netWorth(state: GameState): number[] {
@@ -318,9 +299,11 @@ export class Collector {
         if (this.pendingHop?.playerIndex === player && this.pendingHop.tileIndex === tile) this.pendingHop = undefined;
         this.landed.set(player, landedTile);
         // A forced mortgage can deactivate Pyongyang after the rent has been set.
-        const rent = cityRentAttribution(state, landedTile, player);
-        if (rent) this.rentByPayer.set(player, rent);
-        else this.rentByPayer.delete(player);
+        const rent = cityRentQuote(state, landedTile, player);
+        if (rent && (rent.singaporeBonus || rent.pyongyangSavings)) {
+          const { fullRent, singaporeBonus, pyongyangSavings } = rent;
+          this.rentByPayer.set(player, { tileIndex: tile, fullRent, singaporeBonus, pendingPyongyangSavings: pyongyangSavings });
+        } else this.rentByPayer.delete(player);
         if (landedTile.kind === 'casino') this.subsystemsByPlayer[player].casino[landedTile.variant ?? 'lucky'].visits++;
         this.tiles[tile].lands++;
         break;
@@ -330,7 +313,7 @@ export class Collector {
         if (entry.meta.source === 'exchangeDividend') {
           for (const [index, owned] of Object.entries(state.ownedByTile)) {
             const tile = Number(index);
-            if (owned.owner === entry.player && TILES[tile].type === 'invest') this.tiles[tile].indirectValue += 500;
+            if (owned.owner === entry.player && TILES[tile].type === 'invest') this.tiles[tile].indirectValue += EXCHANGE_DIVIDEND;
           }
         }
         break;

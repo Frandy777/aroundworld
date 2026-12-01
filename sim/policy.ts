@@ -1,5 +1,4 @@
-import { REGIONS, TILES, depositInterest, tilesOfKind } from '../src/shared/data.ts';
-import type { InvestKind } from '../src/shared/data.ts';
+import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, TILES, depositInterest, tileRegion, tilesOfKind, type InvestKind } from '../src/shared/data.ts';
 import { lotValue, maxRounds } from '../src/shared/state.ts';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../src/shared/types.ts';
 import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
@@ -7,45 +6,35 @@ import type { Random } from './rng.ts';
 import type { Baseline, OpenAsk, Persona } from './types.ts';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation.ts';
 
-// News assigns public and investment tiles to the last region along the loop, including at START.
-const newsRegionNames = TILES.map((_, tileIndex) => {
-  for (let offset = 0; offset < TILES.length; offset++) {
-    const region = TILES[(tileIndex - offset + TILES.length) % TILES.length].region;
-    if (region) return REGIONS[region][0];
-  }
-  return '';
-});
-
 function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: number): boolean {
   const player = state.players[playerIndex];
   if (player.bankruptRound) return false;
-  if ((card.amount ?? 0) < 0) return true;
-  const ownsActive = (kind: InvestKind) => tilesOfKind(kind).some((tile) => {
+  const { effect } = card;
+  if (!effect) return (card.amount ?? 0) < 0;
+  const ownsActive = (kinds: readonly InvestKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
-  });
-  switch (card.title) {
-    case 'Grand Banquet': case 'World Tour': return true;
-    case 'Finders Keepers': return state.players.some((opponent, index) => index !== playerIndex && !opponent.bankruptRound);
-    case 'Hustler': return card.text !== 'Nobody was in your way this turn.';
-    case 'Court Martial': case 'Tensions': return ownsActive('military');
-    case 'Homecoming': case 'Off-Season': return ownsActive('transport');
-    case 'Strait Standoff': case 'Piracy': return ownsActive('choke');
-    case 'Housing Bubble': return ownsActive('build');
-    case 'Green Energy': return ownsActive('oil');
-    case 'Shoddy Construction': return ownsActive('build') && TILES.some((tile) => {
+  }));
+  switch (effect.k) {
+    case 'cash': return effect.amount < 0;
+    case 'assetCash': return effect.amount < 0 && ownsActive(effect.kinds);
+    case 'payAll': case 'backward': return true;
+    case 'passedPlayers': return effect.amount < 0 && effect.count > 0;
+    case 'payNearestBehind': return effect.hasTarget;
+    case 'jailOwners': case 'homecoming': case 'stayOwners': return ownsActive(effect.kinds);
+    case 'shoddy': return ownsActive(effect.kinds) && TILES.some((tile) => {
       const owned = state.ownedByTile[tile.i];
       return tile.type === 'city' && owned?.owner === playerIndex && owned.level > 0;
     });
-    case 'Labor Strike': return ownsActive('choke') || ownsActive('transport') || ownsActive('build') || ownsActive('oil');
-    case 'Olympic Fever': return card.text.startsWith(`Players standing on ${TILES[player.tile].name} lose `);
-    case 'Study Tour': return card.text.startsWith(`Players on ${TILES[player.tile].name} pay `);
-    case 'Visa Crackdown': return card.text.startsWith(`Players standing in ${newsRegionNames[player.tile]} lose `);
-    case 'Severe Cold': case 'Heat Wave': case 'Gale': case 'Heavy Rain': {
-      const regions = card.text.slice('Players in '.length, -' move half steps next turn.'.length);
-      return regions.split(' / ').includes(newsRegionNames[player.tile]);
+    case 'tileFee':
+      return player.tile === effect.tile && (!effect.toOwner || state.ownedByTile[effect.tile]?.owner !== playerIndex);
+    case 'regionFee': return tileRegion(player.tile) === effect.region;
+    case 'weather': {
+      const region = tileRegion(player.tile);
+      return region !== null && effect.regions.includes(region);
     }
-    default: return false;
+    case 'collectAll': case 'extraTurn': case 'jumpPlace': case 'extraStepsOwners': case 'shiftOwners':
+    case 'swap': case 'meet': case 'blindDate': case 'runningMan': return false;
   }
 }
 
@@ -53,7 +42,7 @@ function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'new
   const { cash } = state.players[playerIndex];
   switch (prompt.k) {
     case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
-    case 'confirm': return cash >= reserveCash + 700;
+    case 'confirm': return cash >= reserveCash + DEVILS_ISLAND_BAIL_FEE;
     case 'news': return shouldRedrawNews(prompt.card, state, playerIndex);
   }
 }
@@ -115,15 +104,15 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
     case 'casino': {
       if (prompt.view.stage === 'again') return actions[0];
       return actions.find((answer) => answer && typeof answer === 'object' && 'bet' in answer
-        && answer.bet === (prompt.view.variant === 'lucky' ? 100 : 200)) ?? actions[0];
+        && answer.bet === CASINO_MIN_BET[prompt.view.variant]) ?? actions[0];
     }
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
       if (prompt.rule.k === 'redeem') return preferredRedemption(state, cash, actions, reserveCash);
       if (prompt.rule.k === 'raise') return preferredRaise(state, prompt.items, actions);
       if (prompt.rule.k === 'one' && prompt.of === 'tile') {
-        let best = actions[0], bestValue = prompt.skip ? 500 : -Infinity;
-        if (prompt.skip && cash < reserveCash + 500) return best;
+        let best = actions[0], bestValue = prompt.skip ? MILITARY_STRIKE_FEE : -Infinity;
+        if (prompt.skip && cash < reserveCash + MILITARY_STRIKE_FEE) return best;
         for (const answer of actions) {
           if (!Array.isArray(answer)) continue;
           const [tileIndex] = answer;
@@ -161,7 +150,7 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
     case 'casino': {
       const { stage, variant } = prompt.view;
       if (stage === 'again') return { act: 'cash' };
-      const minimumBet = variant === 'lucky' ? 100 : 200;
+      const minimumBet = CASINO_MIN_BET[variant];
       return variant === 'lucky' ? { act: 'roll', bet: minimumBet, pickedNumber: 6 } : { act: 'roll', bet: minimumBet };
     }
     case 'pick': {
@@ -169,8 +158,8 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       if (prompt.rule.k === 'one') {
         const { items, skip } = prompt;
         if (skip) {
-          if (!items.length || state.players[playerIndex].cash < playoutReserve(random) + 500 || prompt.of === 'player') return null;
-          let best: number | undefined, bestValue = 500;
+          if (!items.length || state.players[playerIndex].cash < playoutReserve(random) + MILITARY_STRIKE_FEE || prompt.of === 'player') return null;
+          let best: number | undefined, bestValue: number = MILITARY_STRIKE_FEE;
           for (const { index } of items) {
             if (state.ownedByTile[index]?.owner === playerIndex) continue;
             const value = downgradeValue(state, index);

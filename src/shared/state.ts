@@ -1,4 +1,4 @@
-import { TILES, TILE_COUNT, citiesInRegion, maxLevel, type Tile } from './data';
+import { MONOPOLY_RENT_BONUS, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
 import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types';
 
 const LOG_MAX = 80;
@@ -55,6 +55,25 @@ export function hasMonopoly(S: GameState, tile: Tile): boolean {
     if (city?.owner !== o.owner || city.mortgaged) return false;
   }
   return true;
+}
+
+const singaporeTile = tileAt('Singapore'), pyongyangTile = tileAt('Pyongyang');
+
+export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
+  const owned = state.ownedByTile[tile.i];
+  if (tile.type !== 'city' || !owned || owned.owner === payer) return null;
+
+  const singapore = state.ownedByTile[singaporeTile], pyongyang = state.ownedByTile[pyongyangTile];
+  const boost = singapore?.owner === owned.owner && !singapore.mortgaged ? SINGAPORE_RENT_BONUSES[singapore.level] : 0;
+  const discount = pyongyang?.owner === payer && !pyongyang.mortgaged ? PYONGYANG_RENT_DISCOUNTS[pyongyang.level] : 0;
+  const base = cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile) ? MONOPOLY_RENT_BONUS : 0;
+  const increasedRent = base * (1 + (monopolyBoost + boost));
+  const fullRent = Math.round(increasedRent * (1 - discount));
+  return {
+    fullRent,
+    singaporeBonus: fullRent - Math.round(base * (1 + monopolyBoost) * (1 - discount)),
+    pyongyangSavings: Math.max(0, Math.round(increasedRent) - fullRent),
+  };
 }
 
 // A command of the dev panel, if it fits this game (who it names is in, its numbers are whole): a clean copy, so nothing else of what a client sent is kept.

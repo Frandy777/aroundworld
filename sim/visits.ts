@@ -1,12 +1,14 @@
 import { workerData } from 'node:worker_threads';
 import { TILE_COUNT, TILES, kindAt } from '../src/shared/data.ts';
-import { NEWS } from '../src/worker/news.ts';
+import { NEWS_META } from '../src/worker/news.ts';
 import type { WorkerJob } from './types.ts';
 
 const startTile = kindAt('start');
 const jailTile = kindAt('jail');
 const places = TILES.filter((tile) => tile.type === 'city' || tile.type === 'special');
-const newsCardChance = 1 / NEWS.length;
+const newsCardChance = 1 / NEWS_META.length;
+const jumpPlaceCount = NEWS_META.filter((card) => card.k === 'jumpPlace').length;
+const homecomingCount = NEWS_META.filter((card) => card.k === 'homecoming').length;
 const dice = Array.from({ length: 11 }, (_, index) => {
   const steps = index + 2;
   const doubles = Number(steps % 2 === 0);
@@ -27,10 +29,10 @@ function landingOutcomes() {
       case 'gojail': return [{ tile: tile.i, chance: 1, jump: jailTile, jailed: true }];
       case 'club': return [{ tile: tile.i, chance: 1, stops: true }];
       case 'news': return [
-        { tile: tile.i, chance: 1 - 2 * newsCardChance },
-        ...places.map(({ i }) => ({ tile: tile.i, chance: newsCardChance / places.length, jump: i })),
+        { tile: tile.i, chance: 1 - (jumpPlaceCount + homecomingCount) * newsCardChance },
+        ...places.map(({ i }) => ({ tile: tile.i, chance: jumpPlaceCount * newsCardChance / places.length, jump: i })),
         // Approximate Homecoming as the active player making the Transport-owner jump.
-        { tile: tile.i, chance: newsCardChance, jump: startTile },
+        { tile: tile.i, chance: homecomingCount * newsCardChance, jump: startTile },
       ];
       default: return [{ tile: tile.i, chance: 1 }];
     }

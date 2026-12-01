@@ -17,11 +17,29 @@ export const PLAYER_DEFS = [
 export const MAX_PLAYERS = PLAYER_DEFS.length;
 export const START_CASH = 20000;
 
+export const START_BONUS = 3000;
+export const EXCHANGE_DIVIDEND = 500;
+export const TAX_FLAT_CITY_RATE = 30;
+export const TAX_FLAT_INVEST_RATE = 50;
+export const TAX_PERCENT_CASH_RATE = 0.03;
+export const TAX_PERCENT_DEPOSIT_RATE = 0.05;
+export const NIGHTCLUB_FEE = 100;
+export const FORCED_MORTGAGE_RATE = 0.5;
+export const VOLUNTARY_MORTGAGE_RATE = 1;
+
 export const DEPOSIT_STEP = 1000, DEPOSIT_MIN_ROUNDS = 5, DEPOSIT_MAX_ROUNDS = 15;
 export const depositRate = (termRounds: number) => (2 * termRounds + 20) / 10000;
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * (2 * termRounds + 20)) / 10000);
 
 export type InvestKind = 'transport' | 'build' | 'military' | 'choke' | 'oil' | 'bbc' | 'devil';
+export const TRANSPORT_RENTS = [500, 1000, 2000] as const;
+export const CHOKE_TOLLS = [200, 300, 400, 500] as const;
+export const OIL_PASS_BONUS = 400;
+export const BBC_NEWS_BONUS = 200;
+export const DEVILS_ISLAND_JAIL_BONUS = 700;
+export const DEVILS_ISLAND_BAIL_FEE = 700;
+export const MILITARY_STRIKE_FEE = 500;
+
 // Investment groups: shared price + effect text.
 export const INVEST: Record<InvestKind, { label: string; price: number; effect: string }> = {
   transport: { label: 'Transport Co.', price: 2000, effect: 'Players landing here pay $500 / $1,000 / $2,000 when the owner holds 1 / 2 / 3 transport companies.' },
@@ -33,15 +51,30 @@ export const INVEST: Record<InvestKind, { label: string; price: number; effect: 
   devil: { label: 'Prison Island', price: 3000, effect: 'Whenever anyone goes to jail, owner earns $700. If the owner is jailed, they may pay $700 bail and skip the stay.' },
 };
 
+export const MONOPOLY_RENT_BONUS = 0.5;
+export const HONG_KONG_RATES = [0.05, 0.1, 0.15] as const;
+export const SINGAPORE_RENT_BONUSES = [0.1, 0.15, 0.2] as const;
+export const PYONGYANG_RENT_DISCOUNTS = [0.1, 0.15, 0.2] as const;
+export const ZURICH_BONUSES = [100, 200, 300] as const;
+export const NEW_YORK_BONUSES = [200, 300, 500] as const;
+export const RIO_BONUSES = [200, 500, 1000] as const;
+export const LAS_VEGAS_PER_PIP = [300, 500, 700] as const;
+export const JERUSALEM_PER_PIP = [100, 200, 300] as const;
+
+const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format;
+const levelLabels = (values: readonly [number, number, number], format: (value: number) => string): [string, string, string] =>
+  [format(values[0]), format(values[1]), format(values[2])];
+
 export const SPECIAL: Record<string, { effect: string; levels: [string, string, string] }> = {
-  'Hong Kong': { effect: 'Charges players passing or stopping here X of their cash.', levels: ['5%', '10%', '15%'] },
-  Pyongyang: { effect: 'Owner pays X less rent on regular cities.', levels: ['10%', '15%', '20%'] },
-  Zurich: { effect: 'Whenever anyone gets money from the bank, owner earns X.', levels: ['$100', '$200', '$300'] },
-  'New York': { effect: 'Whenever anyone upgrades a city, owner earns X.', levels: ['$200', '$300', '$500'] },
-  'Las Vegas': { effect: 'Players stopping here roll the dice and pay the owner the total × X.', levels: ['$300', '$500', '$700'] },
-  Rio: { effect: 'Whenever anyone rolls doubles, owner earns X.', levels: ['$200', '$500', '$1,000'] },
-  Jerusalem: { effect: 'When the owner stops here, they roll the dice: every other player pays the total × X.', levels: ['$100', '$200', '$300'] },
-  Singapore: { effect: "Owner's rent income from regular cities +X.", levels: ['10%', '15%', '20%'] },
+  'Hong Kong': { effect: 'Charges players passing or stopping here X of their cash.', levels: levelLabels(HONG_KONG_RATES, percent) },
+  Pyongyang: { effect: 'Owner pays X less rent on regular cities.', levels: levelLabels(PYONGYANG_RENT_DISCOUNTS, percent) },
+  Zurich: { effect: 'Whenever anyone gets money from the bank, owner earns X.', levels: levelLabels(ZURICH_BONUSES, dollars) },
+  'New York': { effect: 'Whenever anyone upgrades a city, owner earns X.', levels: levelLabels(NEW_YORK_BONUSES, dollars) },
+  'Las Vegas': { effect: 'Players stopping here roll the dice and pay the owner the total × X.', levels: levelLabels(LAS_VEGAS_PER_PIP, dollars) },
+  Rio: { effect: 'Whenever anyone rolls doubles, owner earns X.', levels: levelLabels(RIO_BONUSES, dollars) },
+  Jerusalem: { effect: 'When the owner stops here, they roll the dice: every other player pays the total × X.', levels: levelLabels(JERUSALEM_PER_PIP, dollars) },
+  Singapore: { effect: "Owner's rent income from regular cities +X.", levels: levelLabels(SINGAPORE_RENT_BONUSES, percent) },
 };
 
 // City -> country code, which picks its flag.
@@ -73,6 +106,10 @@ const PUBLIC_NAMES: Partial<Record<PublicKind, string>> = { start: 'START', jail
 
 export type TileType = 'city' | 'special' | 'invest' | 'public';
 export type CasinoVariant = 'lucky' | 'stakes';
+export const CASINO_BET_STEP = 100;
+export const CASINO_DEFAULT_BET = 500;
+export const CASINO_MIN_BET: Record<CasinoVariant, number> = { lucky: 100, stakes: 200 };
+
 export interface Tile {
   i: number; type: TileType; kind: string; region: RegionKey | null; name: string;
   price: number; upgradeCost: number; variant?: CasinoVariant; color: number;
@@ -117,6 +154,16 @@ export const TILES: Tile[] = [
 ].map((t, i) => ({ ...t, i }));
 
 export const TILE_COUNT = TILES.length;
+// News includes public and investment tiles in the previous region, wrapping around START.
+const regionByTile = TILES.map((_, tileIndex) => {
+  for (let offset = 0; offset < TILE_COUNT; offset++) {
+    const region = TILES[(tileIndex - offset + TILE_COUNT) % TILE_COUNT].region;
+    if (region) return region;
+  }
+  return null;
+});
+export const tileRegion = (tileIndex: number): RegionKey | null => regionByTile[tileIndex] ?? null;
+
 const tileIndexByName = new Map<string, number>();
 const tileIndicesByKind = new Map<string, number[]>();
 const cityIndicesByRegion = new Map<RegionKey, number[]>();

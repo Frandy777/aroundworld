@@ -1,4 +1,4 @@
-import type { CasinoVariant } from './data';
+import type { CasinoVariant, InvestKind, RegionKey } from './data';
 
 // ---- Text ----
 // Log lines, toasts and card text are data, not HTML: player names are user input.
@@ -37,7 +37,30 @@ export type Block =
   | { k: 'face'; player: number };
 // A card with nothing to decide: closes itself after a moment.
 export interface Notice { title: string; sub: Msg; tone: number; label: string; danger?: boolean; body: Block[] }
-export interface NewsCard { category: string; title: string; text: string; amount?: number }
+export type NewsEffect =
+  | { k: 'cash'; amount: number }
+  | { k: 'assetCash'; kinds: readonly InvestKind[]; amount: number }
+  | { k: 'collectAll'; amount: number }
+  | { k: 'payAll'; amount: number }
+  | { k: 'passedPlayers'; amount: number; count: number }
+  | { k: 'payNearestBehind'; amount: number; hasTarget: boolean }
+  | { k: 'tileFee'; tile: number; amount: number; toOwner: boolean }
+  | { k: 'regionFee'; region: RegionKey; amount: number }
+  | { k: 'extraTurn' }
+  | { k: 'backward' }
+  | { k: 'jumpPlace'; tile: number }
+  | { k: 'homecoming'; kinds: readonly InvestKind[]; fee: number }
+  | { k: 'shoddy'; kinds: readonly InvestKind[] }
+  | { k: 'jailOwners'; kinds: readonly InvestKind[] }
+  | { k: 'stayOwners'; kinds: readonly InvestKind[] }
+  | { k: 'extraStepsOwners'; kinds: readonly InvestKind[] }
+  | { k: 'shiftOwners'; kinds: readonly InvestKind[] }
+  | { k: 'swap' }
+  | { k: 'meet' }
+  | { k: 'blindDate' }
+  | { k: 'runningMan' }
+  | { k: 'weather'; regions: readonly RegionKey[] };
+export interface NewsCard { category: string; title: string; text: string; amount?: number; effect?: NewsEffect }
 export interface OrderPass { group: number[]; rolls: [number, number][] } // one round of rolls for `group`, aligned
 export interface RankRow { player: number; netWorth: number }
 
