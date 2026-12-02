@@ -264,7 +264,7 @@ function DeedHand() {
                 key={t.i}
                 type="button"
                 className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}${sel === t.i ? ' sel' : ''}`}
-                style={{ '--tone': hex(t.color), '--ink': inkOn(t.color) } as CSSProperties}
+                style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
                 onClick={() => lookAtTile(t.i)}
               >
                 <div className="deed-hd">

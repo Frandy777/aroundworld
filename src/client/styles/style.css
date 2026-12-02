@@ -234,7 +234,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed.mort .deed-hd, .deed.mort .deed-bd { opacity: 0.55; }
 .deed-hd {
   display: flex; align-items: center; gap: 4px; padding: 4px 5px 3px; min-height: 26px;
-  color: var(--ink); font: 17px / 15px var(--font);
+  color: var(--hd-ink); font: 17px / 15px var(--font);
   background: linear-gradient(color-mix(in srgb, var(--tone) 62%, #fff) 0 2px, var(--tone) 2px 58%, color-mix(in srgb, var(--tone) 82%, #000) 58%);
   border-bottom: 2px solid var(--ink);
 }
