@@ -218,8 +218,13 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 
 .pane { padding: 10px; overflow-y: auto; flex: 1; }
 #pane-tile .hd { padding: 6px 10px 5px; }
-.logline { padding: 4px 0; border-bottom: 2px dotted rgba(255, 255, 255, 0.1); color: var(--mist); }
-.logline i { color: var(--dim); font-style: normal; margin-right: 6px; }
+.log-round + .log-round { margin-top: 8px; }
+.log-hd { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; letter-spacing: 1px; color: var(--dim); }
+.log-hd::after { content: ''; flex: 1; height: 2px; background: var(--line); }
+.logline { position: relative; padding: 1px 0 1px 12px; color: var(--mist); }
+.logline::before { content: ''; position: absolute; left: 2px; top: 9px; width: 4px; height: 4px; background: var(--peri); }
+.logline .pl-ref { display: inline; color: var(--pc); }
+.logline .pl-ref::before { content: none; }
 
 /* Player Portfolio Sheet (anchored below top player bar) */
 #assets-backdrop { position: fixed; top: 68px; left: 0; right: 0; bottom: 0; z-index: 27; }

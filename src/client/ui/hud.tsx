@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { INVEST, LEVEL_NAMES, REGIONS, SPECIAL, TILES, cityRent, depositInterest, maxLevel, type InvestKind } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
+import type { LogLine, Msg } from '../../shared/types';
 import { leaveRoom } from '../controller';
 import { playCashTick, playClockWarn } from '../audio';
 import { send } from '../net';
@@ -178,7 +179,28 @@ function TilePanel() {
   );
 }
 
-const Log = () => <>{useGame().log.map((l) => <div className="logline" key={l.id}><i>R{l.round}</i><Rich m={l.message} z={1} /></div>)}</>;
+// Only the signed amounts of a cash line are tinted: the unsigned ones ("paid … $500", "($1,000 + $50 interest)") have no single direction.
+const SIGNED_MONEY = /([+-]\$[\d,]+)/;
+const LogText = ({ m }: { m: Msg }) => <>{m.map((seg, k) => typeof seg !== 'string' ? <Rich key={k} m={[seg]} z={1} /> : seg.split(SIGNED_MONEY).map((part, j) => j % 2 ? <b key={`${k}.${j}`} className={part[0] === '+' ? 'good' : 'bad'}>{part}</b> : part))}</>;
+
+// Newest first, as `S.log` is, with a heading per round.
+function Log() {
+  const rounds: { round: number; lines: LogLine[] }[] = [];
+  for (const line of useGame().log) {
+    const last = rounds[rounds.length - 1];
+    if (last?.round === line.round) last.lines.push(line); else rounds.push({ round: line.round, lines: [line] });
+  }
+  return (
+    <div id="pane-log" className="pane">
+      {rounds.map((r) => (
+        <div className="log-round" key={r.round}>
+          <div className="log-hd">ROUND {r.round}</div>
+          {r.lines.map((l) => <div className="logline" key={l.id}><LogText m={l.message} /></div>)}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function LogPanel() {
   const open = useCell(logOpen);
@@ -195,7 +217,7 @@ function LogPanel() {
         <span className="panel-title"><Icon n="log" />LOG</span>
         <button type="button" className="panel-fold" title="Collapse log" onClick={() => logOpen.set(false)}><Icon n="right" /></button>
       </div>
-      <div id="pane-log" className="pane"><Log /></div>
+      <Log />
     </aside>
   );
 }
