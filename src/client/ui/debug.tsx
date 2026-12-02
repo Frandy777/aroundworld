@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel } from '../../shared/data';
 import { money } from '../../shared/msg';
 import { canMortgage, command } from '../../shared/state';
@@ -172,6 +172,9 @@ const TABS = ['scene', 'game', 'cards'] as const;
 export function Debug() {
   const { view, room } = useCell(session), sel = useCell(selectedTile);
   const [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number]>('scene'), [tile, setTile] = useState(1), [, setTick] = useState(0), [busy, setBusy] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; baseX: number; baseY: number; moved: boolean } | null>(null);
+  const dragMoved = useRef(false);
   useEffect(() => { if (sel >= 0) setTile(sel); }, [sel]);
   useEffect(() => {
     if (!open) return;
@@ -182,9 +185,34 @@ export function Debug() {
   if (!devUrl && !room?.dev) return null;
   const bump = () => setTick((n) => n + 1), pane = (t: (typeof TABS)[number]) => ({ show: tab === t, tile, setTile });
   return (
-    <aside id="dev">
+    <aside id="dev" style={pos ? { left: pos.x, top: pos.y } : undefined}>
       <div className="dock">
-        <button className={`btn sm ${open ? 'on' : ''}`} onClick={() => setOpen(!open)}>DEV</button>
+        <button
+          className={`btn sm ${open ? 'on' : ''}`}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            const rect = e.currentTarget.closest('aside')!.getBoundingClientRect();
+            dragRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, baseX: rect.left, baseY: rect.top, moved: false };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== e.pointerId) return;
+            if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
+            drag.moved = true;
+            const x = drag.baseX + e.clientX - drag.startX, y = drag.baseY + e.clientY - drag.startY;
+            setPos({ x: Math.min(Math.max(0, x), innerWidth - 60), y: Math.min(Math.max(0, y), innerHeight - 30) });
+          }}
+          onPointerUp={(e) => {
+            if (dragRef.current?.pointerId !== e.pointerId) return;
+            dragMoved.current = dragRef.current.moved;
+            dragRef.current = null;
+          }}
+          onClick={() => {
+            if (dragMoved.current) { dragMoved.current = false; return; }
+            setOpen(!open);
+          }}
+        >DEV</button>
         {!G.S && <button className="btn sm primary" disabled={busy} onClick={() => { setBusy(true); void quickGame(3).finally(() => setBusy(false)); }}>QUICK 4P</button>}
       </div>
       <div className="box" hidden={!open}>
