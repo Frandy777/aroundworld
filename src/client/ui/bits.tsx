@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { COUNTRY, INVEST, PLAYER_DEFS, REGIONS, TILES, type InvestKind, type Tile } from '../../shared/data';
 import { money } from '../../shared/msg';
 import type { Block, Msg, Row } from '../../shared/types';
@@ -96,7 +96,7 @@ export function Rich({ m, z }: { m: Msg; z?: number }) {
   const S = state();
   return <>{m.map((s, k) => {
     if (typeof s === 'string') return s;
-    if ('player' in s) return <b key={k} style={{ color: hex(S.players[s.player].color) }}>{S.players[s.player].name}</b>;
+    if ('player' in s) return <b key={k} className="pl-ref" style={{ '--pc': hex(S.players[s.player].color) } as CSSProperties}>{S.players[s.player].name}</b>;
     if ('tile' in s) { const name = <Named name={TILES[s.tile].name} z={z} />; return s.bold ? <b key={k}>{name}</b> : <Fragment key={k}>{name}</Fragment>; }
     return <b key={k}>{s.bold}</b>;
   })}</>;

@@ -1,28 +1,46 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type JSX } from 'react';
-import { LEVEL_NAMES, REGIONS, TILES, depositInterest, maxLevel } from '../../shared/data';
-import { maxRounds } from '../../shared/state';
+import { INVEST, LEVEL_NAMES, REGIONS, SPECIAL, TILES, cityRent, depositInterest, maxLevel, type InvestKind } from '../../shared/data';
+import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import { leaveRoom } from '../controller';
 import { playCashTick, playClockWarn } from '../audio';
 import { send } from '../net';
 import { outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
-import { G, actionBtn, activeTab, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, statsOf, toasts, useCell, useGame, viewedPlayer, waitingFor, type Tab } from '../store';
-import { Die, Face, Flag, FullBtn, Icon, Named, Pips, Rich, SoundBtn, hex, money, tileHead } from './bits';
+import { G, actionBtn, activeTab, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, sideOpen, statsOf, toasts, useCell, useGame, viewedPlayer, waitingFor, type Tab } from '../store';
+import { Die, Face, Flag, FullBtn, Icon, Named, Pips, Rich, SoundBtn, hex, inkOn, money, tileHead } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
 
 function Topbar() {
-  const S = useGame(), room = useCell(session).room, last = maxRounds(S), p = useCell(paused), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  const S = useGame(), last = maxRounds(S), p = useCell(paused);
   return (
     <header id="topbar" className="box">
-      <div id="round">ROUND <b>{S.round}</b> {last === Infinity ? <>&middot; ENDLESS</> : `/ ${last}`}{p && <> <span className="badge blue">PAUSED</span></>}</div>
+      <div id="round">
+        <span className="lbl">ROUND</span>
+        <b>{S.round}</b>
+        <span className="of">{last === Infinity ? '· ENDLESS' : `/ ${last}`}</span>
+        {p && <span className="badge blue">PAUSED</span>}
+      </div>
+    </header>
+  );
+}
+
+function Sysbar() {
+  const S = useGame(), room = useCell(session).room, open = useCell(sideOpen), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  const toggleLog = () => {
+    if (open) sideOpen.set(false);
+    else { activeTab.set('log'); sideOpen.set(true); }
+  };
+  return (
+    <div id="sysbar">
       <div className="tools">
-        <button className="btn sm" id="btn-help" onClick={() => void openRules()}><Icon n="help" /></button>
-        <button className="btn sm" id="btn-menu" onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
+        <button className={`btn sm ghost${open ? ' lit' : ''}`} id="btn-log" title="Inspector & Log" onClick={toggleLog}><Icon n="log" /></button>
+        <button className="btn sm ghost" id="btn-help" title="How to play" onClick={() => void openRules()}><Icon n="help" /></button>
+        <button className="btn sm ghost" id="btn-menu" title="Menu" onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
         <SoundBtn />
         <FullBtn />
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -79,25 +97,31 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
   const offline = seat?.online === false;
   return (
     <div className={`pcard box ${on ? 'on' : ''} ${viewing ? 'viewing' : ''} ${p.bankruptRound ? 'out' : ''} ${v < p.cash ? 'gain' : v > p.cash ? 'loss' : ''} ${hit ? 'hit' : ''}`}
-      onClick={() => { viewedPlayer.set(i); activeTab.set('assets'); focusTok(i); }}>
-      <Face color={p.color} />
+      style={{ '--pc': hex(p.color) } as CSSProperties}
+      onClick={() => { viewedPlayer.set(i); activeTab.set('assets'); sideOpen.set(true); focusTok(i); }}>
+      <div className="face-wrap">
+        <Face color={p.color} />
+        {p.jail && <i className="jail-bars" title="In jail" />}
+        {!!p.bankruptRound && <span className="out-stamp">OUT</span>}
+      </div>
       <div className="nm">
-        <span style={{ color: hex(p.color), ...outlineVar(p.color) }}>{p.name}</span>
-        <span>
+        <span className="pl-title">{p.name}</span>
+        <span className="tags">
           {i === G.myPlayer && <span className="badge gold">YOU</span>}
-          {seat?.bot && <span className="badge blue" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
-          {offline && <span className="badge dim">OFFLINE</span>}
-          {!!p.bankruptRound && <span className="badge">OUT</span>}
-          {p.jail && <span className="badge">JAIL</span>}
+          {seat?.bot && <span className="tag-dim" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
+          {offline && <span className="badge dim">OFF</span>}
           {p.party && <span className="badge blue">PARTY</span>}
           {p.stay && <span className="badge blue">STAY</span>}
-          {p.deposit && <span className="badge blue" title={`Fixed deposit ${money(p.deposit.principal)} · ${p.deposit.termRounds} rounds`}>DEP</span>}
+          {p.deposit && <span className="badge green" title={`Fixed deposit ${money(p.deposit.principal)} · ${p.deposit.termRounds} rounds`}>DEP</span>}
         </span>
       </div>
-      <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
-      <div className="sub">
-        <span title="Cities"><Icon n="city" />{s.cities}</span><span title="Investments"><Icon n="brief" />{s.investments}</span><span title="Mortgaged"><Icon n="lock" />{s.mortgaged}</span>
-        <span title="Total assets" className="gold"><Icon n="coin" />{money(s.netWorth)}</span>
+      <div className="meta">
+        <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
+        <div className="sub">
+          <span title="Cities"><Icon n="city" />{s.cities}</span>
+          <span title="Investments"><Icon n="brief" />{s.investments}</span>
+          {s.mortgaged > 0 && <span title="Mortgaged"><Icon n="lock" />{s.mortgaged}</span>}
+        </div>
       </div>
       <Clock i={i} />
     </div>
@@ -105,8 +129,8 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
 }
 
 function Players() {
-  const S = useGame(), act = S.turnOrder[S.turnIndex], tab = useCell(activeTab), view = useCell(viewedPlayer);
-  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={tab === 'assets' && view === i} />)}</aside>;
+  const S = useGame(), act = S.turnOrder[S.turnIndex], tab = useCell(activeTab), view = useCell(viewedPlayer), open = useCell(sideOpen);
+  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={open && tab === 'assets' && view === i} />)}</aside>;
 }
 
 function TilePane() {
@@ -151,10 +175,14 @@ const Log = () => <>{useGame().log.map((l) => <div className="logline" key={l.id
 
 const TABS: [Tab, () => JSX.Element][] = [['tile', TilePane], ['assets', Assets], ['log', Log]];
 function Side() {
-  const tab = useCell(activeTab);
+  const tab = useCell(activeTab), open = useCell(sideOpen);
+  if (!open) return null;
   return (
     <aside id="side" className="box">
-      <nav className="tabs">{TABS.map(([t]) => <button key={t} data-tab={t} className={tab === t ? 'on' : ''} onClick={() => activeTab.set(t)}>{t.toUpperCase()}</button>)}</nav>
+      <nav className="tabs">
+        {TABS.map(([t]) => <button key={t} data-tab={t} className={tab === t ? 'on' : ''} onClick={() => activeTab.set(t)}>{t.toUpperCase()}</button>)}
+        <button className="close-tab" title="Hide panel" onClick={() => sideOpen.set(false)}><Icon n="close" /></button>
+      </nav>
       {TABS.map(([t, Pane]) => <div key={t} id={`pane-${t}`} className="pane" hidden={tab !== t}>{tab === t && <Pane />}</div>)}
     </aside>
   );
@@ -170,12 +198,113 @@ function Actions() {
       {btn && <button className="btn big primary" onClick={btn.click}>{btn.label}{btn.spaceShortcut && <> <kbd>SPACE</kbd></>}</button>}
       {aside && <button className="btn big primary" onClick={() => cardsSetAside.set(false)}>SHOW CARD <kbd>SPACE</kbd></button>}
       {(spectating || who) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {spectating && <div className="dice-chip box">OUT IN ROUND {S.players[me].bankruptRound} · WATCHING</div>}
-          {who && <div className="dice-chip box">WAITING FOR <b style={{ color: hex(who.color) }}>{who.name}</b></div>}
+        <div className="status-row">
+          {spectating && <div className="status-chip box">OUT IN ROUND {S.players[me].bankruptRound} · WATCHING</div>}
+          {who && <div className="status-chip box">WAITING FOR <b className="pl-ref" style={{ '--pc': hex(who.color) } as CSSProperties}>{who.name}</b></div>}
         </div>
       )}
     </footer>
+  );
+}
+
+function DeedHand() {
+  const S = useGame(), sel = useCell(selectedTile), view = useCell(viewedPlayer);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const meLive = G.myPlayer >= 0 && !S.players[G.myPlayer]?.bankruptRound;
+  const owner = meLive ? G.myPlayer : (view >= 0 && !S.players[view]?.bankruptRound ? view : S.turnOrder[S.turnIndex]);
+  const mine = Object.entries(S.ownedByTile)
+    .filter(([, o]) => o.owner === owner)
+    .map(([k, o]) => [TILES[+k], o] as const)
+    .sort(([a], [b]) => {
+      const rank = (t: typeof a) => (t.type === 'city' ? 0 : t.type === 'special' ? 1 : 2);
+      return rank(a) - rank(b) || (a.region ?? a.kind ?? '').localeCompare(b.region ?? b.kind ?? '') || a.i - b.i;
+    });
+  const n = mine.length;
+  // Minimum 52px visible per card (108 - 56) so flag + at least 2 letters always remain legible.
+  const overlap = n <= 6 ? 6 : Math.max(-56, Math.round(6 - (n - 6) * 10));
+  const push = Math.max(10, -overlap + 6);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      el.scrollLeft += d;
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', sync); el.removeEventListener('wheel', onWheel); ro.disconnect(); };
+  }, [n, overlap]);
+
+  if (!n) return null;
+  const nudge = (dir: number) => trackRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
+  const overflow = edges.left || edges.right;
+  return (
+    <div id="hand" style={{ '--overlap': `${overlap}px`, '--push': `${push}px` } as CSSProperties}>
+      {overflow && <button type="button" className="hand-arrow" disabled={!edges.left} title="Scroll left" onClick={() => nudge(-1)}><Icon n="left" /></button>}
+      <div className="hand-track" ref={trackRef}>
+        <div className="hand-row">
+          {mine.map(([t, o]) => {
+            const mono = t.type === 'city' && hasMonopoly(S, t);
+            const rent = t.type === 'city' ? cityRent(t)[o.level] : null;
+            const spVal = t.type === 'special' ? SPECIAL[t.name].levels[o.level] : null;
+            const invGroup = t.type === 'invest' ? TILES.filter((x) => x.kind === t.kind) : null;
+            const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
+            return (
+              <button
+                key={t.i}
+                type="button"
+                className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}${sel === t.i ? ' sel' : ''}`}
+                style={{ '--tone': hex(t.color), '--ink': inkOn(t.color) } as CSSProperties}
+                onClick={() => lookAtTile(t.i)}
+              >
+                <div className="deed-hd">
+                  <Flag name={t.name} z={1} />
+                  <span>{t.name}</span>
+                </div>
+                <div className="deed-bd">
+                  {t.type === 'city' && (
+                    <>
+                      <div className="deed-k">{REGIONS[t.region!][0]}</div>
+                      <div className="deed-v">{money(rent!)}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} />{mono && <span className="deed-mono">×1.3</span>}</div>
+                      <div className="deed-val">VAL {money(lotValue(t, o))}</div>
+                    </>
+                  )}
+                  {t.type === 'special' && (
+                    <>
+                      <div className="deed-k"><Icon n="star" /> SPECIAL</div>
+                      <div className="deed-v">{spVal}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
+                      <div className="deed-val">VAL {money(lotValue(t, o))}</div>
+                    </>
+                  )}
+                  {t.type === 'invest' && (
+                    <>
+                      <div className="deed-k">{INVEST[t.kind as InvestKind].label}</div>
+                      <div className="deed-v">{invOwned}/{invGroup!.length}</div>
+                      <div className="deed-bar"><i style={{ width: `${(invOwned / invGroup!.length) * 100}%` }} /></div>
+                      <div className="deed-val">{money(t.price)}</div>
+                    </>
+                  )}
+                </div>
+                {o.mortgaged && <div className="deed-mort">MORT</div>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {overflow && <button type="button" className="hand-arrow" disabled={!edges.right} title="Scroll right" onClick={() => nudge(1)}><Icon n="right" /></button>}
+    </div>
   );
 }
 
@@ -188,12 +317,14 @@ export function Hud() {
     <div id="hud">
       <Topbar />
       <div id="col">
+        <Sysbar />
         <Players />
         <Side />
       </div>
       <Actions />
+      <DeedHand />
       <div id="camctl">
-        {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
+        {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm ghost" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
       </div>
     </div>
   );
@@ -206,8 +337,8 @@ export function Tip() {
   const left = Math.round(Math.min(t.x + 18, innerWidth - 282)), top = Math.round(Math.min(t.y + 18, innerHeight - 140));
   return (
     <div id="tip" className="box" style={{ left, top }}>
-      <b><Named name={tile.name} /></b>{tile.type !== 'public' && money(tile.price)}
-      {p && <><br /><span style={{ color: hex(p.color) }}>{p.name}</span> {'\u00B7'} {LEVEL_NAMES[o.level]}{o.mortgaged && ` \u00B7 MORT.`}</>}
+      <b><Named name={tile.name} /></b>{tile.type !== 'public' && <span className="tip-price">{money(tile.price)}</span>}
+      {p && <><br /><b className="pl-ref" style={{ '--pc': hex(p.color) } as CSSProperties}>{p.name}</b> {'\u00B7'} {LEVEL_NAMES[o.level]}{o.mortgaged && ` \u00B7 MORT.`}</>}
     </div>
   );
 }
@@ -216,7 +347,7 @@ export function Overlays() {
   const ts = useCell(toasts), fs = useCell(floats), cs = useCell(cards), aside = useCell(cardsSetAside);
   return (
     <>
-      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><Rich m={t.message} /></div>)}</div>
+      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><Rich m={t.message} z={1} /></div>)}</div>
       <div id="floats">{fs.map((f) => <div key={f.id} className={`float ${f.cls}`} style={{ left: f.x, top: f.y }}>{f.text}</div>)}</div>
       <div id="modals" hidden={aside}>{cs.map((c) => <Fragment key={c.key}>{c.node}</Fragment>)}</div>
     </>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { CASINO_EFFECTS, INVEST, LEVEL_NAMES, MONOPOLY_RENT_BONUS, PUBLIC, SPECIAL, TILES, cityRent, maxLevel, percent, type InvestKind, type PublicKind, type Tile } from '../../shared/data';
 import { hasMonopoly, lotValue } from '../../shared/state';
 import { useGame } from '../store';
@@ -43,7 +44,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
       {t.type === 'public' && <div className="note">{effectText(t)}</div>}
       {!bare && t.type !== 'public' && (
         <div className="owner">
-          {p ? <><Face color={p.color} /><b style={{ color: hex(p.color) }}>{p.name}</b></> : <span className="dim">Unowned</span>}
+          {p ? <><Face color={p.color} /><b className="pl-ref" style={{ '--pc': hex(p.color) } as CSSProperties}>{p.name}</b></> : <span className="dim">Unowned</span>}
           <span style={{ flex: 1 }} />
           {o && <Pips n={o.level} max={maxLevel(t) || 1} />}
           {o?.mortgaged && <span className="pill red">MORTGAGED</span>}

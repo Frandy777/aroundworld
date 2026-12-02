@@ -40,6 +40,7 @@ export const stageOnly = cell(false); // dev: hide the screen's chrome so the 3D
 export const selectedTile = cell(-1);
 export const viewedPlayer = cell(-1);
 export const activeTab = cell<Tab>('tile');
+export const sideOpen = cell(false);
 export const lastRoll = cell<[number, number] | null>(null);
 export const actionBtn = cell<Button | null>(null);
 export const waitingFor = cell(-1);
