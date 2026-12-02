@@ -9,7 +9,7 @@ import { camera, controls, finishTweens, focus, frame, initScene, overview, pan,
 import { strike } from './render/strike';
 import { FLOAT, initWorld, updateWorld } from './render/world';
 import { DEMO_LOTS, DEMO_TOKEN_TILES } from './seed';
-import { G, activeTab, autoFocus, hoveredTileTip, hudLive, selectedTile, sideOpen } from './store';
+import { G, autoFocus, hoveredTileTip, hudLive, selectedTile, tileOpen } from './store';
 
 let board: ReturnType<typeof createBoard>;
 export const cam = { follow: -1 };
@@ -81,11 +81,10 @@ export const lookAtTile = (i: number) => { selectTile(i); lookAt(POS[i].x, POS[i
 export function selectTile(i: number) {
   selectedTile.set(i);
   if (i >= 0) {
-    activeTab.set('tile');
-    sideOpen.set(true);
+    tileOpen.set(true);
     playTileSelect(i);
-  } else if (activeTab.get() === 'tile') {
-    sideOpen.set(false);
+  } else {
+    tileOpen.set(false);
   }
   board.select(i);
 }

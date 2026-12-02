@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type JSX } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { INVEST, LEVEL_NAMES, REGIONS, SPECIAL, TILES, cityRent, depositInterest, maxLevel, type InvestKind } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import { leaveRoom } from '../controller';
@@ -6,7 +6,7 @@ import { playCashTick, playClockWarn } from '../audio';
 import { send } from '../net';
 import { outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
-import { G, actionBtn, activeTab, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, sideOpen, statsOf, toasts, useCell, useGame, viewedPlayer, waitingFor, type Tab } from '../store';
+import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, Rich, SoundBtn, hex, inkOn, money, tileHead } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
@@ -26,15 +26,15 @@ function Topbar() {
 }
 
 function Sysbar() {
-  const S = useGame(), room = useCell(session).room, open = useCell(sideOpen), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
-  const toggleLog = () => {
-    if (open) sideOpen.set(false);
-    else { activeTab.set('log'); sideOpen.set(true); }
-  };
+  const S = useGame(), room = useCell(session).room, open = useCell(logOpen), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
   return (
     <div id="sysbar" className="box">
+      <div id="camctl">
+        {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm ghost" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
+      </div>
+      <i className="dock-sep" />
       <div className="tools">
-        <button className={`btn sm ghost${open ? ' lit' : ''}`} id="btn-log" title="Inspector & Log" onClick={toggleLog}><Icon n="log" /></button>
+        <button className={`btn sm ghost${open ? ' lit' : ''}`} id="btn-log" title="Toggle Log" onClick={() => logOpen.set(!open)}><Icon n="log" /></button>
         <button className="btn sm ghost" id="btn-help" title="How to play" onClick={() => void openRules()}><Icon n="help" /></button>
         <button className="btn sm ghost" id="btn-menu" title="Menu" onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
         <SoundBtn />
@@ -98,7 +98,15 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
   return (
     <div className={`pcard box ${on ? 'on' : ''} ${viewing ? 'viewing' : ''} ${p.bankruptRound ? 'out' : ''} ${v < p.cash ? 'gain' : v > p.cash ? 'loss' : ''} ${hit ? 'hit' : ''}`}
       style={{ '--pc': hex(p.color) } as CSSProperties}
-      onClick={() => { viewedPlayer.set(i); activeTab.set('assets'); sideOpen.set(true); focusTok(i); }}>
+      onClick={() => {
+        if (assetsOpen.get() && viewedPlayer.get() === i) {
+          assetsOpen.set(false);
+        } else {
+          viewedPlayer.set(i);
+          assetsOpen.set(true);
+          focusTok(i);
+        }
+      }}>
       <div className="face-wrap">
         <Face color={p.color} />
         {p.jail && <i className="jail-bars" title="In jail" />}
@@ -132,8 +140,8 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
 }
 
 function Players() {
-  const S = useGame(), act = S.turnOrder[S.turnIndex], tab = useCell(activeTab), view = useCell(viewedPlayer), open = useCell(sideOpen);
-  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={open && tab === 'assets' && view === i} />)}</aside>;
+  const S = useGame(), act = S.turnOrder[S.turnIndex], view = useCell(viewedPlayer), open = useCell(assetsOpen);
+  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={open && view === i} />)}</aside>;
 }
 
 function TilePane() {
@@ -142,52 +150,149 @@ function TilePane() {
   const t = TILES[sel], hd = tileHead(t);
   return (
     <>
-      <div className="hd" style={{ '--tone': hex(hd.tone), color: hd.ink, margin: '-12px -12px 12px' } as CSSProperties}><span>{hd.title}</span><small>{hd.sub}</small></div>
+      <div className="hd" style={{ '--tone': hex(hd.tone), color: hd.ink, margin: '-10px -10px 10px' } as CSSProperties}><span>{hd.title}</span><small>{hd.sub}</small></div>
       <div className="bd" style={{ padding: 0, overflow: 'visible' }}><TileBody t={t} /></div>
     </>
   );
 }
 
-function Assets() {
-  const S = useGame(), pi = useCell(viewedPlayer), p = S.players[pi], st = statsOf(pi);
-  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [TILES[+k], o] as const);
-  const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
+function TilePanel() {
+  const open = useCell(tileOpen), sel = useCell(selectedTile);
+  if (!open) {
+    const t = sel >= 0 ? TILES[sel] : null;
+    return (
+      <button type="button" id="tile-tab" className="fold-tab box" title="Show Tile Inspector" onClick={() => tileOpen.set(true)}>
+        {t ? <><Flag name={t.name} z={1} /><span>{t.name}</span></> : <><Icon n="city" /><span>TILE</span></>}
+        <Icon n="right" />
+      </button>
+    );
+  }
   return (
-    <>
-      <div className="row sum"><span>{p.name}'s total assets</span><b className="gold">{money(st.netWorth)}</b></div>
-      <div className="note">Cash {money(p.cash)} + deposit {money(st.deposit)} + lot value {money(st.propertyValue)}</div>
-      {p.deposit && <div className="note">Fixed deposit {money(p.deposit.principal)}: pays {money(p.deposit.principal + depositInterest(p.deposit.principal, p.deposit.termRounds))} in {p.deposit.placedRound + p.deposit.termRounds - S.round} round{p.deposit.placedRound + p.deposit.termRounds - S.round === 1 ? '' : 's'}.</div>}
-      {!mine.length && <div className="empty">No properties yet.</div>}
-      {keys.map((k) => (
-        <Fragment key={k}>
-          <div className="grp">{(k === 'inv' ? 'INVESTMENTS' : REGIONS[k][0]).toUpperCase()}</div>
-          <div className="list">{mine.filter(([t]) => (t.region || 'inv') === k).map(([t, o]) => (
-            <div className="item" key={t.i} data-tile={t.i} onClick={() => lookAtTile(t.i)}>
-              <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} /><Flag name={t.name} /><span className="grow">{t.name}</span>
-              {o.mortgaged && <span className="pill red">MORT</span>}
-              {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
-            </div>
-          ))}</div>
-        </Fragment>
-      ))}
-    </>
+    <aside id="tile-panel" className="dock-panel box">
+      <div className="panel-hd">
+        <span className="panel-title"><Icon n="city" />TILE</span>
+        <button type="button" className="panel-fold" title="Collapse tile panel" onClick={() => tileOpen.set(false)}><Icon n="left" /></button>
+      </div>
+      <div id="pane-tile" className="pane"><TilePane /></div>
+    </aside>
   );
 }
 
 const Log = () => <>{useGame().log.map((l) => <div className="logline" key={l.id}><i>R{l.round}</i><Rich m={l.message} z={1} /></div>)}</>;
 
-const TABS: [Tab, () => JSX.Element][] = [['tile', TilePane], ['assets', Assets], ['log', Log]];
-function Side() {
-  const tab = useCell(activeTab), open = useCell(sideOpen);
-  if (!open) return null;
+function LogPanel() {
+  const open = useCell(logOpen);
+  if (!open) {
+    return (
+      <button type="button" id="log-tab" className="fold-tab box" title="Show Log" onClick={() => logOpen.set(true)}>
+        <Icon n="left" /><Icon n="log" /><span>LOG</span>
+      </button>
+    );
+  }
   return (
-    <aside id="side" className="box">
-      <nav className="tabs">
-        {TABS.map(([t]) => <button key={t} data-tab={t} className={tab === t ? 'on' : ''} onClick={() => activeTab.set(t)}>{t.toUpperCase()}</button>)}
-        <button className="close-tab" title="Hide panel" onClick={() => sideOpen.set(false)}><Icon n="close" /></button>
-      </nav>
-      {TABS.map(([t, Pane]) => <div key={t} id={`pane-${t}`} className="pane" hidden={tab !== t}>{tab === t && <Pane />}</div>)}
+    <aside id="log-panel" className="dock-panel box">
+      <div className="panel-hd">
+        <span className="panel-title"><Icon n="log" />LOG</span>
+        <button type="button" className="panel-fold" title="Collapse log" onClick={() => logOpen.set(false)}><Icon n="right" /></button>
+      </div>
+      <div id="pane-log" className="pane"><Log /></div>
     </aside>
+  );
+}
+
+function AssetsSheet() {
+  const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') assetsOpen.set(false); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const pi = view >= 0 && S.players[view] ? view : (G.myPlayer >= 0 ? G.myPlayer : S.turnOrder[0]);
+  const p = S.players[pi], st = statsOf(pi);
+  const seat = room?.seats.find((x) => x.playerIndex === pi);
+  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [TILES[+k], o] as const);
+  const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
+  const total = Math.max(1, p.cash + st.deposit + st.propertyValue);
+  const cashPct = (Math.max(0, p.cash) / total) * 100;
+  const depPct = (st.deposit / total) * 100;
+  const lotPct = (st.propertyValue / total) * 100;
+  return (
+    <>
+      <div id="assets-backdrop" onClick={() => assetsOpen.set(false)} />
+      <section id="assets-sheet" className="box" style={{ '--pc': hex(p.color) } as CSSProperties}>
+        <div className="as-hd">
+          <div className="as-who">
+            <div className="face-wrap"><Face color={p.color} />{p.jail && <i className="jail-bars" />}{!!p.bankruptRound && <span className="out-stamp">OUT</span>}</div>
+            <div className="as-title">
+              <b>{p.name}</b>
+              <span className="tags">
+                {pi === G.myPlayer && <span className="badge gold">YOU</span>}
+                {seat?.bot && <span className="tag-dim">BOT</span>}
+                {p.jail && <span className="badge">JAIL</span>}
+              </span>
+            </div>
+          </div>
+          <div className="as-worth"><Icon n="star" /><b>{money(st.netWorth)}</b></div>
+          <button type="button" className="panel-fold" title="Close portfolio" onClick={() => assetsOpen.set(false)}><Icon n="close" /></button>
+        </div>
+        <div className="as-switch">
+          {S.turnOrder.map((i) => {
+            const pl = S.players[i], ps = statsOf(i);
+            return (
+              <button key={i} type="button" className={i === pi ? 'on' : ''} style={{ '--pc': hex(pl.color) } as CSSProperties}
+                onClick={() => { viewedPlayer.set(i); focusTok(i); }}>
+                <span className="pl-ref">{pl.name}</span>
+                <small>{money(ps.netWorth)}</small>
+              </button>
+            );
+          })}
+        </div>
+        <div className="as-summary">
+          <div className="as-bar">
+            {cashPct > 0 && <i className="b-cash" style={{ width: `${cashPct}%` }} />}
+            {depPct > 0 && <i className="b-dep" style={{ width: `${depPct}%` }} />}
+            {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
+          </div>
+          <div className="as-metrics">
+            <span><i className="dot b-cash" />CASH <b className="gold">{money(p.cash)}</b></span>
+            <span><i className="dot b-dep" />DEPOSIT <b className="good">{money(st.deposit)}</b></span>
+            <span><i className="dot b-lot" />LOTS <b>{money(st.propertyValue)}</b></span>
+          </div>
+          {p.deposit && <div className="note">Fixed deposit {money(p.deposit.principal)}: pays {money(p.deposit.principal + depositInterest(p.deposit.principal, p.deposit.termRounds))} in {p.deposit.placedRound + p.deposit.termRounds - S.round} round{p.deposit.placedRound + p.deposit.termRounds - S.round === 1 ? '' : 's'}.</div>}
+        </div>
+        <div className="as-body">
+          {!mine.length ? <div className="empty">No properties yet.</div> : (
+            <div className="as-grid">
+              {keys.map((k) => {
+                const items = mine.filter(([t]) => (t.region || 'inv') === k);
+                const mono = k !== 'inv' && items.some(([t]) => hasMonopoly(S, t));
+                return (
+                  <div className="as-grp" key={k}>
+                    <div className="as-grp-hd">
+                      <span>{(k === 'inv' ? 'INVESTMENTS' : REGIONS[k][0]).toUpperCase()}</span>
+                      {mono && <span className="deed-mono">×1.3</span>}
+                    </div>
+                    <div className="as-list">
+                      {items.map(([t, o]) => (
+                        <div className="item" key={t.i} data-tile={t.i} onClick={() => { lookAtTile(t.i); assetsOpen.set(false); }}>
+                          <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} />
+                          <Flag name={t.name} />
+                          <span className="grow">{t.name}</span>
+                          {o.mortgaged && <span className="pill red">MORT</span>}
+                          {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -323,12 +428,11 @@ export function Hud() {
         <Players />
         <Sysbar />
       </div>
-      <Side />
+      <TilePanel />
+      <LogPanel />
+      <AssetsSheet />
       <Actions />
       <DeedHand />
-      <div id="camctl" className="box">
-        {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm ghost" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
-      </div>
     </div>
   );
 }

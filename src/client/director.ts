@@ -7,7 +7,7 @@ import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActi
 import { POS } from './render/layout';
 import { finishTweens, shakeCamera, wait } from './render/scene';
 import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState, tokenSpot } from './stage';
-import { G, actionBtn, activeTab, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
+import { G, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, tileOpen, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
 import { money } from './ui/bits';
 
@@ -109,7 +109,7 @@ export function restore(m: { myPlayer: number; state: GameState; openAsk: Ev | n
   reset();
   paused.set(!!m.paused);
   Object.assign(G, { S: m.state, myPlayer: m.myPlayer });
-  viewedPlayer.set(m.myPlayer); selectedTile.set(-1); activeTab.set('tile'); hudLive.set(true);
+  viewedPlayer.set(m.myPlayer); selectedTile.set(-1); tileOpen.set(false); assetsOpen.set(false); hudLive.set(true);
   session.set({ ...session.get(), view: 'game' });
   showState(m.state);
   enterGame();
@@ -147,7 +147,7 @@ const myPlayerFromRoom = () => { const r = session.get().room; return r?.seats.f
 async function play(ev: Ev) {
   if (ev.t === 'start') {
     Object.assign(G, { S: ev.state, myPlayer: myPlayerFromRoom() });
-    viewedPlayer.set(G.myPlayer); selectedTile.set(-1); activeTab.set('tile'); lastRoll.set(null); hudLive.set(false);
+    viewedPlayer.set(G.myPlayer); selectedTile.set(-1); tileOpen.set(false); assetsOpen.set(false); lastRoll.set(null); hudLive.set(false);
     session.set({ ...session.get(), view: 'game' });
     showState(ev.state);
     enterGame();

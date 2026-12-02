@@ -33,14 +33,14 @@ export const statsOf = (i: number) => (cachedPlayerStats[i] ??= stats(state(), i
 export const bumpAssets = () => { cachedPlayerStats = []; bump(); };
 
 // ---- The rest of the screen: a cell each, so a change wakes only the parts that show it, not everything that shows the game ----
-export type Tab = 'tile' | 'assets' | 'log';
 export interface Button { label: string; click(): void; spaceShortcut?: boolean; submitAnswer?(value: Answer): void } // submitAnswer: the question behind the button takes other answers too (the roll question: the dev panel's commands)
 export const hudLive = cell(false); // true once the turn order is settled
 export const stageOnly = cell(false); // dev: hide the screen's chrome so the 3D board stands alone
 export const selectedTile = cell(-1);
 export const viewedPlayer = cell(-1);
-export const activeTab = cell<Tab>('tile');
-export const sideOpen = cell(false);
+export const tileOpen = cell(false);
+export const logOpen = cell(true);
+export const assetsOpen = cell(false);
 export const lastRoll = cell<[number, number] | null>(null);
 export const actionBtn = cell<Button | null>(null);
 export const waitingFor = cell(-1);
