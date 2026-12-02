@@ -6,7 +6,7 @@ import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
 import { POS } from './render/layout';
 import { finishTweens, shakeCamera, wait } from './render/scene';
-import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState, tokenSpot } from './stage';
+import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState } from './stage';
 import { G, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, tileOpen, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
 import { money } from './ui/bits';
@@ -198,9 +198,7 @@ async function play(ev: Ev) {
       if (!isTabHidden()) {
         playCash(ev.delta, tokens[ev.player]?.g.position);
         if (ev.delta <= -500) triggerCardHit(ev.player);
-        const text = (ev.delta > 0 ? '+' : '') + money(ev.delta), tone = ev.delta > 0 ? 'good' : 'bad', at = tokenSpot(ev.player);
-        if (at) floatText(at[0], at[1], text, tone);
-        floatCard(ev.player, text, tone);
+        floatCard(ev.player, (ev.delta > 0 ? '+' : '') + money(ev.delta), ev.delta > 0 ? 'good' : 'bad');
       }
       bumpAssets();
       return;

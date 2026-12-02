@@ -5,7 +5,7 @@ import { playTileHover, playTileSelect } from './audio';
 import { addToken, clearTokens, initActors, placeAt, setActive, tokens, updateActors } from './render/actors';
 import { createBoard } from './render/board';
 import { POS } from './render/layout';
-import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, render, renderer, resetView, toScreen, updateCamera, updateTweens } from './render/scene';
+import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
 import { strike } from './render/strike';
 import { FLOAT, initWorld, updateWorld } from './render/world';
 import { DEMO_LOTS, DEMO_TOKEN_TILES } from './seed';
@@ -87,13 +87,6 @@ export function selectTile(i: number) {
     tileOpen.set(false);
   }
   board.select(i);
-}
-
-export function tokenSpot(pi: number): [number, number] | null {
-  const t = tokens[pi];
-  if (!t) return null;
-  const [fx, fy] = toScreen(new THREE.Vector3(t.g.position.x, t.g.position.y + 3.8, t.g.position.z)), r = renderer.domElement.getBoundingClientRect();
-  return fx < 0 || fx > 1 || fy < 0 || fy > 1 ? null : [r.left + fx * r.width, r.top + fy * r.height];
 }
 
 function bindCanvas(signal: AbortSignal) {
