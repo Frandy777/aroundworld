@@ -203,6 +203,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 28px); bottom: -46px; z-index: 15;
   display: flex; justify-content: center; align-items: flex-end; gap: 8px; pointer-events: none;
 }
+#hand:has(.deed:hover) { z-index: 22; }
 .hand-track {
   pointer-events: auto; max-width: 100%; overflow-x: auto; overflow-y: hidden;
   padding: 58px 8px 0; scrollbar-width: none;
@@ -230,9 +231,13 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 .deed + .deed { margin-left: var(--overlap, 6px); }
 .deed.mono { border-image-source: var(--fr-gold); }
-.deed:hover, .deed.sel {
+.deed.sel {
+  z-index: 20; border-image-source: var(--fr-gold); background: #1c2747 padding-box;
+  transform: translateY(-10px);
+}
+.deed:hover {
   z-index: 30; border-image-source: var(--fr-gold); background: #1c2747 padding-box;
-  transform: translateY(-50px);
+  transform: translateY(-48px);
 }
 .hand-row:has(.deed:hover) .deed:hover ~ .deed { transform: translateX(var(--push, 14px)); }
 .deed.mort { background: #1b1322 padding-box; border-image-source: var(--fr-red); }
