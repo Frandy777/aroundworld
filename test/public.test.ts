@@ -146,8 +146,9 @@ test('a deposit pays out principal + interest at turn start once matured', async
 test('a shortfall withdraws the deposit early: principal only, no interest', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  const availableCash = 500, principal = 3 * DEPOSIT_STEP;
   const rent = Math.round(TILES[SYD].price * BALANCE.city.rentRatios[3]);
+  const availableCash = Math.min(500, Math.max(0, rent - 1));
+  const principal = Math.ceil((rent - availableCash) / DEPOSIT_STEP) * DEPOSIT_STEP;
   setCash(g, A, availableCash);
   setDep(g, A, principal, Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2), 1);
   give(g, SYD, B, 3);

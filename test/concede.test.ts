@@ -5,7 +5,7 @@
 // meanwhile goes to the bank.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, host, start, orderRig, give, setCash, setDep, goto, answer, playUntil, settle, cash, cur } from './harness.ts';
+import { Game, host, start, orderRig, give, setCash, setDep, goto, answer, playUntil, settle, cash, cur, TILES, BALANCE, FORCED_MORTGAGE_RATE } from './harness.ts';
 
 test('concede during own roll ask: out at once, turn ends, next player asked', async () => {
   const { g, h } = await start(3, { dev: false, rig: [...orderRig(3), 1, 2] });
@@ -75,10 +75,13 @@ test('restart mid-turn: the conceded bankruptcy is re-applied', async () => {
 test('concede mid mortgage-pick: the ask\'s continuation must not touch the estate', async () => {
   const { g, h } = await start(3);
   const [A, B] = g.S.turnOrder;
-  give(g, 1, A, 0); // Wellington: mortgaging raises 800
-  give(g, 2, A, 0); // Canberra: 900 more — enough to avoid a forced mortgage
-  give(g, 3, B, 1); // Sydney Lv 1: rent 650
-  setCash(g, A, 500);
+  const welRaise = Math.floor(TILES[1].price * FORCED_MORTGAGE_RATE);
+  const sydRent = Math.round(TILES[3].price * BALANCE.city.rentRatios[1]);
+  const paid = Math.max(0, sydRent - Math.floor(welRaise / 2));
+  give(g, 1, A, 0); // Wellington: mortgaging alone covers the shortfall
+  give(g, 2, A, 0); // Canberra: second option so a choice is offered
+  give(g, 3, B, 1); // Sydney Lv 1
+  setCash(g, A, paid);
   await goto(g, h, A, 3);
   const pick = h.pending;
   assert(pick && pick.prompt.k === 'pick' && pick.prompt.rule.k === 'raise' && pick.player === A, 'mortgage-to-pay question is up');
@@ -97,10 +100,14 @@ test('concede mid mortgage-pick: the ask\'s continuation must not touch the esta
 test('the creditor concedes mid pick: the payment goes to the bank', async () => {
   const { g, h } = await start(3);
   const [A, B] = g.S.turnOrder;
+  const welRaise = Math.floor(TILES[1].price * FORCED_MORTGAGE_RATE);
+  const sydRent = Math.round(TILES[3].price * BALANCE.city.rentRatios[1]);
+  const paid = Math.max(0, sydRent - Math.floor(welRaise / 2));
+  const shortfall = sydRent - paid;
   give(g, 1, A, 0);
   give(g, 2, A, 0);
   give(g, 3, B, 1);
-  setCash(g, A, 500);
+  setCash(g, A, paid);
   await goto(g, h, A, 3);
   const pick = h.pending;
   assert(pick && pick.player === A, 'mortgage-to-pay question is up');
@@ -112,7 +119,7 @@ test('the creditor concedes mid pick: the payment goes to the bank', async () =>
   await answer(g, h, [1]); // A mortgages Wellington
   assert.equal(g.S.ownedByTile[1].mortgaged, true, 'Wellington mortgaged');
   assert.equal(g.S.ownedByTile[1].owner, A);
-  assert.equal(cash(g, A), 800 - 150, 'the rest of the 650 rent went to the bank, not to B');
+  assert.equal(cash(g, A), welRaise - shortfall, 'the rest of the rent went to the bank, not to B');
   assert.equal(cash(g, B), 0, 'bankruptcy took what B had collected');
   g.dispose();
 });

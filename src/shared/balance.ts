@@ -25,20 +25,20 @@ export const DEFAULT_BALANCE = {
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
   city: {
-    upgradeCostRatio: 0.25, rentRatios: [0.1, 0.25, 0.5, 1] as FourLevels, monopolyRentBonus: 0.5,
+    upgradeCostRatio: 0.25, rentRatios: [0.15, 0.4, 0.8, 1.5] as FourLevels, monopolyRentBonus: 0.5,
     priceScale: 1, priceOverrides: {} as Record<string, number>,
   },
   invest: {
-    prices: { transport: 2000, build: 4000, military: 3000, choke: 1500, oil: 2000, bbc: 3000, devil: 3000 },
-    transportRents: [500, 1000, 2000] as ThreeLevels, chokeTolls: [200, 300, 400, 500] as FourLevels,
+    prices: { transport: 2000, build: 4000, military: 3000, choke: 2000, oil: 2000, bbc: 3000, devil: 3000 },
+    transportRents: [500, 1000, 2000] as ThreeLevels, chokeTolls: [100, 150, 200, 250] as FourLevels,
     oilPassBonus: 400, bbcNewsBonus: 200, devilsIslandJailBonus: 700, devilsIslandBailFee: 700, militaryStrikeFee: 500,
   },
   special: {
     prices: { Singapore: 5000, 'Hong Kong': 5000, Pyongyang: 4000, Zurich: 4000, 'New York': 5000, 'Las Vegas': 3000, Rio: 4000, Jerusalem: 3000 },
     upgradeCosts: { Singapore: 4000, 'Hong Kong': 3000, Pyongyang: 2000, Zurich: 3000, 'New York': 4000, 'Las Vegas': 2000, Rio: 3000, Jerusalem: 2000 },
-    hongKongRates: [0.05, 0.1, 0.15] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
-    pyongyangRentDiscounts: [0.1, 0.15, 0.2] as ThreeLevels, zurichBonuses: [100, 200, 300] as ThreeLevels,
-    newYorkBonuses: [200, 300, 500] as ThreeLevels, rioBonuses: [200, 500, 1000] as ThreeLevels,
+    hongKongRates: [0.03, 0.05, 0.07] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
+    pyongyangRentDiscounts: [0.1, 0.15, 0.2] as ThreeLevels, zurichBonuses: [50, 100, 150] as ThreeLevels,
+    newYorkBonuses: [200, 300, 500] as ThreeLevels, rioBonuses: [150, 300, 450] as ThreeLevels,
     lasVegasPerPip: [300, 500, 700] as ThreeLevels, jerusalemPerPip: [100, 200, 300] as ThreeLevels,
   },
   casino: {

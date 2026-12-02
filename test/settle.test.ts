@@ -10,63 +10,72 @@
 //   choices   — only owned lots can be mortgaged, once each; deposits and bets obey their limits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, give, setCash, draw, goto, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH } from './harness.ts';
+import { start, give, setCash, draw, goto, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, BALANCE, FORCED_MORTGAGE_RATE } from './harness.ts';
 
 const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'), BANK = kindAt('bank');
 const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
+const welRaise = Math.floor(TILES[WEL].price * FORCED_MORTGAGE_RATE);
+const canRaise = Math.floor(TILES[CAN].price * FORCED_MORTGAGE_RATE);
 
 test('a shortfall hands over the cash first, then opens a mortgage pick at half the lot value', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, WEL, A, 0); // half of 1600 → 800
-  give(g, CAN, A, 0); // 900
-  give(g, SYD, B, 1); // rent 650
-  setCash(g, A, 500);
+  const rent = Math.round(TILES[SYD].price * BALANCE.city.rentRatios[1]);
+  const paid = Math.max(0, rent - Math.floor(welRaise / 2));
+  const need = rent - paid;
+  give(g, WEL, A, 0);
+  give(g, CAN, A, 0);
+  give(g, SYD, B, 1);
+  setCash(g, A, paid);
   await goto(g, h, A, SYD);
   const pick = asked(h, 'pick');
   assert.equal(pick.player, A);
   assert.equal(pick.prompt.rule.k, 'raise');
   assert.equal(cash(g, A), 0, 'the cash is already paid');
-  assert.equal(cash(g, B), START_CASH + 500, 'the creditor received it');
+  assert.equal(cash(g, B), START_CASH + paid, 'the creditor received it');
   assert.equal(pick.prompt.rule.cash, 0);
-  assert.equal(pick.prompt.rule.need, 150, 'what is still owed');
+  assert.equal(pick.prompt.rule.need, need, 'what is still owed');
   assert.deepEqual(pick.prompt.items, [
-    { index: WEL, level: 0, amount: 800 },
-    { index: CAN, level: 0, amount: 900 },
+    { index: WEL, level: 0, amount: welRaise },
+    { index: CAN, level: 0, amount: canRaise },
   ]);
   await answer(g, h, [WEL]);
   assert.equal(g.S.ownedByTile[WEL].mortgaged, true);
   assert.equal(g.S.ownedByTile[CAN].mortgaged, false, 'spared');
-  assert.equal(cash(g, A), 800 - 150);
-  assert.equal(cash(g, B), START_CASH + 650);
+  assert.equal(cash(g, A), welRaise - need);
+  assert.equal(cash(g, B), START_CASH + rent);
 });
 
 test('when even the cheapest lot cannot be spared, everything is mortgaged without asking', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, WEL, A, 0); give(g, CAN, A, 0); // half values 800 + 900
-  give(g, SYD, B, 2); // rent 1300
-  setCash(g, A, 300); // pays the 300 in cash; the other 1,000 needs both lots — never without the cheapest
+  const rent = Math.round(TILES[SYD].price * BALANCE.city.rentRatios[2]);
+  const need = canRaise + Math.floor(welRaise / 2); // exceeds either single lot; needs both
+  const paid = Math.max(0, rent - need);
+  give(g, WEL, A, 0); give(g, CAN, A, 0);
+  give(g, SYD, B, 2);
+  setCash(g, A, paid);
   await goto(g, h, A, SYD);
   assert.equal(g.S.ownedByTile[WEL].mortgaged, true);
   assert.equal(g.S.ownedByTile[CAN].mortgaged, true);
   assert(!h.evs.some((e) => e.t === 'ask' && e.prompt.k === 'pick'), 'nothing to choose, nothing asked');
-  assert.equal(cash(g, A), 1700 - 1000);
-  assert.equal(cash(g, B), START_CASH + 1300);
+  assert.equal(cash(g, A), welRaise + canRaise - (rent - paid));
+  assert.equal(cash(g, B), START_CASH + rent);
   assert.equal(h.pending.player, B);
 });
 
 test('what cannot be raised pays the creditor as the estate goes bankrupt', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, WEL, A, 0); // can raise 800
-  give(g, SYD, B, 3); // rent 2600
-  setCash(g, A, 300); // can raise 1100 in all
+  const paid = 300;
+  give(g, WEL, A, 0);
+  give(g, SYD, B, 3);
+  setCash(g, A, paid);
   await goto(g, h, A, SYD);
   assert.equal(g.S.players[A].bankruptRound, 1);
   assert.equal(g.S.ownedByTile[WEL], undefined, 'the property returns to the bank');
   assert.equal(cash(g, A), 0);
-  assert.equal(cash(g, B), START_CASH + 1100, 'the creditor receives what could be raised');
+  assert.equal(cash(g, B), START_CASH + paid + welRaise, 'the creditor receives what could be raised');
   assert(g.S.over, 'a two-player game ends there');
   assert(h.evs.findLast((e) => e.t === 'over'));
 });
