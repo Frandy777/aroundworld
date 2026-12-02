@@ -1,6 +1,5 @@
 .modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(6, 9, 18, 0.56); }
 .modal::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-conic-gradient(rgba(0, 0, 0, 0.16) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-:root:has(#hud) .modal { padding-right: var(--cr); }
 .card { width: min(464px, 92vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--bg-solid) padding-box; animation: pop 0.12s steps(2); }
 .card.wide { width: min(640px, 94vw); }
 @keyframes pop { 0% { transform: translateY(-8px); } 50% { transform: translateY(2px); } 100% { transform: none; } }

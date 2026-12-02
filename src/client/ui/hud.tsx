@@ -32,7 +32,7 @@ function Sysbar() {
     else { activeTab.set('log'); sideOpen.set(true); }
   };
   return (
-    <div id="sysbar">
+    <div id="sysbar" className="box">
       <div className="tools">
         <button className={`btn sm ghost${open ? ' lit' : ''}`} id="btn-log" title="Inspector & Log" onClick={toggleLog}><Icon n="log" /></button>
         <button className="btn sm ghost" id="btn-help" title="How to play" onClick={() => void openRules()}><Icon n="help" /></button>
@@ -104,19 +104,22 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
         {p.jail && <i className="jail-bars" title="In jail" />}
         {!!p.bankruptRound && <span className="out-stamp">OUT</span>}
       </div>
-      <div className="nm">
-        <span className="pl-title">{p.name}</span>
-        <span className="tags">
-          {i === G.myPlayer && <span className="badge gold">YOU</span>}
-          {seat?.bot && <span className="tag-dim" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
-          {offline && <span className="badge dim">OFF</span>}
-          {p.party && <span className="badge blue">PARTY</span>}
-          {p.stay && <span className="badge blue">STAY</span>}
-          {p.deposit && <span className="badge green" title={`Fixed deposit ${money(p.deposit.principal)} · ${p.deposit.termRounds} rounds`}>DEP</span>}
-        </span>
-      </div>
-      <div className="meta">
+      <div className="p-main">
+        <div className="nm">
+          <span className="pl-title">{p.name}</span>
+          <span className="tags">
+            {i === G.myPlayer && <span className="badge gold">YOU</span>}
+            {seat?.bot && <span className="tag-dim" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
+            {offline && <span className="badge dim">OFF</span>}
+            {p.party && <span className="badge blue">PARTY</span>}
+            {p.stay && <span className="badge blue">STAY</span>}
+            {p.deposit && <span className="badge green" title={`Fixed deposit ${money(p.deposit.principal)} · ${p.deposit.termRounds} rounds`}>DEP</span>}
+          </span>
+        </div>
         <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
+      </div>
+      <div className="p-stats">
+        <div className="worth" title="Total net worth"><Icon n="star" />{money(s.netWorth)}</div>
         <div className="sub">
           <span title="Cities"><Icon n="city" />{s.cities}</span>
           <span title="Investments"><Icon n="brief" />{s.investments}</span>
@@ -315,15 +318,15 @@ export function Hud() {
   if (!live) return null;
   return (
     <div id="hud">
-      <Topbar />
-      <div id="col">
-        <Sysbar />
+      <div id="top-hud">
+        <Topbar />
         <Players />
-        <Side />
+        <Sysbar />
       </div>
+      <Side />
       <Actions />
       <DeedHand />
-      <div id="camctl">
+      <div id="camctl" className="box">
         {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm ghost" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
       </div>
     </div>

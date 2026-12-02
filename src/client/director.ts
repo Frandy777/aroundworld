@@ -125,7 +125,7 @@ const activeCardFloats: Record<number, number> = {};
 function floatCard(pi: number, text: string, tone: string) {
   const r = cashEls[pi]?.getBoundingClientRect();
   if (!r) return;
-  floatText(r.right, r.top - 32 * (activeCardFloats[pi] ||= 0), text, `${tone} hud`);
+  floatText(r.left + r.width / 2, r.bottom + 8 + 32 * (activeCardFloats[pi] ||= 0), text, `${tone} hud`);
   activeCardFloats[pi]++;
   setTimeout(() => activeCardFloats[pi]--, 1500);
 }
