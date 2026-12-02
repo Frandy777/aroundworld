@@ -67,7 +67,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .ver { color: var(--dim); opacity: 0.8; text-shadow: 0 2px 0 var(--ink); }
 
 @property --cr { syntax: '<length>'; inherits: true; initial-value: 0px; }
-:root { --m: 14px; }
+:root { --m: 14px; --rail-w: 236px; }
 
 #top-hud {
   position: fixed; top: 12px; left: 14px; right: 14px; height: 52px; z-index: 12;
@@ -76,7 +76,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #top-hud > * { pointer-events: auto; }
 
 #topbar {
-  flex: none; display: flex; align-items: center; padding: 0 14px;
+  flex: none; width: var(--rail-w); display: flex; align-items: center; justify-content: center; padding: 0 10px;
 }
 #round { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 #round .lbl { color: var(--dim); letter-spacing: 1px; font-size: 18px; }
@@ -86,12 +86,12 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 @keyframes blink { 50% { opacity: 0.5; } }
 
 /* Unified utility dock buttons (camera controls + system tools) */
-#sysbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+#sysbar { flex: none; width: var(--rail-w); display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px; }
 #sysbar .tools { display: flex; align-items: center; gap: 3px; }
 #sysbar .dock-sep { width: 2px; height: 28px; background: var(--line); flex: none; }
 #camctl { display: grid; grid-template-columns: repeat(2, 20px); gap: 2px; }
 #sysbar .btn {
-  margin: 0; width: 30px; height: 30px; padding: 0; border: 0; border-image: none;
+  margin: 0; width: 28px; height: 28px; padding: 0; border: 0; border-image: none;
   background: transparent; color: var(--txt);
   box-shadow: none; opacity: 0.82; filter: none;
 }
@@ -178,7 +178,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 
 /* Collapsible left (Tile) & right (Log) dock panels */
 .dock-panel {
-  position: fixed; width: 268px; z-index: 18;
+  position: fixed; width: var(--rail-w); z-index: 18;
   display: flex; flex-direction: column; min-height: 0;
   background: rgba(13, 18, 32, 0.94) padding-box;
 }
@@ -217,6 +217,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #log-tab { top: 72px; right: 14px; }
 
 .pane { padding: 10px; overflow-y: auto; flex: 1; }
+#pane-tile .hd { padding: 6px 10px 5px; }
 .logline { padding: 4px 0; border-bottom: 2px dotted rgba(255, 255, 255, 0.1); color: var(--mist); }
 .logline i { color: var(--dim); font-style: normal; margin-right: 6px; }
 
@@ -224,7 +225,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #assets-backdrop { position: fixed; top: 68px; left: 0; right: 0; bottom: 0; z-index: 27; }
 #assets-sheet {
   position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
-  width: min(640px, calc(100vw - 590px)); min-width: 460px; max-height: calc(100vh - 196px);
+  width: min(640px, calc(100vw - 2 * var(--rail-w) - 44px)); min-width: 460px; max-height: calc(100vh - 196px);
   z-index: 28; display: flex; flex-direction: column; min-height: 0;
   background: rgba(13, 18, 32, 0.97) padding-box;
   animation: pop 0.1s steps(2);
