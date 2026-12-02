@@ -71,8 +71,8 @@
 .grp, .tbl tr.cur td, .row.sum > b { font: var(--fs-md) / 26px var(--font-md); }
 .row.sum { align-items: baseline; }
 
-.news { --f: var(--fr-paper); border-width: 8px; border-image-slice: 4; border-image-width: 8px; background: #f1e8cf padding-box; color: #1a1c2c; animation: spin 0.55s steps(10); }
-@keyframes spin { from { transform: rotate(-540deg) scale(0.1); opacity: 0; } }
+.news { --f: var(--fr-paper); border-width: 8px; border-image-slice: 4; border-image-width: 8px; background: #f1e8cf padding-box; color: #1a1c2c; animation: slap 0.55s steps(1); }
+@keyframes slap { 0% { transform: translateY(-96px); } 10% { transform: translateY(-94px); } 20% { transform: translateY(-90px); } 30% { transform: translateY(-84px); } 40% { transform: translateY(-76px); } 50% { transform: translateY(-64px); } 60% { transform: translateY(-52px); } 70% { transform: translateY(-36px); } 80% { transform: translateY(-18px); } 90% { transform: translateY(4px); } }
 .news .hd { background: none; border-bottom: 6px double #1a1c2c; color: #1a1c2c; justify-content: center; margin: 0 12px; padding: 6px 0 2px; }
 .news b, .news h3 { color: inherit; }
 .news h3 { margin: 0; font: var(--fs-hd) / 34px var(--font-hd); }
