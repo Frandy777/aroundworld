@@ -11,13 +11,12 @@ import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, R
 import { reply } from '../asks';
 import { playCasinoResult, playCasinoTick, playGameOver, playNewsSpin, playOrderReady, playOrderTick, playUiStep } from '../audio';
 import { outlineVar } from '../render/art';
-import { pace } from '../render/scene';
 import { G, cardsSetAside, paused, state, useCell, type Cell } from '../store';
 import { Blocks, Die, Face, Flag, Icon, Pips, Rich, hex, money, tileHead } from './bits';
 import { TileBody } from './tile';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms / pace.speed));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function Card({ title, sub = '', tone = 0x333b66, ink = '#fff', cls = '', dismiss, peek = !dismiss, foot, auto, children }: {
   title: ReactNode; sub?: ReactNode; tone?: number; ink?: string; cls?: string; dismiss?: string; peek?: boolean; foot?: ReactNode; auto?: ReturnType<typeof useAuto>; children?: ReactNode;
@@ -53,7 +52,7 @@ function useAuto(ms: number, fn: () => void) {
       const now = performance.now(), dt = now - last;
       last = now;
       if (held.current || cardsSetAside.get() || paused.get() || document.hidden) return;
-      gone += (dt * pace.speed) / ms;
+      gone += dt / ms;
       setTicks(Math.max(0, Math.ceil((1 - gone) * TICKS)));
     }, 50);
     const wake = () => { last = performance.now(); };

@@ -20,6 +20,7 @@ export type C2S =
   | { t: 'settings'; settings: Settings }
   | { t: 'start' }
   | { t: 'bot'; seat: number; strategy?: BotStrategy } // host: add a bot, change its strategy, or (without strategy on a bot seat) remove it
+  | { t: 'sync'; id: number }
   | { t: 'answer'; id: number; value: unknown }
   | { t: 'bankrupt' }
   | { t: 'pause'; paused: boolean } // dev room, host: freeze every question's clock (the game still takes real answers)

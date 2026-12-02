@@ -117,6 +117,7 @@ export type Ev =
   | { t: 'notice'; notice: Notice }
   | { t: 'news'; card: NewsCard }
   | { t: 'casino'; view: CasinoView }
+  | { t: 'sync'; id: number }
   | { t: 'ask'; id: number; player: number; prompt: Prompt }
   | { t: 'clock'; remainingMs: number; totalMs?: number } // the open prompt takes its default answer in `remainingMs` if nobody answers first (set again when somebody connects or leaves; 0: no clock — the game waits, or the player is a bot)
   | { t: 'paused'; paused: boolean } // a dev room froze or unfroze its question clocks: no prompt times out while frozen, answers are still taken

@@ -5,20 +5,18 @@ import { playBankruptOut, playCash, playJailClang, playLotBuy, playLotMortgage, 
 import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
 import { POS } from './render/layout';
-import { finishTweens, pace, shakeCamera, wait } from './render/scene';
+import { finishTweens, shakeCamera, wait } from './render/scene';
 import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState, tokenSpot } from './stage';
 import { G, actionBtn, activeTab, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
 import { money } from './ui/bits';
 
-// The director plays the server's events on this client's screen, one at a time. The server runs ahead (it only waits for decisions): `G.S` is the game
-// as far as the screen has got, so a log line, a payment or a purchase appears when its animation does. Questions are asked of one player at a time; the
-// others see who is being waited for. When the screen is far behind (a burst of events after a stall) it plays faster, in proportion to what is waiting.
+// The director plays server events in order at a steady speed. `G.S` reflects what the screen has played so far, so a payment or a purchase appears with
+// its animation. A sync acknowledgement tells the server this client has played through the preceding events, so the next question can open.
 const queue: Ev[] = [];
 let running = false;
 let playbackEpoch = 0; // a reset (a snapshot, a new game, leaving) ends whatever was being played
 let onLeaveRoom = () => {};
-const SPEEDUP_BACKLOG = 25, MAX_SPEED = 4; // waiting events past this many speed everything up, to this much at most: a single turn's burst (~20 events) fits under the line and plays at 1x
 
 /** Hold on to a promise, but forget what comes after it if the director was reset meanwhile. */
 const live = <T>(p: Promise<T>): Promise<T> => { const e = playbackEpoch; return p.then((v) => (e === playbackEpoch ? v : new Promise<T>(() => {}))); };
@@ -63,7 +61,6 @@ function reset() {
   playbackEpoch++;
   queue.length = 0;
   running = false;
-  pace.speed = 1;
   forget();
   activeAutoCard = null;
   promptClock = null; askedPlayer = -1; showClock();
@@ -102,10 +99,9 @@ async function pump() {
   running = true;
   const e = playbackEpoch;
   while (queue.length && e === playbackEpoch) {
-    pace.speed = Math.min(MAX_SPEED, Math.max(1, queue.length / SPEEDUP_BACKLOG)); // each event is played at the speed its backlog asks for when it starts
     try { await play(queue.shift()!); } catch (err) { console.error(err); }
   }
-  if (e === playbackEpoch) { pace.speed = 1; running = false; }
+  if (e === playbackEpoch) running = false;
 }
 
 /** The screen as a snapshot says the game is now (joining a running game, or coming back to it). */
@@ -256,6 +252,7 @@ async function play(ev: Ev) {
       return;
     }
     case 'casino': if (isTabHidden()) openCasinoModal?.card.close(); else await live(showCasino(ev.view, null)); return;
+    case 'sync': send({ t: 'sync', id: ev.id }); return;
     case 'ask': return ask(ev.id, ev.player, ev.prompt);
     case 'over': {
       apply(S, ev);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { POS } from './render/layout';
-import { pace, renderer, toScreen } from './render/scene';
+import { renderer, toScreen } from './render/scene';
 import { loop } from './stage';
 import { cards, soundMuted, soundVolume } from './store';
 
@@ -9,7 +9,6 @@ interface Graph {
   ctx: BaseAudioContext;
   out: AudioNode;
   noise: AudioBuffer;
-  scale: number;
   now: number;
   track?: (stop: () => void) => void;
 }
@@ -103,7 +102,6 @@ function buildGraph(c: AudioContext, pan: number): Graph {
     ctx: c,
     out,
     noise: noiseBuf!,
-    scale: 1 / Math.sqrt(Math.max(1, pace.speed)),
     now: c.currentTime,
     track: (stop) => activeStops.add(stop),
   };
@@ -155,8 +153,8 @@ interface ToneOpts {
 }
 
 function tone(g: Graph, o: ToneOpts) {
-  const t0 = g.now + (o.delay ?? 0) * g.scale;
-  const dur = Math.max(0.012, o.dur * g.scale);
+  const t0 = g.now + (o.delay ?? 0);
+  const dur = Math.max(0.012, o.dur);
   const atk = Math.min(dur * 0.35, o.attack ?? 0.004);
   const osc = g.ctx.createOscillator();
   const env = g.ctx.createGain();
@@ -195,8 +193,8 @@ interface NoiseOpts {
 }
 
 function noise(g: Graph, o: NoiseOpts) {
-  const t0 = g.now + (o.delay ?? 0) * g.scale;
-  const dur = Math.max(0.006, o.dur * g.scale);
+  const t0 = g.now + (o.delay ?? 0);
+  const dur = Math.max(0.006, o.dur);
   const atk = Math.min(dur * 0.35, o.attack ?? 0.002);
   const src = g.ctx.createBufferSource();
   src.buffer = g.noise;
@@ -222,7 +220,7 @@ function trackStop(g: Graph, nodes: AudioScheduledSourceNode[], endDelaySec: num
   if (!g.track) return;
   const stop = () => { for (const n of nodes) { try { n.stop(); } catch { /* already ended */ } } };
   g.track(stop);
-  setTimeout(() => activeStops.delete(stop), Math.ceil(endDelaySec * g.scale * 1000) + 120);
+  setTimeout(() => activeStops.delete(stop), Math.ceil(endDelaySec * 1000) + 120);
 }
 
 // ---- Sound recipes ----
@@ -784,7 +782,7 @@ export async function renderAuditionPcm(label: string, sampleRate = 44100): Prom
   comp.attack.value = 0.003;
   comp.release.value = 0.12;
   comp.connect(off.destination);
-  const g: Graph = { ctx: off, out: comp, noise: makeNoiseBuffer(off), scale: 1, now: 0.01 };
+  const g: Graph = { ctx: off, out: comp, noise: makeNoiseBuffer(off), now: 0.01 };
   entry[2](g);
   const rendered = await off.startRendering();
   return rendered.getChannelData(0);

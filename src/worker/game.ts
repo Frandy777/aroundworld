@@ -50,6 +50,7 @@ export interface Host {
   bot(player: number): boolean; // a bot is not waited for: it answers after BOT_REPLY_DELAY_MS
   botAnswer?(ask: Extract<Ev, { t: 'ask' }>, game: Game): Promise<Answer> | Answer;
   anyOnline(): boolean;
+  sync?(replaying: boolean): Promise<boolean> | boolean;
   save(): void; // the game waits: write down where it stands
   readonly dev: boolean; // a dev room: its roll question also takes the commands of the dev panel
   onAsk?(ask: Extract<Ev, { t: 'ask' }>): void; // a replay can open a question without broadcasting it
@@ -169,6 +170,7 @@ export class Game {
   private riggedDraws: number[] = [];
   private nextAskId: number;
   private pending: Pending | null = null;
+  private disposed = false;
   private forfeitedPlayers: Set<number>;
   private concededPlayers = new Set<number>();
   private turnTape: TapeEntry[] | null;
@@ -254,23 +256,27 @@ export class Game {
   playerName(player: number) { return this.S.players[player].name; }
 
   // ---- Prompts ----
-  ask(player: number, prompt: Prompt): Promise<Answer> {
+  private cannotAnswer(player: number) { return this.forfeitedPlayers.has(player) || !!this.S.players[player].bankruptRound; }
+  async ask(player: number, prompt: Prompt): Promise<Answer> {
+    const id = this.nextAskId++, replaying = !!this.replayTape;
+    const past = this.next(prompt.k);
+    if (past) return past.value as Answer;
+    const synced = !this.disposed && !this.S.over && !this.cannotAnswer(player) && this.host.sync
+      ? await this.host.sync(replaying) : false;
     return new Promise((resolve) => {
-      const id = this.nextAskId++, replaying = !!this.replayTape;
-      const past = this.next(prompt.k);
-      if (past) return resolve(past.value as Answer);
+      if (this.disposed) return;
+      if (this.S.over) return resolve(fallback(prompt));
       const askEvent = { t: 'ask', id, player, prompt } as const;
       const pend: Pending = { id, player, prompt, askEvent, resolve, deadlineAt: 0, durationMs: 0 };
       this.pending = pend;
-      if (replaying) { // it was asked before the restart: the clients know, and its clock runs on
-        pend.deadlineAt = this.restoredDeadlineAt;
-        this.host.onAsk?.(askEvent);
-        return;
+      const restoringAsk = replaying && !synced;
+      if (restoringAsk) pend.deadlineAt = this.restoredDeadlineAt; // the clients already saw the ask, and its clock runs on
+      else this.emit(askEvent);
+      if (this.cannotAnswer(player)) return this.settle(pend, fallback(prompt));
+      if (!restoringAsk) {
+        this.arm(pend);
+        if (this.turnTape) this.host.save();
       }
-      this.emit(askEvent);
-      if (this.forfeitedPlayers.has(player) || this.S.players[player].bankruptRound) return this.settle(pend, fallback(prompt)); // a gone or bankrupt player is never waited on: the default answer stands
-      this.arm(pend);
-      if (this.turnTape) this.host.save();
       this.host.onAsk?.(askEvent);
     });
   }
@@ -300,13 +306,13 @@ export class Game {
   /** Somebody connected or left: the clock on the open question runs differently now. */
   presence() { if (this.pending) this.arm(this.pending); }
   /** A dev room's pause: no question's clock runs and none is counted a lapse, but answers are still taken. On resume the pending deadline moves forward by the freeze; a question asked in the freeze gets its clock now. */
-  setPaused(paused: boolean) {
+  setPaused(paused: boolean, now = Date.now()) {
     if (paused === !!this.pausedAt) return;
-    if (paused) this.pausedAt = Date.now();
+    if (paused) this.pausedAt = now;
     else {
-      const shift = Date.now() - this.pausedAt, pend = this.pending;
+      const shift = now - this.pausedAt, pend = this.pending;
       this.pausedAt = 0;
-      if (pend?.deadlineAt) { pend.deadlineAt += shift; this.emit({ t: 'clock', remainingMs: pend.deadlineAt - Date.now(), totalMs: pend.durationMs || undefined }); } // its clock picks up where it stood
+      if (pend?.deadlineAt) { pend.deadlineAt += shift; this.emit({ t: 'clock', remainingMs: pend.deadlineAt - now, totalMs: pend.durationMs || undefined }); } // its clock picks up where it stood
       else if (pend) this.arm(pend); // asked in the freeze: it gets the clock its presence allows
     }
     this.emit({ t: 'paused', paused });
@@ -351,7 +357,7 @@ export class Game {
     if (this.pending?.player === player) this.settle(this.pending, fallback(this.pending.prompt));
     if (this.turnTape) this.host.save();
   }
-  dispose() { this.pending = null; }
+  dispose() { this.disposed = true; this.pending = null; }
 
   // ---- Who is who ----
   alive() { return this.S.turnOrder.filter((i) => !this.S.players[i].bankruptRound); }
@@ -487,7 +493,8 @@ export class Game {
   resume(saved: Omit<Saved, 'checkpoint'>) {
     if (this.S.over) return Promise.resolve();
     return new Promise<void>((caughtUp, fail) => {
-      this.replay(saved, caughtUp).then(caughtUp, (err) => { if (this.replayTape) fail(err); else console.error('game crashed', err); });
+      // Let an immediately resolved sync restore the open question before the room reapplies presence and forfeits.
+      this.replay(saved, () => queueMicrotask(caughtUp)).then(caughtUp, (err) => { if (this.replayTape) fail(err); else console.error('game crashed', err); });
     });
   }
 
