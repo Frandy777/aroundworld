@@ -698,7 +698,7 @@ export class Game {
       return;
     }
     if (o.owner === player) {
-      if (o.mortgaged) { if (!this.silent) this.toast(m`${T(i)} is mortgaged`); return; }
+      if (o.mortgaged) return;
       if (t.kind === 'military') return this.strike(player, i);
       if (i === JERU) { await this.jerusalem(player, o); if (this.over()) return; }
       const price = o.level === 0 && this.count(player, 'build') ? 0 : t.upgradeCost;
@@ -718,7 +718,6 @@ export class Game {
     const fee = this.rent(player, t, o);
     if (!fee) {
       if (t.kind === 'choke' || t.name === 'Hong Kong') return this.toll(player, i);
-      if (!this.silent) this.toast(m`${owner.name} owns ${T(i)} (passive effect, no toll)`);
       return;
     }
     await this.pay(player, fee, this.silent ? '' : m`rent at ${T(i, true)}`, { source: t.kind === 'transport' ? 'transportRent' : 'cityRent', tile: i }, o.owner);
@@ -763,7 +762,6 @@ export class Game {
   private async offer(player: number, i: number, mode: 'buy' | 'upgrade', price: number) {
     const p = this.S.players[player];
     if (p.cash >= price) return (await this.ask(player, { k: 'deed', tile: i, mode, price })) === true;
-    if (!this.silent) this.toast(m`${p.name} can't afford to ${mode} ${T(i)}: ${money(price)}`, 'bad');
     this.emit({ t: 'sel', player, tile: i });
     return false;
   }
@@ -806,13 +804,12 @@ export class Game {
         this.give(player, START_BONUS, 'landed on START', { source: 'startLand' });
         if (!this.silent) this.toast(`Landed on START: +${money(START_BONUS)}`, 'good');
         break;
-      case 'jail': if (!this.silent) this.toast(`${p.name} is just visiting`); break;
       case 'gojail':
         await this.sendToJail(player);
         break;
       case 'exchange': {
         const investments = this.owned(player, 'invest');
-        if (!investments) { if (!this.silent) this.toast(`${t.name}: no investments, no dividend`); break; }
+        if (!investments) break;
         if (!this.silent) this.toast(m`${t.name}: +${money(investments * EXCHANGE_DIVIDEND)}`, 'good');
         this.give(player, investments * EXCHANGE_DIVIDEND, this.silent ? '' : `${t.name} dividend`, { source: 'exchangeDividend' });
         break;
@@ -822,7 +819,7 @@ export class Game {
         const amount = percentage
           ? Math.round((p.cash * TAX_PERCENT_CASH_RATE + (p.deposit?.principal ?? 0) * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10
           : this.owned(player, 'city', 'special') * TAX_FLAT_CITY_RATE + this.owned(player, 'invest') * TAX_FLAT_INVEST_RATE;
-        if (!amount) { if (!this.silent) this.toast(`${t.name}: nothing to tax`); break; }
+        if (!amount) break;
         if (!this.silent) this.toast(m`${t.name}: -${money(amount)}`, 'bad');
         await this.pay(player, amount, t.name, { source: percentage ? 'taxPercentage' : 'taxFlat' });
         break;
@@ -836,7 +833,6 @@ export class Game {
         const items = this.mortgageable(player, VOLUNTARY_MORTGAGE_RATE), canDep = this.canDeposit(player);
         if (!items.length) { // nothing to mortgage: the deposit is the only offer, if any
           if (canDep) await this.deposit(player);
-          else if (!this.silent) this.toast(`${t.name}: nothing to do`);
           break;
         }
         const sel = (await this.ask(player, { k: 'pick', of: 'tile', title: 'BANK', sub: [`${p.name} · optional${canDep ? ' · 1/2' : ''}`], tone: t.color,
@@ -876,7 +872,7 @@ export class Game {
     if (variant === 'lucky') {
       const rolls: CasinoRoll[] = [];
       let won = 0, maxBet = Math.floor(p.cash / CASINO_BET_STEP) * CASINO_BET_STEP, jackpots = 0;
-      if (maxBet < minimumBet) { if (!this.silent) this.toast(m`${t.name}: the minimum bet is ${money(minimumBet)}`); return; }
+      if (maxBet < minimumBet) return;
       let w = (await this.ask(player, { k: 'casino', view: { ...view, stage: 'bet', bet: Math.min(CASINO_DEFAULT_BET, maxBet), maxBet } })) as { bet: number; pickedNumber: number };
       for (let n = 1; n <= 2; n++) {
         if (!(await this.pay(player, w.bet, this.silent ? '' : `${t.name} bet`, stake))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
