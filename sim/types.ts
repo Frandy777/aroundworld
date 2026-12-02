@@ -1,3 +1,4 @@
+import type { BalanceConfig, BalanceOverride } from '../src/shared/balance.ts';
 import type { CasinoVariant, InvestKind, RegionKey, TileType } from '../src/shared/data.ts';
 import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
 import type { VisitProbabilities } from './visits.ts';
@@ -28,6 +29,7 @@ export interface SimConfig extends RolloutConfig {
   settings: Settings;
   maxSimRounds: number;
   agents: AgentSpec[];
+  balanceOverride?: BalanceOverride;
 }
 
 export interface DecisionProbe {
@@ -283,9 +285,20 @@ export interface BatchTelemetry {
   };
 }
 
+export interface ReportMeta {
+  createdAt: string;
+  label: string | null;
+  gitSha: string | null;
+  gitDirty: boolean | null;
+  paramsPath: string | null;
+  paramsOverrides: BalanceOverride | null;
+  balance: BalanceConfig;
+}
+
 export interface BalanceReport {
-  schemaVersion: 4;
-  config: Omit<SimConfig, 'workers'>;
+  schemaVersion: 5;
+  config: Omit<SimConfig, 'workers' | 'balanceOverride'>;
+  meta: ReportMeta;
   summary: BatchTelemetry;
   games: GameTelemetry[];
 }

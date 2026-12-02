@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
+import { resolveBalance, type BalanceOverride } from '../src/shared/balance.ts';
 import { TILE_COUNT } from '../src/shared/data.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
-import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type TileTotals, type TileBalance } from './types.ts';
+import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
 export const DECISION_METRICS = [
   ['No-brainer rate', 'noBrainerRate', 'noBrainer'],
@@ -43,7 +44,7 @@ type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankr
       decisions: Pick<BatchTelemetry['fun']['decisions'], typeof DECISION_METRICS[number][1]>;
     };
   fairness: { byAgent: Record<string, AgentStats | undefined>; byTurnOrderSlot: Pick<Fairness, 'winRate'>[] };
-  ledger: CashFlow & { categories: Record<string, CashFlow | undefined> };
+  ledger: CashFlow & { categories: Record<string, CashFlow | undefined>; residual?: number };
   subsystemRates: Pick<BatchTelemetry['subsystemRates'], typeof SUBSYSTEM_METRICS[number][1]> & {
     casino: Record<typeof CASINO_VARIANTS[number], { meanStake: number | null; continueRate: number | null; net: number }>;
   };
@@ -72,8 +73,9 @@ export type DiffGame = Pick<GameTelemetry, 'gameIndex' | 'seed' | 'agentsBySeat'
 };
 
 export interface BalanceDiffInput {
-  schemaVersion: 3 | 4;
+  schemaVersion: 3 | 4 | 5;
   config: Pick<BalanceReport['config'], 'study' | 'games' | 'seed' | 'settings' | 'agents' | 'maxSimRounds'>;
+  meta?: Partial<ReportMeta>;
   summary: DiffSummary;
   games?: readonly DiffGame[];
 }
@@ -102,7 +104,7 @@ function isTileStats(value: unknown): value is Record<string, unknown> {
     && typeof value.lowSampleEarlyBuyer === 'boolean';
 }
 
-function validGame(value: unknown, playerCount: number, schemaVersion: 3 | 4): boolean {
+function validGame(value: unknown, playerCount: number, schemaVersion: BalanceDiffInput['schemaVersion']): boolean {
   const isPlayer = (player: unknown) => typeof player === 'number' && Number.isInteger(player) && player >= 0 && player < playerCount;
   const isPlayerOrder = (players: unknown[]) => players.length === playerCount && players.every(isPlayer) && new Set(players).size === playerCount;
   const isRateCounts = (counts: unknown) => hasNumbers(counts, ['picks', 'opportunities']);
@@ -136,11 +138,41 @@ function validGame(value: unknown, playerCount: number, schemaVersion: 3 | 4): b
 
 type SavedBalanceDiffInput = BalanceDiffInput & { games: readonly DiffGame[] };
 
+function hasBalanceFields(value: unknown, resolved: unknown): boolean {
+  return !isRecord(resolved) || (isRecord(value) && Object.entries(resolved).every(([key, field]) =>
+    Object.hasOwn(value, key) && hasBalanceFields(value[key], field)));
+}
+
+function validateMeta(meta: unknown): void {
+  if (!isRecord(meta)) throw new Error('invalid report meta');
+  for (const key of ['label', 'gitSha', 'paramsPath']) {
+    if (Object.hasOwn(meta, key) && meta[key] !== null && typeof meta[key] !== 'string') {
+      throw new Error(`invalid report meta.${key}`);
+    }
+  }
+  if (Object.hasOwn(meta, 'createdAt') && (typeof meta.createdAt !== 'string' || !Number.isFinite(Date.parse(meta.createdAt)))) {
+    throw new Error('invalid report meta.createdAt');
+  }
+  if (Object.hasOwn(meta, 'gitDirty') && meta.gitDirty !== null && typeof meta.gitDirty !== 'boolean') {
+    throw new Error('invalid report meta.gitDirty');
+  }
+  for (const key of ['balance', 'paramsOverrides']) {
+    if (!Object.hasOwn(meta, key) || (key === 'paramsOverrides' && meta[key] === null)) continue;
+    try {
+      const resolved = resolveBalance(meta[key] as BalanceOverride);
+      if (key === 'balance' && !hasBalanceFields(meta[key], resolved)) throw new Error('incomplete balance snapshot');
+    } catch (error) {
+      throw new Error(`invalid report meta.${key}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+
 function validateReport(report: unknown): asserts report is SavedBalanceDiffInput {
   if (!isRecord(report)) throw new Error('expected a balance report object');
-  if (report.schemaVersion !== 3 && report.schemaVersion !== 4) {
-    throw new Error(`unsupported balance report schema version ${report.schemaVersion ?? '(missing)'} (expected 3 or 4)`);
+  if (report.schemaVersion !== 3 && report.schemaVersion !== 4 && report.schemaVersion !== 5) {
+    throw new Error(`unsupported balance report schema version ${report.schemaVersion ?? '(missing)'} (expected 3, 4, or 5)`);
   }
+  if (Object.hasOwn(report, 'meta')) validateMeta(report.meta);
   const { config, summary, games } = report;
   if (!hasNumbers(config, ['games', 'seed', 'maxSimRounds'])
     || !STUDIES.some((study) => study === config.study)
@@ -174,7 +206,8 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     || !fairness.byTurnOrderSlot.every((slot) => isRecord(slot) && isNullableNumber(slot.winRate))) {
     throw new Error('invalid fairness summary');
   }
-  if (!hasNumbers(ledger, CASH_FIELDS) || !valuesMatch(ledger.categories, (flow) => hasNumbers(flow, CASH_FIELDS))) {
+  if (!hasNumbers(ledger, CASH_FIELDS) || (Object.hasOwn(ledger, 'residual') && !isNumber(ledger.residual))
+    || !valuesMatch(ledger.categories, (flow) => hasNumbers(flow, CASH_FIELDS))) {
     throw new Error('invalid cash ledger');
   }
   if (!isRecord(subsystemRates) || !hasNullableNumbers(subsystemRates, SUBSYSTEM_METRICS.map(([, key]) => key))

@@ -1,6 +1,7 @@
 import { DECISION_METRICS, SUBSYSTEM_METRICS, TILE_METRICS, type BalanceDiffInput, type CashFlow, type DiffGame, type TileStats } from './diff-input.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { benjaminiHochberg, compareMedians, compareRatios, formatPValue, MIN_TEST_GAMES, uniformityChiSquare, type ComparisonResult, type RatioSample } from './stats.ts';
+import { evaluateScorecard, markdownScorecardDiff, markdownTable as table } from './targets.ts';
 
 export { readBalanceReport, type BalanceDiffInput } from './diff-input.ts';
 
@@ -22,9 +23,6 @@ function formatDelta(delta: MetricValue, unit: Unit = 'number'): string {
 }
 
 const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
-const tableRow = (cells: (string | number)[]) => `| ${cells.map((cell) => String(cell).replaceAll('|', '\\|').replace(/[\r\n]+/g, ' ')).join(' | ')} |`;
-const table = (headers: string[], rows: (string | number)[][]) =>
-  [tableRow(headers), tableRow(headers.map(() => '---')), ...rows.map(tableRow)].join('\n');
 const section = (title: string, ...parts: string[]) => [`## ${title}`, ...parts].join('\n\n');
 const unionKeys = (left: object, right: object) => [...new Set([...Object.keys(left), ...Object.keys(right)])];
 const ownEntry = <Value>(entries: Record<string, Value | undefined>, key: string) => Object.hasOwn(entries, key) ? entries[key] : undefined;
@@ -42,12 +40,44 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
   ].filter(([, before, after]) => before !== after).map(([label]) => label);
   return section('Run configuration', table(['Setting', 'Baseline', 'Candidate'], [
     ['Schema version', baseline.schemaVersion, candidate.schemaVersion],
+    ...(['label', 'gitSha'] as const).flatMap((key) => {
+      const before = baseline.meta?.[key], after = candidate.meta?.[key];
+      return before || after ? [[key === 'label' ? 'Label' : 'Git SHA', before ?? MISSING, after ?? MISSING]] : [];
+    }),
     ['Study', left.study, right.study], ['Games', left.games, right.games],
     ['Mode', left.settings.mode, right.settings.mode], ['Round setting', left.settings.rounds, right.settings.rounds],
     ['Endless observation cap', settings(left), settings(right)],
     ['Seed', left.seed, right.seed], ['Lineup', lineup(left), lineup(right)],
   ]), paired ? `Statistical mode: Paired by game seed (CRN, n = ${left.games})`
     : `Statistical mode: Unpaired (independent games, ${left.games} vs ${right.games})`, ...(mismatches.length ? [`**Comparability warning** — Settings differ for ${mismatches.join(', ')}.`] : []));
+}
+
+function flattenParameters(value: object, prefix = ''): Record<string, number> {
+  return Object.fromEntries(Object.entries(value).flatMap(([key, field]: [string, number | object]) => {
+    const path = prefix + key;
+    return typeof field === 'number' ? [[path, field]] : Object.entries(flattenParameters(field, path + '.'));
+  }));
+}
+
+export function balanceParameterChanges(baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
+  if (!baseline.meta?.balance || !candidate.meta?.balance) return null;
+  const left = flattenParameters(baseline.meta.balance), right = flattenParameters(candidate.meta.balance);
+  return unionKeys(left, right).sort().flatMap((parameter) => {
+    const before = ownEntry(left, parameter), after = ownEntry(right, parameter);
+    return before === after ? [] : [{ parameter, before, after }];
+  });
+}
+
+function parameterSection(baseline: BalanceDiffInput, candidate: BalanceDiffInput): string {
+  const changes = balanceParameterChanges(baseline, candidate);
+  if (!changes) return section('Balance parameter diff', 'A balance snapshot is missing from one or both reports.');
+  if (!changes.length) return section('Balance parameter diff', 'No balance parameter changes.');
+  return section('Balance parameter diff', table(['Parameter', 'Baseline', 'Candidate', 'Δ'],
+    changes.map(({ parameter, before, after }) => {
+      const delta = difference(before, after);
+      const change = delta === null ? MISSING : `${delta > 0 ? '+' : ''}${Number(delta.toPrecision(15))}`;
+      return [parameter, before ?? MISSING, after ?? MISSING, change];
+    })));
 }
 
 const lowSampleMark = (tile: TileStats | undefined) => tile?.lowSampleEarlyBuyer ? '\\*' : '';
@@ -74,6 +104,14 @@ const perGame = (num: number): RatioSample => ({ num, den: 1 });
 const noObservation: RatioSample = { num: 0, den: 0 };
 const pickRate = ({ picks, opportunities }: { picks: number; opportunities: number }): RatioSample => ({ num: picks, den: opportunities });
 const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
+export const HEADLINE_METRICS = ['Completion', 'Final round median', 'First bankruptcy rate', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
+export function headlineMetrics({ summary }: BalanceDiffInput): string[] {
+  return [
+    format(summary.completionRate, 'rate'), format(summary.roundDistribution.median),
+    format(summary.firstBankruptcyGames / summary.games, 'rate'), format(summary.fun.garbageTimeRatio, 'rate'),
+    format(summary.fun.leadChangesPerGame), format(netTableCash(summary.ledger) / summary.games),
+  ];
+}
 const sameLineup = (left: readonly string[], right: readonly string[]) =>
   left.length === right.length && left.every((agent, seat) => agent === right[seat]);
 
@@ -370,6 +408,8 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
     '# Balance report A/B diff',
     'Deltas are candidate minus baseline. A dash indicates unavailable data.',
     configurationSection(baseline, candidate, paired),
+    parameterSection(baseline, candidate),
+    markdownScorecardDiff(evaluateScorecard(baseline), evaluateScorecard(candidate)),
     significantShifts([
       ['Pacing and drama', pacing], ['Agent fairness', agentMetrics], ['Turn order', slotMetrics],
       ['Cash ledger', totals], ['Subsystems', actions], ['Casino', casino],

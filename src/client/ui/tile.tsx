@@ -1,13 +1,9 @@
-import { INVEST, LEVEL_NAMES, PUBLIC, SPECIAL, TILES, cityRent, maxLevel, type InvestKind, type PublicKind, type Tile } from '../../shared/data';
+import { CASINO_EFFECTS, INVEST, LEVEL_NAMES, MONOPOLY_RENT_BONUS, PUBLIC, SPECIAL, TILES, cityRent, maxLevel, percent, type InvestKind, type PublicKind, type Tile } from '../../shared/data';
 import { hasMonopoly, lotValue } from '../../shared/state';
 import { useGame } from '../store';
 import { Face, Pips, Rows, hex, money } from './bits';
 
-const CASINO = {
-  lucky: 'Pick a number 1\u20136 and stake at least $100 on it: one die on the number pays bet \u00D7 2 \u2212 $10, both pay bet \u00D7 5 \u2212 $100. Up to 2 plays, each with a fresh bet. Two jackpots send you to jail.',
-  stakes: 'Bet any amount (multiples of $100). Each roll costs its bet and pays (total \u2212 2) \u00F7 5 \u00D7 (bet \u2212 $100): a 7 pays your bet \u2212 $100, a 12 pays double your bet \u2212 $200. Up to 2 rolls. If both rolls show the same pair with a total above 7, you go to jail.',
-};
-const effectText = (t: Tile) => (t.type === 'special' ? SPECIAL[t.name].effect : t.type === 'invest' ? INVEST[t.kind as InvestKind].effect : t.kind === 'casino' ? CASINO[t.variant!] : PUBLIC[t.kind as PublicKind].effect);
+const effectText = (t: Tile) => (t.type === 'special' ? SPECIAL[t.name].effect : t.type === 'invest' ? INVEST[t.kind as InvestKind].effect : t.kind === 'casino' ? CASINO_EFFECTS[t.variant!] : PUBLIC[t.kind as PublicKind].effect);
 
 export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
   const S = useGame(), o = S.ownedByTile[t.i], p = o && S.players[o.owner];
@@ -21,7 +17,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
             <tr><th>LEVEL</th><th>RENT</th></tr>
             {cityRent(t).map((v, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{LEVEL_NAMES[i]}</td><td>{money(v)}</td></tr>)}
           </tbody></table>
-          {mono && <div className="note">Region monopoly achieved: <b className="gold">+50% rent</b>.</div>}
+          {mono && <div className="note">Region monopoly achieved: <b className="gold">+{percent(MONOPOLY_RENT_BONUS)} rent</b>.</div>}
         </>
       )}
       {t.type === 'special' && (

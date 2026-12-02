@@ -4,7 +4,7 @@ import {
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_PASS_BONUS, RIO_BONUSES, START_BONUS, START_CASH,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
-  TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, maxLevel, tileAt, tilesOfKind,
+  TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, percent, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type Tile, type TileType,
 } from '../shared/data';
 import { B, P, T, m, money } from '../shared/msg';
@@ -27,14 +27,14 @@ const BONUS_SOURCES = {
 type BonusTile = keyof typeof BONUS_SOURCES;
 type BonusSource = (typeof BONUS_SOURCES)[BonusTile];
 
-type MortgageRate = typeof FORCED_MORTGAGE_RATE | typeof VOLUNTARY_MORTGAGE_RATE;
+type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'exchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
   | { source: BonusSource | 'oilPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'strikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
-  | { source: 'mortgage'; rate: MortgageRate; tiles: readonly number[] }
+  | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
   | { source: 'redeem'; tiles: readonly number[] }
   | { source: 'casinoStake' | 'casinoPayout'; variant: CasinoVariant };
 
@@ -420,19 +420,20 @@ export class Game {
       const forced = raised - Math.min(...items.map((x) => x.amount ?? 0)) < rest;
       if (forced && !this.silent) this.toast(`${p.name} must mortgage every property to pay ${money(rest)}`, 'bad');
       const sel = forced ? items.map((x) => x.index) : (await this.ask(player, { k: 'pick', of: 'tile', title: 'MORTGAGE TO PAY', sub: [`${p.name} owes ${money(rest)}`], tone: 0x3b7bd9,
-        hint: 'You can\'t afford this. Mortgage properties to cover it: each pays half its lot value.', items, rule: { k: 'raise', cash: 0, need: rest }, label: 'MORTGAGE & PAY' })) as number[];
+        hint: `You can't afford this. Mortgage properties to cover it: each pays ${FORCED_MORTGAGE_RATE === 0.5 ? 'half' : percent(FORCED_MORTGAGE_RATE) + ' of'} its lot value.`, items, rule: { k: 'raise', cash: 0, need: rest }, label: 'MORTGAGE & PAY' })) as number[];
       if (p.bankruptRound) return false;
-      this.mortgage(player, sel, FORCED_MORTGAGE_RATE);
+      this.mortgage(player, sel, 'forced');
       amount = rest;
     }
     if (to === null || S.players[to].bankruptRound) this.cash(player, -amount, reason, meta);
     else this.xfer(player, to, amount, reason, meta);
     return true;
   }
-  private mortgage(player: number, sel: number[], rate: MortgageRate) {
+  private mortgage(player: number, sel: number[], mortgageKind: MortgageKind) {
+    const rate = mortgageKind === 'forced' ? FORCED_MORTGAGE_RATE : VOLUNTARY_MORTGAGE_RATE;
     let sum = 0;
     for (const i of sel) { sum += Math.floor(lotValue(TILES[i], this.S.ownedByTile[i]) * rate); this.own(i, { ...this.S.ownedByTile[i], mortgaged: true }); }
-    this.cash(player, sum, this.silent ? '' : m`mortgaged ${tiles(sel)}`, { source: 'mortgage', rate, tiles: sel });
+    this.cash(player, sum, this.silent ? '' : m`mortgaged ${tiles(sel)}`, { source: 'mortgage', rate, mortgageKind, tiles: sel });
   }
   private canDeposit(player: number) { const p = this.S.players[player]; return !p.deposit && p.cash >= DEPOSIT_STEP; }
   private async deposit(player: number, step?: string) {
@@ -816,8 +817,9 @@ export class Game {
           break;
         }
         const sel = (await this.ask(player, { k: 'pick', of: 'tile', title: 'BANK', sub: [`${p.name} · optional${canDep ? ' · 1/2' : ''}`], tone: t.color,
-          hint: 'Mortgage properties for their full lot value. Redeeming costs the same.', items, rule: { k: 'any' }, label: 'MORTGAGE', skip: canDep ? 'NEXT' : 'LEAVE' })) as number[] | null;
-        if (sel?.length) this.mortgage(player, sel, VOLUNTARY_MORTGAGE_RATE);
+          hint: VOLUNTARY_MORTGAGE_RATE === 1 ? 'Mortgage properties for their full lot value. Redeeming costs the same.'
+            : `Mortgage properties for ${percent(VOLUNTARY_MORTGAGE_RATE)} of their lot value. Redeeming costs the full lot value.`, items, rule: { k: 'any' }, label: 'MORTGAGE', skip: canDep ? 'NEXT' : 'LEAVE' })) as number[] | null;
+        if (sel?.length) this.mortgage(player, sel, 'voluntary');
         await this.deposit(player, canDep ? '2/2' : undefined);
         break;
       }
@@ -856,7 +858,7 @@ export class Game {
       for (let n = 1; n <= 2; n++) {
         if (!(await this.pay(player, w.bet, this.silent ? '' : `${t.name} bet`, stake))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
         const dieA = this.d6(), dieB = this.d6(), hits = (dieA === w.pickedNumber ? 1 : 0) + (dieB === w.pickedNumber ? 1 : 0);
-        const gain = hits === 2 ? w.bet * 5 - 100 : hits === 1 ? w.bet * 2 - 10 : 0;
+        const gain = luckyCasinoPayout(w.bet, hits);
         const reason = this.silent || !gain ? '' : m`${t.name}: rolled ${String(dieA)} & ${String(dieB)} on ${String(w.pickedNumber)}`;
         jackpots += hits === 2 ? 1 : 0;
         rolls.push([dieA, dieB, gain, w.bet, w.pickedNumber]);
@@ -876,7 +878,7 @@ export class Game {
       let bet = ((await this.ask(player, { k: 'casino', view: { ...view, stage: 'bet', bet: Math.min(CASINO_DEFAULT_BET, maxBet), maxBet } })) as { bet: number }).bet;
       for (let n = 1; n <= 2; n++) {
         if (!(await this.pay(player, bet, this.silent ? '' : `${t.name} bet`, stake))) { this.emit({ t: 'casino', view: { ...view, stage: 'cash' } }); return; } // the wager busted them: the visit is over
-        const dieA = this.d6(), dieB = this.d6(), sum = dieA + dieB, gain = Math.round(((sum - 2) / 5) * (bet - 100)), prev = rolls.at(-1);
+        const dieA = this.d6(), dieB = this.d6(), sum = dieA + dieB, gain = stakesCasinoPayout(bet, sum), prev = rolls.at(-1);
         const reason = this.silent || !gain ? '' : m`${t.name}: rolled ${String(sum)}`;
         rolls.push([dieA, dieB, gain, bet]);
         won += gain;

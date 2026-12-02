@@ -1,7 +1,7 @@
 import {
   DEVILS_ISLAND_BAIL_FEE, EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
-  SINGAPORE_RENT_BONUSES, START_BONUS, TILES, TILE_COUNT, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES,
+  SINGAPORE_RENT_BONUSES, START_BONUS, START_CASH, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestKind, type Tile,
 } from '../src/shared/data.ts';
 import { apply, cityRentQuote, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
@@ -11,6 +11,8 @@ import { actionKind } from './actions.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TileTotals } from './types.ts';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation.ts';
 import { landProb, passProb } from './visits.ts';
+
+export const BIG_SWING_MIN_CASH = Math.round(START_CASH * 0.1);
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const tileTotals = (): TileTotals => ({
@@ -78,7 +80,7 @@ class CashLedger {
       case 'mortgage': {
         const value = sum(meta.tiles.map((tile) => Math.floor(lotValue(TILES[tile], state.ownedByTile[tile]) * meta.rate)));
         if (delta !== value) throw new Error(`Mortgage amount ${delta} disagrees with lot value ${value}`);
-        if (meta.rate === VOLUNTARY_MORTGAGE_RATE) {
+        if (meta.mortgageKind === 'voluntary') {
           category = 'voluntaryMortgage';
           subsystems.voluntaryMortgagedLots += meta.tiles.length;
         } else {
@@ -678,7 +680,7 @@ export class Collector {
     for (let playerIndex = 0; playerIndex < values.length; playerIndex++) {
       const before = turn.netWorth[playerIndex];
       const swing = Math.abs(values[playerIndex] - before);
-      if (before > 0 && swing >= before * 0.2 && swing >= 2_000) this.bigSwings++;
+      if (before > 0 && swing >= before * 0.2 && swing >= BIG_SWING_MIN_CASH) this.bigSwings++;
     }
   }
 

@@ -1,22 +1,27 @@
 // Public tile effects on landing (only START also pays on the way past).
-//   START      — collect $3,000 when you pass or stop here.
+//   START      — collect a bonus when you pass or stop here.
 //   Jail       — jailed players are sent here and skip their next turn; stopping is just a visit.
 //   Go To Jail — sends you to jail.
-//   Exchange   — collect (investments owned) × $500.
-//   Tax Bureau — the first charges (cities + specials owned) × $30 + (investments owned) × $50;
-//                the second takes 3% of cash + 5% of any fixed deposit, rounded to $10.
-//   Casino     — lucky: pick a number 1–6, bet ≥ $100; one die on it pays bet×2−$10, both pay bet×5−$100;
-//                two jackpots jail you. stakes: bet ≥ $200; gain = round((sum−2)/5 × (bet−100));
+//   Exchange   — collect a dividend per investment owned.
+//   Tax Bureau — the first charges per property and investment owned;
+//                the second takes a share of cash and of any fixed deposit, rounded to $10.
+//   Casino     — lucky: pick a number; one die on it pays the single-hit return and both pay the jackpot.
+//                Two jackpots jail you. Stakes pays a share of the bet after fees based on the dice total;
 //                the same pair twice above 7 jails you.
-//   Nightclub  — pay $100 and stay here one turn.
-//   Bank       — mortgage properties at their full lot value; fixed deposits in whole thousands for
-//                5–15 rounds: interest = principal × (2n+20)/10000 × n, paid at turn start when the term
+//   Nightclub  — pay a fee and stay here one turn.
+//   Bank       — mortgage properties at the voluntary rate; fixed deposits are in set increments.
+//                Interest is principal × term × rate for that term, paid at turn start when the term
 //                ends; a forced early withdrawal pays the principal only.
 //   News       — trigger a random news event.
 //   Area 51    — teleport to a random other tile and resolve its effect; nothing on the way is passed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, give, seize, setCash, putAt, setDep, draw, goto, roll, idle, answer, asked, cash, playUntil, idler, tileAt, kindAt, TILES, TILE_COUNT, START_CASH } from './harness.ts';
+import {
+  BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND, NIGHTCLUB_FEE, START_BONUS,
+  START_CASH, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
+  VOLUNTARY_MORTGAGE_RATE, answer, asked, cash, draw, give, goto, idle, idler, kindAt, playUntil, putAt, roll, seize, setCash,
+  setDep, start, tileAt,
+} from './harness.ts';
 
 const START = kindAt('start'), JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), BANK = kindAt('bank'),
   CLUB = kindAt('club'), AREA51 = kindAt('area51'), EXCH = kindAt('exchange'), NEWS_T = kindAt('news');
@@ -25,17 +30,17 @@ const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky
 const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'stakes');
 const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'), CR = tileAt('China Railway'), BBC = tileAt('BBC');
 
-test('START pays $3,000 on pass and on stop', async () => {
+test('START pays its bonus on pass and on stop', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   putAt(g, A, TILE_COUNT - 2); // New Delhi — two steps before START
   await roll(g, h, [1, 2]); // passes START, lands on Wellington
-  assert.equal(cash(g, A), START_CASH + 3000);
+  assert.equal(cash(g, A), START_CASH + START_BONUS);
   await answer(g, h, false); // Wellington deed
 
   await idle(g, h);
   await goto(g, h, A, START); // stopping collects the same
-  assert.equal(cash(g, A), START_CASH + 6000);
+  assert.equal(cash(g, A), START_CASH + 2 * START_BONUS);
 });
 
 test('Jail: stopping is just a visit; Go To Jail jails you and costs the next turn', async () => {
@@ -56,17 +61,17 @@ test('Jail: stopping is just a visit; Go To Jail jails you and costs the next tu
   assert.equal(h.pending.player, B, 'the turn passed back');
 });
 
-test('Exchange pays investments × $500 — nothing without any', async () => {
+test('Exchange pays a dividend per investment — nothing without any', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, CR, A); give(g, BBC, A);
   await goto(g, h, A, EXCH);
-  assert.equal(cash(g, A), START_CASH + 1000);
+  assert.equal(cash(g, A), START_CASH + 2 * EXCHANGE_DIVIDEND);
 
   await idle(g, h);
   seize(g, CR); seize(g, BBC);
   await goto(g, h, A, EXCH);
-  assert.equal(cash(g, A), START_CASH + 1000, 'no investments, no dividend');
+  assert.equal(cash(g, A), START_CASH + 2 * EXCHANGE_DIVIDEND, 'no investments, no dividend');
 });
 
 test('Tax Bureau: the first charges holdings, the second taxes wealth', async () => {
@@ -74,20 +79,22 @@ test('Tax Bureau: the first charges holdings, the second taxes wealth', async ()
   const [A] = g.S.turnOrder;
   give(g, WEL, A, 0); give(g, CAN, A, 0); give(g, CR, A); // 2 cities + 1 investment
   await goto(g, h, A, TAX1);
-  assert.equal(cash(g, A), START_CASH - (2 * 30 + 50));
+  assert.equal(cash(g, A), START_CASH - (2 * TAX_FLAT_CITY_RATE + TAX_FLAT_INVEST_RATE));
 
   await idle(g, h);
-  setCash(g, A, 20000);
-  setDep(g, A, 4000, 15);
+  const principal = 4 * DEPOSIT_STEP;
+  setCash(g, A, START_CASH);
+  setDep(g, A, principal, DEPOSIT_MAX_ROUNDS);
   await goto(g, h, A, TAX2);
-  assert.equal(cash(g, A), 20000 - 800); // 3% of 20,000 + 5% of 4,000
+  const tax = Math.round((START_CASH * TAX_PERCENT_CASH_RATE + principal * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10;
+  assert.equal(cash(g, A), START_CASH - tax);
 });
 
-test('Nightclub charges $100 and holds the player for a turn', async () => {
+test('Nightclub charges a fee and holds the player for a turn', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   await goto(g, h, A, CLUB);
-  assert.equal(cash(g, A), START_CASH - 100);
+  assert.equal(cash(g, A), START_CASH - NIGHTCLUB_FEE);
   assert.equal(g.S.players[A].party, true);
 
   await idle(g, h);
@@ -95,50 +102,59 @@ test('Nightclub charges $100 and holds the player for a turn', async () => {
   assert.equal(g.S.players[A].party, false);
 });
 
-test('Bank: mortgages pay the full lot value', async () => {
+test('Bank: mortgages pay the voluntary share of lot value', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  give(g, WEL, A, 1); // lot value 1,600 + 400
+  const { price, upgradeCost } = TILES[WEL];
+  const amount = Math.floor((price + upgradeCost) * VOLUNTARY_MORTGAGE_RATE);
+  give(g, WEL, A, 1);
   await goto(g, h, A, BANK);
   const a = asked(h, 'pick');
-  assert.deepEqual(a.prompt.items, [{ index: WEL, level: 1, amount: 2000 }]);
+  assert.deepEqual(a.prompt.items, [{ index: WEL, level: 1, amount }]);
   await answer(g, h, [WEL]);
   assert.equal(g.S.ownedByTile[WEL].mortgaged, true);
   assert.equal(g.S.ownedByTile[WEL].owner, A, 'still owned — only flagged');
-  assert.equal(cash(g, A), START_CASH + 2000);
+  assert.equal(cash(g, A), START_CASH + amount);
   await answer(g, h, null); // declines the deposit offer that follows
 });
 
 test('Bank: with nothing to mortgage it offers a fixed deposit', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  setCash(g, A, 20500);
+  const maxPrincipal = 20 * DEPOSIT_STEP, availableCash = maxPrincipal + Math.floor(DEPOSIT_STEP / 2);
+  const principal = 5 * DEPOSIT_STEP, termRounds = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
+  setCash(g, A, availableCash);
   await goto(g, h, A, BANK);
   const a = asked(h, 'dep');
-  assert.equal(a.prompt.maxPrincipal, 20000, 'cash rounded down to whole thousands');
-  await answer(g, h, { principal: 5000, termRounds: 10 });
-  assert.deepEqual(g.S.players[A].deposit, { principal: 5000, termRounds: 10, placedRound: 1 });
-  assert.equal(cash(g, A), 15500);
+  assert.equal(a.prompt.maxPrincipal, maxPrincipal, 'cash rounded down to a whole deposit increment');
+  await answer(g, h, { principal, termRounds });
+  assert.deepEqual(g.S.players[A].deposit, { principal, termRounds, placedRound: 1 });
+  assert.equal(cash(g, A), availableCash - principal);
 });
 
 test('a deposit pays out principal + interest at turn start once matured', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  setDep(g, A, 3000, 5, 1); // matures at round 6
+  const principal = 3 * DEPOSIT_STEP, termRounds = DEPOSIT_MIN_ROUNDS;
+  setDep(g, A, principal, termRounds, 1);
   await playUntil(g, h, () => g.S.players[A].deposit === null, idler, 60);
-  assert.equal(cash(g, A), START_CASH + 3000 + 45);
+  const { rateSlopeBps, rateBaseBps } = BALANCE.deposit;
+  const interest = Math.ceil(principal * termRounds * (rateSlopeBps * termRounds + rateBaseBps) / 10000);
+  assert.equal(cash(g, A), START_CASH + principal + interest);
 });
 
 test('a shortfall withdraws the deposit early: principal only, no interest', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  setCash(g, A, 500);
-  setDep(g, A, 3000, 10, 1);
-  give(g, SYD, B, 3); // Lv 3 rent: the full price, $2,600
+  const availableCash = 500, principal = 3 * DEPOSIT_STEP;
+  const rent = Math.round(TILES[SYD].price * BALANCE.city.rentRatios[3]);
+  setCash(g, A, availableCash);
+  setDep(g, A, principal, Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2), 1);
+  give(g, SYD, B, 3);
   await goto(g, h, A, SYD); // can't pay → the deposit is broken, then rent is paid
   assert.equal(g.S.players[A].deposit, null);
-  assert.equal(cash(g, A), 500 + 3000 - 2600);
-  assert.equal(cash(g, B), START_CASH + 2600);
+  assert.equal(cash(g, A), availableCash + principal - rent);
+  assert.equal(cash(g, B), START_CASH + rent);
 });
 
 test('News draws a card and applies its effect', async () => {
@@ -157,7 +173,7 @@ test('Area 51 teleports to a random tile and resolves its effect', async () => {
   await draw(g, h, [1]); // first tile of the draw order: START
   await goto(g, h, A, AREA51);
   assert.equal(g.S.players[A].tile, START);
-  assert.equal(cash(g, A), START_CASH + 3000, 'the destination effect applies — once');
+  assert.equal(cash(g, A), START_CASH + START_BONUS, 'the destination effect applies — once');
 });
 
 test('Casino (lucky): a hit on the picked number pays out', async () => {
@@ -167,10 +183,12 @@ test('Casino (lucky): a hit on the picked number pays out', async () => {
   await goto(g, h, A, LUCKY);
   const a = asked(h, 'casino');
   assert.equal(a.prompt.view.stage, 'bet');
-  await answer(g, h, { act: 'roll', bet: 100, pickedNumber: 3 }); // pays bet×2−$10 = $190
+  const bet = CASINO_MIN_BET.lucky;
+  const { singleHitMultiplier, singleHitFee } = BALANCE.casino.lucky;
+  await answer(g, h, { act: 'roll', bet, pickedNumber: 3 });
   assert.equal(asked(h, 'casino').prompt.view.stage, 'again');
   await answer(g, h, { act: 'cash' }); // declines the second wager
-  assert.equal(cash(g, A), START_CASH - 100 + 190);
+  assert.equal(cash(g, A), START_CASH - bet + (bet * singleHitMultiplier - singleHitFee));
 });
 
 test('Casino (lucky): two jackpots send the player to jail', async () => {
@@ -178,20 +196,24 @@ test('Casino (lucky): two jackpots send the player to jail', async () => {
   const [A] = g.S.turnOrder;
   await draw(g, h, [4, 4, 4, 4]); // both dice on the picked number, twice
   await goto(g, h, A, LUCKY);
-  await answer(g, h, { act: 'roll', bet: 100, pickedNumber: 4 }); // jackpot 1: bet×5−$100 = $400
-  await answer(g, h, { act: 'roll', bet: 100, pickedNumber: 4 }); // jackpot 2
-  assert.equal(cash(g, A), START_CASH - 200 + 800);
+  const bet = CASINO_MIN_BET.lucky;
+  const { doubleHitMultiplier, doubleHitFee } = BALANCE.casino.lucky;
+  await answer(g, h, { act: 'roll', bet, pickedNumber: 4 });
+  await answer(g, h, { act: 'roll', bet, pickedNumber: 4 });
+  assert.equal(cash(g, A), START_CASH - 2 * bet + 2 * (bet * doubleHitMultiplier - doubleHitFee));
   assert.equal(g.S.players[A].jail, true);
   assert.equal(g.S.players[A].tile, JAIL);
 });
 
-test('Casino (stakes): gain follows (sum−2)/5 × (bet−100)', async () => {
+test('Casino (stakes): gain follows the dice total and bet after the fee', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  await draw(g, h, [4, 5]); // sum 9 → round(7/5 × 100) = $140
+  const bet = CASINO_MIN_BET.stakes;
+  const { basePips, divisor, fee } = BALANCE.casino.stakes;
+  await draw(g, h, [4, 5]);
   await goto(g, h, A, STAKES);
-  await answer(g, h, { act: 'roll', bet: 200 });
+  await answer(g, h, { act: 'roll', bet });
   assert.equal(asked(h, 'casino').prompt.view.stage, 'again');
   await answer(g, h, { act: 'cash' });
-  assert.equal(cash(g, A), START_CASH - 200 + 140);
+  assert.equal(cash(g, A), START_CASH - bet + Math.round((4 + 5 - basePips) / divisor * (bet - fee)));
 });

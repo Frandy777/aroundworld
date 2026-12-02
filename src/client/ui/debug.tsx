@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { TILES, maxLevel } from '../../shared/data';
+import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel } from '../../shared/data';
+import { money } from '../../shared/msg';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
 import { hold } from '../asks';
@@ -24,7 +25,7 @@ const SAMPLES: Record<string, Notice | NewsCard | Prompt> = {
     k: 'pick', of: 'tile', title: 'MORTGAGE TO PAY', sub: ['Ruby owes $1,200'], tone: 0x3b7bd9, hint: "You can't afford this. Mortgage properties to raise at least $1,100.",
     items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 }, label: 'MORTGAGE & PAY',
   },
-  confirm: { k: 'confirm', title: "DEVIL'S ISLAND", sub: ['Ruby'], tone: 0x2d7d6f, body: [{ k: 'note', message: ['Pay $700 bail and only visit the Jail tile, with no stay?'] }], yes: 'PAY $700', no: 'GO TO JAIL' },
+  confirm: { k: 'confirm', title: "DEVIL'S ISLAND", sub: ['Ruby'], tone: 0x2d7d6f, body: [{ k: 'note', message: [`Pay ${money(DEVILS_ISLAND_BAIL_FEE)} bail and only visit the Jail tile, with no stay?`] }], yes: `PAY ${money(DEVILS_ISLAND_BAIL_FEE)}`, no: 'GO TO JAIL' },
   dep: { k: 'dep', maxPrincipal: 12000 },
 };
 const sample = (k: string) => JSON.stringify(SAMPLES[k], null, 1);

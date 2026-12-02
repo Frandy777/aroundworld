@@ -1,17 +1,20 @@
 // Investments: ownable companies with no building levels and no ordinary rent — each applies its effect.
 // They can never be mortgaged, but a mortgaged property elsewhere still counts... except investments
 // can't be mortgaged in the first place: only cities and specials can.
-//   Transport Co.  — a visitor pays rent of $500 / $1,000 / $2,000 while the owner holds 1 / 2 / 3 transport companies.
+//   Transport Co.  — a visitor pays rent based on how many transport companies the owner holds.
 //   Construction   — the owner's upgrade of any city from empty land to Lv 1 costs nothing (and adds no lot value).
-//   Military Base  — the owner stopping here may pay $500 to bring any built city down by 1 level.
-//   Chokepoint     — players passing or stopping pay $200 / $300 / $400 / $500 while the owner holds 1–4 chokepoints.
-//   Oil Co.        — the owner earns $400 whenever they pass their own oil tile; stopping there pays nothing.
-//   Media          — whenever anyone triggers News the owner earns $200; the owner triggering News may discard it and draw again.
-//   Prison Island  — whenever anyone goes to jail the owner earns $700; a jailed owner may pay $700 bail and skip the stay.
+//   Military Base  — the owner stopping here may pay to bring any built city down by 1 level.
+//   Chokepoint     — players passing or stopping pay a toll based on how many chokepoints the owner holds.
+//   Oil Co.        — the owner earns a bonus whenever they pass their own oil tile; stopping there pays nothing.
+//   Media          — whenever anyone triggers News the owner earns a bonus; the owner triggering News may discard it and draw again.
+//   Prison Island  — whenever anyone goes to jail the owner earns a bonus; a jailed owner may pay bail and skip the stay.
 // Shared rules: a jailed owner collects nothing; landing on your own investment is uneventful.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, give, putAt, draw, goto, roll, idle, answer, asked, cash, tileAt, kindAt, TILES, START_CASH, lotValue, canMortgage } from './harness.ts';
+import {
+  BBC_NEWS_BONUS, CHOKE_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_PASS_BONUS,
+  START_CASH, TILES, TRANSPORT_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
+} from './harness.ts';
 
 const [CR, MAE, UA] = ['China Railway', 'Maersk', 'United Airlines'].map(tileAt); // transport
 const [MAL, BER, PAN, HOR] = ['Strait of Malacca', 'Bering Strait', 'Panama Canal', 'Strait of Hormuz'].map(tileAt); // chokepoints
@@ -27,19 +30,20 @@ test('Transport: rent scales with companies held', async () => {
   const [A, B] = g.S.turnOrder;
   give(g, CR, B);
   await goto(g, h, A, CR);
-  assert.equal(cash(g, A), START_CASH - 500);
-  assert.equal(cash(g, B), START_CASH + 500);
+  assert.equal(cash(g, A), START_CASH - TRANSPORT_RENTS[0]);
+  assert.equal(cash(g, B), START_CASH + TRANSPORT_RENTS[0]);
 
   await idle(g, h);
   give(g, MAE, B);
   await goto(g, h, A, CR);
-  assert.equal(cash(g, A), START_CASH - 1500); // $1,000 for two companies
+  assert.equal(cash(g, A), START_CASH - TRANSPORT_RENTS[0] - TRANSPORT_RENTS[1]);
 
   await idle(g, h);
   give(g, UA, B);
   await goto(g, h, A, MAE);
-  assert.equal(cash(g, A), START_CASH - 3500); // $2,000 for three
-  assert.equal(cash(g, B), START_CASH + 3500);
+  const totalRent = TRANSPORT_RENTS[0] + TRANSPORT_RENTS[1] + TRANSPORT_RENTS[2];
+  assert.equal(cash(g, A), START_CASH - totalRent);
+  assert.equal(cash(g, B), START_CASH + totalRent);
 });
 
 test('Chokepoint: toll on pass and on stop, scaling with count', async () => {
@@ -48,42 +52,43 @@ test('Chokepoint: toll on pass and on stop, scaling with count', async () => {
   give(g, MAL, B);
   putAt(g, A, MAL - 2); // on Jakarta
   await roll(g, h, [1, 2]); // passes Malacca, lands on Kuala Lumpur
-  assert.equal(cash(g, A), START_CASH - 200);
-  assert.equal(cash(g, B), START_CASH + 200);
+  assert.equal(cash(g, A), START_CASH - CHOKE_TOLLS[0]);
+  assert.equal(cash(g, B), START_CASH + CHOKE_TOLLS[0]);
   await answer(g, h, false); // Kuala Lumpur deed
 
   await idle(g, h);
   await goto(g, h, A, MAL); // stopping pays the toll too
-  assert.equal(cash(g, A), START_CASH - 400);
-  assert.equal(cash(g, B), START_CASH + 400);
+  assert.equal(cash(g, A), START_CASH - 2 * CHOKE_TOLLS[0]);
+  assert.equal(cash(g, B), START_CASH + 2 * CHOKE_TOLLS[0]);
 
   await idle(g, h);
-  for (const i of [BER, PAN, HOR]) give(g, i, B); // four chokepoints held: $500
+  for (const i of [BER, PAN, HOR]) give(g, i, B); // four chokepoints held
   putAt(g, A, MAL - 2);
   await roll(g, h, [1, 2]);
-  assert.equal(cash(g, A), START_CASH - 900);
-  assert.equal(cash(g, B), START_CASH + 900);
+  const totalToll = 2 * CHOKE_TOLLS[0] + CHOKE_TOLLS[3];
+  assert.equal(cash(g, A), START_CASH - totalToll);
+  assert.equal(cash(g, B), START_CASH + totalToll);
   await answer(g, h, false);
 });
 
-test('Oil: owner earns $400 passing their own tile — not stopping, not others passing', async () => {
+test('Oil: owner earns a bonus passing their own tile — not stopping, not others passing', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, VENO, A);
   putAt(g, A, VENO - 2); // on Panama Canal
   await roll(g, h, [1, 2]); // A passes its own oil, lands on Buenos Aires
-  assert.equal(cash(g, A), START_CASH + 400);
+  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
   await answer(g, h, false); // Buenos Aires deed
 
   await idle(g, h);
   await goto(g, h, A, VENO); // stopping on own oil: uneventful
-  assert.equal(cash(g, A), START_CASH + 400);
+  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
 
   await idle(g, h);
   putAt(g, B, VENO - 2);
   await roll(g, h, [1, 2]); // B walks past A's oil
   assert.equal(cash(g, B), START_CASH);
-  assert.equal(cash(g, A), START_CASH + 400);
+  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
   await answer(g, h, false); // B declines Buenos Aires
 });
 
@@ -98,33 +103,34 @@ test('Construction: the upgrade from empty land to Lv 1 is free', async () => {
   assert.equal(g.S.ownedByTile[WEL].level, 1);
   assert.equal(g.S.ownedByTile[WEL].upgradePaid, 0, 'a free upgrade adds no lot value');
   assert.equal(cash(g, A), START_CASH);
-  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), 1600, 'lot value counts price only');
+  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price, 'lot value counts price only');
 });
 
 test('without Construction the same upgrade costs its price', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
-  give(g, WEL, A, 0); // Wellington: upgrade $400
+  give(g, WEL, A, 0);
+  const { upgradeCost } = TILES[WEL];
   await goto(g, h, A, WEL);
-  assert.equal(asked(h, 'deed').prompt.price, 400);
+  assert.equal(asked(h, 'deed').prompt.price, upgradeCost);
   await answer(g, h, true);
   assert.equal(g.S.ownedByTile[WEL].level, 1);
-  assert.equal(g.S.ownedByTile[WEL].upgradePaid, 400);
-  assert.equal(cash(g, A), START_CASH - 400);
+  assert.equal(g.S.ownedByTile[WEL].upgradePaid, upgradeCost);
+  assert.equal(cash(g, A), START_CASH - upgradeCost);
 });
 
-test('Military Base: owner may pay $500 to lower any built city', async () => {
+test('Military Base: owner may pay to lower any built city', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, WSB, A);
-  give(g, SYD, B, 2); // paid assumed 2 × 650 = 1300
+  give(g, SYD, B, 2);
   await goto(g, h, A, WSB);
   const a = asked(h, 'pick');
   assert.deepEqual(a.prompt.items.map((x) => x.index), [SYD], 'every built city is a target');
   await answer(g, h, [SYD]);
   assert.equal(g.S.ownedByTile[SYD].level, 1);
-  assert.equal(g.S.ownedByTile[SYD].upgradePaid, 650, 'one upgrade is removed from the lot value');
-  assert.equal(cash(g, A), START_CASH - 500);
+  assert.equal(g.S.ownedByTile[SYD].upgradePaid, TILES[SYD].upgradeCost, 'one upgrade is removed from the lot value');
+  assert.equal(cash(g, A), START_CASH - MILITARY_STRIKE_FEE);
   assert(h.evs.some((e) => e.t === 'strike' && e.to === SYD));
 });
 
@@ -139,13 +145,13 @@ test('Military Base: skipping the strike costs nothing', async () => {
   assert.equal(cash(g, A), START_CASH);
 });
 
-test('Media: owner earns $200 whenever anyone triggers News', async () => {
+test('Media: owner earns a bonus whenever anyone triggers News', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, BBC, B);
   await draw(g, h, [1, 1]); // first NEWS card (Lost Wallet), first amount ($20)
   await goto(g, h, A, NEWS_T);
-  assert.equal(cash(g, B), START_CASH + 200);
+  assert.equal(cash(g, B), START_CASH + BBC_NEWS_BONUS);
   assert.equal(cash(g, A), START_CASH + 20, 'the drawn story still runs');
 });
 
@@ -157,27 +163,27 @@ test('Media: the owner may discard their own News and draw again', async () => {
   await goto(g, h, A, NEWS_T);
   asked(h, 'news');
   await answer(g, h, true); // discard and draw again
-  assert.equal(cash(g, A), START_CASH + 200 - 30, 'own $200 bonus minus the redrawn premium');
+  assert.equal(cash(g, A), START_CASH + BBC_NEWS_BONUS - 30, 'own Media bonus minus the redrawn premium');
 });
 
-test("Devil's Island: owner earns $700 whenever anyone is jailed", async () => {
+test("Devil's Island: owner earns a bonus whenever anyone is jailed", async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, DEVIL, B);
   await goto(g, h, A, GOJAIL);
   assert.equal(g.S.players[A].jail, true);
   assert.equal(g.S.players[A].tile, JAIL);
-  assert.equal(cash(g, B), START_CASH + 700);
+  assert.equal(cash(g, B), START_CASH + DEVILS_ISLAND_JAIL_BONUS);
 });
 
-test("Devil's Island: a jailed owner may pay $700 bail and skip the stay", async () => {
+test("Devil's Island: a jailed owner may pay bail and skip the stay", async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, DEVIL, A);
   await goto(g, h, A, GOJAIL);
   asked(h, 'confirm');
-  await answer(g, h, true); // PAY $700
-  assert.equal(cash(g, A), START_CASH - 700);
+  await answer(g, h, true); // pay bail
+  assert.equal(cash(g, A), START_CASH - DEVILS_ISLAND_BAIL_FEE);
   assert.equal(g.S.players[A].tile, JAIL, 'still visits the Jail tile');
   assert.equal(g.S.players[A].jail, false, 'but is not jailed');
 });

@@ -1,4 +1,4 @@
-import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, TILES } from '../src/shared/data.ts';
+import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, START_CASH, TILES } from '../src/shared/data.ts';
 import { maxRounds, ranking } from '../src/shared/state.ts';
 import type { Answer, GameState, PickItem, Prompt } from '../src/shared/types.ts';
 import { engineFallback, validateAnswer } from './engine.ts';
@@ -6,7 +6,7 @@ import { shuffle, type Random } from './rng.ts';
 import type { OpenAsk, PromptKind } from './types.ts';
 import { lotYieldPerRound, remainingRounds } from './valuation.ts';
 
-export const RESERVE_CASH = 3_000;
+export const RESERVE_CASH = Math.round(START_CASH * 0.15);
 export const actionKind = (prompt: Prompt): PromptKind => prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k;
 
 const pickAmount = (item: PickItem) => item.amount ?? 0;

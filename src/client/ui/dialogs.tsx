@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, START_CASH, TILES, depositInterest, depositRate, maxLevel, type Tile } from '../../shared/data';
+import {
+  BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND,
+  FORCED_MORTGAGE_RATE, MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, START_BONUS, START_CASH, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, VOLUNTARY_MORTGAGE_RATE, depositInterest, depositRate,
+  luckyCasinoPayout, maxLevel, percent, stakesCasinoPayout, type Tile,
+} from '../../shared/data';
 import { AUTO_CLOSE_MS } from '../../shared/protocol';
 import { canPick } from '../../shared/state';
 import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
@@ -89,18 +94,18 @@ const RULES: Record<string, ReactNode> = {
     <p><b>Normal moves</b> pass every tile on the way. <b>Event moves</b> (news, jail, Area 51) jump straight to the target.</p>
   </>,
   CITIES: <>
-    <h4>REGULAR CITIES</h4><ul><li>Rent: 10% / 25% / 50% / 100% of price (empty, Lv 1, Lv 2, Lv 3).</li><li>Upgrade cost: 25% of price. Lot value: price + paid upgrade costs.</li><li>Own a whole region: <b>+50% rent</b>. Special cities do not count.</li></ul>
+    <h4>REGULAR CITIES</h4><ul><li>Rent: {BALANCE.city.rentRatios.map(percent).join(' / ')} of price (empty, Lv 1, Lv 2, Lv 3).</li><li>Upgrade cost: {percent(BALANCE.city.upgradeCostRatio)} of price. Lot value: price + paid upgrade costs.</li><li>Own a whole region: <b>+{percent(MONOPOLY_RENT_BONUS)} rent</b>. Special cities do not count.</li></ul>
     <h4>SPECIAL CITIES</h4><p>Eight landmark cities with unique passive effects such as taxing passers-by, boosting rent or paying out on dice doubles.</p>
   </>,
   DEBT: <>
-    <h4>MORTGAGE</h4><p>You cannot mortgage by choice — only when you can't pay (each property pays half its lot value), or at the Bank (the full lot value). Mortgaged properties stop working: no rent, no upgrades, no effects. Redeeming one costs its full lot value.</p>
-    <h4>FIXED DEPOSIT</h4><p>At the Bank, lock cash away in whole thousands for {DEPOSIT_MIN_ROUNDS}–{DEPOSIT_MAX_ROUNDS} rounds: the rate per round is term × 0.02% + 0.2%. One deposit at a time, no auto-renew. Only a settlement you can't pay withdraws it early — principal back, no interest.</p>
+    <h4>MORTGAGE</h4><p>You cannot mortgage by choice — only when you can't pay (each property pays {percent(FORCED_MORTGAGE_RATE)} of its lot value), or at the Bank ({percent(VOLUNTARY_MORTGAGE_RATE)} of lot value). Mortgaged properties stop working: no rent, no upgrades, no effects. Redeeming one costs its full lot value.</p>
+    <h4>FIXED DEPOSIT</h4><p>At the Bank, lock cash away in {money(DEPOSIT_STEP)} increments for {DEPOSIT_MIN_ROUNDS}–{DEPOSIT_MAX_ROUNDS} rounds: the rate per round is term × {percent(BALANCE.deposit.rateSlopeBps / 10000)} + {percent(depositRate(0))}. One deposit at a time, no auto-renew. Only a settlement you can't pay withdraws it early — principal back, no interest.</p>
     <h4>BANKRUPTCY</h4><p>If cash + deposit + what mortgaging raises cannot cover a debt, you are out. The creditor only receives what you could raise.</p>
     <h4>JAIL</h4><p>Jailed players skip their next turn and collect no fees. Stopping on the Jail tile does not jail you.</p>
   </>,
   TILES: <>
     <h4>INVESTMENTS</h4><p>Transport, Construction, Military, Chokepoints, Oil, Media and Prison Island. Own more of a group to make it stronger.</p>
-    <h4>PUBLIC TILES</h4><ul><li><b>START:</b> collect $3,000 passing or stopping.</li><li><b>Exchanges:</b> investments owned {'\u00D7'} $500.</li><li><b>Tax Bureau:</b> properties {'\u00D7'} $30 + investments {'\u00D7'} $50 (1st); 3% of cash + 5% of deposit (2nd).</li><li><b>Casino:</b> gamble on the dice — certain rolls can send you to jail.</li><li><b>Nightclub:</b> pay $100, stay one turn.</li><li><b>Bank:</b> mortgage at full lot value, or place a fixed deposit.</li><li><b>News Agency:</b> draw a random news event.</li><li><b>Area 51:</b> get teleported to a random other tile, and its effect applies.</li></ul>
+    <h4>PUBLIC TILES</h4><ul><li><b>START:</b> collect {money(START_BONUS)} passing or stopping.</li><li><b>Exchanges:</b> investments owned {'\u00D7'} {money(EXCHANGE_DIVIDEND)}.</li><li><b>Tax Bureau:</b> properties {'\u00D7'} {money(TAX_FLAT_CITY_RATE)} + investments {'\u00D7'} {money(TAX_FLAT_INVEST_RATE)} (1st); {percent(TAX_PERCENT_CASH_RATE)} of cash + {percent(TAX_PERCENT_DEPOSIT_RATE)} of deposit (2nd).</li><li><b>Casino:</b> gamble on the dice — certain rolls can send you to jail.</li><li><b>Nightclub:</b> pay {money(NIGHTCLUB_FEE)}, stay one turn.</li><li><b>Bank:</b> mortgage at {percent(VOLUNTARY_MORTGAGE_RATE)} of lot value, or place a fixed deposit.</li><li><b>News Agency:</b> draw a random news event.</li><li><b>Area 51:</b> get teleported to a random other tile, and its effect applies.</li></ul>
   </>,
   CONTROLS: <>
     <h4>CAMERA</h4><ul><li>Left-drag pans the board; right-drag rotates, and Ctrl / Cmd / Shift + left-drag does too (for trackpads). The wheel or a pinch zooms; W A S D or the arrow keys pan.</li><li>Touch: one finger pans, two fingers pinch to zoom and twist to rotate.</li><li>Camera buttons at the bottom right: + and - zoom, the target jumps to the current player, the globe shows the whole board.</li></ul>
@@ -209,7 +214,7 @@ export function ConfirmCard({ id, p }: { id: number; p: Of<'confirm'> }) {
 
 export function DepCard({ id, p }: { id: number; p: Of<'dep'> }) {
   const [principal, setPrincipal] = useState(Math.min(5 * DEPOSIT_STEP, p.maxPrincipal));
-  const [termRounds, setTermRounds] = useState(10);
+  const [termRounds, setTermRounds] = useState(Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2));
   const interest = depositInterest(principal, termRounds);
   return (
     <Card title="FIXED DEPOSIT" sub={p.step ? `Bank · ${p.step}` : 'Bank'} tone={0x3b7bd9} foot={<>
@@ -309,10 +314,11 @@ export interface Ctl { view: Cell<CasinoView>; ask: Cell<{ id: number; mine: boo
 
 export function CasinoCard({ ctl, close }: { ctl: Ctl; close(): void }) {
   const v = useCell(ctl.view), ask = useCell(ctl.ask), lucky = v.variant === 'lucky';
+  const minimumBet = CASINO_MIN_BET[v.variant];
   const [bet, setBet] = useState(v.bet);
   useEffect(() => setBet(v.bet), [v.bet]);
-  const minus = useHold(() => { setBet((b) => Math.max(lucky ? 100 : 200, b - 100)); playUiStep(false); });
-  const plus = useHold(() => { setBet((b) => Math.min(v.maxBet, b + 100)); playUiStep(true); });
+  const minus = useHold(() => { setBet((b) => Math.max(minimumBet, b - CASINO_BET_STEP)); playUiStep(false); });
+  const plus = useHold(() => { setBet((b) => Math.min(v.maxBet, b + CASINO_BET_STEP)); playUiStep(true); });
   const [num, setNum] = useState(d6);
   const [shown, setShown] = useState(0);
   const [rolling, setRolling] = useState(false);
@@ -384,8 +390,8 @@ export function CasinoCard({ ctl, close }: { ctl: Ctl; close(): void }) {
       )
     }>
       <div className="note" style={{ background: '#2b1a47' }}>
-        {lucky ? `Pick a number 1\u20136 and bet on it (min ${money(100)}): one die on it pays ${money(stake * 2 - 10)}, both pay ${money(stake * 5 - 100)}. Up to 2 plays. Two jackpots = JAIL.`
-          : `Place a bet (multiples of $100). Each roll costs your bet and pays ${money((stake - 100) / 5)} per point above 2: a 7 pays ${money(stake - 100)}, a 12 pays ${money(stake * 2 - 200)}. Up to 2 rolls. Same pair twice with a total above 7 = JAIL.`}
+        {lucky ? `Pick a number 1\u20136 and bet on it (min ${money(minimumBet)}): one die on it pays ${money(luckyCasinoPayout(stake, 1))}, both pay ${money(luckyCasinoPayout(stake, 2))}. Up to 2 plays. Two jackpots = JAIL.`
+          : `Place a bet (min ${money(minimumBet)}, in multiples of ${money(CASINO_BET_STEP)}). Each roll costs your bet and pays based on the total: a 7 pays ${money(stakesCasinoPayout(stake, 7))}, a 12 pays ${money(stakesCasinoPayout(stake, 12))}. Up to 2 rolls. Same pair twice with a total above 7 = JAIL.`}
       </div>
       {lucky && betting && mine && (
         <div className="seg">{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={n === num ? 'on' : ''} onClick={() => setNum(n)}>{n}</button>)}</div>

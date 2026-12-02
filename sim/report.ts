@@ -1,7 +1,8 @@
 import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
-import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
+import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
@@ -143,7 +144,7 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
   };
 }
 
-export function buildReport({ workers: _workers, ...config }: SimConfig, games: GameTelemetry[]): BalanceReport {
+export function buildReport({ workers: _workers, balanceOverride: _balanceOverride, ...config }: SimConfig, games: GameTelemetry[], meta: ReportMeta): BalanceReport {
   const gameCount = games.length, playerCount = config.agents.length;
   const uniqueAgents = [...new Set(config.agents)];
   const seatCounts = config.agents.map(fairnessCounts), slotCounts = config.agents.map(fairnessCounts);
@@ -225,7 +226,7 @@ export function buildReport({ workers: _workers, ...config }: SimConfig, games: 
       meanPlayerMaxConsecutiveHelplessRounds: sum(experiences.map((player) => player.maxConsecutiveHelplessRounds)) / experiences.length,
     },
   };
-  return { schemaVersion: 4, config, summary, games };
+  return { schemaVersion: 5, config, meta, summary, games };
 }
 
 type Cell = string | number;
@@ -237,8 +238,6 @@ const interval = (value: ConfidenceInterval | null, format: (bound: number) => s
 const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
 const ledgerLabel = { startPass: 'START pass', startLand: 'START land', bbcBonus: 'BBC bonus', devilsIslandBonus: "Devil's Island bonus",
   taxFlat: 'Tax 1 (flat)', taxPercentage: 'Tax 2 (percentage)' } as Partial<Record<typeof LEDGER_CATEGORIES[number], string>>;
-const row = (cells: Cell[]) => `| ${cells.join(' | ')} |`;
-const table = (headers: string[], rows: Cell[][]) => [row(headers), row(headers.map(() => '---')), ...rows.map(row)].join('\n');
 const section = (title: string, body: string) => `## ${title}\n\n${body}`;
 const fairnessRow = (label: Cell, value: Fairness) => [label, value.games, value.completedGames, percent(value.winRate),
   interval(value.winRateCi95, percent), number(value.meanRank), percent(value.bankruptcyRate), number(value.meanFinalNetWorth)];
@@ -399,10 +398,10 @@ function decisionsSection(summary: BatchTelemetry, probeRollouts: number): strin
   ].join('\n\n'));
 }
 
-function dramaSection(summary: BatchTelemetry): string {
+function dramaSection(summary: BatchTelemetry, startCash: number): string {
   const { fun } = summary;
   return section('Drama and agency', [
-    `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% and $2,000 per game.`,
+    `${number(fun.leadChangesPerGame)} lead changes and ${number(fun.bigSwingsPerGame)} player-turn net-worth swings of at least 20% and $${number(Math.round(startCash * 0.1))} per game.`,
     fun.garbageTimeRatio === null ? 'Garbage time requires a completed game.' : `Garbage time accounted for ${percent(fun.garbageTimeRatio)} of observed rounds in completed games.`,
     table(['Round', 'Completed games observed', 'Leader held', 'Bottom-half entry won', 'Winner came from bottom half'],
       fun.drama.filter((slice) => slice.completedGamesReachingRound > 0).map((slice) => [slice.round, slice.completedGamesReachingRound, percent(slice.leaderHoldRate),
@@ -431,7 +430,8 @@ function tileSections(summary: BatchTelemetry): string[] {
   ];
 }
 
-export function markdownReport({ config, summary }: BalanceReport): string {
+export function markdownReport(report: BalanceReport): string {
+  const { config, meta, summary } = report;
   const { title, focus } = STUDY_META[config.study];
   const symmetric = new Set(config.agents).size === 1;
   const lineup = symmetric ? `${config.agents[0]} × ${config.agents.length}` : config.agents.join(', ');
@@ -439,6 +439,9 @@ export function markdownReport({ config, summary }: BalanceReport): string {
     `${number(summary.games)} games · seed ${config.seed} · study ${config.study} · ${lineup}.`,
     config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
   ];
+  if (meta.label) metadata.push(`Label ${meta.label}.`);
+  if (meta.gitSha) metadata.push(`Git SHA ${meta.gitSha}${meta.gitDirty ? ' (dirty)' : ''}.`);
+  if (meta.paramsPath) metadata.push(`Parameters ${meta.paramsPath}.`);
   if (config.agents.some(isRolloutAgent)) {
     if (config.finalistRollouts > 0) {
       metadata.push(`Screening uses ${config.rolloutsPerAction} shared continuation seeds per candidate.`);
@@ -456,7 +459,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
   }
 
   const positionControlNote = `Seats and turn-order slots both rotate evenly across agents in blocks of ${config.agents.length} games. Win and rank use completed games.`;
-  const sections: string[] = [`# ${title}`, `${focus}\n\n${metadata.join(' ')}`];
+  const sections = [`# ${title}`, `${focus}\n\n${metadata.join(' ')}`, markdownScorecard(evaluateScorecard(report))];
   if (config.study === 'balance') {
     sections.push(
       pacingSection(summary),
@@ -464,7 +467,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
       ledgerSection(summary),
       tableSubsystemsSection(summary),
       decisionsSection(summary, config.probeRollouts),
-      dramaSection(summary),
+      dramaSection(summary, meta.balance.economy.startCash),
       ...tileSections(summary),
     );
   } else if (config.study === 'meta') {
@@ -476,7 +479,7 @@ export function markdownReport({ config, summary }: BalanceReport): string {
       decisionsSection(summary, config.probeRollouts),
       agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle'),
       pacingSection(summary),
-      dramaSection(summary),
+      dramaSection(summary, meta.balance.economy.startCash),
       ledgerSection(summary),
       section('Study scope', 'Per-tile balance and early-buyer win-rate added are omitted from the meta report because unequal persona win rates bias early-buyer attribution. Run `--study balance` for symmetric board and tile metrics. Full raw metrics remain in `balance.json`.'),
     );

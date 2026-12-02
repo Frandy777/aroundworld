@@ -1,4 +1,7 @@
 // Static game data, transcribed from the rules (English UI copy). Shared by the server engine and the client.
+import { BALANCE, BASE_CITY_PRICES, type CasinoVariant, type InvestKind, type SpecialCityName } from './balance.ts';
+
+export { BALANCE, DEFAULT_BALANCE, resolveBalance, type BalanceConfig, type BalanceOverride, type CasinoVariant, type InvestKind } from './balance.ts';
 
 export type RegionKey = 'oce' | 'sea' | 'chn' | 'jpk' | 'rus' | 'eeu' | 'weu' | 'nat' | 'usa' | 'cam' | 'sam' | 'afr' | 'mea' | 'cas';
 export const REGIONS: Record<RegionKey, [name: string, color: number]> = {
@@ -15,54 +18,42 @@ export const PLAYER_DEFS = [
   { name: 'Jade', color: 0x3ddc84 }, { name: 'Amber', color: 0xffc83d },
 ];
 export const MAX_PLAYERS = PLAYER_DEFS.length;
-export const START_CASH = 20000;
+export const {
+  startCash: START_CASH, startBonus: START_BONUS, exchangeDividend: EXCHANGE_DIVIDEND,
+  taxFlatCityRate: TAX_FLAT_CITY_RATE, taxFlatInvestRate: TAX_FLAT_INVEST_RATE,
+  taxPercentCashRate: TAX_PERCENT_CASH_RATE, taxPercentDepositRate: TAX_PERCENT_DEPOSIT_RATE, nightclubFee: NIGHTCLUB_FEE,
+  forcedMortgageRate: FORCED_MORTGAGE_RATE, voluntaryMortgageRate: VOLUNTARY_MORTGAGE_RATE,
+} = BALANCE.economy;
+export const { step: DEPOSIT_STEP, minRounds: DEPOSIT_MIN_ROUNDS, maxRounds: DEPOSIT_MAX_ROUNDS } = BALANCE.deposit;
+const depositRateBps = (termRounds: number) => BALANCE.deposit.rateSlopeBps * termRounds + BALANCE.deposit.rateBaseBps;
+export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 10000;
+export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
-export const START_BONUS = 3000;
-export const EXCHANGE_DIVIDEND = 500;
-export const TAX_FLAT_CITY_RATE = 30;
-export const TAX_FLAT_INVEST_RATE = 50;
-export const TAX_PERCENT_CASH_RATE = 0.03;
-export const TAX_PERCENT_DEPOSIT_RATE = 0.05;
-export const NIGHTCLUB_FEE = 100;
-export const FORCED_MORTGAGE_RATE = 0.5;
-export const VOLUNTARY_MORTGAGE_RATE = 1;
+export const {
+  transportRents: TRANSPORT_RENTS, chokeTolls: CHOKE_TOLLS, oilPassBonus: OIL_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
+  devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
+} = BALANCE.invest;
 
-export const DEPOSIT_STEP = 1000, DEPOSIT_MIN_ROUNDS = 5, DEPOSIT_MAX_ROUNDS = 15;
-export const depositRate = (termRounds: number) => (2 * termRounds + 20) / 10000;
-export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * (2 * termRounds + 20)) / 10000);
-
-export type InvestKind = 'transport' | 'build' | 'military' | 'choke' | 'oil' | 'bbc' | 'devil';
-export const TRANSPORT_RENTS = [500, 1000, 2000] as const;
-export const CHOKE_TOLLS = [200, 300, 400, 500] as const;
-export const OIL_PASS_BONUS = 400;
-export const BBC_NEWS_BONUS = 200;
-export const DEVILS_ISLAND_JAIL_BONUS = 700;
-export const DEVILS_ISLAND_BAIL_FEE = 700;
-export const MILITARY_STRIKE_FEE = 500;
-
-// Investment groups: shared price + effect text.
+export const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format;
+const investPrices = BALANCE.invest.prices;
 export const INVEST: Record<InvestKind, { label: string; price: number; effect: string }> = {
-  transport: { label: 'Transport Co.', price: 2000, effect: 'Players landing here pay $500 / $1,000 / $2,000 when the owner holds 1 / 2 / 3 transport companies.' },
-  build: { label: 'Construction Co.', price: 4000, effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
-  military: { label: 'Military Base', price: 3000, effect: 'When the owner lands here, pay $500 to lower any city by 1 building level.' },
-  choke: { label: 'Chokepoint', price: 1500, effect: 'Players passing or stopping here pay $200 / $300 / $400 / $500 when the owner holds 1 / 2 / 3 / 4 chokepoints.' },
-  oil: { label: 'Oil Co.', price: 2000, effect: 'Owner earns $400 whenever they pass this tile.' },
-  bbc: { label: 'Media', price: 3000, effect: 'Whenever anyone triggers News, owner earns $200. When the owner triggers News, they may discard it and draw again.' },
-  devil: { label: 'Prison Island', price: 3000, effect: 'Whenever anyone goes to jail, owner earns $700. If the owner is jailed, they may pay $700 bail and skip the stay.' },
+  transport: { label: 'Transport Co.', price: investPrices.transport, effect: `Players landing here pay ${TRANSPORT_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
+  build: { label: 'Construction Co.', price: investPrices.build, effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
+  military: { label: 'Military Base', price: investPrices.military, effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
+  choke: { label: 'Chokepoint', price: investPrices.choke, effect: `Players passing or stopping here pay ${CHOKE_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
+  oil: { label: 'Oil Co.', price: investPrices.oil, effect: `Owner earns ${dollars(OIL_PASS_BONUS)} whenever they pass this tile.` },
+  bbc: { label: 'Media', price: investPrices.bbc, effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
+  devil: { label: 'Prison Island', price: investPrices.devil, effect: `Whenever anyone goes to jail, owner earns ${dollars(DEVILS_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(DEVILS_ISLAND_BAIL_FEE)} bail and skip the stay.` },
 };
 
-export const MONOPOLY_RENT_BONUS = 0.5;
-export const HONG_KONG_RATES = [0.05, 0.1, 0.15] as const;
-export const SINGAPORE_RENT_BONUSES = [0.1, 0.15, 0.2] as const;
-export const PYONGYANG_RENT_DISCOUNTS = [0.1, 0.15, 0.2] as const;
-export const ZURICH_BONUSES = [100, 200, 300] as const;
-export const NEW_YORK_BONUSES = [200, 300, 500] as const;
-export const RIO_BONUSES = [200, 500, 1000] as const;
-export const LAS_VEGAS_PER_PIP = [300, 500, 700] as const;
-export const JERUSALEM_PER_PIP = [100, 200, 300] as const;
+export const MONOPOLY_RENT_BONUS = BALANCE.city.monopolyRentBonus;
+export const {
+  hongKongRates: HONG_KONG_RATES, singaporeRentBonuses: SINGAPORE_RENT_BONUSES, pyongyangRentDiscounts: PYONGYANG_RENT_DISCOUNTS,
+  zurichBonuses: ZURICH_BONUSES, newYorkBonuses: NEW_YORK_BONUSES, rioBonuses: RIO_BONUSES,
+  lasVegasPerPip: LAS_VEGAS_PER_PIP, jerusalemPerPip: JERUSALEM_PER_PIP,
+} = BALANCE.special;
 
-const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
-const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format;
 const levelLabels = (values: readonly [number, number, number], format: (value: number) => string): [string, string, string] =>
   [format(values[0]), format(values[1]), format(values[2])];
 
@@ -91,24 +82,31 @@ export const COUNTRY: Record<string, string> = {
 export type PublicKind = 'start' | 'jail' | 'gojail' | 'exchange' | 'tax' | 'casino' | 'club' | 'bank' | 'news' | 'area51';
 // Public tiles: colour + effect text.
 export const PUBLIC: Record<PublicKind, { color: number; effect: string }> = {
-  start: { color: 0x38b764, effect: 'Collect $3,000 when you pass or stop here.' },
+  start: { color: 0x38b764, effect: `Collect ${dollars(START_BONUS)} when you pass or stop here.` },
   jail: { color: 0x8a8fa3, effect: 'Jailed players are sent here and skip their next turn. Stopping here does not jail you. Jailed players collect no fees.' },
   gojail: { color: 0xd9423e, effect: 'Stop here and you are sent to Jail.' },
-  exchange: { color: 0x2d7d6f, effect: 'Stop here to collect (investments owned) × $500 from the bank.' },
-  tax: { color: 0x7a5c3e, effect: 'Pay the bank a tax. The first bureau charges (properties owned × $30) + (investments owned × $50); the second takes 3% of cash + 5% of any fixed deposit.' },
+  exchange: { color: 0x2d7d6f, effect: `Stop here to collect (investments owned) × ${dollars(EXCHANGE_DIVIDEND)} from the bank.` },
+  tax: { color: 0x7a5c3e, effect: `Pay the bank a tax. The first bureau charges (properties owned × ${dollars(TAX_FLAT_CITY_RATE)}) + (investments owned × ${dollars(TAX_FLAT_INVEST_RATE)}); the second takes ${percent(TAX_PERCENT_CASH_RATE)} of cash + ${percent(TAX_PERCENT_DEPOSIT_RATE)} of any fixed deposit.` },
   casino: { color: 0xb02a6b, effect: 'Try your luck with the dice. Beware of jail!' },
-  club: { color: 0x6a3fb5, effect: 'Pay $100 and stay here for one turn (effect does not repeat).' },
-  bank: { color: 0x3b7bd9, effect: 'Stop here to mortgage properties for their full lot value, or to place a fixed deposit.' },
+  club: { color: 0x6a3fb5, effect: `Pay ${dollars(NIGHTCLUB_FEE)} and stay here for one turn (effect does not repeat).` },
+  bank: { color: 0x3b7bd9, effect: `Stop here to mortgage properties for ${VOLUNTARY_MORTGAGE_RATE === 1 ? 'their full lot value' : `${percent(VOLUNTARY_MORTGAGE_RATE)} of their lot value`}, or to place a fixed deposit.` },
   news: { color: 0xe8b53a, effect: 'Stop here to trigger a random news event.' },
   area51: { color: 0x2bb5c8, effect: 'Stop here and you are teleported to a random other tile, whose effect then applies. An event move: nothing on the way is passed.' },
 };
 const PUBLIC_NAMES: Partial<Record<PublicKind, string>> = { start: 'START', jail: 'Jail', gojail: 'Go To Jail', tax: 'Tax Bureau', casino: 'Casino', club: 'Nightclub', bank: 'Bank', news: 'News Agency', area51: 'Area 51' };
 
 export type TileType = 'city' | 'special' | 'invest' | 'public';
-export type CasinoVariant = 'lucky' | 'stakes';
-export const CASINO_BET_STEP = 100;
-export const CASINO_DEFAULT_BET = 500;
-export const CASINO_MIN_BET: Record<CasinoVariant, number> = { lucky: 100, stakes: 200 };
+export const { betStep: CASINO_BET_STEP, defaultBet: CASINO_DEFAULT_BET, minBet: CASINO_MIN_BET } = BALANCE.casino;
+const { lucky, stakes } = BALANCE.casino;
+export const luckyCasinoPayout = (bet: number, hits: number): number =>
+  hits === 2 ? bet * lucky.doubleHitMultiplier - lucky.doubleHitFee : hits === 1 ? bet * lucky.singleHitMultiplier - lucky.singleHitFee : 0;
+export const stakesCasinoPayout = (bet: number, diceSum: number): number =>
+  Math.round(((diceSum - stakes.basePips) / stakes.divisor) * (bet - stakes.fee));
+
+export const CASINO_EFFECTS: Record<CasinoVariant, string> = {
+  lucky: `Pick a number 1–6 and stake at least ${dollars(CASINO_MIN_BET.lucky)} on it: one die on the number pays bet × ${lucky.singleHitMultiplier} − ${dollars(lucky.singleHitFee)}, both pay bet × ${lucky.doubleHitMultiplier} − ${dollars(lucky.doubleHitFee)}. Up to 2 plays, each with a fresh bet. Two jackpots send you to jail.`,
+  stakes: `Bet at least ${dollars(CASINO_MIN_BET.stakes)} in multiples of ${dollars(CASINO_BET_STEP)}. Each roll costs its bet and pays (total − ${stakes.basePips}) ÷ ${stakes.divisor} × (bet − ${dollars(stakes.fee)}), rounded to the nearest dollar. Up to 2 rolls. If both rolls show the same pair with a total above 7, you go to jail.`,
+};
 
 export interface Tile {
   i: number; type: TileType; kind: string; region: RegionKey | null; name: string;
@@ -118,39 +116,44 @@ export interface Tile {
 type Row = Omit<Tile, 'i'>;
 const row = (type: TileType, kind: string, name: string, price: number, upgradeCost: number, color: number, region: RegionKey | null = null, variant?: CasinoVariant): Row =>
   ({ type, kind, region, name, price, upgradeCost, variant, color });
-const city = (r: RegionKey, name: string, price: number) => row('city', r, name, price, price / 4, REGIONS[r][1], r);
-const special = (r: RegionKey, name: string, price: number, upgradeCost: number) => row('special', r, name, price, upgradeCost, REGIONS[r][1], r);
+const city = (r: RegionKey, name: keyof typeof BASE_CITY_PRICES) => {
+  const basePrice = BASE_CITY_PRICES[name];
+  const price = BALANCE.city.priceOverrides[name] ?? Math.round((basePrice * BALANCE.city.priceScale) / 10) * 10;
+  return row('city', r, name, price, Math.round(price * BALANCE.city.upgradeCostRatio), REGIONS[r][1], r);
+};
+const special = (r: RegionKey, name: SpecialCityName) =>
+  row('special', r, name, BALANCE.special.prices[name], BALANCE.special.upgradeCosts[name], REGIONS[r][1], r);
 const invest = (k: InvestKind, name: string) => row('invest', k, name, INVEST[k].price, 0, 0x7d8aa6);
 const pub = (k: PublicKind, name = PUBLIC_NAMES[k] ?? '', variant?: CasinoVariant) => row('public', k, name, 0, 0, PUBLIC[k].color, null, variant);
 
 // The loop, clockwise from START (see the map in the rules).
 export const TILES: Tile[] = [
-  pub('start'), city('oce', 'Wellington', 1600), city('oce', 'Canberra', 1800), city('oce', 'Sydney', 2600),
-  city('sea', 'Jakarta', 1000), special('sea', 'Singapore', 5000, 4000), invest('choke', 'Strait of Malacca'),
-  city('sea', 'Kuala Lumpur', 1400), pub('casino', undefined, 'lucky'), city('sea', 'Bangkok', 1200),
-  pub('club'), city('sea', 'Hanoi', 800), pub('exchange', 'HKEX'), special('chn', 'Hong Kong', 5000, 3000),
-  city('chn', 'Shenzhen', 3200), invest('build', 'CSCEC'), city('chn', 'Taipei', 2600), pub('news'),
-  city('chn', 'Shanghai', 3000), invest('transport', 'China Railway'), city('chn', 'Beijing', 2800),
-  city('jpk', 'Tokyo', 3500), city('jpk', 'Osaka', 2200), city('jpk', 'Seoul', 2400),
-  invest('military', 'West Sea Base'), special('jpk', 'Pyongyang', 4000, 2000), pub('jail'),
-  city('rus', 'Vladivostok', 800), city('rus', 'Yekaterinburg', 1000), pub('news'), city('rus', 'Moscow', 2000),
-  city('rus', 'Saint Petersburg', 1600), city('eeu', 'Warsaw', 1200), city('eeu', 'Prague', 1400),
-  city('eeu', 'Vienna', 2200), city('eeu', 'Budapest', 1000), pub('bank'), city('weu', 'Berlin', 2400),
-  special('weu', 'Zurich', 4000, 3000), invest('build', 'VINCI'), city('weu', 'Paris', 3000), pub('tax'),
-  city('weu', 'Madrid', 2000), invest('bbc', 'BBC'), city('weu', 'London', 3800), pub('exchange', 'LSE'),
-  invest('transport', 'Maersk'), city('nat', 'Copenhagen', 2200), pub('news'), city('nat', 'Oslo', 2600),
-  pub('gojail'), invest('choke', 'Bering Strait'), city('nat', 'Ottawa', 2000), pub('exchange', 'NASDAQ'),
-  special('usa', 'New York', 5000, 4000), city('usa', 'Washington', 2800), invest('transport', 'United Airlines'),
-  city('usa', 'Chicago', 2200), invest('devil', "Devil's Island"), city('usa', 'San Francisco', 4000),
-  pub('casino', undefined, 'stakes'), special('usa', 'Las Vegas', 3000, 2000), pub('club'),
-  invest('military', 'White Sands Base'), pub('area51'), city('cam', 'Mexico City', 1200), city('cam', 'Havana', 600), pub('news'),
-  city('cam', 'San José', 1600), invest('choke', 'Panama Canal'), city('sam', 'Bogotá', 800),
-  invest('oil', 'Venezuela Oil'), city('sam', 'Buenos Aires', 1000), special('sam', 'Rio', 4000, 3000),
-  city('sam', 'Brasília', 1200), city('afr', 'Pretoria', 800), pub('news'), city('afr', 'Tunis', 600),
-  city('afr', 'Djibouti', 400), city('afr', 'Cairo', 1000), special('mea', 'Jerusalem', 3000, 2000),
-  invest('military', 'Damascus Base'), city('mea', 'Abu Dhabi', 2200), invest('oil', 'Saudi Aramco'),
-  city('mea', 'Dubai', 2800), invest('choke', 'Strait of Hormuz'), city('mea', 'Tehran', 1000), pub('tax'),
-  city('cas', 'Islamabad', 600), pub('news'), city('cas', 'New Delhi', 1000), city('cas', 'Mumbai', 1400),
+  pub('start'), city('oce', 'Wellington'), city('oce', 'Canberra'), city('oce', 'Sydney'),
+  city('sea', 'Jakarta'), special('sea', 'Singapore'), invest('choke', 'Strait of Malacca'),
+  city('sea', 'Kuala Lumpur'), pub('casino', undefined, 'lucky'), city('sea', 'Bangkok'),
+  pub('club'), city('sea', 'Hanoi'), pub('exchange', 'HKEX'), special('chn', 'Hong Kong'),
+  city('chn', 'Shenzhen'), invest('build', 'CSCEC'), city('chn', 'Taipei'), pub('news'),
+  city('chn', 'Shanghai'), invest('transport', 'China Railway'), city('chn', 'Beijing'),
+  city('jpk', 'Tokyo'), city('jpk', 'Osaka'), city('jpk', 'Seoul'),
+  invest('military', 'West Sea Base'), special('jpk', 'Pyongyang'), pub('jail'),
+  city('rus', 'Vladivostok'), city('rus', 'Yekaterinburg'), pub('news'), city('rus', 'Moscow'),
+  city('rus', 'Saint Petersburg'), city('eeu', 'Warsaw'), city('eeu', 'Prague'),
+  city('eeu', 'Vienna'), city('eeu', 'Budapest'), pub('bank'), city('weu', 'Berlin'),
+  special('weu', 'Zurich'), invest('build', 'VINCI'), city('weu', 'Paris'), pub('tax'),
+  city('weu', 'Madrid'), invest('bbc', 'BBC'), city('weu', 'London'), pub('exchange', 'LSE'),
+  invest('transport', 'Maersk'), city('nat', 'Copenhagen'), pub('news'), city('nat', 'Oslo'),
+  pub('gojail'), invest('choke', 'Bering Strait'), city('nat', 'Ottawa'), pub('exchange', 'NASDAQ'),
+  special('usa', 'New York'), city('usa', 'Washington'), invest('transport', 'United Airlines'),
+  city('usa', 'Chicago'), invest('devil', "Devil's Island"), city('usa', 'San Francisco'),
+  pub('casino', undefined, 'stakes'), special('usa', 'Las Vegas'), pub('club'),
+  invest('military', 'White Sands Base'), pub('area51'), city('cam', 'Mexico City'), city('cam', 'Havana'), pub('news'),
+  city('cam', 'San José'), invest('choke', 'Panama Canal'), city('sam', 'Bogotá'),
+  invest('oil', 'Venezuela Oil'), city('sam', 'Buenos Aires'), special('sam', 'Rio'),
+  city('sam', 'Brasília'), city('afr', 'Pretoria'), pub('news'), city('afr', 'Tunis'),
+  city('afr', 'Djibouti'), city('afr', 'Cairo'), special('mea', 'Jerusalem'),
+  invest('military', 'Damascus Base'), city('mea', 'Abu Dhabi'), invest('oil', 'Saudi Aramco'),
+  city('mea', 'Dubai'), invest('choke', 'Strait of Hormuz'), city('mea', 'Tehran'), pub('tax'),
+  city('cas', 'Islamabad'), pub('news'), city('cas', 'New Delhi'), city('cas', 'Mumbai'),
 ].map((t, i) => ({ ...t, i }));
 
 export const TILE_COUNT = TILES.length;
@@ -186,6 +189,6 @@ export const kindAt = (kind: string) => tilesOfKind(kind)[0] ?? -1;
 export const citiesInRegion = (region: RegionKey | null): readonly number[] => (region && cityIndicesByRegion.get(region)) || emptyTileIndices;
 
 // Regular-city numbers follow one formula in the rules table.
-export const cityRent = (t: Tile) => [t.price / 10, t.price / 4, t.price / 2, t.price];
+export const cityRent = (t: Tile) => BALANCE.city.rentRatios.map((ratio) => Math.round(t.price * ratio));
 export const maxLevel = (t: Tile) => (t.type === 'city' ? 3 : t.type === 'special' ? (t.upgradeCost ? 2 : 0) : 0);
 export const LEVEL_NAMES = ['Empty', 'Lv 1', 'Lv 2', 'Lv 3'];

@@ -1,7 +1,7 @@
 import {
   BBC_NEWS_BONUS, CHOKE_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
-  OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_BONUS,
+  OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_BONUS, START_CASH,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
   TRANSPORT_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../src/shared/data.ts';
@@ -11,6 +11,7 @@ import { NEWS_META } from '../src/worker/news.ts';
 import { jailRate, landProb, passProb } from './visits.ts';
 
 const DISCOUNT = 0.985;
+const CASH_CUSHION = Math.round(START_CASH * 0.075);
 const bankGainCardCount = NEWS_META.filter((card) => card.k === 'bankGain').length;
 const investIncentiveCardCount = NEWS_META.filter((card) => card.k === 'investIncentive').length;
 const boomCards = NEWS_META.filter((card) => card.k === 'boom');
@@ -56,7 +57,7 @@ function estimateLotYield(state: GameState, tileIndex: number, level: number, ba
   switch (tile.name) {
     case 'Hong Kong': {
       const opponentCash = state.players.reduce((total, player, playerIndex) =>
-        playerIndex === owned.owner || player.bankruptRound ? total : total + Math.max(3_000, player.cash), 0);
+        playerIndex === owned.owner || player.bankruptRound ? total : total + Math.max(Math.round(START_CASH * 0.15), player.cash), 0);
       return (visits + passProb[tileIndex]) * HONG_KONG_RATES[level] * opponentCash;
     }
     case 'Zurich': return ZURICH_BONUSES[level] * bankPayoutsPerRound;
@@ -119,7 +120,7 @@ function forecastDeposit(state: GameState, playerIndex: number, forecast: Player
   const maturityRound = placedRound + termRounds;
   const roundsToMaturity = Math.max(0, maturityRound - state.round);
   const activeRounds = Math.min(roundsToMaturity, roundsLeft);
-  const cashBuffer = Math.max(0, cash) + 1_500;
+  const cashBuffer = Math.max(0, cash) + CASH_CUSHION;
   const worstTurnBill = forecast.worstLandingFee + forecast.worstPassToll;
   // A large bill makes the same average rent more likely to force an early withdrawal.
   const shockExposure = worstTurnBill / (cashBuffer + worstTurnBill);
@@ -138,7 +139,7 @@ export function valueBoard(state: GameState) {
   const cashWeight = 12 / (12 + roundsLeft);
   const alive = state.players.flatMap((player, playerIndex) => player.bankruptRound ? [] : [playerIndex]);
   const aliveCash = alive.reduce((total, playerIndex) => total + Math.max(0, state.players[playerIndex].cash), 0);
-  const cashAnchor = Math.max(6_000, aliveCash / Math.max(1, alive.length));
+  const cashAnchor = Math.max(Math.round(START_CASH * 0.3), aliveCash / Math.max(1, alive.length));
   const forecasts = state.players.map((player): PlayerForecast => ({
     bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
     economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
@@ -204,7 +205,7 @@ export function valueBoard(state: GameState) {
     const { level } = owned;
     const upgradeable = maxLevel(tile) - level;
     const freeUpgrade = level === 0 && owner.activeInvestmentKinds.has('build');
-    const upgradeChance = visits * (freeUpgrade ? 0.9 : cash >= tile.upgradeCost + 1500 ? 0.65 : 0.25);
+    const upgradeChance = visits * (freeUpgrade ? 0.9 : cash >= tile.upgradeCost + CASH_CUSHION ? 0.65 : 0.25);
     const optionRate = upgradeable > 0 && roundsLeft > 6 ? 0.25 * Math.min(upgradeChance, 1 / effectiveRounds) : 0;
     if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / 4);
 
@@ -292,7 +293,7 @@ export function valueBoard(state: GameState) {
             break;
           case 'bbc': {
             const triggers = alive.length * newsVisits * owner.activeFactor;
-            owner.netFlowPerRound += BBC_NEWS_BONUS * triggers + 75 * newsVisits * owner.activeFactor;
+            owner.netFlowPerRound += BBC_NEWS_BONUS * triggers + 0.375 * BBC_NEWS_BONUS * newsVisits * owner.activeFactor;
             bankPayoutsPerRound += triggers;
             break;
           }
@@ -301,7 +302,7 @@ export function valueBoard(state: GameState) {
             bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;
           case 'military':
-            if (cash >= MILITARY_STRIKE_FEE) owner.netFlowPerRound += visits * Math.min(400, 100 * (leveledLots - owner.leveledLots));
+            if (cash >= MILITARY_STRIKE_FEE) owner.netFlowPerRound += visits * Math.min(0.8 * MILITARY_STRIKE_FEE, 0.2 * MILITARY_STRIKE_FEE * (leveledLots - owner.leveledLots));
             break;
         }
     }

@@ -1,4 +1,4 @@
-import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, TILES, depositInterest, tileRegion, tilesOfKind, type InvestKind } from '../src/shared/data.ts';
+import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestKind } from '../src/shared/data.ts';
 import { lotValue, maxRounds } from '../src/shared/state.ts';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../src/shared/types.ts';
 import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections } from './actions.ts';
@@ -136,7 +136,8 @@ export function baselineAction(agent: Baseline, ask: OpenAsk, state: GameState, 
   }
 }
 
-const playoutReserve = (random: Random) => 1_000 + Math.floor(random() * 2_001);
+const minPlayoutReserve = Math.round(START_CASH * 0.05);
+const playoutReserve = (random: Random) => minPlayoutReserve + Math.floor(random() * (RESERVE_CASH - minPlayoutReserve + 1));
 
 export function playoutAction(ask: OpenAsk, state: GameState, random: Random): Answer {
   const { prompt, player: playerIndex } = ask;
