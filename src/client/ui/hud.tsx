@@ -325,8 +325,8 @@ function DeedHand() {
     .filter(([, o]) => o.owner === owner)
     .map(([k, o]) => [TILES[+k], o] as const)
     .sort(([a], [b]) => {
-      const rank = (t: typeof a) => (t.type === 'city' ? 0 : t.type === 'special' ? 1 : 2);
-      return rank(a) - rank(b) || (a.region ?? a.kind ?? '').localeCompare(b.region ?? b.kind ?? '') || a.i - b.i;
+      const rank = (t: typeof a) => (t.type === 'invest' ? 1 : 0);
+      return rank(a) - rank(b) || a.i - b.i;
     });
   const n = mine.length;
   // Minimum 52px visible per card (108 - 56) so flag + at least 2 letters always remain legible.
