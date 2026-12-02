@@ -1,13 +1,8 @@
-import type { Answer, Prompt } from '../src/shared/types.ts';
-import * as engine from '../src/worker/game.ts';
-import type { Game, Host } from '../src/worker/game.ts';
+import type { Answer } from '../src/shared/types.ts';
+import { defaultAnswer as engineFallback, validateAnswer, type Game, type Host } from '../src/worker/game.ts';
 import type { OpenAsk } from './types.ts';
 
-// The worker bundle exposes these module-local functions from its in-memory copy of the engine.
-export const { simulationCheck: validateAnswer, simulationFallback: engineFallback } = engine as typeof engine & {
-  simulationCheck(prompt: Prompt, answer: unknown): Answer | undefined;
-  simulationFallback(prompt: Prompt): Answer;
-};
+export { engineFallback, validateAnswer };
 
 interface SimulationHooks {
   emit: Host['emit'];

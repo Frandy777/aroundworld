@@ -4,7 +4,7 @@ import type { Ev } from '../shared/types';
 // Who this tab is: kept for the life of the tab, so a reload returns to the same seat.
 const tabPlayerId = sessionStorage.getItem('pid') ?? (sessionStorage.setItem('pid', crypto.randomUUID()), sessionStorage.getItem('pid')!);
 
-export const devUrl = new URLSearchParams(location.search).get('dev') === '1'; // a room made from a page opened with ?dev=1 is a dev room: its host may seat bots
+export const devUrl = new URLSearchParams(location.search).get('dev') === '1'; // a room made from a page opened with ?dev=1 is a dev room (enables the dev panel and pause)
 
 const FAIL: Record<Fail, string> = { 'no-room': 'Room not found', full: 'Room is full', started: 'The game has already started', busy: 'No room available' };
 

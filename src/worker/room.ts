@@ -1,8 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../shared/data';
-import { DEFAULT_SETTINGS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
+import { BOT_STRATEGIES, DEFAULT_SETTINGS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
 import type { Ev, Settings } from '../shared/types';
-import { Game, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
+import { decideBotAction } from './ai/bot';
+import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
 
 export interface Env { ROOM: DurableObjectNamespace<Room>; LIMITER: RateLimit }
 
@@ -11,12 +12,12 @@ const IDLE_MS = 5 * 60_000; // nobody connected for this long: the room is disso
 const LOBBY_MS = 20 * 60_000, OVER_MS = 10 * 60_000, LIFE_MS = 6 * 60 * 60_000; // hard deadlines, even with open tabs: waiting to start, viewing results, and the room's entire life
 const RATE_MS = 500, BURST_MS = 10_000; // a seat's `name`, `settings` and `bot` (each one is broadcast to the room): one is let through per RATE_MS, with up to BURST_MS worth of them at once; a connection that sends one over that is closed
 const FRAME_MAX = 256; // the longest message a client sends (an `answer` that picks every city) is under 200 bytes: a frame over this is not from our client, and is closed before it is parsed
-const DEV_ROOMS = import.meta.env.DEV; // dev rooms (bots, the dev panel) exist in development builds only: in production `?dev=1` makes a plain room (bots wake the object every 300ms, and the panel's commands grow the tape without limit)
+const DEV_ROOMS = import.meta.env.DEV; // dev rooms (the dev panel) exist in development builds only: in production `?dev=1` makes a plain room (the panel's commands grow the tape without limit)
 
 interface Seat {
   playerId: string; seat: number; name: string; playerIndex: number; // -1 before the game starts
   left: boolean; dropSeatAt: number; // 0 while the seat is held
-  bot?: true; // a bot (dev rooms): no connection, always there, and it answers by itself (see `Host.bot`)
+  bot?: BotStrategy | true; // no connection, always there, and answers via AI (legacy `true` defaults to 'rational')
 }
 // What is written to storage of a room (see `save`), under two keys. 'room': the room, and what the turn in progress has taken so far (it changes at every step). 'ckpt': how that turn began (it changes once a turn, and it
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
@@ -41,7 +42,7 @@ export class Room extends DurableObject<Env> implements Host {
   private code = ''; // '' while there is no room
   private seats: Seat[] = [];
   private hostPlayerId = '';
-  dev = false; // a dev room (made with ?dev=1, in development only: see DEV_ROOMS): its host may seat bots, and its roll question takes the commands of the dev panel (see `Host`)
+  dev = false; // a dev room (made with ?dev=1, in development only: see DEV_ROOMS): its roll question takes the commands of the dev panel (see `Host`)
   private settings: Settings = { ...DEFAULT_SETTINGS };
   private game: Game | null = null;
   private idleDissolveAt = 0; // 0: somebody is connected
@@ -144,12 +145,12 @@ export class Room extends DurableObject<Env> implements Host {
   private expired(now: number) { return [this.idleDissolveAt, this.lifetimeExpiresAt, this.stageExpiresAt].some((at) => at > 0 && at <= now); }
 
   /** A deadline has come: the room's lifetime or inactivity limit, a vanished player's seat, or a question waiting for an answer. */
-  alarm() {
+  async alarm() {
     this.alarmAt = Infinity; // spent
     const now = Date.now();
     if (this.expired(now)) return this.dissolve();
     this.seats.filter((s) => s.dropSeatAt && s.dropSeatAt <= now).forEach((s) => this.leave(s));
-    if (!this.game?.tick(now)) this.save(); // a question that answers itself is written by the game when it waits again, as one that was answered is
+    if (!(await this.game?.tick(now))) this.save(); // a question that answers itself is written by the game when it waits again, as one that was answered is
   }
 
   // ---- Host (what the game needs of its room) ----
@@ -158,10 +159,19 @@ export class Room extends DurableObject<Env> implements Host {
     this.queuedEventJson.push(JSON.stringify(ev));
   }
   online(player: number) { return this.seats.some((s) => s.playerIndex === player && this.isSeatOnline(s)); }
-  bot(player: number) { return this.seats.some((s) => s.playerIndex === player && s.bot); }
+  bot(player: number) { return this.seats.some((s) => s.playerIndex === player && !!s.bot); }
+  botAnswer(ask: Extract<Ev, { t: 'ask' }>, game: Game) {
+    const seat = this.seats.find((s) => s.playerIndex === ask.player);
+    const strategy = seat ? this.botStrategyOf(seat) : undefined;
+    return strategy ? decideBotAction(game, ask, strategy) : defaultAnswer(ask.prompt);
+  }
   anyOnline() { return this.seats.some((s) => !s.bot && this.isSeatOnline(s)); } // people only: bots watch nothing, and keep no room alive
 
   // ---- Wire ----
+  private botStrategyOf(seat: Seat): BotStrategy | undefined {
+    if (!seat.bot) return undefined;
+    return seat.bot === true ? 'rational' : seat.bot;
+  }
   private conns(playerId?: string) { return this.ctx.getWebSockets(playerId).filter((w) => w.readyState === WebSocket.OPEN); } // a closing one may still be listed
   private isSeatOnline(seat: Seat) { return !!seat.bot || this.conns(seat.playerId).length > 0; }
   private seatOf(ws: WebSocket) { const [playerId] = this.ctx.getTags(ws); return this.seats.find((s) => s.playerId === playerId); }
@@ -180,7 +190,10 @@ export class Room extends DurableObject<Env> implements Host {
   private info(seat: Seat): RoomInfo {
     return {
       code: this.code, settings: this.settings, started: !!this.game, mySeat: seat.seat, dev: this.dev,
-      seats: [...this.seats].sort((a, b) => a.seat - b.seat).map((x) => ({ seat: x.seat, name: x.name, online: this.isSeatOnline(x), host: x.playerId === this.hostPlayerId, bot: !!x.bot, playerIndex: x.playerIndex })),
+      seats: [...this.seats].sort((a, b) => a.seat - b.seat).map((x) => {
+        const botStrategy = this.botStrategyOf(x);
+        return { seat: x.seat, name: x.name, online: this.isSeatOnline(x), host: x.playerId === this.hostPlayerId, bot: !!botStrategy, ...(botStrategy ? { botStrategy } : {}), playerIndex: x.playerIndex };
+      }),
     };
   }
   private broadcastRoom() { this.seats.forEach((s) => this.send(s, { t: 'room', room: this.info(s) })); }
@@ -289,10 +302,15 @@ export class Room extends DurableObject<Env> implements Host {
         break;
       }
       case 'bot': {
-        const { seat: seatIndex } = msg, occupant = this.seats.find((x) => x.seat === seatIndex);
-        if (!this.dev || this.game || !isHost || !Number.isInteger(seatIndex) || seatIndex < 0 || seatIndex >= MAX_PLAYERS || (occupant && !occupant.bot)) return;
-        if (occupant) this.seats = this.seats.filter((x) => x !== occupant);
-        else this.seats.push({ playerId: crypto.randomUUID(), seat: seatIndex, name: uniqueName(`Bot ${PLAYER_DEFS[seatIndex].name}`, this.seats.map((x) => x.name)), playerIndex: -1, left: false, dropSeatAt: 0, bot: true }); // the id is nobody's to guess: no connection can take the seat over
+        const { seat: seatIndex, strategy } = msg, occupant = this.seats.find((x) => x.seat === seatIndex);
+        if (this.game || !isHost || !Number.isInteger(seatIndex) || seatIndex < 0 || seatIndex >= MAX_PLAYERS || (occupant && !occupant.bot)) return;
+        if (strategy !== undefined && !BOT_STRATEGIES.includes(strategy)) return;
+        if (occupant && strategy === undefined) this.seats = this.seats.filter((x) => x !== occupant);
+        else if (occupant) occupant.bot = strategy;
+        else {
+          const picked = strategy ?? BOT_STRATEGIES[seatIndex % BOT_STRATEGIES.length];
+          this.seats.push({ playerId: crypto.randomUUID(), seat: seatIndex, name: uniqueName(`Bot ${PLAYER_DEFS[seatIndex].name}`, this.seats.map((x) => x.name)), playerIndex: -1, left: false, dropSeatAt: 0, bot: picked }); // the id is nobody's to guess: no connection can take the seat over
+        }
         this.changed();
         break;
       }

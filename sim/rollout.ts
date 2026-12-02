@@ -1,45 +1,12 @@
 import type { Answer } from '../src/shared/types.ts';
 import { Game, type Saved } from '../src/worker/game.ts';
+import { immediateOutcomes, type Dice, type Outcome } from './actions.ts';
 import { answerAsk, simulationHost } from './engine.ts';
 import { evaluate, playoutAction, type Evaluation } from './policy.ts';
 import { deriveSeed, randomFrom, withRandom } from './rng.ts';
 import { PERSONAS, type DecisionProbe, type OpenAsk, type Persona, type RolloutConfig } from './types.ts';
 
 interface Trajectory extends Evaluation { stepLimited: boolean }
-type Dice = readonly [number, number];
-// Dice weights count ordered pairs and are normalized over the outcome classes for each seed.
-interface Outcome { dice?: Dice; weight: number }
-
-function immediateOutcomes({ prompt }: OpenAsk, answer: Answer): Outcome[] {
-  if (prompt.k !== 'casino' || !answer || typeof answer !== 'object' || !('act' in answer) || answer.act !== 'roll') {
-    return [{ weight: 1 }];
-  }
-  const { variant, stage, rolls } = prompt.view;
-  if (variant === 'lucky') {
-    const pickedNumber = answer.pickedNumber ?? 6;
-    const miss = pickedNumber === 1 ? 2 : 1;
-    return [
-      { dice: [miss, pickedNumber <= 2 ? 3 : 2], weight: 25 },
-      { dice: [pickedNumber, miss], weight: 10 },
-      { dice: [pickedNumber, pickedNumber], weight: 1 },
-    ];
-  }
-
-  const previous = stage === 'again' ? rolls.at(-1) : undefined;
-  const outcomesByResult = new Map<number | 'jail', Outcome>();
-  for (let dieA = 1; dieA <= 6; dieA++) {
-    for (let dieB = 1; dieB <= 6; dieB++) {
-      const sum = dieA + dieB;
-      const jailed = previous && sum > 7
-        && ((dieA === previous[0] && dieB === previous[1]) || (dieA === previous[1] && dieB === previous[0]));
-      const key = jailed ? 'jail' : sum;
-      const outcome = outcomesByResult.get(key);
-      if (outcome) outcome.weight++;
-      else outcomesByResult.set(key, { dice: [dieA, dieB], weight: 1 });
-    }
-  }
-  return [...outcomesByResult.values()];
-}
 
 async function trajectory(
   saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number, dice?: Dice,

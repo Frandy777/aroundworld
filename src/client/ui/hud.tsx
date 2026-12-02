@@ -75,7 +75,8 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
     const id = setTimeout(() => setHit(false), 250);
     return () => clearTimeout(id);
   }, [hitAt]);
-  const offline = room?.seats.find((x) => x.playerIndex === i)?.online === false;
+  const seat = room?.seats.find((x) => x.playerIndex === i);
+  const offline = seat?.online === false;
   return (
     <div className={`pcard box ${on ? 'on' : ''} ${viewing ? 'viewing' : ''} ${p.bankruptRound ? 'out' : ''} ${v < p.cash ? 'gain' : v > p.cash ? 'loss' : ''} ${hit ? 'hit' : ''}`}
       onClick={() => { viewedPlayer.set(i); activeTab.set('assets'); focusTok(i); }}>
@@ -84,6 +85,7 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
         <span style={{ color: hex(p.color), ...outlineVar(p.color) }}>{p.name}</span>
         <span>
           {i === G.myPlayer && <span className="badge gold">YOU</span>}
+          {seat?.bot && <span className="badge blue" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
           {offline && <span className="badge dim">OFFLINE</span>}
           {!!p.bankruptRound && <span className="badge">OUT</span>}
           {p.jail && <span className="badge">JAIL</span>}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_PLAYERS, PLAYER_DEFS, START_CASH } from '../../shared/data';
-import { CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
+import { BOT_STRATEGIES, CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type BotStrategy, type SeatInfo } from '../../shared/protocol';
 import type { Settings } from '../../shared/types';
 import { enter, leaveRoom } from '../controller';
 import { send } from '../net';
@@ -106,9 +106,19 @@ function NameInput({ name }: { name: string }) {
   );
 }
 
+const BOT_LABELS: Record<BotStrategy, { label: string; hint: string }> = {
+  rational: { label: 'RATIONAL', hint: 'Balanced, value-driven play' },
+  averse: { label: 'CAUTIOUS', hint: 'Keeps a safe cash reserve' },
+  gambler: { label: 'GAMBLER', hint: 'Bold bets and high-risk plays' },
+  shark: { label: 'SHARK', hint: 'Targets the leader aggressively' },
+};
+
 function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: boolean }) {
   const def = PLAYER_DEFS[i], toggle = (label: string) => <button className="btn sm" onClick={() => send({ t: 'bot', seat: i })}>{label}</button>;
   if (!s) return <div className="pl-row"><Face color={def.color} /><span className="nm dim">Waiting for a player...</span>{bots && toggle('+ BOT')}</div>;
+  const strategy = s.botStrategy ?? 'rational';
+  const nextStrategy = BOT_STRATEGIES[(BOT_STRATEGIES.indexOf(strategy) + 1) % BOT_STRATEGIES.length];
+  const info = BOT_LABELS[strategy];
   return (
     <div className="pl-row">
       <Face color={def.color} />
@@ -118,6 +128,9 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
       {me && <span className="badge gold">YOU</span>}
       {s.host && <span className="badge blue">HOST</span>}
       {!s.online && <span className="badge dim">OFFLINE</span>}
+      {s.bot && (bots
+        ? <button className="btn sm" title={`${info.hint} — click to switch`} onClick={() => send({ t: 'bot', seat: i, strategy: nextStrategy })}>{info.label}</button>
+        : <span className="badge blue" title={info.hint}>{info.label}</span>)}
       {bots && s.bot && toggle('REMOVE')}
     </div>
   );
@@ -158,7 +171,7 @@ export function Lobby() {
         </div>
       </div>
       <div className="field"><label>PLAYERS {seats.length} / {MAX_PLAYERS}</label>
-        {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host && room.dev} />)}
+        {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host} />)}
       </div>
       {host ? (
         <>

@@ -47,7 +47,8 @@ export type TelemetryEntry =
 export interface Host {
   emit(ev: Ev): void; // tell every client
   online(player: number): boolean;
-  bot(player: number): boolean; // a bot is not waited for: it takes the default answer after BOT_REPLY_DELAY_MS
+  bot(player: number): boolean; // a bot is not waited for: it answers after BOT_REPLY_DELAY_MS
+  botAnswer?(ask: Extract<Ev, { t: 'ask' }>, game: Game): Promise<Answer> | Answer;
   anyOnline(): boolean;
   save(): void; // the game waits: write down where it stands
   readonly dev: boolean; // a dev room: its roll question also takes the commands of the dev panel
@@ -156,12 +157,15 @@ function check(p: Prompt, v: unknown): Answer | undefined {
   }
 }
 
+export { check as validateAnswer, fallback as defaultAnswer };
+
 export class Game {
   readonly S: GameState;
   readonly silent: boolean;
   moveMods: MoveMods[];
   extraTurn = false;
   passedPlayers = new Set<number>();
+  private readonly rng: () => number;
   private riggedDraws: number[] = [];
   private nextAskId: number;
   private pending: Pending | null = null;
@@ -177,8 +181,9 @@ export class Game {
 
   /** A game standing at a checkpoint: a new one (`fresh`), or the one a restart found.
    * Disable checkpointing for throwaway games that can discard prior log history. */
-  constructor(private host: Host, private checkpoint: TurnCheckpoint, { checkpointing = true, silent = false } = {}) {
+  constructor(private host: Host, private checkpoint: TurnCheckpoint, { checkpointing = true, silent = false, rng = Math.random } = {}) {
     this.silent = silent;
+    this.rng = rng;
     this.turnTape = checkpointing ? [] : null;
     this.S = cloneGameState(checkpoint.S, checkpointing && !silent);
     this.moveMods = cloneMoveMods(checkpoint.moveMods);
@@ -213,7 +218,7 @@ export class Game {
   rnd(max: number): number {
     const e = this.next('rnd'), rigged = this.riggedDraws.shift(); // a draw of the replay takes its turn in the queue too, so the queue stands where it stood
     if (e) return e.value as number;
-    const v = Math.min(max, rigged ?? 1 + Math.floor(Math.random() * max));
+    const v = Math.min(max, rigged ?? 1 + Math.floor(this.rng() * max));
     this.turnTape?.push({ kind: 'rnd', value: v });
     return v;
   }
@@ -307,12 +312,23 @@ export class Game {
     this.emit({ t: 'paused', paused });
     if (this.turnTape) this.host.save();
   }
-  /** The clock of the open question may have run out: then the default answer is taken (true). */
-  tick(now: number) {
+  /** The clock of the open question may have run out: a bot picks its move, otherwise the default answer is taken (true). */
+  async tick(now: number) {
     const pend = this.pending;
     if (this.pausedAt || !pend?.deadlineAt || pend.deadlineAt > now) return false;
-    if (!this.host.bot(pend.player)) this.consecutiveTimeouts++;
-    this.settle(pend, fallback(pend.prompt));
+    const isBot = this.host.bot(pend.player);
+    let answer = fallback(pend.prompt);
+    if (isBot && this.host.botAnswer) {
+      try {
+        const chosen = check(pend.prompt, await this.host.botAnswer(pend.askEvent, this));
+        if (chosen !== undefined) answer = chosen;
+      } catch (err) {
+        console.error('bot decision failed, using fallback', err);
+      }
+      if (this.pending !== pend || this.pausedAt) return false;
+    }
+    if (!isBot) this.consecutiveTimeouts++;
+    this.settle(pend, answer);
     return true;
   }
   forfeit(player: number) {
