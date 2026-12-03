@@ -29,8 +29,8 @@ export const { Game, fresh, NEWS, TILES, TILE_COUNT, PLAYER_DEFS, MAX_PLAYERS, S
   MONOPOLY_RENT_BONUS, HONG_KONG_RATES, SINGAPORE_RENT_BONUSES, PYONGYANG_RENT_DISCOUNTS, ZURICH_BONUSES,
   NEW_YORK_BONUSES, RIO_BONUSES, LAS_VEGAS_PER_PIP, JERUSALEM_PER_PIP, CASINO_MIN_BET, CASINO_BET_STEP,
   luckyCasinoPayout, stakesCasinoPayout,
-  DEPOSIT_STEP, DEPOSIT_MIN_ROUNDS, DEPOSIT_MAX_ROUNDS, depositRate, depositInterest, REGIONS, INVEST, SPECIAL, PUBLIC, COUNTRY,
-  cityRent, maxLevel, LEVEL_NAMES, tileAt, kindAt,
+  DEPOSIT_STEP, DEPOSIT_MIN_ROUNDS, DEPOSIT_MAX_ROUNDS, depositRate, depositInterest,
+  cityRent, maxLevel, tileAt, kindAt,
   apply, lotValue, canMortgage, stats, ranking, canPick, hasMonopoly } = W;
 
 export const sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -123,7 +123,7 @@ export function benign(p) {
     case 'deed': case 'confirm': case 'news': return false;
     case 'dep': return null;
     case 'pick': {
-      if (p.skip) return null;
+      if (p.optional) return null;
       if (p.rule.k === 'raise') {
         let need = p.rule.need - p.rule.cash;
         const sel = [];

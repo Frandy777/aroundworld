@@ -7,7 +7,6 @@ import type { BalanceOverride } from '../src/shared/balance.ts';
 import type { GameTelemetry, SimConfig, WorkerCommand, WorkerJob, WorkerMessage } from './types.ts';
 import type { VisitProbabilities } from './visits.ts';
 
-const gamePath = fileURLToPath(new URL('../src/worker/game.ts', import.meta.url));
 const balancePath = fileURLToPath(new URL('../src/shared/balance.ts', import.meta.url));
 const balanceMarker = /^export const BALANCE_OVERRIDE: BalanceOverride \| undefined = undefined;$/m;
 
@@ -15,15 +14,6 @@ function simulationSources(balanceOverride: BalanceOverride | undefined): Plugin
   return {
     name: 'simulation-sources',
     setup(builder) {
-      // Keep the production validator and fallback authoritative without changing the engine on disk.
-      builder.onLoad({ filter: /game\.ts$/ }, async ({ path }) => {
-        if (path !== gamePath) return;
-        const source = await readFile(path, 'utf8');
-        return {
-          contents: source + '\nexport { check as simulationCheck, fallback as simulationFallback };\n',
-          loader: 'ts', resolveDir: dirname(path),
-        };
-      });
       if (balanceOverride === undefined) return;
       builder.onLoad({ filter: /balance\.ts$/ }, async ({ path }) => {
         if (path !== balancePath) return;

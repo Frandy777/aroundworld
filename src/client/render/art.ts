@@ -8,6 +8,7 @@ export const PAL: Pal = {
   l: '#a6e0ff', L: '#4da3ff', u: '#2b68d4', U: '#1a3f8f',
   s: '#ffe4c8', S: '#f5b88c', t: '#cf8458', k: '#8a5230', K: '#4f2d1c',
   p: '#e0b0ff', P: '#9a62e0', v: '#5e3aa8',
+  D: '#080b14', z: '#253152', Z: '#3d4f7d', h: '#5d74ab',
 };
 
 export const svgParts = (rows: string[], pal: Pal = PAL) => {
@@ -186,6 +187,10 @@ export const ICONS: Record<string, string[]> = {
     '...oyyyYYYYYo...', '...oyyYYYYYYo...', '..oyyYYYYYYYYo..', '..oyYYYYYYYYYo..',
     '.oyYYYYoooYYYYo.', '.oyYYYo...oYYYo.', '.oYYoo.....ooYo.', '..ooo.......ooo.',
   ],
+  starSm: [
+    '...oo...', '..oyYo..', 'ooyYYyoo', 'oyYYYYgo',
+    '.oyYYgo.', '.oYooYo.', 'oYo..oYo', 'oo....oo',
+  ],
   pixel: [
     '................', '................', '..ooooo..ooooo..', '..oYYYo..oLLLo..',
     '..oYYYo..oLLLo..', '..oYYYo..oLLLo..', '..ooooo..ooooo..', '................',
@@ -216,9 +221,27 @@ export const ICONS: Record<string, string[]> = {
     'oabbbbbo..oRoRo.', 'obbbbcco.oqo.oqo', 'obbbbcco.oo...oo', '.oooobco........',
     '....occo........', '.....oco........', '......oo........', '................',
   ],
+  close: [
+    '................', '................', '..oooo....oooo..', '..oaaoo..ooaao..',
+    '...oaaooooaao...', '....oaaooaao....', '.....oaaaao.....', '.....oaaaao.....',
+    '....oaaooaao....', '...oaaooooaao...', '..oaaoo..ooaao..', '..oooo....oooo..',
+    '................', '................', '................', '................',
+  ],
+  log: [
+    '................', '..oooooooooooo..', '..oaaaaaaaaaao..', '..oabbbbbbbbbo..',
+    '..oaaoooooobbo..', '..oabbbbbbbbbo..', '..oaaoooooobbo..', '..oabbbbbbbbbo..',
+    '..oaaoooobbbbo..', '..oabbbbbbbbbo..', '..oaaoooooobbo..', '..oabbbbbbbbbo..',
+    '..obbbbbbbbbbo..', '..occcccccccco..', '..oooooooooooo..', '................',
+  ],
 };
+const JAIL_BARS = [
+  '..DD..DD..DD..DD', '..ab..ab..ab..ab', '..ab..ab..ab..ab', '..ab..ab..ab..ab',
+  'DDDDDDDDDDDDDDDD', 'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'DDDDDDDDDDDDDDDD',
+  '..ab..ab..ab..ab', '..ab..ab..ab..ab', '..ab..ab..ab..ab', '..ab..ab..ab..ab',
+  'DDDDDDDDDDDDDDDD', 'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'DDDDDDDDDDDDDDDD',
+];
 const CHECK = [
-  '.........oo.', '........owwo', '.......owwo.', '.oo...owwo..', 'owwo.owwo...', '.owwowwo....', '..owwwo.....', '...owo......', '....o.......',
+  '.......oo.', '......owwo', '.....owwo.', '.oo.owwo..', 'owwowwo...', '.owwwo....', '..owo.....', '...o......',
 ];
 
 const CURSORS: Record<string, string[]> = {
@@ -231,7 +254,7 @@ const CURSORS: Record<string, string[]> = {
     'owwwowwwwwwwwwwo', '.owwwwwwwwwwwwwo', '..owwwwwwwwwwwo.', '..oaaaaaaaaaaao.', '...oaaaaaaaaao..', '...obbbbbbbbbo..', '....obbbbbbbo...', '....ooooooooo...',
   ],
 };
-const TRI = ['oo......', 'oyoo....', 'oyyYoo..', 'oyyYYYoo', 'oyYYYggo', 'oYYYggoo', 'oYggoo..', 'oGoo....', 'oo......'];
+const TRI = ['oo.....', 'oloo...', 'ollLoo.', 'olLLuuo', 'oLuuoo.', 'oUoo...', 'oo.....'];
 const SPARK = ['...y...', '...y...', '..yyy..', 'yyywyyy', '..yyy..', '...y...', '...y...'];
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -260,6 +283,7 @@ const HATS = [
 ];
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export const lum = (c: number) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114) / 255;
+export const inkOn = (color: number) => lum(color) > 0.5 ? '#1a1c2c' : '#fff';
 export const shade = (c: number, k: number, t = 0) => hex([16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k + t)) << s), 0));
 
 // Selective outline: the fill's own hue, darker and nudged toward cool, so no outline is a shared near-black. OUTLINE_GLSL mirrors outline() for the depth-edge pass in scene.ts.
@@ -325,18 +349,33 @@ export const TORSO = [
 ];
 
 const F = (T: number, tl: string, br: string) => uri(svg(frame(T, [tl, br, br, tl])));
+const SLIM = (top: string, side: string, bot: string) => uri(svg([
+  '.DDDD.',
+  `D${top}${top}${top}${top}D`,
+  `D${side}..${side}D`,
+  `D${side}..${side}D`,
+  `D${bot}${bot}${bot}${bot}D`,
+  '.DDDD.',
+]));
 const rev = (s: string) => [...s].reverse().join('');
-const BTN = (k: string, hi: string, lo: string) => ({ [k]: F(3, 'o' + hi, 'o' + lo), [k + 'Dn']: F(3, 'o' + rev(lo), 'o' + rev(hi)) });
+const BTN = (k: string, hi: string, lo: string) => ({ [k]: F(3, 'D' + hi, 'D' + lo), [k + 'Dn']: F(3, 'D' + rev(lo), 'D' + rev(hi)) });
 const FRAMES = {
-  win: F(4, 'obce', 'ocdO'), gold: F(4, 'oyYG', 'ogGH'), red: F(4, 'orRQ', 'oRqQ'), green: F(4, 'onNM', 'oNmM'),
-  paper: F(4, 'oxtk', 'otkK'), neon: F(4, 'opPv', 'oPvO'), cyan: F(4, 'olLu', 'oLuU'), inset: F(3, 'oOe', 'ocb'), well: F(3, 'oOe', 'oed'),
-  ...BTN('btn', 'bc', 'de'), ...BTN('btnGreen', 'nN', 'mM'), ...BTN('btnRed', 'rR', 'qQ'), ...BTN('btnGold', 'yY', 'GH'),
+  win: SLIM('h', 'Z', 'z'),
+  gold: SLIM('y', 'Y', 'G'),
+  red: SLIM('r', 'R', 'q'),
+  green: SLIM('n', 'N', 'm'),
+  paper: F(4, 'oxtk', 'otkK'),
+  neon: SLIM('p', 'P', 'v'),
+  cyan: SLIM('l', 'L', 'u'),
+  inset: SLIM('z', 'z', 'Z'),
+  well: SLIM('z', 'z', 'Z'),
+  ...BTN('btn', 'hZ', 'zO'), ...BTN('btnGreen', 'nN', 'mM'), ...BTN('btnRed', 'rR', 'qQ'), ...BTN('btnGold', 'yY', 'GH'), ...BTN('btnCyan', 'lL', 'uU'),
 };
 
 export const skin = (root: HTMLElement = document.documentElement) => {
   const set = (k: string, v: string) => root.style.setProperty(k, v);
   for (const [k, v] of Object.entries(FRAMES)) set('--fr-' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), v);
-  for (const [k, rows] of Object.entries({ check: CHECK, tri: TRI, spark: SPARK })) set('--spr-' + k, uri(svg(rows)));
+  for (const [k, rows] of Object.entries({ check: CHECK, tri: TRI, spark: SPARK, jail: JAIL_BARS })) set('--spr-' + k, uri(svg(rows)));
   set('--cur-arrow', `${uri(svg(CURSORS.arrow, '', PAL, 2))} 0 0, default`);
   set('--cur-hand', `${uri(svg(CURSORS.hand, '', PAL, 2))} 10 0, pointer`);
 };

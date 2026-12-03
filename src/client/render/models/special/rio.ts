@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'Rio',
+  key: 'rio',
   glb: '/models/special/rio.glb',
 } satisfies ModelDef;

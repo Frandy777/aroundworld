@@ -8,15 +8,19 @@ export const ROUNDS_MAX = 100;
 export const DEFAULT_SETTINGS: Settings = { mode: 'limited', rounds: 30 };
 export const AUTO_CLOSE_MS = 20_000;
 
-export interface SeatInfo { seat: number; name: string; online: boolean; host: boolean; bot: boolean; playerIndex: number } // seat picks the colour; playerIndex is -1 before the game runs
-export interface RoomInfo { code: string; seats: SeatInfo[]; settings: Settings; started: boolean; mySeat: number; dev: boolean } // dev: the host may seat bots
+export const BOT_STRATEGIES = ['rational', 'averse', 'gambler', 'shark'] as const;
+export type BotStrategy = typeof BOT_STRATEGIES[number];
+
+export interface SeatInfo { seat: number; name: string; online: boolean; host: boolean; bot: boolean; botStrategy?: BotStrategy; playerIndex: number } // seat picks the colour; playerIndex is -1 before the game runs
+export interface RoomInfo { code: string; seats: SeatInfo[]; settings: Settings; started: boolean; mySeat: number; dev: boolean }
 export type Fail = 'no-room' | 'full' | 'started' | 'busy';
 
 export type C2S =
   | { t: 'name'; name: string }
   | { t: 'settings'; settings: Settings }
   | { t: 'start' }
-  | { t: 'bot'; seat: number } // dev room, host: put a bot on an empty seat, or send away the one on it
+  | { t: 'bot'; seat: number; strategy?: BotStrategy } // host: add a bot, change its strategy, or (without strategy on a bot seat) remove it
+  | { t: 'sync'; id: number }
   | { t: 'answer'; id: number; value: unknown }
   | { t: 'bankrupt' }
   | { t: 'pause'; paused: boolean } // dev room, host: freeze every question's clock (the game still takes real answers)

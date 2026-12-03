@@ -1,10 +1,5 @@
 import type { CasinoVariant, InvestKind, RegionKey } from './data';
 
-// ---- Text ----
-// Log lines, toasts and card text are data, not HTML: player names are user input.
-export type Seg = string | { player: number } | { tile: number; bold?: boolean } | { bold: string };
-export type Msg = Seg[];
-
 // ---- State: what the server decides and every client mirrors (see `apply` in state.ts) ----
 export type Mode = 'limited' | 'endless';
 export interface Settings { mode: Mode; rounds: number }
@@ -14,7 +9,7 @@ export type Flag = 'jail' | 'party' | 'stay';
 export interface Player { name: string; color: number; cash: number; deposit: Deposit | null; tile: number; jail: boolean; party: boolean; stay: boolean; bankruptRound: number }
 export interface Deposit { principal: number; termRounds: number; placedRound: number } // matures at placedRound + termRounds
 export interface Owned { owner: number; level: number; mortgaged: boolean; upgradePaid?: number } // upgradePaid absent: level × upgradeCost is assumed
-export interface LogLine { id: number; round: number; message: Msg } // id: counts up from 1, so a line keeps its React key as newer ones are added above it
+export interface LogLine { id: number; round: number; entry: LogEntry } // id: counts up from 1, so a line keeps its React key as newer ones are added above it
 export interface GameState {
   settings: Settings;
   players: Player[];
@@ -29,14 +24,16 @@ export interface GameState {
 }
 
 // ---- Cards ----
-export type Tone = '' | 'good' | 'bad';
-export interface Row { label: Msg; value: Msg; sum?: boolean; tone?: Tone }
-export type Block =
-  | { k: 'note'; message: Msg }
-  | { k: 'rows'; rows: Row[] }
-  | { k: 'face'; player: number };
-// A card with nothing to decide: closes itself after a moment.
-export interface Notice { title: string; sub: Msg; tone: number; label: string; danger?: boolean; body: Block[] }
+export type Notice = { k: 'bankrupt'; player: number; owed: number; raised: number; creditor: number | null };
+export type NewsCategory = 'money' | 'asset' | 'players' | 'position' | 'action' | 'weather';
+export type NewsId =
+  | 'lostWallet' | 'scratchCard' | 'investIncentive' | 'distantWill' | 'insuranceAdjustment' | 'luxuryScam' | 'hushMoney' | 'homeRepairs'
+  | 'oilDiscovery' | 'greenEnergy' | 'touristSeason' | 'offSeason' | 'cargoPeak' | 'piracy' | 'buildingBoom' | 'housingBubble' | 'armsRace' | 'tensions' | 'laborStrike'
+  | 'weddingBells' | 'grandBanquet' | 'pickpocket' | 'hustler' | 'findersKeepers'
+  | 'olympicFever' | 'visaCrackdown' | 'studyTour'
+  | 'buyOneGetOne' | 'worldTour' | 'hotDestination' | 'homecoming' | 'shoddyConstruction' | 'courtMartial' | 'straitStandoff' | 'fuelSurplus'
+  | 'windsOfChange' | 'bodySwap' | 'waitForMe' | 'blindDate' | 'runningMan'
+  | 'severeCold' | 'heatWave' | 'gale' | 'heavyRain';
 export type NewsEffect =
   | { k: 'cash'; amount: number }
   | { k: 'assetCash'; kinds: readonly InvestKind[]; amount: number }
@@ -60,7 +57,54 @@ export type NewsEffect =
   | { k: 'blindDate' }
   | { k: 'runningMan' }
   | { k: 'weather'; regions: readonly RegionKey[] };
-export interface NewsCard { category: string; title: string; text: string; amount?: number; effect?: NewsEffect }
+export interface NewsCard { id: NewsId; category: NewsCategory; amount?: number; effect: NewsEffect }
+
+export type BonusTrigger =
+  | { k: 'bankMoney' | 'doubles' | 'news' | 'jail'; player: number }
+  | { k: 'upgrade'; player: number; tile: number };
+
+export type CashReason =
+  | { k: 'startPass' | 'startLand' | 'devCash' }
+  | { k: 'oilPass' | 'chokeToll' | 'hongKongLevy' | 'buy' | 'rent' | 'strike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
+  | { k: 'upgrade'; tile: number; level: number }
+  | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
+  | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
+  | { k: 'mortgage' | 'redeem'; tiles: readonly number[] }
+  | { k: 'depositPlace' | 'depositEarly'; termRounds: number }
+  | { k: 'depositMature'; termRounds: number; principal: number; interest: number }
+  | { k: 'bonus'; tile: number; trigger: BonusTrigger }
+  | { k: 'news'; id: NewsId };
+
+export type LogEntry =
+  | { k: 'cash'; player: number; delta: number; reason: CashReason; mode?: 'partial' }
+  | { k: 'transfer'; payer: number; recipient: number; amount: number; reason: CashReason; mode?: 'partial' | 'bankrupt' }
+  | { k: 'gameStart' }
+  | { k: 'turnStart' | 'bankrupt' | 'tripleDoubles' | 'sentToJail' | 'straitStandoff' | 'fuelSurplus' | 'weatherSlow'; player: number }
+  | { k: 'lowered'; tile: number; level: number }
+  | { k: 'stopAt'; player: number; tile: number }
+  | { k: 'freeUpgrade'; player: number; tile: number; level: number }
+  | { k: 'jerusalemRoll' | 'vegasRoll'; player: number; tile: number; diceSum: number }
+  | { k: 'newsDrawn'; id: NewsId }
+  | { k: 'bodySwap'; player: number; other: number }
+  | { k: 'waitForMe'; player: number; other: number; met: boolean };
+
+export type ToastData =
+  | { k: 'conceded' | 'depositEarly' | 'forfeited' | 'tripleDoubles' | 'doubles' | 'jailedOwner' | 'bail' | 'sentToJail'; player: number }
+  | { k: 'bonus'; player: number; tile: number; amount: number }
+  | { k: 'forcedMortgage' | 'depositMature' | 'startPass'; player: number; amount: number }
+  | { k: 'depositPlace'; player: number; principal: number; termRounds: number }
+  | { k: 'devDraw'; draws: readonly number[] }
+  | { k: 'blindDate'; player: number; other: number }
+  | { k: 'oilPass' | 'chokeToll' | 'hongKongLevy' | 'exchange' | 'tax' | 'nightclub'; tile: number; amount: number }
+  | { k: 'buy'; player: number; tile: number }
+  | { k: 'upgrade'; tile: number; level: number }
+  | { k: 'mortgagedLot'; tile: number }
+  | { k: 'strike'; player: number; tile: number; fee: number }
+  | { k: 'jerusalemRoll' | 'vegasRoll'; tile: number; diceSum: number; fee: number }
+  | { k: 'startLand'; amount: number }
+  | { k: 'teleport'; tile: number; to: number }
+  | { k: 'skip'; player: number; reason: Flag };
+
 export interface OrderPass { group: number[]; rolls: [number, number][] } // one round of rolls for `group`, aligned
 export interface RankRow { player: number; netWorth: number }
 
@@ -74,19 +118,27 @@ export interface CasinoView {
 }
 
 // ---- Prompts: a decision asked of one player ----
-export interface PickItem { index: number; level?: number; amount?: number; note?: string; owned?: Owned }
+export interface PickItem { index: number; level?: number; amount?: number; owned?: Owned; tile?: number }
 export type PickRule =
   | { k: 'redeem'; cash: number } // pay for what you pick, from `cash`
   | { k: 'raise'; cash: number; need: number } // raise enough to cover `need`
   | { k: 'any' } // at least one
-  | { k: 'one'; msg: string }; // exactly one
+  | { k: 'one' }; // exactly one
+export type PickContext =
+  | { reason: 'forcedMortgage' }
+  | { reason: 'redeem' }
+  | { reason: 'bankMortgage'; hasDepositStep: boolean }
+  | { reason: 'militaryStrike'; tile: number; fee: number }
+  | { reason: 'shoddyConstruction' }
+  | { reason: 'bodySwap' };
+export type ConfirmContext = { reason: 'bail'; tile: number; fee: number };
 export type Prompt =
   | { k: 'roll' }
   | { k: 'deed'; tile: number; mode: 'buy' | 'upgrade'; price: number }
-  | { k: 'pick'; of: 'tile' | 'player'; title: string; sub: Msg; tone: number; hint: string; items: PickItem[]; rule: PickRule; label: string; skip?: string }
-  | { k: 'confirm'; title: string; sub: Msg; tone: number; body: Block[]; yes: string; no: string }
+  | { k: 'pick'; of: 'tile' | 'player'; context: PickContext; items: PickItem[]; rule: PickRule; optional?: boolean }
+  | { k: 'confirm'; context: ConfirmContext }
   | { k: 'news'; card: NewsCard }
-  | { k: 'dep'; maxPrincipal: number; step?: string } // a fixed deposit on offer at the bank (cash rounded down to whole thousands); `step` marks its place in a sequence ('2/2')
+  | { k: 'dep'; maxPrincipal: number; step?: [current: number, total: number] }
   | { k: 'casino'; view: CasinoView };
 // What the roll question of a dev room takes besides the roll (see `Game.debug`).
 export type Cmd =
@@ -110,13 +162,14 @@ export type Ev =
   | { t: 'own'; tile: number; owned: Owned | null }
   | { t: 'flag'; player: number; flag: Flag; active: boolean }
   | { t: 'out'; player: number }
-  | { t: 'toast'; message: Msg; tone?: Tone }
-  | { t: 'log'; message: Msg }
+  | { t: 'toast'; toast: ToastData }
+  | { t: 'log'; entry: LogEntry }
   | { t: 'sel'; player: number; tile: number } // show the tile in the player's side panel
-  | { t: 'skip'; player: number; message: Msg } // a skipped turn
+  | { t: 'skip'; player: number; reason: Flag } // a skipped turn
   | { t: 'notice'; notice: Notice }
   | { t: 'news'; card: NewsCard }
   | { t: 'casino'; view: CasinoView }
+  | { t: 'sync'; id: number }
   | { t: 'ask'; id: number; player: number; prompt: Prompt }
   | { t: 'clock'; remainingMs: number; totalMs?: number } // the open prompt takes its default answer in `remainingMs` if nobody answers first (set again when somebody connects or leaves; 0: no clock — the game waits, or the player is a bot)
   | { t: 'paused'; paused: boolean } // a dev room froze or unfroze its question clocks: no prompt times out while frozen, answers are still taken

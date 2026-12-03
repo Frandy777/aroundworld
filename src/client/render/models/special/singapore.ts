@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'Singapore',
+  key: 'singapore',
   glb: '/models/special/singapore.glb',
 } satisfies ModelDef;

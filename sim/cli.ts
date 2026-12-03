@@ -4,7 +4,8 @@ import { availableParallelism } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { BALANCE, resolveBalance, type BalanceOverride } from '../src/shared/balance.ts';
+import { BALANCE } from '../src/shared/balance.ts';
+import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
 import { balanceParameterChanges, diffSummary, HEADLINE_METRICS, headlineMetrics, markdownDiff, readBalanceReport, type BalanceDiffInput } from './diff.ts';
 import { buildReport, markdownReport } from './report.ts';
 import { runSimulations } from './runner.ts';
@@ -165,10 +166,10 @@ async function readParameters(path: string | undefined): Promise<RunParameters> 
   if (path === undefined) return { paramsPath: null, paramsOverrides: null, balance: BALANCE };
   const paramsPath = resolve(path);
   try {
-    const paramsOverrides = JSON.parse(await readFile(paramsPath, 'utf8')) as BalanceOverride;
-    return { paramsPath, paramsOverrides, balance: resolveBalance(paramsOverrides) };
+    const { overrides, balance } = resolveRunParameters(JSON.parse(await readFile(paramsPath, 'utf8')));
+    return { paramsPath, paramsOverrides: overrides, balance };
   } catch (error) {
-    throw new Error(`Cannot read balance parameters ${paramsPath}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`Cannot read balance parameters ${paramsPath}: ${balanceErrorMessage(error)}`);
   }
 }
 

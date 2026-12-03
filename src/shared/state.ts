@@ -15,7 +15,7 @@ export function apply(s: GameState, e: Ev) {
     case 'own': if (e.owned) s.ownedByTile[e.tile] = e.owned; else delete s.ownedByTile[e.tile]; break;
     case 'flag': s.players[e.player][e.flag] = e.active; break;
     case 'out': { const p = s.players[e.player]; p.bankruptRound = s.round; p.cash = 0; s.bankruptOrder.push(e.player); break; }
-    case 'log': s.log.unshift({ id: (s.log[0]?.id ?? 0) + 1, round: s.round, message: e.message }); if (s.log.length > LOG_MAX) s.log.length = LOG_MAX; break; // trimming drops the oldest, so the head always holds the highest id
+    case 'log': s.log.unshift({ id: (s.log[0]?.id ?? 0) + 1, round: s.round, entry: e.entry }); if (s.log.length > LOG_MAX) s.log.length = LOG_MAX; break; // trimming drops the oldest, so the head always holds the highest id
     case 'over': s.over = true; break;
   }
 }
@@ -57,7 +57,7 @@ export function hasMonopoly(S: GameState, tile: Tile): boolean {
   return true;
 }
 
-const singaporeTile = tileAt('Singapore'), pyongyangTile = tileAt('Pyongyang');
+const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang');
 
 export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
   const owned = state.ownedByTile[tile.i];

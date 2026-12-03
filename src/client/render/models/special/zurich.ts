@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'Zurich',
+  key: 'zurich',
   glb: '/models/special/zurich.glb',
 } satisfies ModelDef;

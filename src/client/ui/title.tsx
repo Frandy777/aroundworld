@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_PLAYERS, PLAYER_DEFS, START_CASH } from '../../shared/data';
-import { CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
+import { BOT_STRATEGIES, CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
 import type { Settings } from '../../shared/types';
 import { enter, leaveRoom } from '../controller';
 import { send } from '../net';
-import { PAL, logo } from '../render/art';
+import { money, useLocale, type ConnectionError } from '../i18n';
+import { PAL, hex, logo } from '../render/art';
 import { session, useCell } from '../store';
-import { Face, FullBtn, Icon, SoundBtn, VolumeRow, hex, money } from './bits';
+import { Face, FullBtn, Icon, LangBtn, LangRow, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card } from './dialogs';
 import { openRules } from './open';
 
@@ -35,12 +36,13 @@ function takeInvite() {
 const NAME_KEY = 'name';
 
 function RoomCard({ join, invite, back }: { join: boolean; invite: string; back(): void }) {
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const { ui: copy, connection } = useLocale();
+  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState<ConnectionError | null>(null), [busy, setBusy] = useState(false);
   const ok = !busy && (!join || CODE_RE.test(code));
   const go = async () => {
     if (!ok) return;
     setBusy(true);
-    setError('');
+    setError(null);
     localStorage.setItem(NAME_KEY, name);
     const err = await enter(join ? code : '', name);
     setBusy(false);
@@ -48,24 +50,25 @@ function RoomCard({ join, invite, back }: { join: boolean; invite: string; back(
   };
   const enterKey = (e: KeyboardEvent) => { if (e.key === 'Enter') void go(); };
   return (
-    <Card title={join ? 'JOIN ROOM' : 'CREATE ROOM'} sub={join ? (invite ? `Joining room ${invite}` : 'Enter the room number') : 'Up to 4 players'} dismiss="back" foot={<>
-      <Btn id="back" onClick={back}>BACK</Btn>
-      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{join ? 'JOIN' : 'CREATE'}</Btn>
+    <Card title={join ? copy.joinRoom : copy.createRoom} sub={join ? (invite ? copy.joiningRoom(invite) : copy.enterRoomCode) : copy.roomCapacity} dismiss="back" foot={<>
+      <Btn id="back" onClick={back}>{copy.back}</Btn>
+      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{join ? copy.join : copy.create}</Btn>
     </>}>
       {join && (
-        <div className="field"><label>ROOM NUMBER</label>
-          <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
+        <div className="field"><label>{copy.roomNumber}</label>
+          <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder={copy.roomPlaceholder} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
         </div>
       )}
-      <div className="field"><label>YOUR NAME</label>
-        <div className="pl-row"><input autoFocus={!join || !!invite} maxLength={NAME_MAX} placeholder="Leave empty for a default name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
+      <div className="field"><label>{copy.yourName}</label>
+        <div className="pl-row"><input autoFocus={!join || !!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
       </div>
-      {error && <div className="note bad">{error}</div>}
+      {error && <div className="note bad">{connection[error]}</div>}
     </Card>
   );
 }
 
 export function Title() {
+  const { ui: copy } = useLocale();
   const { view } = useCell(session);
   const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | null>(invite ? 'join' : null);
   const back = () => { setDialog(null); setInvite(''); };
@@ -73,19 +76,19 @@ export function Title() {
   return (
     <>
       <section id="title" className="screen">
-        <h1 className="logo" aria-label="AroundWorld"><Banner text="AROUND" i={0} /><Banner text="WORLD" i={1} /></h1>
-        <p className="tagline">Buy cities. Build empires. Bankrupt your friends.</p>
+        <h1 className="logo" aria-label={copy.gameName}><Banner text={copy.logoAround} i={0} /><Banner text={copy.logoWorld} i={1} /></h1>
+        <p className="tagline">{copy.tagline}</p>
         {view === 'title' && (
           <nav className="menu">
-            <button className="btn primary big" onClick={() => setDialog('create')}>CREATE ROOM</button>
-            <button className="btn big" onClick={() => setDialog('join')}>JOIN ROOM</button>
-            <button className="btn big" onClick={() => void openRules()}>HOW TO PLAY</button>
+            <button className="btn primary big" onClick={() => setDialog('create')}>{copy.createRoom}</button>
+            <button className="btn big" onClick={() => setDialog('join')}>{copy.joinRoom}</button>
+            <button className="btn big" onClick={() => void openRules()}>{copy.howToPlay}</button>
           </nav>
         )}
-        <p className="hint">Drag: pan &nbsp;|&nbsp; Right-drag: rotate &nbsp;|&nbsp; Wheel: zoom</p>
-        <small className="ver">AROUNDWORLD v0.1</small>
+        <p className="hint">{copy.titleHint}</p>
+        <small className="ver">{copy.version}</small>
       </section>
-      <div className="corner-tools"><SoundBtn /><FullBtn /></div>
+      <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
       {view === 'title' && dialog && <RoomCard join={dialog === 'join'} invite={invite} back={back} />}
     </>
   );
@@ -107,78 +110,88 @@ function NameInput({ name }: { name: string }) {
 }
 
 function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: boolean }) {
+  const { ui: copy, bots: botCopy } = useLocale();
   const def = PLAYER_DEFS[i], toggle = (label: string) => <button className="btn sm" onClick={() => send({ t: 'bot', seat: i })}>{label}</button>;
-  if (!s) return <div className="pl-row"><Face color={def.color} /><span className="nm dim">Waiting for a player...</span>{bots && toggle('+ BOT')}</div>;
+  if (!s) return <div className="pl-row"><Face color={def.color} /><span className="nm dim">{copy.waitingPlayer}</span>{bots && toggle(copy.addBot)}</div>;
+  const strategy = s.botStrategy ?? 'rational';
+  const nextStrategy = BOT_STRATEGIES[(BOT_STRATEGIES.indexOf(strategy) + 1) % BOT_STRATEGIES.length];
+  const info = botCopy[strategy];
   return (
     <div className="pl-row">
       <Face color={def.color} />
       {me
         ? <NameInput name={s.name} />
         : <span className="nm" style={{ color: hex(def.color) }}>{s.name}</span>}
-      {me && <span className="badge gold">YOU</span>}
-      {s.host && <span className="badge blue">HOST</span>}
-      {!s.online && <span className="badge dim">OFFLINE</span>}
-      {bots && s.bot && toggle('REMOVE')}
+      {me && <span className="badge cyan">{copy.you}</span>}
+      {s.host && <span className="badge blue">{copy.host}</span>}
+      {!s.online && <span className="badge dim">{copy.offline}</span>}
+      {s.bot && (bots
+        ? <button className="btn sm" title={copy.switchBot(info.hint)} onClick={() => send({ t: 'bot', seat: i, strategy: nextStrategy })}>{info.label}</button>
+        : <span className="badge blue" title={info.hint}>{info.label}</span>)}
+      {bots && s.bot && toggle(copy.remove)}
     </div>
   );
 }
 
 function CopyBtn({ id, text, children }: { id: string; text: string; children: string }) {
+  const { ui: copy } = useLocale();
   const [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const copy = async () => {
+  const copyToClipboard = async () => {
     await navigator.clipboard.writeText(text);
     setDone(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setDone(false), 1500);
   };
-  return <Btn id={id} cls="sm" onClick={() => void copy()}>{done ? 'COPIED!' : children}</Btn>;
+  return <Btn id={id} cls="sm" onClick={() => void copyToClipboard()}>{done ? copy.copied : children}</Btn>;
 }
 
-const MODES: [Settings['mode'], string][] = [['limited', 'LIMITED ROUNDS'], ['endless', 'ENDLESS']];
+const GAME_MODES = ['limited', 'endless'] as const;
 
 export function Lobby() {
+  const { ui: copy, modes } = useLocale();
   const room = useCell(session).room;
   if (!room) return null;
   const { seats, settings } = room, host = !!seats.find((s) => s.seat === room.mySeat)?.host;
   const put = (s: Partial<Settings>) => send({ t: 'settings', settings: { ...settings, ...s } });
   const step = (d: number) => put({ rounds: Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, settings.rounds + d)) });
   return (
-    <Card title="LOBBY" cls="wide" peek={false} foot={<>
-      <Btn id="rules" cls="peek" onClick={() => void openRules()}>HOW TO PLAY</Btn>
-      <Btn id="leave" onClick={leaveRoom}>LEAVE</Btn>
+    <Card title={copy.lobby} cls="wide" peek={false} foot={<>
+      <Btn id="rules" cls="peek" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
+      <Btn id="leave" onClick={leaveRoom}>{copy.leave}</Btn>
       {host
-        ? <Btn id="go" cls="primary" disabled={seats.length < 2} onClick={() => send({ t: 'start' })}>{seats.length < 2 ? 'NEED 1 MORE PLAYER' : 'START GAME'}</Btn>
-        : <Btn id="wait" disabled onClick={() => {}}>WAITING FOR HOST</Btn>}
+        ? <Btn id="go" cls="primary" disabled={seats.length < 2} onClick={() => send({ t: 'start' })}>{seats.length < 2 ? copy.extraPlayerNeeded : copy.startGame}</Btn>
+        : <Btn id="wait" disabled onClick={() => {}}>{copy.waitingHost}</Btn>}
     </>}>
-      <div className="field"><label>ROOM NUMBER</label>
+      <div className="field"><label>{copy.roomNumber}</label>
         <div className="invite">
           <b className="code">{room.code}</b>
-          <CopyBtn id="code" text={room.code}>COPY CODE</CopyBtn>
-          <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>COPY LINK</CopyBtn>
+          <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
+          <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
         </div>
       </div>
-      <div className="field"><label>PLAYERS {seats.length} / {MAX_PLAYERS}</label>
-        {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host && room.dev} />)}
+      <div className="field"><label>{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</label>
+        {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host} />)}
       </div>
       {host ? (
         <>
-          <div className="field"><label>GAME MODE</label>
-            <div className="seg">{MODES.map(([m, l]) => <button key={m} className={settings.mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{l}</button>)}</div>
+          <div className="field"><label>{copy.gameMode}</label>
+            <div className="seg">{GAME_MODES.map((m) => <button key={m} className={settings.mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>)}</div>
           </div>
           {settings.mode === 'limited' && (
             <div className="stepper">
-              <button className="btn sm" onClick={() => step(-5)}><Icon n="minus" /></button><b>{settings.rounds} ROUNDS</b><button className="btn sm" onClick={() => step(5)}><Icon n="plus" /></button>
+              <button className="btn sm" onClick={() => step(-5)}><Icon n="minus" /></button><b>{copy.roundCount(settings.rounds)}</b><button className="btn sm" onClick={() => step(5)}><Icon n="plus" /></button>
             </div>
           )}
         </>
       ) : (
         <>
-          <div className="row"><span>Game mode</span><b>{MODES.find(([m]) => m === settings.mode)![1]}</b></div>
-          {settings.mode === 'limited' && <div className="row"><span>Rounds</span><b>{settings.rounds}</b></div>}
+          <div className="row"><span>{copy.gameModeLabel}</span><b>{modes[settings.mode]}</b></div>
+          {settings.mode === 'limited' && <div className="row"><span>{copy.roundsLabel}</span><b>{settings.rounds}</b></div>}
         </>
       )}
-      <div className="row"><span>Starting cash</span><b className="gold">{money(START_CASH)}</b></div>
+      <div className="row"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
       <VolumeRow />
+      <LangRow />
     </Card>
   );
 }

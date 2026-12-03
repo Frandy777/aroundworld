@@ -14,7 +14,7 @@ const defs = import.meta.glob<{ default: ModelDef }>(['./special/*.ts', './inves
 const MODELS: Record<string, ModelDef> = {};
 for (const m of Object.values(defs)) MODELS[m.default.key] = m.default;
 
-export const defOf = (t: Tile) => MODELS[t.name] ?? MODELS[t.kind];
+export const defOf = (t: Tile) => MODELS[t.id] ?? MODELS[t.kind];
 export const modelKey = (t: Tile) => defOf(t)?.key;
 
 export function allGlbUrls(): string[] {

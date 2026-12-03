@@ -1,5 +1,3 @@
-import type { Msg, Seg } from './types';
-
 function groupDigits(digits: string, start: number, end: number): string {
   if (end - start <= 3) return digits.slice(start, end);
   let index = start + ((end - start) % 3 || 3);
@@ -21,24 +19,6 @@ export function money(amount: number): string {
   return prefix + digits.slice(0, decimal + 1) + groupDigits(digits, decimal + 1, exponent) + digits.slice(exponent);
 }
 
-export const P = (player: number): Seg => ({ player });
-export const T = (tile: number, bold = false): Seg => ({ tile, bold });
-export const B = (bold: string): Seg => ({ bold });
-
-// m`${P(1)} paid ${money(500)} to ${P(2)}`: a template whose holes are segments (or whole messages)
-export function m(strings: TemplateStringsArray, ...values: (Seg | Msg)[]): Msg {
-  const message: Msg = [];
-  for (let i = 0; i < strings.length; i++) {
-    const text = strings[i];
-    if (text === undefined && !(i in strings)) continue;
-    if (text !== '') message.push(text);
-    if (i >= values.length) continue;
-    const value = values[i];
-    if (Array.isArray(value)) {
-      for (let segment = 0; segment < value.length; segment++) {
-        if (segment in value && value[segment] !== '') message.push(value[segment]);
-      }
-    } else if (value !== '') message.push(value);
-  }
-  return message;
-}
+export const signedMoney = (amount: number) => (amount > 0 ? '+' : '') + money(amount);
+export const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
+export const fixedPercent = (rate: number, digits: number) => `${(rate * 100).toFixed(digits)}%`;

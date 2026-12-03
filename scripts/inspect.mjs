@@ -1,6 +1,7 @@
 // Opt-in model measurements, without a browser or GL context. No test assertions or full-scene sweep.
 // Usage: npm run inspect -- las-vegas hong-kong city/lv1
 import fs from 'node:fs';
+import { matchesTile, slug } from './tile-slug.mjs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -47,7 +48,7 @@ for (const dir of ['special', 'invest', 'public']) {
     defs[def.key] = def; files[def.key] = path.relative(root, f);
   }
 }
-const defOf = (t) => defs[t.name] ?? defs[t.kind];
+const defOf = (t) => defs[t.id] ?? defs[t.kind];
 
 // Bounds use the plot footprint relative to the props origin; a mast or funnel may poke out on purpose.
 const BX = [PAD.x - LOT.x - PAD.w / 2, PAD.x - LOT.x + PAD.w / 2], BZ = [PAD.z - LOT.z - PAD.d / 2, PAD.z - LOT.z + PAD.d / 2];
@@ -287,7 +288,6 @@ const measure = (g) => {
 };
 const margins = (box) => [box.min.x - BX[0], BX[1] - box.max.x, box.min.z - BZ[0], BZ[1] - box.max.z]; // left, right, back, front clearance (negative = poking out)
 const fmtBox = (b) => `x[${b.min.x.toFixed(2)}, ${b.max.x.toFixed(2)}] y[${b.min.y.toFixed(2)}, ${b.max.y.toFixed(2)}] z[${b.min.z.toFixed(2)}, ${b.max.z.toFixed(2)}]`;
-const slug = (s) => String(s).toLowerCase().replace(/[\s\-_.'’]+/g, '');
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
 async function reportGlb(label, filePath) {
@@ -334,7 +334,7 @@ for (const q of queries) {
   let key = direct[0];
   if (direct.length > 1) fail(`"${q}" matches several models: ${direct.map((k) => files[k]).join(', ')}`);
   if (!key) { // a tile name or kind can resolve to a shared model
-    const tiles = TILES.filter((t) => slug(t.name) === s || slug(t.kind) === s);
+    const tiles = TILES.filter((t) => matchesTile(t, s));
     const keys = [...new Set(tiles.map((t) => defOf(t)?.key).filter(Boolean))];
     if (keys.length === 1) key = keys[0];
     else if (keys.length > 1) fail(`"${q}" matches tiles of several models: ${keys.join(', ')}`);

@@ -5,20 +5,18 @@ import { playBankruptOut, playCash, playJailClang, playLotBuy, playLotMortgage, 
 import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
 import { POS } from './render/layout';
-import { finishTweens, pace, shakeCamera, wait } from './render/scene';
-import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState, tokenSpot } from './stage';
-import { G, actionBtn, activeTab, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
+import { finishTweens, shakeCamera, wait } from './render/scene';
+import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState } from './stage';
+import { G, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, tileOpen, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
-import { money } from './ui/bits';
+import { signedMoney } from './i18n';
 
-// The director plays the server's events on this client's screen, one at a time. The server runs ahead (it only waits for decisions): `G.S` is the game
-// as far as the screen has got, so a log line, a payment or a purchase appears when its animation does. Questions are asked of one player at a time; the
-// others see who is being waited for. When the screen is far behind (a burst of events after a stall) it plays faster, in proportion to what is waiting.
+// The director plays server events in order at a steady speed. `G.S` reflects what the screen has played so far, so a payment or a purchase appears with
+// its animation. A sync acknowledgement tells the server this client has played through the preceding events, so the next question can open.
 const queue: Ev[] = [];
 let running = false;
 let playbackEpoch = 0; // a reset (a snapshot, a new game, leaving) ends whatever was being played
 let onLeaveRoom = () => {};
-const SPEEDUP_BACKLOG = 25, MAX_SPEED = 4; // waiting events past this many speed everything up, to this much at most: a single turn's burst (~20 events) fits under the line and plays at 1x
 
 /** Hold on to a promise, but forget what comes after it if the director was reset meanwhile. */
 const live = <T>(p: Promise<T>): Promise<T> => { const e = playbackEpoch; return p.then((v) => (e === playbackEpoch ? v : new Promise<T>(() => {}))); };
@@ -42,6 +40,19 @@ function showClock() {
 }
 
 let keptRedrawNews: NewsCard | null = null; // the 'news' event that follows this player's Media redraw is the same story: already seen
+
+function sameNews(a: NewsCard, b: NewsCard): boolean {
+  if (a.id !== b.id || a.category !== b.category || a.amount !== b.amount) return false;
+  const other: Record<string, string | number | boolean | readonly string[]> = { ...b.effect };
+  const fields = Object.entries<string | number | boolean | readonly string[]>(a.effect);
+  return fields.length === Object.keys(other).length && fields.every(([key, value]) => {
+    const match = other[key];
+    return Array.isArray(value)
+      ? Array.isArray(match) && value.length === match.length && value.every((item, index) => item === match[index])
+      : value === match;
+  });
+}
+
 let openCasinoModal: ReturnType<typeof openCasino> | null = null;
 /** Put a view on the casino card (the first one opens it). Settles when the card has closed. */
 function showCasino(view: CasinoView, ask: { id: number; mine: boolean } | null) {
@@ -63,7 +74,6 @@ function reset() {
   playbackEpoch++;
   queue.length = 0;
   running = false;
-  pace.speed = 1;
   forget();
   activeAutoCard = null;
   promptClock = null; askedPlayer = -1; showClock();
@@ -102,10 +112,9 @@ async function pump() {
   running = true;
   const e = playbackEpoch;
   while (queue.length && e === playbackEpoch) {
-    pace.speed = Math.min(MAX_SPEED, Math.max(1, queue.length / SPEEDUP_BACKLOG)); // each event is played at the speed its backlog asks for when it starts
     try { await play(queue.shift()!); } catch (err) { console.error(err); }
   }
-  if (e === playbackEpoch) { pace.speed = 1; running = false; }
+  if (e === playbackEpoch) running = false;
 }
 
 /** The screen as a snapshot says the game is now (joining a running game, or coming back to it). */
@@ -113,7 +122,7 @@ export function restore(m: { myPlayer: number; state: GameState; openAsk: Ev | n
   reset();
   paused.set(!!m.paused);
   Object.assign(G, { S: m.state, myPlayer: m.myPlayer });
-  viewedPlayer.set(m.myPlayer); selectedTile.set(-1); activeTab.set('tile'); hudLive.set(true);
+  viewedPlayer.set(m.myPlayer); selectedTile.set(-1); tileOpen.set(false); assetsOpen.set(false); hudLive.set(true);
   session.set({ ...session.get(), view: 'game' });
   showState(m.state);
   enterGame();
@@ -129,7 +138,7 @@ const activeCardFloats: Record<number, number> = {};
 function floatCard(pi: number, text: string, tone: string) {
   const r = cashEls[pi]?.getBoundingClientRect();
   if (!r) return;
-  floatText(r.right, r.top - 32 * (activeCardFloats[pi] ||= 0), text, `${tone} hud`);
+  floatText(r.left + r.width / 2, r.bottom + 8 + 32 * (activeCardFloats[pi] ||= 0), text, `${tone} hud`);
   activeCardFloats[pi]++;
   setTimeout(() => activeCardFloats[pi]--, 1500);
 }
@@ -141,7 +150,7 @@ async function waitTurnEnd(player: number) {
   const e = playbackEpoch;
   await new Promise<void>((res) => {
     const end = () => { if (e === playbackEpoch && actionBtn.get() === btn) actionBtn.set(null); res(); };
-    const btn: Button = { label: 'END TURN', spaceShortcut: true, click: end };
+    const btn: Button = { action: 'endTurn', spaceShortcut: true, click: end };
     actionBtn.set(btn);
   });
 }
@@ -151,7 +160,7 @@ const myPlayerFromRoom = () => { const r = session.get().room; return r?.seats.f
 async function play(ev: Ev) {
   if (ev.t === 'start') {
     Object.assign(G, { S: ev.state, myPlayer: myPlayerFromRoom() });
-    viewedPlayer.set(G.myPlayer); selectedTile.set(-1); activeTab.set('tile'); lastRoll.set(null); hudLive.set(false);
+    viewedPlayer.set(G.myPlayer); selectedTile.set(-1); tileOpen.set(false); assetsOpen.set(false); lastRoll.set(null); hudLive.set(false);
     session.set({ ...session.get(), view: 'game' });
     showState(ev.state);
     enterGame();
@@ -202,9 +211,7 @@ async function play(ev: Ev) {
       if (!isTabHidden()) {
         playCash(ev.delta, tokens[ev.player]?.g.position);
         if (ev.delta <= -500) triggerCardHit(ev.player);
-        const text = (ev.delta > 0 ? '+' : '') + money(ev.delta), tone = ev.delta > 0 ? 'good' : 'bad', at = tokenSpot(ev.player);
-        if (at) floatText(at[0], at[1], text, tone);
-        floatCard(ev.player, text, tone);
+        floatCard(ev.player, signedMoney(ev.delta), ev.delta > 0 ? 'good' : 'bad');
       }
       bumpAssets();
       return;
@@ -245,17 +252,18 @@ async function play(ev: Ev) {
       bumpAssets();
       return;
     }
-    case 'toast': if (!isTabHidden()) toast(ev.message, ev.tone); return;
+    case 'toast': if (!isTabHidden()) toast(ev.toast); return;
     case 'sel': if (ev.player === G.myPlayer) selectTile(ev.tile); return;
-    case 'skip': if (!isTabHidden()) toast(ev.message, 'bad'); await pause(1.6); return;
+    case 'skip': if (!isTabHidden()) toast({ k: 'skip', player: ev.player, reason: ev.reason }); await pause(1.6); return;
     case 'notice': if (!isTabHidden()) await show(openNotice(ev.notice)); return;
     case 'news': {
-      const dupe = !!keptRedrawNews && keptRedrawNews.title === ev.card.title && keptRedrawNews.text === ev.card.text; // the story `me` kept on the redraw card: already read
+      const dupe = !!keptRedrawNews && sameNews(keptRedrawNews, ev.card); // the story `me` kept on the redraw card: already read
       keptRedrawNews = null;
       if (!isTabHidden() && !dupe) await show(openNews(ev.card));
       return;
     }
     case 'casino': if (isTabHidden()) openCasinoModal?.card.close(); else await live(showCasino(ev.view, null)); return;
+    case 'sync': send({ t: 'sync', id: ev.id }); return;
     case 'ask': return ask(ev.id, ev.player, ev.prompt);
     case 'over': {
       apply(S, ev);
@@ -274,8 +282,8 @@ async function ask(id: number, player: number, prompt: Prompt) {
   const over = new Promise<void>((res) => hold(id, res));
   let card: Open<void> | null = null, btn: Button | null = null;
   if (prompt.k === 'casino') void showCasino(prompt.view, { id, mine });
-  else if (prompt.k === 'roll') { if (mine) actionBtn.set((btn = { label: 'ROLL DICE', spaceShortcut: true, click: () => reply(id, true), submitAnswer: (v) => reply(id, v) })); }
-  else if (mine) card = openAsk(id, prompt, (v) => { if (prompt.k === 'news' && v === false) keptRedrawNews = prompt.card; }); // the others only see who is being waited for
+  else if (prompt.k === 'roll') { if (mine) actionBtn.set((btn = { action: 'rollDice', spaceShortcut: true, click: () => reply(id, true), submitAnswer: (v) => reply(id, v) })); }
+  else if (mine) card = openAsk(id, player, prompt, (v) => { if (prompt.k === 'news' && v === false) keptRedrawNews = prompt.card; }); // the others only see who is being waited for
   waitingFor.set(mine ? -1 : player);
   askedPlayer = player; showClock();
   if (mine) playTurnMine();

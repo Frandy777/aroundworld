@@ -31,6 +31,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TILES } from '../src/shared/data.ts';
+import { matchesTile, slug } from './tile-slug.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => {
@@ -81,7 +82,6 @@ const num = (v) => (v === undefined ? undefined : Number(v));
 const die = (msg) => { console.error(msg); process.exit(1); };
 
 // A tile reference: a bare number is an index, anything else a name or kind, slug-matched (case, spaces and hyphens ignored).
-const slug = (s) => String(s).toLowerCase().replace(/[\s\-_.'’]+/g, '');
 const tileIx = (v, what = '--tile') => {
   if (typeof v === 'number' || /^\d+$/.test(String(v).trim())) {
     const n = Number(v);
@@ -89,7 +89,7 @@ const tileIx = (v, what = '--tile') => {
     return n;
   }
   const s = slug(v);
-  const hits = TILES.filter((t) => slug(t.name) === s || slug(t.kind) === s).map((t) => t.i);
+  const hits = TILES.filter((t) => matchesTile(t, s)).map((t) => t.i);
   if (!hits.length) die(`${what}: no tile named or of kind "${v}"`);
   if (hits.length > 1) die(`${what}: "${v}" matches several tiles (${hits.join(', ')}); pass an index instead`);
   return hits[0];

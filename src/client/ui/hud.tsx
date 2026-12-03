@@ -1,28 +1,49 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type JSX } from 'react';
-import { LEVEL_NAMES, REGIONS, TILES, depositInterest, maxLevel } from '../../shared/data';
-import { maxRounds } from '../../shared/state';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
+import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
+import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
 import { playCashTick, playClockWarn } from '../audio';
 import { send } from '../net';
-import { outlineVar } from '../render/art';
+import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
-import { G, actionBtn, activeTab, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, statsOf, toasts, useCell, useGame, viewedPlayer, waitingFor, type Tab } from '../store';
-import { Die, Face, Flag, FullBtn, Icon, Named, Pips, Rich, SoundBtn, hex, money, tileHead } from './bits';
+import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
+import { money, specialValue, tileName, useLocale } from '../i18n';
+import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
 
 function Topbar() {
-  const S = useGame(), room = useCell(session).room, last = maxRounds(S), p = useCell(paused), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  const { ui: copy } = useLocale();
+  const S = useGame(), last = maxRounds(S), p = useCell(paused);
   return (
     <header id="topbar" className="box">
-      <div id="round">ROUND <b>{S.round}</b> {last === Infinity ? <>&middot; ENDLESS</> : `/ ${last}`}{p && <> <span className="badge blue">PAUSED</span></>}</div>
+      <div id="round">
+        <span className="lbl">{copy.round}</span>
+        <b>{S.round}</b>
+        <span className="of">{last === Infinity ? copy.endlessRound : copy.roundLimit(last)}</span>
+        {p && <span className="badge blue">{copy.paused}</span>}
+      </div>
+    </header>
+  );
+}
+
+function Sysbar() {
+  const { ui: copy } = useLocale();
+  const S = useGame(), room = useCell(session).room, me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  return (
+    <div id="sysbar" className="box">
+      <div id="camctl">
+        {CAMS.map(([c, ic]) => <button key={c} className="btn sm ghost" data-cam={c} title={copy.camera[c]} onClick={CAM[c]}><Icon n={ic} /></button>)}
+      </div>
+      <i className="dock-sep" />
       <div className="tools">
-        <button className="btn sm" id="btn-help" onClick={() => void openRules()}><Icon n="help" /></button>
-        <button className="btn sm" id="btn-menu" onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
+        <button className="btn sm ghost" id="btn-help" title={copy.helpTooltip} onClick={() => void openRules()}><Icon n="help" /></button>
+        <button className="btn sm ghost" id="btn-menu" title={copy.menuTooltip} onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
         <SoundBtn />
         <FullBtn />
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -66,6 +87,7 @@ function Clock({ i }: { i: number }) {
 }
 
 function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean }) {
+  const { ui: copy } = useLocale();
   const S = useGame(), p = S.players[i], s = statsOf(i), v = useRoll(p.cash), room = useCell(session).room;
   const hitAt = useCell(cardHitAt)[i];
   const [hit, setHit] = useState(false);
@@ -75,27 +97,44 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
     const id = setTimeout(() => setHit(false), 250);
     return () => clearTimeout(id);
   }, [hitAt]);
-  const offline = room?.seats.find((x) => x.playerIndex === i)?.online === false;
+  const seat = room?.seats.find((x) => x.playerIndex === i);
+  const offline = seat?.online === false;
   return (
     <div className={`pcard box ${on ? 'on' : ''} ${viewing ? 'viewing' : ''} ${p.bankruptRound ? 'out' : ''} ${v < p.cash ? 'gain' : v > p.cash ? 'loss' : ''} ${hit ? 'hit' : ''}`}
-      onClick={() => { viewedPlayer.set(i); activeTab.set('assets'); focusTok(i); }}>
-      <Face color={p.color} />
-      <div className="nm">
-        <span style={{ color: hex(p.color), ...outlineVar(p.color) }}>{p.name}</span>
-        <span>
-          {i === G.myPlayer && <span className="badge gold">YOU</span>}
-          {offline && <span className="badge dim">OFFLINE</span>}
-          {!!p.bankruptRound && <span className="badge">OUT</span>}
-          {p.jail && <span className="badge">JAIL</span>}
-          {p.party && <span className="badge blue">PARTY</span>}
-          {p.stay && <span className="badge blue">STAY</span>}
-          {p.deposit && <span className="badge blue" title={`Fixed deposit ${money(p.deposit.principal)} · ${p.deposit.termRounds} rounds`}>DEP</span>}
-        </span>
+      style={{ '--pc': hex(p.color) } as CSSProperties}
+      onClick={() => {
+        if (assetsOpen.get() && viewedPlayer.get() === i) {
+          assetsOpen.set(false);
+        } else {
+          viewedPlayer.set(i);
+          assetsOpen.set(true);
+          focusTok(i);
+        }
+      }}>
+      <div className="face-wrap">
+        <Face color={p.color} />
+        {p.jail && <i className="jail-bars" title={copy.inJail} />}
+        {!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}
       </div>
-      <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
-      <div className="sub">
-        <span title="Cities"><Icon n="city" />{s.cities}</span><span title="Investments"><Icon n="brief" />{s.investments}</span><span title="Mortgaged"><Icon n="lock" />{s.mortgaged}</span>
-        <span title="Total assets" className="gold"><Icon n="coin" />{money(s.netWorth)}</span>
+      <div className="p-main">
+        <div className="nm">
+          <span className="pl-title">{p.name}</span>
+          <span className="tags">
+            {offline && <span className="badge dim">{copy.off}</span>}
+            {p.party && <span className="badge blue">{copy.party}</span>}
+            {p.stay && <span className="badge blue">{copy.stay}</span>}
+            {p.deposit && <span className="badge green" title={copy.depositTooltip(p.deposit.principal, p.deposit.termRounds)}>{copy.depositBadge}</span>}
+          </span>
+        </div>
+        <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
+      </div>
+      <div className="p-stats">
+        <div className="worth" title={copy.netWorth}><Icon n="star" />{money(s.netWorth)}</div>
+        <div className="sub">
+          <span title={copy.cities}><Icon n="city" />{s.cities}</span>
+          <span title={copy.investments}><Icon n="brief" />{s.investments}</span>
+          {s.mortgaged > 0 && <span title={copy.mortgagedTooltip}><Icon n="lock" />{s.mortgaged}</span>}
+        </div>
       </div>
       <Clock i={i} />
     </div>
@@ -103,118 +142,354 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
 }
 
 function Players() {
-  const S = useGame(), act = S.turnOrder[S.turnIndex], tab = useCell(activeTab), view = useCell(viewedPlayer);
-  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={tab === 'assets' && view === i} />)}</aside>;
+  const S = useGame(), act = S.turnOrder[S.turnIndex], view = useCell(viewedPlayer), open = useCell(assetsOpen);
+  return <aside id="players">{S.turnOrder.map((i) => <PCard key={i} i={i} on={i === act} viewing={open && view === i} />)}</aside>;
 }
 
 function TilePane() {
+  const locale = useLocale(), { ui: copy } = locale;
   const sel = useCell(selectedTile);
-  if (sel < 0) return <div className="empty">Click any tile to inspect it.<br />Hover for a quick look.</div>;
-  const t = TILES[sel], hd = tileHead(t);
+  if (sel < 0) return <div className="empty">{copy.chooseTile}<br />{copy.hoverTile}</div>;
+  const t = TILES[sel], name = tileName(t.id, locale);
   return (
     <>
-      <div className="hd" style={{ '--tone': hex(hd.tone), color: hd.ink, margin: '-12px -12px 12px' } as CSSProperties}><span>{hd.title}</span><small>{hd.sub}</small></div>
+      <div className="hd" style={{ '--tone': hex(t.color), color: inkOn(t.color) } as CSSProperties}>
+        <span>
+          <Flag tile={t.id} z={1} />
+          <span className="tile-name" title={name}>{name}</span>
+          {t.type === 'special' && <span className="tile-sp" title={copy.specialCityTooltip}><Icon n="starSm" />{copy.specialBadge}</span>}
+        </span>
+        <small><TileSubtitle tile={t} compact /></small>
+      </div>
       <div className="bd" style={{ padding: 0, overflow: 'visible' }}><TileBody t={t} /></div>
     </>
   );
 }
 
-function Assets() {
-  const S = useGame(), pi = useCell(viewedPlayer), p = S.players[pi], st = statsOf(pi);
-  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [TILES[+k], o] as const);
-  const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
+function TilePanel() {
+  const locale = useLocale(), { ui: copy } = locale;
+  const open = useCell(tileOpen), sel = useCell(selectedTile);
+  if (!open) {
+    const t = sel >= 0 ? TILES[sel] : null;
+    return (
+      <button type="button" id="tile-tab" className="fold-tab box" title={copy.showTile} onClick={() => tileOpen.set(true)}>
+        {t ? <><Flag tile={t.id} z={1} /><span>{tileName(t.id, locale)}</span></> : <><Icon n="city" /><span>{copy.tile}</span></>}
+        <Icon n="right" />
+      </button>
+    );
+  }
   return (
-    <>
-      <div className="row sum"><span>{p.name}'s total assets</span><b className="gold">{money(st.netWorth)}</b></div>
-      <div className="note">Cash {money(p.cash)} + deposit {money(st.deposit)} + lot value {money(st.propertyValue)}</div>
-      {p.deposit && <div className="note">Fixed deposit {money(p.deposit.principal)}: pays {money(p.deposit.principal + depositInterest(p.deposit.principal, p.deposit.termRounds))} in {p.deposit.placedRound + p.deposit.termRounds - S.round} round{p.deposit.placedRound + p.deposit.termRounds - S.round === 1 ? '' : 's'}.</div>}
-      {!mine.length && <div className="empty">No properties yet.</div>}
-      {keys.map((k) => (
-        <Fragment key={k}>
-          <div className="grp">{(k === 'inv' ? 'INVESTMENTS' : REGIONS[k][0]).toUpperCase()}</div>
-          <div className="list">{mine.filter(([t]) => (t.region || 'inv') === k).map(([t, o]) => (
-            <div className="item" key={t.i} data-tile={t.i} onClick={() => lookAtTile(t.i)}>
-              <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} /><Flag name={t.name} /><span className="grow">{t.name}</span>
-              {o.mortgaged && <span className="pill red">MORT</span>}
-              {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
-            </div>
-          ))}</div>
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-const Log = () => <>{useGame().log.map((l) => <div className="logline" key={l.id}><i>R{l.round}</i><Rich m={l.message} z={1} /></div>)}</>;
-
-const TABS: [Tab, () => JSX.Element][] = [['tile', TilePane], ['assets', Assets], ['log', Log]];
-function Side() {
-  const tab = useCell(activeTab);
-  return (
-    <aside id="side" className="box">
-      <nav className="tabs">{TABS.map(([t]) => <button key={t} data-tab={t} className={tab === t ? 'on' : ''} onClick={() => activeTab.set(t)}>{t.toUpperCase()}</button>)}</nav>
-      {TABS.map(([t, Pane]) => <div key={t} id={`pane-${t}`} className="pane" hidden={tab !== t}>{tab === t && <Pane />}</div>)}
+    <aside id="tile-panel" className="dock-panel box">
+      <div className="panel-hd">
+        <span className="panel-title"><Icon n="city" />{copy.tile}</span>
+        <button type="button" className="panel-fold" title={copy.collapseTile} onClick={() => tileOpen.set(false)}><Icon n="left" /></button>
+      </div>
+      <div id="pane-tile" className="pane"><TilePane /></div>
     </aside>
   );
 }
 
+// Newest first, as `S.log` is, with a heading per round.
+function Log() {
+  const locale = useLocale(), { ui: copy } = locale;
+  const rounds: { round: number; lines: LogLine[] }[] = [];
+  for (const line of useGame().log) {
+    const last = rounds[rounds.length - 1];
+    if (last?.round === line.round) last.lines.push(line); else rounds.push({ round: line.round, lines: [line] });
+  }
+  return (
+    <div id="pane-log" className="pane">
+      {rounds.map((r) => (
+        <div className="log-round" key={r.round}>
+          <div className="log-hd">{copy.roundHeading(r.round)}</div>
+          {r.lines.map((l) => <div className="logline" key={l.id}><RichParts parts={locale.log(l.entry)} z={1} /></div>)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LogPanel() {
+  const { ui: copy } = useLocale();
+  const open = useCell(logOpen);
+  if (!open) {
+    return (
+      <button type="button" id="log-tab" className="fold-tab box" title={copy.showLog} onClick={() => logOpen.set(true)}>
+        <Icon n="left" /><Icon n="log" /><span>{copy.log}</span>
+      </button>
+    );
+  }
+  return (
+    <aside id="log-panel" className="dock-panel box">
+      <div className="panel-hd">
+        <span className="panel-title"><Icon n="log" />{copy.log}</span>
+        <button type="button" className="panel-fold" title={copy.collapseLog} onClick={() => logOpen.set(false)}><Icon n="right" /></button>
+      </div>
+      <Log />
+    </aside>
+  );
+}
+
+function AssetsSheet() {
+  const locale = useLocale(), { ui: copy } = locale;
+  const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') assetsOpen.set(false); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const pi = view >= 0 && S.players[view] ? view : (G.myPlayer >= 0 ? G.myPlayer : S.turnOrder[0]);
+  const p = S.players[pi], st = statsOf(pi);
+  const seat = room?.seats.find((x) => x.playerIndex === pi);
+  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [TILES[+k], o] as const);
+  const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
+  const total = Math.max(1, p.cash + st.deposit + st.propertyValue);
+  const cashPct = (Math.max(0, p.cash) / total) * 100;
+  const depPct = (st.deposit / total) * 100;
+  const lotPct = (st.propertyValue / total) * 100;
+  return (
+    <>
+      <div id="assets-backdrop" onClick={() => assetsOpen.set(false)} />
+      <section id="assets-sheet" className="box" style={{ '--pc': hex(p.color) } as CSSProperties}>
+        <div className="as-hd">
+          <div className="as-who">
+            <div className="face-wrap"><Face color={p.color} />{p.jail && <i className="jail-bars" />}{!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}</div>
+            <div className="as-title">
+              <b>{p.name}</b>
+              <span className="tags">
+                {pi === G.myPlayer && <span className="badge cyan">{copy.you}</span>}
+                {seat?.bot && <span className="tag-dim">{copy.bot}</span>}
+                {p.jail && <span className="badge">{copy.jail}</span>}
+              </span>
+            </div>
+          </div>
+          <div className="as-worth"><Icon n="star" /><b>{money(st.netWorth)}</b></div>
+          <button type="button" className="panel-fold" title={copy.closePortfolio} onClick={() => assetsOpen.set(false)}><Icon n="close" /></button>
+        </div>
+        <div className="as-switch">
+          {S.turnOrder.map((i) => {
+            const pl = S.players[i], ps = statsOf(i);
+            return (
+              <button key={i} type="button" className={i === pi ? 'on' : ''} style={{ '--pc': hex(pl.color) } as CSSProperties}
+                onClick={() => { viewedPlayer.set(i); focusTok(i); }}>
+                <span className="pl-ref">{pl.name}</span>
+                <small>{money(ps.netWorth)}</small>
+              </button>
+            );
+          })}
+        </div>
+        <div className="as-summary">
+          <div className="as-bar">
+            {cashPct > 0 && <i className="b-cash" style={{ width: `${cashPct}%` }} />}
+            {depPct > 0 && <i className="b-dep" style={{ width: `${depPct}%` }} />}
+            {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
+          </div>
+          <div className="as-metrics">
+            <span><i className="dot b-cash" />{copy.cash} <b>{money(p.cash)}</b></span>
+            <span><i className="dot b-dep" />{copy.deposit} <b className="good">{money(st.deposit)}</b></span>
+            <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
+          </div>
+          {p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterest(p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
+        </div>
+        <div className="as-body">
+          {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
+            <div className="as-grid">
+              {keys.map((k) => {
+                const items = mine.filter(([t]) => (t.region || 'inv') === k);
+                const mono = k !== 'inv' && items.some(([t]) => hasMonopoly(S, t));
+                return (
+                  <div className="as-grp" key={k}>
+                    <div className="as-grp-hd">
+                      <span>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
+                      {mono && <span className="deed-mono">×1.3</span>}
+                    </div>
+                    <div className="as-list">
+                      {items.map(([t, o]) => (
+                        <div className="item" key={t.i} data-tile={t.i} onClick={() => { lookAtTile(t.i); assetsOpen.set(false); }}>
+                          <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} />
+                          <Flag tile={t.id} />
+                          <span className="grow">{tileName(t.id, locale)}</span>
+                          {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
+                          {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+
 function Actions() {
+  const { ui: copy } = useLocale();
   const S = useGame();
   const chip = useCell(lastRoll), btn = useCell(actionBtn), aside = useCell(cardsSetAside), waiting = useCell(waitingFor), who = waiting >= 0 ? S.players[waiting] : null;
   const me = G.myPlayer, spectating = me >= 0 && !S.over && !!S.players[me].bankruptRound;
   return (
     <footer id="actions">
       {chip && <div className="dice-chip box"><Die v={chip[0]} /><Die v={chip[1]} /><span>= {chip[0] + chip[1]}</span></div>}
-      {btn && <button className="btn big primary" onClick={btn.click}>{btn.label}{btn.spaceShortcut && <> <kbd>SPACE</kbd></>}</button>}
-      {aside && <button className="btn big primary" onClick={() => cardsSetAside.set(false)}>SHOW CARD <kbd>SPACE</kbd></button>}
+      {btn && <button className="btn big primary" onClick={btn.click}>{copy[btn.action]}{btn.spaceShortcut && <> <kbd>{copy.space}</kbd></>}</button>}
+      {aside && <button className="btn big primary" onClick={() => cardsSetAside.set(false)}>{copy.showCard} <kbd>{copy.space}</kbd></button>}
       {(spectating || who) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {spectating && <div className="dice-chip box">OUT IN ROUND {S.players[me].bankruptRound} · WATCHING</div>}
-          {who && <div className="dice-chip box">WAITING FOR <b style={{ color: hex(who.color) }}>{who.name}</b></div>}
+        <div className="status-row">
+          {spectating && <div className="status-chip box">{copy.spectating(S.players[me].bankruptRound)}</div>}
+          {who && <div className="status-chip box"><RichParts parts={copy.waitingFor(waiting)} /></div>}
         </div>
       )}
     </footer>
   );
 }
 
-const CAMS = [['in', 'plus', 'Zoom in (or mouse wheel)'], ['out', 'minus', 'Zoom out (or mouse wheel)'], ['follow', 'focus', 'Focus on current player'], ['map', 'globe', 'Whole board']] as const;
+function DeedHand() {
+  const locale = useLocale(), { ui: copy } = locale;
+  const S = useGame(), sel = useCell(selectedTile), view = useCell(viewedPlayer);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const meLive = G.myPlayer >= 0 && !S.players[G.myPlayer]?.bankruptRound;
+  const owner = meLive ? G.myPlayer : (view >= 0 && !S.players[view]?.bankruptRound ? view : S.turnOrder[S.turnIndex]);
+  const mine = Object.entries(S.ownedByTile)
+    .filter(([, o]) => o.owner === owner)
+    .map(([k, o]) => [TILES[+k], o] as const)
+    .sort(([a], [b]) => {
+      const rank = (t: typeof a) => (t.type === 'invest' ? 1 : 0);
+      return rank(a) - rank(b) || a.i - b.i;
+    });
+  const n = mine.length;
+  // Minimum 52px visible per card (108 - 56) so flag + at least 2 letters always remain legible.
+  const overlap = n <= 6 ? 6 : Math.max(-56, Math.round(6 - (n - 6) * 10));
+  const push = Math.max(10, -overlap + 6);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      el.scrollLeft += d;
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', sync); el.removeEventListener('wheel', onWheel); ro.disconnect(); };
+  }, [n, overlap]);
+
+  if (!n) return null;
+  const nudge = (dir: number) => trackRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
+  const overflow = edges.left || edges.right;
+  return (
+    <div id="hand" style={{ '--overlap': `${overlap}px`, '--push': `${push}px` } as CSSProperties}>
+      {overflow && <button type="button" className="hand-arrow" disabled={!edges.left} title={copy.scrollLeft} onClick={() => nudge(-1)}><Icon n="left" /></button>}
+      <div className="hand-track" ref={trackRef}>
+        <div className="hand-row">
+          {mine.map(([t, o]) => {
+            const mono = t.type === 'city' && hasMonopoly(S, t);
+            const rent = t.type === 'city' ? cityRent(t)[o.level] : null;
+            const spVal = t.type === 'special' ? specialValue(t.id, o.level) : null;
+            const invGroup = t.type === 'invest' ? TILES.filter((x) => x.kind === t.kind) : null;
+            const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
+            return (
+              <button
+                key={t.i}
+                type="button"
+                className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}${sel === t.i ? ' sel' : ''}`}
+                style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
+                onClick={() => lookAtTile(t.i)}
+              >
+                <div className="deed-hd">
+                  <Flag tile={t.id} z={1} />
+                  <span>{tileName(t.id, locale)}</span>
+                </div>
+                <div className="deed-bd">
+                  {t.type === 'city' && (
+                    <>
+                      <div className="deed-k">{locale.regions[t.region]}</div>
+                      <div className="deed-v">{money(rent!)}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} />{mono && <span className="deed-mono">×1.3</span>}</div>
+                      <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
+                    </>
+                  )}
+                  {t.type === 'special' && (
+                    <>
+                      <div className="deed-k"><Icon n="starSm" /> {copy.special}</div>
+                      <div className="deed-v">{spVal}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
+                      <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
+                    </>
+                  )}
+                  {t.type === 'invest' && (
+                    <>
+                      <div className="deed-k">{locale.investments[t.kind].label}</div>
+                      <div className="deed-v">{invOwned}/{invGroup!.length}</div>
+                      <div className="deed-bar"><i style={{ width: `${(invOwned / invGroup!.length) * 100}%` }} /></div>
+                      <div className="deed-val">{money(t.price)}</div>
+                    </>
+                  )}
+                </div>
+                {o.mortgaged && <div className="deed-mort">{copy.mortgageBadge}</div>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {overflow && <button type="button" className="hand-arrow" disabled={!edges.right} title={copy.scrollRight} onClick={() => nudge(1)}><Icon n="right" /></button>}
+    </div>
+  );
+}
+
+const CAMS = [['in', 'plus'], ['out', 'minus'], ['follow', 'focus'], ['map', 'globe']] as const;
 
 export function Hud() {
   const live = useCell(hudLive);
   if (!live) return null;
   return (
     <div id="hud">
-      <Topbar />
-      <div id="col">
+      <div id="top-hud">
+        <Topbar />
         <Players />
-        <Side />
+        <Sysbar />
       </div>
+      <TilePanel />
+      <LogPanel />
+      <AssetsSheet />
       <Actions />
-      <div id="camctl">
-        {CAMS.map(([c, ic, title]) => <button key={c} className="btn sm" data-cam={c} title={title} onClick={CAM[c]}><Icon n={ic} /></button>)}
-      </div>
+      <DeedHand />
     </div>
   );
 }
 
 export function Tip() {
+  const locale = useLocale(), { ui: copy } = locale;
   const t = useCell(hoveredTileTip);
   if (!t || !G.S) return null;
   const S = G.S, tile = TILES[t.tile], o = S.ownedByTile[t.tile], p = o && S.players[o.owner];
   const left = Math.round(Math.min(t.x + 18, innerWidth - 282)), top = Math.round(Math.min(t.y + 18, innerHeight - 140));
   return (
     <div id="tip" className="box" style={{ left, top }}>
-      <b><Named name={tile.name} /></b>{tile.type !== 'public' && money(tile.price)}
-      {p && <><br /><span style={{ color: hex(p.color) }}>{p.name}</span> {'\u00B7'} {LEVEL_NAMES[o.level]}{o.mortgaged && ` \u00B7 MORT.`}</>}
+      <b><Named tile={tile.id} /></b>{tile.type !== 'public' && <span className="tip-price">{money(tile.price)}</span>}
+      {p && <><br /><b className="pl-ref" style={{ '--pc': hex(p.color) } as CSSProperties}>{p.name}</b> {'\u00B7'} {locale.levels[o.level]}{o.mortgaged && copy.mortgageSuffix}</>}
     </div>
   );
 }
 
 export function Overlays() {
+  const { toast } = useLocale();
   const ts = useCell(toasts), fs = useCell(floats), cs = useCell(cards), aside = useCell(cardsSetAside);
   return (
     <>
-      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><Rich m={t.message} /></div>)}</div>
+      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><RichParts parts={toast(t.data).parts} z={1} /></div>)}</div>
       <div id="floats">{fs.map((f) => <div key={f.id} className={`float ${f.cls}`} style={{ left: f.x, top: f.y }}>{f.text}</div>)}</div>
       <div id="modals" hidden={aside}>{cs.map((c) => <Fragment key={c.key}>{c.node}</Fragment>)}</div>
     </>
@@ -222,13 +497,14 @@ export function Overlays() {
 }
 
 export function Narrow() {
+  const { ui: copy } = useLocale();
   const fs = useCell(fullscreen);
   return (
     <div id="narrow">
       <div className="card box">
-        <div className="hd"><span>WIDER SCREEN NEEDED</span></div>
-        <div className="bd"><div className="note">AroundWorld is made for a wide screen. Widen the window or go fullscreen, or play on a wider display.</div></div>
-        <div className="ft">{!fs && document.fullscreenEnabled && <button className="btn primary" onClick={() => fullscreen.set(true)}>FULLSCREEN <kbd>F</kbd></button>}</div>
+        <div className="hd"><span>{copy.widerScreen}</span></div>
+        <div className="bd"><div className="note">{copy.widerScreenNote}</div></div>
+        <div className="ft">{!fs && document.fullscreenEnabled && <button className="btn primary" onClick={() => fullscreen.set(true)}>{copy.fullscreenButton} <kbd>{copy.fullscreenKey}</kbd></button>}</div>
       </div>
     </div>
   );

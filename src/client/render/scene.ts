@@ -280,7 +280,6 @@ export const resetView = () => orbitTo(() => 0, (r) => r * Math.tan(ELEV));
 export const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 interface Tween { t: number; dur: number; fn: (k: number) => void; ease: (t: number) => number; res: () => void }
 const tweens = new Set<Tween>();
-export const pace = { speed: 1 };
 let lastFrame = performance.now(), guard: ReturnType<typeof setInterval> | null = null;
 function watch() {
   guard ??= setInterval(() => {
@@ -312,7 +311,7 @@ export function updateTweens(dt: number) {
     shake.sx = shake.sy = 0;
   }
   for (const tw of tweens) {
-    tw.t = Math.min(1, tw.t + (dt * pace.speed) / tw.dur);
+    tw.t = Math.min(1, tw.t + dt / tw.dur);
     tw.fn(tw.ease(tw.t));
     if (tw.fn !== still) dirtyShadow();
     if (tw.t >= 1) { tweens.delete(tw); tw.res(); }

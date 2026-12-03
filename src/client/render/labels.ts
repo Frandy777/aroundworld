@@ -1,26 +1,26 @@
 import { PAL, filler, hex, lum, outline, shade, type Fill } from './art';
-import type { Tile } from '../../shared/data';
+import type { Tile, TileId } from '../../shared/data';
 
 type Ctx = CanvasRenderingContext2D;
 type Scale = (n: number, min?: number) => number;
 
 export const CARD_SIZE: [number, number][] = [[12, 9], [24, 18], [48, 36]];
 
-const CODE: Record<string, string> = {
-  START: 'GO', Casino: 'CAS', Nightclub: 'CLB', HKEX: 'HKX', 'News Agency': 'NWS', Jail: 'JAL', 'Tax Bureau': 'TAX', Bank: 'BNK', LSE: 'LSE', 'Go To Jail': 'GTJ', NASDAQ: 'NAS',
-  Wellington: 'WLG', Canberra: 'CBR', Sydney: 'SYD', Jakarta: 'JKT', Singapore: 'SIN', 'Strait of Malacca': 'MAL', 'Kuala Lumpur': 'KUL', Bangkok: 'BKK', Hanoi: 'HAN',
-  'Hong Kong': 'HKG', Shenzhen: 'SZX', CSCEC: 'CSC', Taipei: 'TPE', Shanghai: 'SHA', 'China Railway': 'CRH', Beijing: 'BJS', Tokyo: 'TYO', Osaka: 'OSA', Seoul: 'SEL',
-  'West Sea Base': 'WSB', Pyongyang: 'FNJ', Vladivostok: 'VVO', Yekaterinburg: 'SVX', Moscow: 'MOW', 'Saint Petersburg': 'LED', Warsaw: 'WAW', Prague: 'PRG', Vienna: 'VIE',
-  Budapest: 'BUD', Berlin: 'BER', Zurich: 'ZRH', VINCI: 'VIN', Paris: 'PAR', Madrid: 'MAD', BBC: 'BBC', London: 'LON', Maersk: 'MSK', Copenhagen: 'CPH', Oslo: 'OSL',
-  'Bering Strait': 'BRG', Ottawa: 'YOW', 'New York': 'NYC', Washington: 'WAS', 'United Airlines': 'UAL', Chicago: 'CHI', "Devil's Island": 'DEV', 'San Francisco': 'SFO',
-  'Las Vegas': 'LAS', 'White Sands Base': 'WHS', 'Area 51': 'UFO', 'Mexico City': 'MEX', Havana: 'HAV', 'San José': 'SJO', 'Panama Canal': 'PAN', Bogotá: 'BOG', 'Venezuela Oil': 'VEN',
-  'Buenos Aires': 'BUE', Rio: 'RIO', Brasília: 'BSB', Pretoria: 'PRY', Tunis: 'TUN', Djibouti: 'JIB', Cairo: 'CAI', Jerusalem: 'JRS', 'Damascus Base': 'DAM', 'Abu Dhabi': 'AUH',
-  'Saudi Aramco': 'ARA', Dubai: 'DXB', 'Strait of Hormuz': 'HRZ', Tehran: 'THR', Islamabad: 'ISB', 'New Delhi': 'DEL', Mumbai: 'BOM',
+const CODE: Record<TileId, string> = {
+  'start': 'GO', 'casino': 'CAS', 'club': 'CLB', 'hkex': 'HKX', 'news': 'NWS', 'jail': 'JAL', 'tax': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'gojail': 'GTJ', 'nasdaq': 'NAS',
+  'wellington': 'WLG', 'canberra': 'CBR', 'sydney': 'SYD', 'jakarta': 'JKT', 'singapore': 'SIN', 'strait-of-malacca': 'MAL', 'kuala-lumpur': 'KUL', 'bangkok': 'BKK', 'hanoi': 'HAN',
+  'hong-kong': 'HKG', 'shenzhen': 'SZX', 'cscec': 'CSC', 'taipei': 'TPE', 'shanghai': 'SHA', 'china-railway': 'CRH', 'beijing': 'BJS', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL',
+  'west-sea-base': 'WSB', 'pyongyang': 'FNJ', 'vladivostok': 'VVO', 'yekaterinburg': 'SVX', 'moscow': 'MOW', 'saint-petersburg': 'LED', 'warsaw': 'WAW', 'prague': 'PRG', 'vienna': 'VIE',
+  'budapest': 'BUD', 'berlin': 'BER', 'zurich': 'ZRH', 'vinci': 'VIN', 'paris': 'PAR', 'madrid': 'MAD', 'bbc': 'BBC', 'london': 'LON', 'maersk': 'MSK', 'copenhagen': 'CPH', 'oslo': 'OSL',
+  'bering-strait': 'BRG', 'ottawa': 'YOW', 'new-york': 'NYC', 'washington': 'WAS', 'united-airlines': 'UAL', 'chicago': 'CHI', 'devils-island': 'DEV', 'san-francisco': 'SFO',
+  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', 'venezuela-oil': 'VEN',
+  'buenos-aires': 'BUE', 'rio': 'RIO', 'brasilia': 'BSB', 'pretoria': 'PRY', 'tunis': 'TUN', 'djibouti': 'JIB', 'cairo': 'CAI', 'jerusalem': 'JRS', 'damascus-base': 'DAM', 'abu-dhabi': 'AUH',
+  'saudi-aramco': 'ARA', 'dubai': 'DXB', 'strait-of-hormuz': 'HRZ', 'tehran': 'THR', 'islamabad': 'ISB', 'new-delhi': 'DEL', 'mumbai': 'BOM',
 };
 const ACCENT: Record<string, number> = { transport: 0x4da3ff, build: 0xf0a020, military: 0x6a8a4a, choke: 0xe0524e, oil: 0x4a4f6e, bbc: 0xd9423e, devil: 0x2fa84f };
 const GOLD = ['#fff6b0', '#ffd23f', '#b36a14'];
 const tone = (t: Tile): [number, boolean] => { const col = t.type === 'invest' ? ACCENT[t.kind] : t.color; return [col, t.type !== 'public' && lum(col) > 0.55]; };
-export const codeOf = (t: Tile): [string, number] => [CODE[t.name], tone(t)[1] ? 0x0b0e24 : 0xffffff];
+export const codeOf = (t: Tile): [string, number] => [CODE[t.id], tone(t)[1] ? 0x0b0e24 : 0xffffff];
 const rim = (surface: string, L: number) => outline(surface) + (L < 2 ? '80' : '');
 const edge = (fill: Fill, w: number, h: number, L: number, ring: string) => {
   if (L) {

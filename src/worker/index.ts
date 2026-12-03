@@ -8,24 +8,24 @@ const randomCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array
 export default {
   async fetch(req: Request, env: Env) {
     const url = new URL(req.url);
-    if (url.pathname !== '/api/ws') return new Response('Not found', { status: 404 });
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+    if (url.pathname !== '/api/ws') return new Response('not-found', { status: 404 });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket-required', { status: 426 });
 
     // A browser always names the page that opens a socket: only this site's own page may (the page and this API are one Worker), not another site's, nor a script that names none.
-    if (req.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });
+    if (req.headers.get('Origin') !== url.origin) return new Response('forbidden', { status: 403 });
 
     // Past here an object is woken, and billed for it (requests, writes, an alarm): a bad id is turned away before that, and one address may open only so many sockets a minute (to create, to join, or to probe a code: all alike).
-    if (!PLAYER_ID_RE.test(url.searchParams.get('pid') ?? '')) return new Response('Bad id', { status: 400 });
+    if (!PLAYER_ID_RE.test(url.searchParams.get('pid') ?? '')) return new Response('invalid-player-id', { status: 400 });
     const { success } = await env.LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? '' });
-    if (!success) return new Response('Too many requests', { status: 429 });
+    if (!success) return new Response('rate-limited', { status: 429 });
 
     // Joining: the room is its code. Creating: draw codes until a free one is claimed.
     const code = url.searchParams.get('code');
-    if (code) return CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(req) : new Response('Bad room code', { status: 400 });
+    if (code) return CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(req) : new Response('invalid-room-code', { status: 400 });
     for (let k = 0; k < 8; k++) {
       const fresh = randomCode(), room = env.ROOM.getByName(fresh);
       if (await room.create(fresh, url.searchParams.get('dev') === '1')) return room.fetch(req);
     }
-    return new Response('No room available', { status: 503 });
+    return new Response('busy', { status: 503 });
   },
 } satisfies ExportedHandler<Env>;

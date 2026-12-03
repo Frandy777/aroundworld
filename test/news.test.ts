@@ -31,9 +31,9 @@ const invests = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
 const investN = (i) => invests.indexOf(i) + 1;
 const lastNews = (h) => h.evs.findLast((e) => e.t === 'news');
 
-const MAL = tileAt('Strait of Malacca'), CR = tileAt('China Railway'), MAE = tileAt('Maersk'),
-  CSCEC = tileAt('CSCEC'), VENO = tileAt('Venezuela Oil'), BBC = tileAt('BBC'), WSB = tileAt('West Sea Base');
-const CAN = tileAt('Canberra'), SYD = tileAt('Sydney');
+const MAL = tileAt('strait-of-malacca'), CR = tileAt('china-railway'), MAE = tileAt('maersk'),
+  CSCEC = tileAt('cscec'), VENO = tileAt('venezuela-oil'), BBC = tileAt('bbc'), WSB = tileAt('west-sea-base');
+const CAN = tileAt('canberra'), SYD = tileAt('sydney');
 
 test('Money: Insurance Adjustment is paid from pocket', async () => {
   const { g, h } = await start(2);
