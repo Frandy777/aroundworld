@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
+import { MONOPOLY_RENT_BONUS, TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
@@ -12,6 +12,8 @@ import { money, specialValue, tileName, useLocale } from '../i18n';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
+
+const monopolyRentBadge = `×${1 + MONOPOLY_RENT_BONUS}`;
 
 function Topbar() {
   const { ui: copy } = useLocale();
@@ -303,7 +305,7 @@ function AssetsSheet() {
                   <div className="as-grp" key={k}>
                     <div className="as-grp-hd">
                       <span>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
-                      {mono && <span className="deed-mono">×1.3</span>}
+                      {mono && <span className="deed-mono">{monopolyRentBadge}</span>}
                     </div>
                     <div className="as-list">
                       {items.map(([t, o]) => (
@@ -417,7 +419,7 @@ function DeedHand() {
                     <>
                       <div className="deed-k">{locale.regions[t.region]}</div>
                       <div className="deed-v">{money(rent!)}</div>
-                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} />{mono && <span className="deed-mono">×1.3</span>}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} />{mono && <span className="deed-mono">{monopolyRentBadge}</span>}</div>
                       <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
                     </>
                   )}
