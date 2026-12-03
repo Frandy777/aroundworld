@@ -294,7 +294,7 @@ export function ResultsCard({ rank, close }: { rank: RankRow[]; close(v: 'menu' 
     </>}>
       <div className="podium">{pod.map(({ r, k }) => (
         <div className="pod" key={k}>
-          {k === 0 && <span className="gold"><Icon n="crown" /></span>}
+          {k === 0 && <span className="gold"><Icon n="crown" z={2} /></span>}
           <Face color={r.color} /><b style={{ color: hex(r.color) }}>{r.name}</b>
           <div className="blk" style={{ '--c': hex(MEDALS[k]), ...outlineVar(MEDALS[k]), height: [130, 96, 70][k] } as CSSProperties}>{k + 1}</div>
         </div>

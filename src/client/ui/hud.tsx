@@ -410,7 +410,7 @@ function DeedHand() {
                   )}
                   {t.type === 'special' && (
                     <>
-                      <div className="deed-k"><Icon n="star" /> SPECIAL</div>
+                      <div className="deed-k"><Icon n="starSm" /> SPECIAL</div>
                       <div className="deed-v">{spVal}</div>
                       <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
                       <div className="deed-val">VAL {money(lotValue(t, o))}</div>

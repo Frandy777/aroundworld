@@ -19,7 +19,7 @@ function Sprite({ rows, cls = '', pal = PAL, z = 1 }: { rows: string[]; cls?: st
     </svg>
   );
 }
-export const Icon = ({ n }: { n: string }) => <Sprite rows={ICONS[n]} cls="ic" />;
+export const Icon = ({ n, z = 1 }: { n: string; z?: 1 | 2 }) => <Sprite rows={ICONS[n]} cls="ic" z={z} />;
 export function FullBtn({ corner }: { corner?: boolean }) {
   const fs = useCell(fullscreen);
   if (!document.fullscreenEnabled) return null;
@@ -71,9 +71,9 @@ export function VolumeRow() {
     </div>
   );
 }
-export function Face({ color }: { color: number }) {
+export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 }) {
   const [rows, pal] = useMemo(() => { const i = Math.max(0, PLAYER_DEFS.findIndex((p) => p.color === color)); return [faceRows(i), facePal(color, i)] as const; }, [color]);
-  return <Sprite rows={rows} cls="face" pal={pal} />;
+  return <Sprite rows={rows} cls="face" pal={pal} z={z} />;
 }
 const FLAGS = new Map<string, string[]>();
 export function Flag({ name, z = 2 }: { name: string; z?: number }) {
@@ -87,9 +87,9 @@ export const tileHead = (t: Tile) => ({
   title: <Named name={t.name} z={1} />, tone: t.color, ink: inkOn(t.color),
   sub: t.type === 'city' ? REGIONS[t.region!][0] : t.type === 'special' ? <><Icon n="star" /> SPECIAL {'\u00B7'} {REGIONS[t.region!][0]}</> : t.type === 'invest' ? INVEST[t.kind as InvestKind].label : 'Public tile',
 });
-export function Die({ v, cls = '', n = 16 }: { v: number; cls?: string; n?: number }) {
+export function Die({ v, cls = '', n = 16, z = 2 }: { v: number; cls?: string; n?: number; z?: 1 | 2 }) {
   const rows = useMemo(() => dieRows(v, n), [v, n]);
-  return <div className={`die ${cls}`}><Sprite rows={rows} /></div>;
+  return <div className={`die ${cls}`}><Sprite rows={rows} z={z} /></div>;
 }
 
 export function Rich({ m, z }: { m: Msg; z?: number }) {

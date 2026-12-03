@@ -187,6 +187,10 @@ export const ICONS: Record<string, string[]> = {
     '...oyyyYYYYYo...', '...oyyYYYYYYo...', '..oyyYYYYYYYYo..', '..oyYYYYYYYYYo..',
     '.oyYYYYoooYYYYo.', '.oyYYYo...oYYYo.', '.oYYoo.....ooYo.', '..ooo.......ooo.',
   ],
+  starSm: [
+    '...oo...', '..oyYo..', 'ooyYYyoo', 'oyYYYYgo',
+    '.oyYYgo.', '.oYooYo.', 'oYo..oYo', 'oo....oo',
+  ],
   pixel: [
     '................', '................', '..ooooo..ooooo..', '..oYYYo..oLLLo..',
     '..oYYYo..oLLLo..', '..oYYYo..oLLLo..', '..ooooo..ooooo..', '................',
@@ -237,7 +241,7 @@ const JAIL_BARS = [
   'DDDDDDDDDDDDDDDD', 'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'DDDDDDDDDDDDDDDD',
 ];
 const CHECK = [
-  '.........oo.', '........owwo', '.......owwo.', '.oo...owwo..', 'owwo.owwo...', '.owwowwo....', '..owwwo.....', '...owo......', '....o.......',
+  '.......oo.', '......owwo', '.....owwo.', '.oo.owwo..', 'owwowwo...', '.owwwo....', '..owo.....', '...o......',
 ];
 
 const CURSORS: Record<string, string[]> = {
@@ -250,7 +254,7 @@ const CURSORS: Record<string, string[]> = {
     'owwwowwwwwwwwwwo', '.owwwwwwwwwwwwwo', '..owwwwwwwwwwwo.', '..oaaaaaaaaaaao.', '...oaaaaaaaaao..', '...obbbbbbbbbo..', '....obbbbbbbo...', '....ooooooooo...',
   ],
 };
-const TRI = ['oo......', 'oyoo....', 'oyyYoo..', 'oyyYYYoo', 'oyYYYggo', 'oYYYggoo', 'oYggoo..', 'oGoo....', 'oo......'];
+const TRI = ['oo.....', 'oyoo...', 'oyyYoo.', 'oyYYggo', 'oYggoo.', 'oGoo...', 'oo.....'];
 const SPARK = ['...y...', '...y...', '..yyy..', 'yyywyyy', '..yyy..', '...y...', '...y...'];
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };

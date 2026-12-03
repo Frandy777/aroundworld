@@ -1,3 +1,4 @@
+import '@fontsource/silkscreen';
 import '@fontsource/jersey-10';
 import '@fontsource/jersey-15';
 import '@fontsource/jersey-20';
@@ -21,7 +22,7 @@ const last = hmrData.started;
 
 async function main() {
   await last?.catch(() => {}); // a run still starting finishes first (a failed one has reported itself, and took down what it had made)
-  await Promise.all([10, 15, 20, 25].map((n) => document.fonts.load(`${n}px "Jersey ${n}"`)));
+  await Promise.all([document.fonts.load('8px "Silkscreen"'), ...[10, 15, 20, 25].map((n) => document.fonts.load(`${n}px "Jersey ${n}"`))]);
   stops.splice(0).reverse().forEach((stop) => stop());
   const dev = import.meta.env.DEV ? await import('./dev') : null;
   dev?.preBoot();
