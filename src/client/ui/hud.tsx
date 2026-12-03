@@ -27,7 +27,7 @@ function Topbar() {
 }
 
 function Sysbar() {
-  const S = useGame(), room = useCell(session).room, open = useCell(logOpen), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  const S = useGame(), room = useCell(session).room, me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
   return (
     <div id="sysbar" className="box">
       <div id="camctl">
@@ -35,7 +35,6 @@ function Sysbar() {
       </div>
       <i className="dock-sep" />
       <div className="tools">
-        <button className={`btn sm ghost${open ? ' lit' : ''}`} id="btn-log" title="Toggle Log" onClick={() => logOpen.set(!open)}><Icon n="log" /></button>
         <button className="btn sm ghost" id="btn-help" title="How to play" onClick={() => void openRules()}><Icon n="help" /></button>
         <button className="btn sm ghost" id="btn-menu" title="Menu" onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
         <SoundBtn />
