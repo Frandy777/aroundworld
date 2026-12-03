@@ -16,7 +16,7 @@ const bankGainCardCount = NEWS_META.filter((card) => card.k === 'bankGain').leng
 const investIncentiveCardCount = NEWS_META.filter((card) => card.k === 'investIncentive').length;
 const boomCards = NEWS_META.filter((card) => card.k === 'boom');
 const militaryJailCardCount = NEWS_META.filter((card) => card.k === 'jailOwners' && card.kinds.includes('military')).length;
-const singapore = tileAt('Singapore'), pyongyang = tileAt('Pyongyang'), zurich = tileAt('Zurich');
+const singapore = tileAt('singapore'), pyongyang = tileAt('pyongyang'), zurich = tileAt('zurich');
 const cityRents = TILES.map(cityRent);
 
 interface VisitAggregates {
@@ -75,15 +75,15 @@ function estimateLotYield(state: GameState, tileIndex: number, level: number, ba
       : hasMonopoly(state, tile);
     return landChance * opponents * cityRents[tileIndex][level] * (1 + (monopoly ? MONOPOLY_RENT_BONUS : 0));
   }
-  switch (tile.name) {
-    case 'Hong Kong': {
+  switch (tile.id) {
+    case 'hong-kong': {
       const opponentCash = state.players.reduce((total, player, playerIndex) =>
         playerIndex === owned.owner || player.bankruptRound ? total : total + Math.max(Math.round(START_CASH * 0.15), player.cash), 0);
       return (landChance + passProb[tileIndex]) * HONG_KONG_RATES[level] * opponentCash;
     }
-    case 'Zurich': return ZURICH_BONUSES[level] * bankPayoutsPerRound;
-    case 'Rio': return RIO_BONUSES[level] * aliveCount * 0.20;
-    case 'New York': {
+    case 'zurich': return ZURICH_BONUSES[level] * bankPayoutsPerRound;
+    case 'rio': return RIO_BONUSES[level] * aliveCount * 0.20;
+    case 'new-york': {
       let upgradeVisits = 0;
       for (const tile of TILES) {
         const city = state.ownedByTile[tile.i];
@@ -92,10 +92,10 @@ function estimateLotYield(state: GameState, tileIndex: number, level: number, ba
       }
       return NEW_YORK_BONUSES[level] * upgradeVisits;
     }
-    case 'Las Vegas': return LAS_VEGAS_PER_PIP[level] * 7 * landChance * opponents;
-    case 'Jerusalem': return JERUSALEM_PER_PIP[level] * 7 * landChance * opponents;
-    case 'Singapore': case 'Pyongyang': {
-      const isSingapore = tile.name === 'Singapore';
+    case 'las-vegas': return LAS_VEGAS_PER_PIP[level] * 7 * landChance * opponents;
+    case 'jerusalem': return JERUSALEM_PER_PIP[level] * 7 * landChance * opponents;
+    case 'singapore': case 'pyongyang': {
+      const isSingapore = tile.id === 'singapore';
       let affectedRent = 0;
       for (const city of TILES) {
         const lot = state.ownedByTile[city.i];
@@ -265,8 +265,8 @@ export function valueBoard(state: GameState, visits = getVisits()) {
 
     if (tile.type === 'special' && freeUpgrade && optionRate > 0) owner.netFlowPerRound += optionRate * tile.upgradeCost;
     if (tile.type === 'invest') owner.netFlowPerRound += exchangeVisits * EXCHANGE_DIVIDEND;
-    switch (tile.name) {
-      case 'Hong Kong': {
+    switch (tile.id) {
+      case 'hong-kong': {
         const rate = HONG_KONG_RATES[level];
         for (const opponent of alive) {
           if (opponent === owned.owner) continue;
@@ -277,26 +277,26 @@ export function valueBoard(state: GameState, visits = getVisits()) {
         }
         break;
       }
-      case 'Zurich':
+      case 'zurich':
         zurichOwner = owned.owner;
         zurichYield = ZURICH_BONUSES[level] * owner.activeFactor;
         break;
-      case 'Rio':
+      case 'rio':
         owner.netFlowPerRound += expectedDoubles * RIO_BONUSES[level] * owner.activeFactor;
         bankPayoutsPerRound += expectedDoubles * owner.activeFactor;
         break;
-      case 'Las Vegas': case 'Jerusalem': {
-        const feePerPip = tile.name === 'Las Vegas' ? LAS_VEGAS_PER_PIP[level] : JERUSALEM_PER_PIP[level];
+      case 'las-vegas': case 'jerusalem': {
+        const feePerPip = tile.id === 'las-vegas' ? LAS_VEGAS_PER_PIP[level] : JERUSALEM_PER_PIP[level];
         for (const opponent of alive) {
           if (opponent !== owned.owner) transfer(owner, forecasts[opponent], landChance, 7 * feePerPip, 12 * feePerPip);
         }
         break;
       }
-      case 'New York':
+      case 'new-york':
         newYorkOwner = owned.owner;
         newYorkYield = NEW_YORK_BONUSES[level] * owner.activeFactor;
         break;
-      case 'Singapore': case 'Pyongyang':
+      case 'singapore': case 'pyongyang':
         // Their current bonuses are already included in each regular-city transfer.
         break;
       default:

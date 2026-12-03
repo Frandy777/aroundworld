@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, players, apply, stats, ranking, lotValue, canPick, hasMonopoly, TILES, tileAt } from './harness.ts';
 
-const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'), CR = tileAt('China Railway');
+const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), CR = tileAt('china-railway');
 
 const S = () => fresh(players(2), { mode: 'endless', rounds: 30 }).S;
 

@@ -1,6 +1,7 @@
 import { MAX_PLAYERS } from '../shared/data';
 import * as director from './director';
 import * as net from './net';
+import { catalog, connectionMessage } from './i18n';
 import { cards, hudLive, session } from './store';
 import { openAlert } from './ui/open';
 
@@ -26,7 +27,7 @@ export function leaveRoom() {
 export async function quickGame(bots = 3): Promise<string | null> {
   leaveRoom();
   const err = await enter('', '', true);
-  if (err) return err;
+  if (err) return connectionMessage(err);
   const mySeat = session.get().room?.mySeat ?? 0, cap = Math.max(1, Math.min(MAX_PLAYERS - 1, bots));
   for (let i = 0, n = 0; i < MAX_PLAYERS && n < cap; i++) if (i !== mySeat) { net.send({ t: 'bot', seat: i }); n++; }
   net.send({ t: 'start' });
@@ -56,7 +57,7 @@ export function boot() {
     end(why) {
       sessionStorage.removeItem(ROOM_STORAGE_KEY);
       toTitle();
-      void openAlert('DISCONNECTED', why);
+      void openAlert(catalog().ui.disconnected, connectionMessage(why));
     },
   });
   const code = sessionStorage.getItem(ROOM_STORAGE_KEY);

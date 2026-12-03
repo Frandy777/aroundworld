@@ -722,7 +722,7 @@ export function playGameOver(won: boolean) {
 }
 
 // ---- Audition catalog (for ?dev=1 panel & offline inspection) ----
-export const AUDIO_AUDITIONS: [label: string, durSec: number, play: (g: Graph) => void][] = [
+export const AUDIO_AUDITIONS = [
   ['CLICK', 0.12, synthUiClick],
   ['PRIMARY', 0.18, synthUiPrimary],
   ['DANGER', 0.18, synthUiDanger],
@@ -760,7 +760,7 @@ export const AUDIO_AUDITIONS: [label: string, durSec: number, play: (g: Graph) =
   ['OUT', 0.8, synthBankruptOut],
   ['WIN', 1.35, (g) => synthGameOver(g, true)],
   ['END', 1.05, (g) => synthGameOver(g, false)],
-];
+] as const satisfies readonly [id: string, durSec: number, play: (g: Graph) => void][];
 
 export function auditionSound(label: string) {
   unlock();
@@ -802,7 +802,7 @@ export function initAudio() {
     const el = target.closest('button, .item');
     if (!el || el.hasAttribute('disabled') || el.getAttribute('data-audio') === 'none' || el.id === 'btn-sound') return;
     if (el.closest('.stepper') && el.classList.contains('btn')) {
-      const up = el.textContent?.includes('MAX') || el.textContent?.includes('ALL IN') || !!el.querySelector('svg') && el === el.closest('.stepper')?.querySelectorAll('.btn')[1];
+      const up = el.getAttribute('data-step') === 'up' || !!el.querySelector('svg') && el === el.closest('.stepper')?.querySelectorAll('.btn')[1];
       playUiStep(up);
       return;
     }

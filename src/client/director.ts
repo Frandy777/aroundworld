@@ -9,7 +9,7 @@ import { finishTweens, shakeCamera, wait } from './render/scene';
 import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState } from './stage';
 import { G, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, tileOpen, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
-import { money } from './ui/bits';
+import { signedMoney } from './i18n';
 
 // The director plays server events in order at a steady speed. `G.S` reflects what the screen has played so far, so a payment or a purchase appears with
 // its animation. A sync acknowledgement tells the server this client has played through the preceding events, so the next question can open.
@@ -40,6 +40,19 @@ function showClock() {
 }
 
 let keptRedrawNews: NewsCard | null = null; // the 'news' event that follows this player's Media redraw is the same story: already seen
+
+function sameNews(a: NewsCard, b: NewsCard): boolean {
+  if (a.id !== b.id || a.category !== b.category || a.amount !== b.amount) return false;
+  const other: Record<string, string | number | boolean | readonly string[]> = { ...b.effect };
+  const fields = Object.entries<string | number | boolean | readonly string[]>(a.effect);
+  return fields.length === Object.keys(other).length && fields.every(([key, value]) => {
+    const match = other[key];
+    return Array.isArray(value)
+      ? Array.isArray(match) && value.length === match.length && value.every((item, index) => item === match[index])
+      : value === match;
+  });
+}
+
 let openCasinoModal: ReturnType<typeof openCasino> | null = null;
 /** Put a view on the casino card (the first one opens it). Settles when the card has closed. */
 function showCasino(view: CasinoView, ask: { id: number; mine: boolean } | null) {
@@ -137,7 +150,7 @@ async function waitTurnEnd(player: number) {
   const e = playbackEpoch;
   await new Promise<void>((res) => {
     const end = () => { if (e === playbackEpoch && actionBtn.get() === btn) actionBtn.set(null); res(); };
-    const btn: Button = { label: 'END TURN', spaceShortcut: true, click: end };
+    const btn: Button = { action: 'endTurn', spaceShortcut: true, click: end };
     actionBtn.set(btn);
   });
 }
@@ -198,7 +211,7 @@ async function play(ev: Ev) {
       if (!isTabHidden()) {
         playCash(ev.delta, tokens[ev.player]?.g.position);
         if (ev.delta <= -500) triggerCardHit(ev.player);
-        floatCard(ev.player, (ev.delta > 0 ? '+' : '') + money(ev.delta), ev.delta > 0 ? 'good' : 'bad');
+        floatCard(ev.player, signedMoney(ev.delta), ev.delta > 0 ? 'good' : 'bad');
       }
       bumpAssets();
       return;
@@ -239,12 +252,12 @@ async function play(ev: Ev) {
       bumpAssets();
       return;
     }
-    case 'toast': if (!isTabHidden()) toast(ev.message, ev.tone); return;
+    case 'toast': if (!isTabHidden()) toast(ev.toast); return;
     case 'sel': if (ev.player === G.myPlayer) selectTile(ev.tile); return;
-    case 'skip': if (!isTabHidden()) toast(ev.message, 'bad'); await pause(1.6); return;
+    case 'skip': if (!isTabHidden()) toast({ k: 'skip', player: ev.player, reason: ev.reason }); await pause(1.6); return;
     case 'notice': if (!isTabHidden()) await show(openNotice(ev.notice)); return;
     case 'news': {
-      const dupe = !!keptRedrawNews && keptRedrawNews.title === ev.card.title && keptRedrawNews.text === ev.card.text; // the story `me` kept on the redraw card: already read
+      const dupe = !!keptRedrawNews && sameNews(keptRedrawNews, ev.card); // the story `me` kept on the redraw card: already read
       keptRedrawNews = null;
       if (!isTabHidden() && !dupe) await show(openNews(ev.card));
       return;
@@ -269,8 +282,8 @@ async function ask(id: number, player: number, prompt: Prompt) {
   const over = new Promise<void>((res) => hold(id, res));
   let card: Open<void> | null = null, btn: Button | null = null;
   if (prompt.k === 'casino') void showCasino(prompt.view, { id, mine });
-  else if (prompt.k === 'roll') { if (mine) actionBtn.set((btn = { label: 'ROLL DICE', spaceShortcut: true, click: () => reply(id, true), submitAnswer: (v) => reply(id, v) })); }
-  else if (mine) card = openAsk(id, prompt, (v) => { if (prompt.k === 'news' && v === false) keptRedrawNews = prompt.card; }); // the others only see who is being waited for
+  else if (prompt.k === 'roll') { if (mine) actionBtn.set((btn = { action: 'rollDice', spaceShortcut: true, click: () => reply(id, true), submitAnswer: (v) => reply(id, v) })); }
+  else if (mine) card = openAsk(id, player, prompt, (v) => { if (prompt.k === 'news' && v === false) keptRedrawNews = prompt.card; }); // the others only see who is being waited for
   waitingFor.set(mine ? -1 : player);
   askedPlayer = player; showClock();
   if (mine) playTurnMine();

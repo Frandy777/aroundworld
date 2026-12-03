@@ -112,13 +112,13 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
       if (prompt.rule.k === 'redeem') return preferredRedemption(state, cash, actions, reserveCash);
       if (prompt.rule.k === 'raise') return preferredRaise(state, prompt.items, actions);
       if (prompt.rule.k === 'one' && prompt.of === 'tile') {
-        let best = actions[0], bestValue = prompt.skip ? MILITARY_STRIKE_FEE : -Infinity;
-        if (prompt.skip && cash < reserveCash + MILITARY_STRIKE_FEE) return best;
+        let best = actions[0], bestValue = prompt.optional ? MILITARY_STRIKE_FEE : -Infinity;
+        if (prompt.optional && cash < reserveCash + MILITARY_STRIKE_FEE) return best;
         for (const answer of actions) {
           if (!Array.isArray(answer)) continue;
           const [tileIndex] = answer;
-          if (prompt.skip && state.ownedByTile[tileIndex]?.owner === playerIndex) continue;
-          const value = downgradeValue(state, tileIndex) * (prompt.skip ? 1 : -1);
+          if (prompt.optional && state.ownedByTile[tileIndex]?.owner === playerIndex) continue;
+          const value = downgradeValue(state, tileIndex) * (prompt.optional ? 1 : -1);
           if (value > bestValue) { best = answer; bestValue = value; }
         }
         return best;
@@ -158,8 +158,8 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
       if (prompt.rule.k === 'one') {
-        const { items, skip } = prompt;
-        if (skip) {
+        const { items, optional } = prompt;
+        if (optional) {
           if (!items.length || state.players[playerIndex].cash < playoutReserve(random) + MILITARY_STRIKE_FEE || prompt.of === 'player') return null;
           let best: number | undefined, bestValue: number = MILITARY_STRIKE_FEE;
           for (const { index } of items) {

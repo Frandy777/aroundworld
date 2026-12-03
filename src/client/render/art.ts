@@ -283,6 +283,7 @@ const HATS = [
 ];
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export const lum = (c: number) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114) / 255;
+export const inkOn = (color: number) => lum(color) > 0.5 ? '#1a1c2c' : '#fff';
 export const shade = (c: number, k: number, t = 0) => hex([16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k + t)) << s), 0));
 
 // Selective outline: the fill's own hue, darker and nudged toward cool, so no outline is a shared near-black. OUTLINE_GLSL mirrors outline() for the depth-edge pass in scene.ts.

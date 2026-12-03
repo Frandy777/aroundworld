@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, give, setCash, draw, goto, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, BALANCE, FORCED_MORTGAGE_RATE } from './harness.ts';
 
-const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'), BANK = kindAt('bank');
+const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), BANK = kindAt('bank');
 const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
 const welRaise = Math.floor(TILES[WEL].price * FORCED_MORTGAGE_RATE);
 const canRaise = Math.floor(TILES[CAN].price * FORCED_MORTGAGE_RATE);

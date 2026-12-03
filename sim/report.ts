@@ -1,8 +1,49 @@
-import { INVEST, REGIONS, TILES, type InvestKind, type RegionKey } from '../src/shared/data.ts';
+import { INVEST_PRICES, REGION_KEYS, TILES, type InvestKind, type RegionKey, type TileId } from '../src/shared/data.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
+
+const tileNames: Record<TileId, string> = {
+  start: 'START', wellington: 'Wellington', canberra: 'Canberra', sydney: 'Sydney',
+  jakarta: 'Jakarta', singapore: 'Singapore', 'strait-of-malacca': 'Strait of Malacca', 'kuala-lumpur': 'Kuala Lumpur',
+  casino: 'Casino', bangkok: 'Bangkok', club: 'Nightclub', hanoi: 'Hanoi',
+  hkex: 'HKEX', 'hong-kong': 'Hong Kong', shenzhen: 'Shenzhen', cscec: 'CSCEC',
+  taipei: 'Taipei', news: 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
+  beijing: 'Beijing', tokyo: 'Tokyo', osaka: 'Osaka', seoul: 'Seoul',
+  'west-sea-base': 'West Sea Base', pyongyang: 'Pyongyang', jail: 'Jail', vladivostok: 'Vladivostok',
+  yekaterinburg: 'Yekaterinburg', moscow: 'Moscow', 'saint-petersburg': 'Saint Petersburg', warsaw: 'Warsaw',
+  prague: 'Prague', vienna: 'Vienna', budapest: 'Budapest', bank: 'Bank',
+  berlin: 'Berlin', zurich: 'Zurich', vinci: 'VINCI', paris: 'Paris',
+  tax: 'Tax Bureau', madrid: 'Madrid', bbc: 'BBC', london: 'London',
+  lse: 'LSE', maersk: 'Maersk', copenhagen: 'Copenhagen', oslo: 'Oslo',
+  gojail: 'Go To Jail', 'bering-strait': 'Bering Strait', ottawa: 'Ottawa', nasdaq: 'NASDAQ',
+  'new-york': 'New York', washington: 'Washington', 'united-airlines': 'United Airlines', chicago: 'Chicago',
+  'devils-island': "Devil's Island", 'san-francisco': 'San Francisco', 'las-vegas': 'Las Vegas', 'white-sands-base': 'White Sands Base',
+  area51: 'Area 51', 'mexico-city': 'Mexico City', havana: 'Havana', 'san-jose': 'San José',
+  'panama-canal': 'Panama Canal', bogota: 'Bogotá', 'venezuela-oil': 'Venezuela Oil', 'buenos-aires': 'Buenos Aires',
+  rio: 'Rio', brasilia: 'Brasília', pretoria: 'Pretoria', tunis: 'Tunis',
+  djibouti: 'Djibouti', cairo: 'Cairo', jerusalem: 'Jerusalem', 'damascus-base': 'Damascus Base',
+  'abu-dhabi': 'Abu Dhabi', 'saudi-aramco': 'Saudi Aramco', dubai: 'Dubai', 'strait-of-hormuz': 'Strait of Hormuz',
+  tehran: 'Tehran', islamabad: 'Islamabad', 'new-delhi': 'New Delhi', mumbai: 'Mumbai',
+};
+
+const regionNames: Record<RegionKey, string> = {
+  oce: 'Oceania', sea: 'Southeast Asia', chn: 'China',
+  jpk: 'Japan & Korea', rus: 'Russia', eeu: 'Eastern Europe',
+  weu: 'Western Europe', nat: 'North Atlantic', usa: 'United States',
+  cam: 'Central America', sam: 'South America', afr: 'Africa',
+  mea: 'Middle East', cas: 'Central Asia',
+};
+const investNames: Record<InvestKind, string> = {
+  transport: 'Transport Co.',
+  build: 'Construction Co.',
+  military: 'Military Base',
+  choke: 'Chokepoint',
+  oil: 'Oil Co.',
+  bbc: 'Media',
+  devil: 'Prison Island',
+};
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
@@ -137,10 +178,10 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
     };
   };
   return {
-    tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tile.name, type: tile.type, region: tile.region, investKind: investKind(tile), ...measure([tile.i]) })),
+    tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investKind: investKind(tile), ...measure([tile.i]) })),
     byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
-    byRegion: keyed(Object.keys(REGIONS) as RegionKey[], (region) => measure(tileGroupIndices.byRegion(region))),
-    byInvestKind: keyed(Object.keys(INVEST) as InvestKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
+    byRegion: keyed(REGION_KEYS, (region) => measure(tileGroupIndices.byRegion(region))),
+    byInvestKind: keyed(Object.keys(INVEST_PRICES) as InvestKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
   };
 }
 
@@ -416,8 +457,8 @@ function tileSections(summary: BatchTelemetry): string[] {
     section('Tile groups', [
       table(['Group', 'Tiles', ...TILE_HEADERS], [
         ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
-        ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([REGIONS[key as RegionKey][0], tile.tileCount], tile)),
-        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([INVEST[key as InvestKind].label, tile.tileCount], tile)),
+        ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([regionNames[key as RegionKey], tile.tileCount], tile)),
+        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([investNames[key as InvestKind], tile.tileCount], tile)),
       ]),
       `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),

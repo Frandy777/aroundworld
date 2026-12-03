@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE, MONOPOLY_RENT_BONUS, START_CASH, TILES, answer, asked, cash, give, goto, hasMonopoly, idle, maxLevel, setCash, setFlag, start, tileAt } from './harness.ts';
 
-const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'); // Oceania
+const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'); // Oceania
 
 test('an unowned city offers a BUY card at its price', async () => {
   const { g, h } = await start(2);

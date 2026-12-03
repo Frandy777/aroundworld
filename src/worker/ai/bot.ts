@@ -41,7 +41,7 @@ async function scoreOutcome(
     onAsk(pending) {
       if (steps === 0) {
         if (pending.id !== ask.id || pending.player !== ask.player || pending.prompt.k !== ask.prompt.k) {
-          failure = { error: new Error(`Bot replay missed ask ${ask.id} (${ask.prompt.k})`) };
+          failure = { error: new Error(`bot-replay-missed-ask:${ask.id}:${ask.prompt.k}`) };
           finish();
           return;
         }
@@ -66,7 +66,7 @@ async function scoreOutcome(
     void fork.replay(saved).then(finish, (error: unknown) => { failure = { error }; finish(); });
     if (!done) await new Promise<void>((resolve) => { wake = resolve; });
     if (failure) throw failure.error;
-    if (!steps) throw new Error(`Bot replay never reached ask ${ask.id} (${ask.prompt.k})`);
+    if (!steps) throw new Error(`bot-replay-incomplete:${ask.id}:${ask.prompt.k}`);
     const casinoLiquidity = casinoVisitId === undefined ? undefined
       : { cashBeforeWager, cashAfterWager: cashAfterWager ?? fork.S.players[ask.player].cash };
     return evaluate(fork.S, ask.player, startRound, casinoLiquidity).utility[strategy];

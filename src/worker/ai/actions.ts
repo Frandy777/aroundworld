@@ -102,7 +102,7 @@ function pickCandidates(
     case 'one': {
       if (prompt.of === 'player') return items.slice(0, 4).map((item) => [item.index]);
       const sorted = orderByDowngradeValue(state, items).map(({ item }) => item);
-      if (!prompt.skip) return [...sorted.slice(-2), ...sorted.slice(0, 1)].map((item) => [item.index]);
+      if (!prompt.optional) return [...sorted.slice(-2), ...sorted.slice(0, 1)].map((item) => [item.index]);
       const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
       const opponentItems = sorted.filter(isOpponent);
       const leader = ranking(state).find((row) => row.player !== playerIndex)?.player;
@@ -162,7 +162,7 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
 export function legalActions(ask: OpenAsk, state: GameState, random: Random): Answer[] {
   const { prompt } = ask;
   const fallback = validateAnswer(prompt, defaultAnswer(prompt));
-  if (fallback === undefined) throw new Error(`Engine fallback is invalid for ${actionKind(prompt)} (ask ${ask.id})`);
+  if (fallback === undefined) throw new Error(`invalid-fallback:${actionKind(prompt)}:${ask.id}`);
   if (prompt.k === 'roll') return [fallback];
   const key = (answer: Answer) => JSON.stringify(Array.isArray(answer) ? [...answer].sort((left, right) => left - right) : answer);
   const byChoice = new Map([[key(fallback), fallback]]);

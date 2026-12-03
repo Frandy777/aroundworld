@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel } from '../../shared/data';
-import { money } from '../../shared/msg';
+import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
 import { hold } from '../asks';
 import { AUDIO_AUDITIONS, auditionSound } from '../audio';
 import { quickGame } from '../controller';
+import { catalog, tileName, useLocale } from '../i18n';
 import { devUrl, send } from '../net';
 import { POS } from '../render/layout';
 import { camera, controls, dirtyShadow, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
@@ -14,30 +14,33 @@ import { FOCUS_VIEW, loop, playStrike } from '../stage';
 import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
 import { openAlert, openAsk, openNews, openNotice } from './open';
 
-const SAMPLES: Record<string, Notice | NewsCard | Prompt> = {
-  notice: {
-    title: 'PAY RENT', sub: [{ tile: 1 }], tone: 0xb13e53, label: 'PAY $160', danger: true,
-    body: [{ k: 'face', player: 1 }, { k: 'rows', rows: [{ label: ['Base rent'], value: ['$160'] }, { label: ['Total due'], value: ['$160'], sum: true, tone: 'bad' }] }],
-  },
-  news: { category: 'Money', title: 'Lost Wallet', text: 'You found an unclaimed wallet on the street.', amount: 100 },
+const SAMPLES = {
+  notice: { k: 'bankrupt', player: 0, owed: 1200, raised: 800, creditor: null },
+  news: { id: 'lostWallet', category: 'money', amount: 100, effect: { k: 'cash', amount: 100 } },
   deed: { k: 'deed', tile: 1, mode: 'buy', price: 1600 },
   pick: {
-    k: 'pick', of: 'tile', title: 'MORTGAGE TO PAY', sub: ['Ruby owes $1,200'], tone: 0x3b7bd9, hint: "You can't afford this. Mortgage properties to raise at least $1,100.",
-    items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 }, label: 'MORTGAGE & PAY',
+    k: 'pick', of: 'tile', context: { reason: 'forcedMortgage' },
+    items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 },
   },
-  confirm: { k: 'confirm', title: "DEVIL'S ISLAND", sub: ['Ruby'], tone: 0x2d7d6f, body: [{ k: 'note', message: [`Pay ${money(DEVILS_ISLAND_BAIL_FEE)} bail and only visit the Jail tile, with no stay?`] }], yes: `PAY ${money(DEVILS_ISLAND_BAIL_FEE)}`, no: 'GO TO JAIL' },
+  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), fee: DEVILS_ISLAND_BAIL_FEE } },
   dep: { k: 'dep', maxPrincipal: 12000 },
-};
-const sample = (k: string) => JSON.stringify(SAMPLES[k], null, 1);
+} satisfies Record<string, Notice | NewsCard | Prompt>;
+type Sample = keyof typeof SAMPLES;
+const sample = (key: Sample) => JSON.stringify(SAMPLES[key], null, 1);
 
 let fake = 0;
 function preview(text: string) {
+  const { ui: copy, news } = catalog();
   try {
-    const x = JSON.parse(text);
-    if ('k' in x) { const id = --fake, card = openAsk(id, x as Prompt); if (card) hold(id, () => card.close()); }
-    else if ('category' in x) openNews(x as NewsCard);
-    else openNotice(x as Notice);
-  } catch (err) { void openAlert('PREVIEW', String(err)); }
+    const value: unknown = JSON.parse(text);
+    if (!value || typeof value !== 'object') return void openAlert(copy.preview, copy.previewInvalid);
+    if ('k' in value && value.k === 'bankrupt') openNotice(value as Notice);
+    else if ('category' in value && 'id' in value && typeof value.id === 'string' && Object.hasOwn(news, value.id) && 'effect' in value) openNews(value as NewsCard);
+    else if ('k' in value && (value.k === 'deed' || value.k === 'pick' || value.k === 'confirm' || value.k === 'dep' || value.k === 'news')) {
+      const id = --fake, card = openAsk(id, Math.max(0, G.myPlayer), value as Prompt);
+      if (card) hold(id, () => card.close());
+    } else void openAlert(copy.preview, copy.previewInvalid);
+  } catch (err) { void openAlert(copy.preview, String(err)); }
 }
 
 type Opt = [label: ReactNode, on: boolean, click: () => void, off?: boolean];
@@ -45,20 +48,21 @@ const Seg = ({ opts, cls = '' }: { opts: Opt[]; cls?: string }) => (
   <div className={`seg ${cls}`}>{opts.map(([label, on, click, off], i) => <button key={i} className={on ? 'on' : ''} disabled={off} onClick={click}>{label}</button>)}</div>
 );
 const Field = ({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) => <div className="field"><label>{label}{note !== undefined && <b>{note}</b>}</label>{children}</div>;
-const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => void; children?: ReactNode }) => (
-  <div className="pl-row">
-    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{t.i} {t.name}{t.variant ? ` (${t.variant})` : ''}</option>)}</select>
+const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => void; children?: ReactNode }) => {
+  const locale = useLocale();
+  return <div className="pl-row">
+    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.variant)}</option>)}</select>
     {children}
-  </div>
-);
+  </div>;
+};
 const focusTile = (i: number) => { controls.autoRotate = false; jumpTo(POS[i].x, POS[i].z, FOCUS_VIEW.zoom, FOCUS_VIEW.elev, FOCUS_VIEW.az); loop.draw(); };
 const mod24 = (h: number) => ((h % 24) + 24) % 24;
 const hhmm = (h: number) => new Date(mod24(h) * 36e5).toISOString().slice(11, 16);
-const LOD_NAMES = ['far', 'mid', 'near'] as const;
 
 interface Pane { show: boolean; tile: number; setTile: (i: number) => void }
 
 function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: () => void }) {
+  const { ui: copy } = useLocale();
   const bare = useCell(stageOnly), { elev } = viewAngles();
   const wall = wallHour(), hour = clock.stop ?? mod24(wall + clock.shift);
   const setClock = (shift: number, stop: number | null) => { clock.shift = shift; clock.stop = stop; dirtyShadow(); loop.draw(); bump(); };
@@ -67,84 +71,78 @@ function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: (
   const setPace = (paused: boolean, scale = loop.scale) => { loop.paused = paused; loop.scale = scale; loop.draw(); bump(); };
   const cam = (f: () => void) => () => { controls.autoRotate = false; f(); bump(); };
   const fireStrike = () => { const from = (tile + Math.floor(TILES.length / 2)) % TILES.length; void playStrike(from, tile); };
-  const orbit: Opt[] = view === 'game' ? [] : [['ORBIT', controls.autoRotate, () => { controls.autoRotate = !controls.autoRotate; bump(); }]];
+  const orbit: Opt[] = view === 'game' ? [] : [[copy.devOrbit, controls.autoRotate, () => { controls.autoRotate = !controls.autoRotate; bump(); }]];
   return (
     <div className="bd" hidden={!show}>
-      <Field label="TILE">
+      <Field label={copy.tile}>
         <TilePick tile={tile} set={setTile}>
-          <button className="btn sm" onClick={() => { focusTile(tile); bump(); }}>FOCUS</button>
-          <button className="btn sm" onClick={fireStrike}>STRIKE</button>
+          <button className="btn sm" onClick={() => { focusTile(tile); bump(); }}>{copy.devFocus}</button>
+          <button className="btn sm" onClick={fireStrike}>{copy.devStrike}</button>
         </TilePick>
       </Field>
-      <Field label="LOOK">
-        <Seg opts={[['STAGE ONLY', bare, () => stageOnly.set(!bare)]]} />
+      <Field label={copy.devLook}>
+        <Seg opts={[[copy.devStageOnly, bare, () => stageOnly.set(!bare)]]} />
       </Field>
-      <Field label="CAMERA" note={`z ${camera.zoom.toFixed(2)} · fit ${fitZoom.toFixed(2)} · ${LOD_NAMES[lod.n] ?? '-'} · ${Math.round(elev)}°`}>
-        <Seg opts={[['FIT', false, cam(() => { jumpTo(0, 0, 'fit'); loop.draw(); })], ['RESET', false, cam(() => void resetView())], ...orbit]} />
+      <Field label={copy.devCamera} note={copy.debugCameraReadout(camera.zoom, fitZoom, copy.debugLods[lod.n] ?? '-', elev)}>
+        <Seg opts={[[copy.devFit, false, cam(() => { jumpTo(0, 0, 'fit'); loop.draw(); })], [copy.devReset, false, cam(() => void resetView())], ...orbit]} />
       </Field>
-      <Field label="TIME OF DAY" note={hhmm(hour)}>
+      <Field label={copy.devTime} note={hhmm(hour)}>
         <input type="range" min={0} max={24} step="any" value={hour} onChange={(e) => seek(+e.target.value)} />
         <Seg opts={[
-          ['PAUSE', clock.stop !== null, toggleStop],
-          ['LIVE', clock.stop === null && !clock.shift, () => setClock(0, null)],
+          [copy.devPause, clock.stop !== null, toggleStop],
+          [copy.devLive, clock.stop === null && !clock.shift, () => setClock(0, null)],
           ...[0, 6.2, 12, 18].map((h): Opt => [hhmm(h), clock.stop === h, () => setClock(0, h)]),
         ]} />
       </Field>
-      <Field label="ANIMATION">
+      <Field label={copy.devAnimation}>
         <Seg opts={[
-          ['PAUSE', loop.paused, () => setPace(!loop.paused)],
-          ...[0.25, 1, 2].map((s): Opt => [`${s}x`, !loop.paused && loop.scale === s, () => setPace(false, s)]),
-          ['+0.2s', false, () => { loop.step(0.2); bump(); }, !loop.paused],
+          [copy.devPause, loop.paused, () => setPace(!loop.paused)],
+          ...[0.25, 1, 2].map((s): Opt => [copy.stepSpeed(s), !loop.paused && loop.scale === s, () => setPace(false, s)]),
+          [copy.stepDuration(0.2), false, () => { loop.step(0.2); bump(); }, !loop.paused],
         ]} />
       </Field>
-      <Field label="AUDIO">
+      <Field label={copy.devAudio}>
         <div className="audition">
-          {AUDIO_AUDITIONS.map(([label]) => <button key={label} className="btn sm" data-audio="none" onClick={() => auditionSound(label)}>{label}</button>)}
+          {AUDIO_AUDITIONS.map(([label]) => <button key={label} className="btn sm" data-audio="none" onClick={() => auditionSound(label)}>{copy.debugAudio[label]}</button>)}
         </div>
       </Field>
     </div>
   );
 }
 
-const STATUS = {
-  none: ['NO GAME', 'Start one with QUICK 4P.'],
-  plain: ['NOT DEV', 'This room is not a dev room.'],
-  wait: ['WAITING', 'Wait for your ROLL DICE.'],
-  go: ['READY', 'Commands run before the roll.'],
-} as const;
-
 function Game({ show, tile, setTile }: Pane) {
+  const { ui: copy, level } = useLocale();
   const { room } = useCell(session), run = useCell(actionBtn)?.submitAnswer, isPaused = useCell(paused), S = G.S;
   const [who, setWho] = useState(0), [lv, setLv] = useState(0), [mort, setMort] = useState(false), [draws, setDraws] = useState('3,4'), [cash, setCash] = useState('1000');
-  const aim = TILES[tile], cap = maxLevel(aim), level = Math.min(lv, cap), mortgaged = mort && canMortgage(aim);
+  const aim = TILES[tile], cap = maxLevel(aim), lotLevel = Math.min(lv, cap), mortgaged = mort && canMortgage(aim);
   const btn = (label: string, c: Cmd, cls = '') => <button className={`btn sm ${cls}`} disabled={!S || !run || !command(S, c)} onClick={() => run?.(c)}>{label}</button>;
   const st = !S ? 'none' : !room?.dev ? 'plain' : run ? 'go' : 'wait';
   return (
     <div className="bd" hidden={!show}>
-      <div className="note"><span className={`badge ${st === 'go' ? 'green' : 'dim'}`}>{STATUS[st][0]}</span>{STATUS[st][1]}</div>
+      <div className="note"><span className={`badge ${st === 'go' ? 'green' : 'dim'}`}>{copy.debugStatus[st][0]}</span>{copy.debugStatus[st][1]}</div>
       {S && room?.dev && (
         <>
-          <Field label="TARGET">
-            <TilePick tile={tile} set={setTile}><button className="btn sm" onClick={() => focusTile(tile)}>FOCUS</button></TilePick>
+          <Field label={copy.devTarget}>
+            <TilePick tile={tile} set={setTile}><button className="btn sm" onClick={() => focusTile(tile)}>{copy.devFocus}</button></TilePick>
             <Seg cls="fit" opts={S.players.map((p, i): Opt => [p.name, who === i, () => setWho(i), !!p.bankruptRound])} />
           </Field>
-          <Field label="TELEPORT">
-            <div className="pl-row fill">{btn('MOVE', { c: 'goto', player: who, tile, resolveLanding: false })}{btn('LAND', { c: 'goto', player: who, tile, resolveLanding: true }, 'primary')}</div>
+          <Field label={copy.devTeleport}>
+            <div className="pl-row fill">{btn(copy.devMove, { c: 'goto', player: who, tile, resolveLanding: false })}{btn(copy.devLand, { c: 'goto', player: who, tile, resolveLanding: true }, 'primary')}</div>
           </Field>
-          <Field label="DEED">
-            <Seg opts={[...[0, 1, 2, 3].map((n): Opt => [`Lv ${n}`, level === n, () => setLv(n), n > cap]), ['MORT', mortgaged, () => setMort(!mort), !canMortgage(aim)]]} />
-            <div className="pl-row fill">{btn('GIVE', { c: 'own', tile, owned: { owner: who, level, mortgaged } })}{btn('CLEAR', { c: 'own', tile, owned: null })}</div>
+          <Field label={copy.devDeed}>
+            <Seg opts={[...[0, 1, 2, 3].map((n): Opt => [level(n), lotLevel === n, () => setLv(n), n > cap]), [copy.mortgageBadge, mortgaged, () => setMort(!mort), !canMortgage(aim)]]} />
+            <div className="pl-row fill">{btn(copy.devGive, { c: 'own', tile, owned: { owner: who, level: lotLevel, mortgaged } })}{btn(copy.devClear, { c: 'own', tile, owned: null })}</div>
           </Field>
           <div className="pair">
-            <Field label="CASH">
-              <div className="pl-row"><input inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} />{btn('SET', { c: 'cash', player: who, cash: Number(cash) })}</div>
+            <Field label={copy.cash}>
+              <div className="pl-row"><input inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} />{btn(copy.devSet, { c: 'cash', player: who, cash: Number(cash) })}</div>
             </Field>
-            <Field label="ROOM">
-              <button className={`btn sm ${isPaused ? 'on' : ''}`} onClick={() => send({ t: 'pause', paused: !isPaused })}>PAUSE GAME</button>
+            <Field label={copy.devRoom}>
+              <button className={`btn sm ${isPaused ? 'on' : ''}`} onClick={() => send({ t: 'pause', paused: !isPaused })}>{copy.devPauseGame}</button>
             </Field>
           </div>
-          <Field label="NEXT DRAWS (dice, news card #...)">
-            <div className="pl-row"><input value={draws} onChange={(e) => setDraws(e.target.value)} />{btn('SET', { c: 'draw', draws: draws.split(/\D+/).filter(Boolean).map(Number) })}</div>
+          <Field label={copy.devDraws}>
+            <div className="pl-row"><input value={draws} onChange={(e) => setDraws(e.target.value)} />{btn(copy.devSet, { c: 'draw', draws: draws.split(/\D+/).filter(Boolean).map(Number) })}</div>
           </Field>
         </>
       )}
@@ -153,16 +151,17 @@ function Game({ show, tile, setTile }: Pane) {
 }
 
 function Cards({ show }: { show: boolean }) {
-  const [kind, setKind] = useState('notice'), [json, setJson] = useState(() => sample('notice'));
+  const { ui: copy } = useLocale();
+  const [kind, setKind] = useState<Sample>('notice'), [json, setJson] = useState(() => sample('notice'));
   return (
     <div className="bd" hidden={!show}>
-      <Field label="SAMPLE">
+      <Field label={copy.devSample}>
         <div className="pl-row">
-          <select value={kind} onChange={(e) => { setKind(e.target.value); setJson(sample(e.target.value)); }}>{Object.keys(SAMPLES).map((k) => <option key={k}>{k}</option>)}</select>
-          <button className="btn sm" onClick={() => preview(json)}>SHOW</button>
+          <select value={kind} onChange={(e) => { const key = e.target.value as Sample; setKind(key); setJson(sample(key)); }}>{(Object.keys(SAMPLES) as Sample[]).map((key) => <option key={key} value={key}>{copy.debugSamples[key]}</option>)}</select>
+          <button className="btn sm" onClick={() => preview(json)}>{copy.devShow}</button>
         </div>
       </Field>
-      <Field label="JSON"><textarea rows={10} spellCheck={false} value={json} onChange={(e) => setJson(e.target.value)} /></Field>
+      <Field label={copy.devJson}><textarea rows={10} spellCheck={false} value={json} onChange={(e) => setJson(e.target.value)} /></Field>
     </div>
   );
 }
@@ -170,6 +169,7 @@ function Cards({ show }: { show: boolean }) {
 const TABS = ['scene', 'game', 'cards'] as const;
 
 export function Debug() {
+  const { ui: copy } = useLocale();
   const { view, room } = useCell(session), sel = useCell(selectedTile);
   const [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number]>('scene'), [tile, setTile] = useState(1), [, setTick] = useState(0), [busy, setBusy] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
@@ -212,11 +212,11 @@ export function Debug() {
             if (dragMoved.current) { dragMoved.current = false; return; }
             setOpen(!open);
           }}
-        >DEV</button>
-        {!G.S && <button className="btn sm primary" disabled={busy} onClick={() => { setBusy(true); void quickGame(3).finally(() => setBusy(false)); }}>QUICK 4P</button>}
+        >{copy.dev}</button>
+        {!G.S && <button className="btn sm primary" disabled={busy} onClick={() => { setBusy(true); void quickGame(3).finally(() => setBusy(false)); }}>{copy.devQuick}</button>}
       </div>
       <div className="box" hidden={!open}>
-        <nav className="tabs">{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t.toUpperCase()}</button>)}</nav>
+        <nav className="tabs">{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{copy.debugTabs[t]}</button>)}</nav>
         <Scene {...pane('scene')} view={view} bump={bump} />
         <Game {...pane('game')} />
         <Cards show={tab === 'cards'} />

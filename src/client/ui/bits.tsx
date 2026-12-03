@@ -1,15 +1,11 @@
 import { Fragment, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { COUNTRY, INVEST, PLAYER_DEFS, REGIONS, TILES, type InvestKind, type Tile } from '../../shared/data';
-import { money } from '../../shared/msg';
-import type { Block, Msg, Row } from '../../shared/types';
+import { COUNTRY, PLAYER_DEFS, TILES, type Tile, type TileId } from '../../shared/data';
 import { playVolumePreview } from '../audio';
-import { ICONS, PAL, dieRows, faceRows, facePal, hex, lum, svgParts, type Pal } from '../render/art';
+import { ICONS, PAL, dieRows, faceRows, facePal, hex, svgParts, type Pal } from '../render/art';
 import { FLAG_PAL, flagRows } from '../render/flags';
-import { fullscreen, setSoundVolume, soundMuted, soundVolume, state, toggleSoundMute, useCell } from '../store';
+import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell } from '../store';
 
-export { money };
-export { hex };
-export const inkOn = (c: number) => (lum(c) > 0.5 ? '#1a1c2c' : '#fff');
+import { signedMoney, tileName, useLocale, type RichText } from '../i18n';
 
 function Sprite({ rows, cls = '', pal = PAL, z = 1 }: { rows: string[]; cls?: string; pal?: Pal; z?: number }) {
   const { w, h, paths } = useMemo(() => svgParts(rows, pal), [rows, pal]);
@@ -21,17 +17,20 @@ function Sprite({ rows, cls = '', pal = PAL, z = 1 }: { rows: string[]; cls?: st
 }
 export const Icon = ({ n, z = 1 }: { n: string; z?: 1 | 2 }) => <Sprite rows={ICONS[n]} cls="ic" z={z} />;
 export function FullBtn({ corner }: { corner?: boolean }) {
+  const { ui: copy } = useLocale();
   const fs = useCell(fullscreen);
   if (!document.fullscreenEnabled) return null;
-  return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-full" title={fs ? 'Exit fullscreen (F)' : 'Fullscreen (F)'} onClick={() => fullscreen.set(!fs)}><Icon n={fs ? 'shrink' : 'full'} /></button>;
+  return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-full" title={fs ? copy.exitFullscreenTooltip : copy.fullscreenTooltip} onClick={() => fullscreen.set(!fs)}><Icon n={fs ? 'shrink' : 'full'} /></button>;
 }
 export function SoundBtn({ corner }: { corner?: boolean }) {
+  const { ui: copy } = useLocale();
   const muted = useCell(soundMuted), volume = useCell(soundVolume);
   const off = muted || volume <= 0;
   const toggle = () => { toggleSoundMute(); if (!soundMuted.get()) playVolumePreview(); };
-  return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-sound" title={off ? 'Unmute sound (M)' : 'Mute sound (M)'} onClick={toggle}><Icon n={off ? 'mute' : 'sound'} /></button>;
+  return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-sound" title={off ? copy.unmuteSound : copy.muteSound} onClick={toggle}><Icon n={off ? 'mute' : 'sound'} /></button>;
 }
 export function VolumeRow() {
+  const { ui: copy } = useLocale();
   const muted = useCell(soundMuted), volume = useCell(soundVolume);
   const trackRef = useRef<HTMLDivElement>(null);
   const off = muted || volume <= 0;
@@ -63,11 +62,11 @@ export function VolumeRow() {
   return (
     <div className="vol-row">
       <SoundBtn />
-      <div ref={trackRef} className={`vol-track${off ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label="Sound volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
+      <div ref={trackRef} className={`vol-track${off ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label={copy.soundVolume} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
         <i style={{ width: `${pct}%` }} />
         <b style={{ left: `${pct}%` }} />
       </div>
-      <span className={`vol-val${off ? ' dim' : ''}`}>{off ? 'MUTE' : `${pct}%`}</span>
+      <span className={`vol-val${off ? ' dim' : ''}`}>{off ? copy.mute : `${pct}%`}</span>
     </div>
   );
 }
@@ -76,29 +75,47 @@ export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 }) {
   return <Sprite rows={rows} cls="face" pal={pal} z={z} />;
 }
 const FLAGS = new Map<string, string[]>();
-export function Flag({ name, z = 2 }: { name: string; z?: number }) {
-  const code = COUNTRY[name];
+export function Flag({ tile, z = 2 }: { tile: TileId; z?: number }) {
+  const code = COUNTRY[tile];
   if (!code) return null;
   if (!FLAGS.has(code)) FLAGS.set(code, flagRows(code));
   return <Sprite rows={FLAGS.get(code)!} cls="flag" pal={FLAG_PAL} z={z} />;
 }
-export const Named = ({ name, z }: { name: string; z?: number }) => <><Flag name={name} z={z} />{name}</>;
-export const tileHead = (t: Tile) => ({
-  title: <Named name={t.name} z={1} />, tone: t.color, ink: inkOn(t.color),
-  sub: t.type === 'city' ? REGIONS[t.region!][0] : t.type === 'special' ? <><Icon n="star" /> SPECIAL {'\u00B7'} {REGIONS[t.region!][0]}</> : t.type === 'invest' ? INVEST[t.kind as InvestKind].label : 'Public tile',
-});
+export function Named({ tile, z }: { tile: TileId; z?: number }) {
+  const copy = useLocale();
+  return <><Flag tile={tile} z={z} />{tileName(tile, copy)}</>;
+}
+
+export function TileSubtitle({ tile, compact = false }: { tile: Tile; compact?: boolean }) {
+  const copy = useLocale();
+  switch (tile.type) {
+    case 'city': return copy.regions[tile.region];
+    case 'special': return compact ? copy.regions[tile.region] : <><Icon n="star" /> {copy.ui.special} {'\u00B7'} {copy.regions[tile.region]}</>;
+    case 'invest': return copy.investments[tile.kind].label;
+    case 'public': return copy.ui.publicTile;
+  }
+}
+
 export function Die({ v, cls = '', n = 16, z = 2 }: { v: number; cls?: string; n?: number; z?: 1 | 2 }) {
   const rows = useMemo(() => dieRows(v, n), [v, n]);
   return <div className={`die ${cls}`}><Sprite rows={rows} z={z} /></div>;
 }
 
-export function Rich({ m, z }: { m: Msg; z?: number }) {
-  const S = state();
-  return <>{m.map((s, k) => {
-    if (typeof s === 'string') return s;
-    if ('player' in s) return <b key={k} className="pl-ref" style={{ '--pc': hex(S.players[s.player].color) } as CSSProperties}>{S.players[s.player].name}</b>;
-    if ('tile' in s) { const name = <Named name={TILES[s.tile].name} z={z} />; return s.bold ? <b key={k}>{name}</b> : <Fragment key={k}>{name}</Fragment>; }
-    return <b key={k}>{s.bold}</b>;
+export function RichParts({ parts, z, MoneyTag = 'b' }: { parts: RichText; z?: number; MoneyTag?: 'b' | 'span' }) {
+  return <>{parts.map((part, index) => {
+    if (typeof part === 'string') return part;
+    switch (part.k) {
+      case 'player': {
+        const player = G.S?.players[part.player] ?? PLAYER_DEFS[part.player];
+        return part.plain ? player.name : <b key={index} className="pl-ref" style={{ '--pc': hex(player.color) } as CSSProperties}>{player.name}</b>;
+      }
+      case 'tile': {
+        const name = <Named tile={TILES[part.tile].id} z={z} />;
+        return part.bold ? <b key={index}>{name}</b> : <Fragment key={index}>{name}</Fragment>;
+      }
+      case 'bold': return <b key={index} className={part.tone}>{part.text}</b>;
+      case 'signedMoney': return <MoneyTag key={index} className={part.amount > 0 ? 'good' : part.amount < 0 ? 'bad' : ''}>{signedMoney(part.amount)}</MoneyTag>;
+    }
   })}</>;
 }
 
@@ -106,14 +123,3 @@ export const Rows = ({ a }: { a: [ReactNode, ReactNode, string?][] }) => (
   <div className="rows">{a.map(([k, v, c = ''], i) => <div className={`row ${c}`} key={i}><span>{k}</span><b>{v}</b></div>)}</div>
 );
 export const Pips = ({ n, max }: { n: number; max: number }) => <span className="lv">{[...Array(max)].map((_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
-
-export function Blocks({ blocks }: { blocks: Block[] }) {
-  const S = state();
-  return <>{blocks.map((b, k) => {
-    switch (b.k) {
-      case 'note': return <div className="note" key={k}><Rich m={b.message} /></div>;
-      case 'rows': return <Rows key={k} a={b.rows.map((r: Row): [ReactNode, ReactNode, string] => [<Rich m={r.label} />, r.tone ? <b className={r.tone}><Rich m={r.value} /></b> : <Rich m={r.value} />, r.sum ? 'sum' : ''])} />;
-      case 'face': return <div key={k} style={{ display: 'flex', justifyContent: 'center' }}><Face color={S.players[b.player].color} /></div>;
-    }
-  })}</>;
-}

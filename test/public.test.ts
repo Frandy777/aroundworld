@@ -28,7 +28,7 @@ const START = kindAt('start'), JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'),
 const TAX1 = TILES.findIndex((t) => t.kind === 'tax'), TAX2 = TILES.findLastIndex((t) => t.kind === 'tax');
 const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
 const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'stakes');
-const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney'), CR = tileAt('China Railway'), BBC = tileAt('BBC');
+const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), CR = tileAt('china-railway'), BBC = tileAt('bbc');
 
 test('START pays its bonus on pass and on stop', async () => {
   const { g, h } = await start(2);

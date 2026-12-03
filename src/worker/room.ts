@@ -24,7 +24,8 @@ interface StoredSync { id: number; waiting: string[]; deadlineAt: number }
 interface PendingSync { id: number; waiting: Set<string>; deadlineAt: number; resolve?: () => void }
 // What is written to storage of a room (see `save`), under two keys. 'room': the room, and what the turn in progress has taken so far (it changes at every step). 'ckpt': how that turn began (it changes once a turn, and it
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
-interface Stored { code: string; hostPlayerId: string; dev: boolean; settings: Settings; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
+const ROOM_SCHEMA_VERSION = 2;
+interface Stored { schemaVersion: number; code: string; hostPlayerId: string; dev: boolean; settings: Settings; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
 
 const cleanName = (raw: string, seat: number) => Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, NAME_MAX).join('').trim() || PLAYER_DEFS[seat].name;
 // A taken name gets ' 2', ' 3', ... — the smallest free number, compared case-insensitively; the base is cut so the suffix still fits NAME_MAX.
@@ -73,7 +74,8 @@ export class Room extends DurableObject<Env> implements Host {
     if (!json) return;
     this.alarmAt = (await this.ctx.storage.getAlarm()) ?? Infinity; // the alarm that was left set (see `save`): a deadline that it covers does not set it again
     try {
-      const { game, pendingSync, ...room }: Stored = JSON.parse(json);
+      const { game, pendingSync, schemaVersion, ...room }: Stored = JSON.parse(json);
+      if (schemaVersion !== ROOM_SCHEMA_VERSION) return this.dissolve();
       if (room.dev && !DEV_ROOMS) return this.dissolve(); // a dev room that storage holds from before they were shut off in production: it ends here
       this.lastSavedRoomJson = json;
       Object.assign(this, room);
@@ -86,12 +88,12 @@ export class Room extends DurableObject<Env> implements Host {
         const checkpoint: TurnCheckpoint = JSON.parse(this.ctx.storage.kv.get<string>('ckpt')!);
         let g = (this.game = new Game(this, (this.lastSavedCheckpoint = checkpoint)));
         try { await g.resume(game); } catch (err) { // the code plays the turn differently than it was played (game.ts was edited under it): the room is not lost for that, the turn starts over from its checkpoint
-          console.warn('replay failed, the turn starts over', err);
+          console.warn('replay-restart-turn', err);
           g.dispose();
           this.clearSync();
           g = this.game = new Game(this, checkpoint);
           this.seats.forEach((s) => this.snapshot(s)); // whoever is still connected saw the turn go on: back to where it began (the events of the new run follow)
-          g.run(true).catch((e) => console.error('game crashed', e));
+          g.run(true).catch((e) => console.error('game-crash', e));
         }
         for (const s of this.seats) if (s.left) g.forfeit(s.playerIndex);
         for (const player of game.concededPlayers ?? []) g.concede(player); // declared bankruptcy mid-turn before the restart: out again, for the tape never said so
@@ -100,7 +102,7 @@ export class Room extends DurableObject<Env> implements Host {
       else this.pruneSyncWaiters();
       this.save(); // presence and legacy deadline migration must survive another eviction, including a rejected create RPC
     } catch (err) {
-      console.error('room lost', err);
+      console.error('room-lost', err);
       this.dissolve();
     }
   }
@@ -117,7 +119,7 @@ export class Room extends DurableObject<Env> implements Host {
     if (pendingSync || this.game?.openAskEvent || this.game?.S.over) this.releasedSync = null;
     const storedSync = pendingSync ? { id: pendingSync.id, waiting: [...pendingSync.waiting], deadlineAt: pendingSync.deadlineAt } : this.releasedSync;
     if (saved && saved.checkpoint !== this.lastSavedCheckpoint) this.ctx.storage.kv.put('ckpt', JSON.stringify((this.lastSavedCheckpoint = saved.checkpoint))); // a checkpoint is never changed, only replaced (see `Game.mark`): it is written when it is a new one
-    const json = JSON.stringify({ code, hostPlayerId, dev, settings, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
+    const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, code, hostPlayerId, dev, settings, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
       game: saved && { tape: saved.tape, deadlineAt: saved.deadlineAt, consecutiveTimeouts: saved.consecutiveTimeouts, pausedAt: saved.pausedAt, concededPlayers: saved.concededPlayers } } satisfies Stored);
     if (json !== this.lastSavedRoomJson) this.ctx.storage.kv.put('room', (this.lastSavedRoomJson = json));
     const at = Math.min(lifetimeExpiresAt, ...[idleDissolveAt, stageExpiresAt, this.game?.pausedAt ? 0 : this.game?.deadlineAt ?? 0,
@@ -257,7 +259,7 @@ export class Room extends DurableObject<Env> implements Host {
   // ---- Seats ----
   private join(ws: WebSocket, playerId: string, name: string) {
     if (!this.code) return this.fail(ws, 'no-room');
-    if (!PLAYER_ID_RE.test(playerId)) return ws.close(1008, 'bad id');
+    if (!PLAYER_ID_RE.test(playerId)) return ws.close(1008, 'invalid-player-id');
     let s = this.seats.find((x) => x.playerId === playerId);
     if (s?.left || (!s && this.game)) return this.fail(ws, 'started');
     if (!s) {
@@ -308,7 +310,7 @@ export class Room extends DurableObject<Env> implements Host {
     this.game?.dispose();
     this.clearSync();
     this.nextSyncId = 0;
-    this.conns().forEach((w) => w.close(1000, 'room closed'));
+    this.conns().forEach((w) => w.close(1000, 'closed'));
     this.seats = [];
     this.game = null;
     this.queuedEventJson = [];
@@ -334,11 +336,11 @@ export class Room extends DurableObject<Env> implements Host {
   }
 
   private onMessage(ws: WebSocket, seat: Seat, raw: string | ArrayBuffer) {
-    if ((typeof raw === 'string' ? raw.length : raw.byteLength) > FRAME_MAX) return ws.close(1009, 'too big');
+    if ((typeof raw === 'string' ? raw.length : raw.byteLength) > FRAME_MAX) return ws.close(1009, 'frame-too-large');
     let msg: C2S;
     try { msg = JSON.parse(String(raw)); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
-    if ((msg.t === 'name' || msg.t === 'settings' || msg.t === 'bot') && this.isRateLimited(seat)) return ws.close(1008, 'too fast');
+    if ((msg.t === 'name' || msg.t === 'settings' || msg.t === 'bot') && this.isRateLimited(seat)) return ws.close(1008, 'rate-limited');
     const isHost = seat.playerId === this.hostPlayerId;
     switch (msg.t) {
       case 'name':
@@ -398,7 +400,7 @@ export class Room extends DurableObject<Env> implements Host {
     const players = [...this.seats].sort((a, b) => a.playerIndex - b.playerIndex).map((s) => ({ name: s.name, color: PLAYER_DEFS[s.seat].color }));
     this.game = new Game(this, fresh(players, this.settings));
     this.broadcastRoom(); // the game's first wait writes the room
-    this.game.run().catch((err) => console.error('game crashed', err));
+    this.game.run().catch((err) => console.error('game-crash', err));
   }
 
   // After a game: back to the lobby with whoever is still here. The finished game's history goes.

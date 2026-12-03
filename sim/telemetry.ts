@@ -155,8 +155,8 @@ class CashLedger {
   }
 }
 
-const singaporeTile = tileAt('Singapore'), pyongyangTile = tileAt('Pyongyang');
-const bbcTile = tileAt('BBC'), devilsIslandTile = tileAt("Devil's Island");
+const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang');
+const bbcTile = tileAt('bbc'), devilsIslandTile = tileAt('devils-island');
 const startVisits = sum(tilesOfKind('start').map((tile) => landProb[tile] + passProb[tile]));
 
 interface StrikeLayer {
@@ -180,7 +180,6 @@ interface CityRentAttribution {
 
 function estimateNewsCardValue(state: GameState, playerIndex: number, card: NewsCard): number {
   const effect = card.effect;
-  if (!effect) return card.amount ?? 0;
   const player = state.players[playerIndex];
   const opponents = state.players.length - state.bankruptOrder.length - 1;
   const ownsActive = (kinds: readonly InvestKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
@@ -232,11 +231,11 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'jumpPlace': {
       const tile = TILES[effect.tile], owned = state.ownedByTile[effect.tile];
       if (!owned || owned.mortgaged) return 0;
-      if (owned.owner === playerIndex) return tile.name === 'Jerusalem' ? 7 * JERUSALEM_PER_PIP[owned.level] * opponents : 0;
+      if (owned.owner === playerIndex) return tile.id === 'jerusalem' ? 7 * JERUSALEM_PER_PIP[owned.level] * opponents : 0;
       if (state.players[owned.owner].jail) return 0;
       if (tile.type === 'city') return -(cityRentQuote(state, tile, playerIndex)?.fullRent ?? 0);
-      if (tile.name === 'Hong Kong') return -Math.round(player.cash * HONG_KONG_RATES[owned.level] / 10) * 10;
-      if (tile.name === 'Las Vegas') return -7 * LAS_VEGAS_PER_PIP[owned.level];
+      if (tile.id === 'hong-kong') return -Math.round(player.cash * HONG_KONG_RATES[owned.level] / 10) * 10;
+      if (tile.id === 'las-vegas') return -7 * LAS_VEGAS_PER_PIP[owned.level];
       return 0;
     }
     case 'backward': case 'extraStepsOwners': case 'shiftOwners': case 'swap':
@@ -409,8 +408,7 @@ export class Collector {
       }
       case 'skip': {
         this.pendingBail.delete(event.player);
-        const player = state.players[event.player];
-        this.players[event.player].skips[player.jail ? 'jail' : player.party ? 'party' : 'stay']++;
+        this.players[event.player].skips[event.reason]++;
         if (this.turn?.playerIndex === event.player) this.turn.skipped = true;
         break;
       }

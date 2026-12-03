@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TILES } from '../shared/data';
+import { catalog } from './i18n';
 import { command } from '../shared/state';
 import type { Cmd } from '../shared/types';
 import { AUDIO_AUDITIONS, auditionSound, renderAuditionPcm } from './audio';
@@ -141,7 +142,7 @@ function diag() {
     turn: S ? { round: S.round, step: S.step, pi: cur, name: S.players[cur]?.name } : null,
     over: !!S?.over,
     waiting: S && who >= 0 ? (S.players[who]?.name ?? who) : null,
-    action: actionBtn.get()?.label ?? null,
+    action: actionLabel(),
     card: card ? { title: label(card.querySelector('.hd span')), buttons: [...card.querySelectorAll<HTMLElement>('.ft .btn')].map((b) => label(b)) } : null,
     aside: cardsSetAside.get(),
     busy: busy(),
@@ -168,6 +169,7 @@ async function until<T>(pred: () => T, ms = 10_000): Promise<NonNullable<T>> {
 }
 
 // The screen is at rest when nothing is being played, or what is playing waits on a decision (a card, the action button)
+const actionLabel = (button = actionBtn.get()) => button ? catalog().ui[button.action] : null;
 const resting = () => !busy() || !!actionBtn.get() || cards.get().length > 0;
 /** Resolves once the screen has rested for 200 ms (the server's answer to a press takes a moment to come back), or throws after `ms`. The default holds a round of three bots. */
 async function idle(ms = 60_000) {
@@ -199,7 +201,7 @@ function ui() {
   return {
     view: session.get().view,
     busy: busy(), // the director is still playing something (`idle()` waits for this to end)
-    action: btn?.label ?? null, // the action bar's button: ROLL DICE, END TURN
+    action: actionLabel(btn), // the action bar's button: ROLL DICE, END TURN
     waiting: who >= 0 && S ? S.players[who].name : null,
     aside: cardsSetAside.get() && cards.get().length > 0, // cards are up but set aside: click 'SHOW CARD' to bring them back
     modal: card ? { title: label(card.querySelector('.hd span')), sub: label(card.querySelector('.hd small')), buttons: [...card.querySelectorAll<HTMLButtonElement>('.ft .btn')].map((b) => ({ id: b.dataset.id, text: label(b), disabled: b.disabled })) } : null,

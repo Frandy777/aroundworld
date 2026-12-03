@@ -16,13 +16,13 @@ import {
   START_CASH, TILES, TRANSPORT_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
 } from './harness.ts';
 
-const [CR, MAE, UA] = ['China Railway', 'Maersk', 'United Airlines'].map(tileAt); // transport
-const [MAL, BER, PAN, HOR] = ['Strait of Malacca', 'Bering Strait', 'Panama Canal', 'Strait of Hormuz'].map(tileAt); // chokepoints
-const [CSCEC] = ['CSCEC'].map(tileAt); // construction
-const WSB = tileAt('West Sea Base'); // military
-const VENO = tileAt('Venezuela Oil'); // oil
-const BBC = tileAt('BBC'), DEVIL = tileAt("Devil's Island");
-const WEL = tileAt('Wellington'), SYD = tileAt('Sydney');
+const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport
+const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
+const [CSCEC] = ['cscec'].map(tileAt); // construction
+const WSB = tileAt('west-sea-base'); // military
+const VENO = tileAt('venezuela-oil'); // oil
+const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
+const WEL = tileAt('wellington'), SYD = tileAt('sydney');
 const JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), NEWS_T = kindAt('news');
 
 test('Transport: rent scales with companies held', async () => {
@@ -203,5 +203,5 @@ test('investments cannot be mortgaged — cities and specials can', () => {
   assert.equal(canMortgage(TILES[WSB]), false);
   assert.equal(canMortgage(TILES[VENO]), false);
   assert.equal(canMortgage(TILES[SYD]), true);
-  assert.equal(canMortgage(TILES[tileAt('Zurich')]), true);
+  assert.equal(canMortgage(TILES[tileAt('zurich')]), true);
 });

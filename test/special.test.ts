@@ -17,9 +17,9 @@ import {
   ZURICH_BONUSES, answer, asked, cash, draw, give, goto, idle, putAt, roll, setCash, setFlag, start, stats, tileAt,
 } from './harness.ts';
 
-const HK = tileAt('Hong Kong'), PYO = tileAt('Pyongyang'), ZUR = tileAt('Zurich'), NY = tileAt('New York'),
-  LV = tileAt('Las Vegas'), RIO = tileAt('Rio'), JERU = tileAt('Jerusalem'), SG = tileAt('Singapore');
-const WEL = tileAt('Wellington'), CAN = tileAt('Canberra'), SYD = tileAt('Sydney');
+const HK = tileAt('hong-kong'), PYO = tileAt('pyongyang'), ZUR = tileAt('zurich'), NY = tileAt('new-york'),
+  LV = tileAt('las-vegas'), RIO = tileAt('rio'), JERU = tileAt('jerusalem'), SG = tileAt('singapore');
+const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney');
 const sydneyBaseRent = Math.round(TILES[SYD].price * BALANCE.city.rentRatios[0]);
 
 test('Hong Kong: passers-by pay a share of their cash by owner level', async () => {

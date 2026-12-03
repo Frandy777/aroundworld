@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { resolveBalance, type BalanceOverride } from '../src/shared/balance.ts';
 import { TILE_COUNT } from '../src/shared/data.ts';
+import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
 import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
@@ -159,10 +159,11 @@ function validateMeta(meta: unknown): void {
   for (const key of ['balance', 'paramsOverrides']) {
     if (!Object.hasOwn(meta, key) || (key === 'paramsOverrides' && meta[key] === null)) continue;
     try {
-      const resolved = resolveBalance(meta[key] as BalanceOverride);
-      if (key === 'balance' && !hasBalanceFields(meta[key], resolved)) throw new Error('incomplete balance snapshot');
+      const { overrides, balance } = resolveRunParameters(meta[key]);
+      if (key === 'balance' && !hasBalanceFields(overrides, balance)) throw new Error('incomplete balance snapshot');
+      meta[key] = key === 'balance' ? balance : overrides;
     } catch (error) {
-      throw new Error(`invalid report meta.${key}: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`invalid report meta.${key}: ${balanceErrorMessage(error)}`);
     }
   }
 }
