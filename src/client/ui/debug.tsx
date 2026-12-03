@@ -121,7 +121,7 @@ function Game({ show, tile, setTile }: Pane) {
   const st = !S ? 'none' : !room?.dev ? 'plain' : run ? 'go' : 'wait';
   return (
     <div className="bd" hidden={!show}>
-      <div className="note"><span className={`badge ${st === 'go' ? 'gold' : 'dim'}`}>{STATUS[st][0]}</span>{STATUS[st][1]}</div>
+      <div className="note"><span className={`badge ${st === 'go' ? 'green' : 'dim'}`}>{STATUS[st][0]}</span>{STATUS[st][1]}</div>
       {S && room?.dev && (
         <>
           <Field label="TARGET">

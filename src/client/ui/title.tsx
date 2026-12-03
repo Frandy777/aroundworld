@@ -125,7 +125,7 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
       {me
         ? <NameInput name={s.name} />
         : <span className="nm" style={{ color: hex(def.color) }}>{s.name}</span>}
-      {me && <span className="badge gold">YOU</span>}
+      {me && <span className="badge cyan">YOU</span>}
       {s.host && <span className="badge blue">HOST</span>}
       {!s.online && <span className="badge dim">OFFLINE</span>}
       {s.bot && (bots
@@ -190,7 +190,7 @@ export function Lobby() {
           {settings.mode === 'limited' && <div className="row"><span>Rounds</span><b>{settings.rounds}</b></div>}
         </>
       )}
-      <div className="row"><span>Starting cash</span><b className="gold">{money(START_CASH)}</b></div>
+      <div className="row"><span>Starting cash</span><b>{money(START_CASH)}</b></div>
       <VolumeRow />
     </Card>
   );

@@ -254,7 +254,7 @@ const CURSORS: Record<string, string[]> = {
     'owwwowwwwwwwwwwo', '.owwwwwwwwwwwwwo', '..owwwwwwwwwwwo.', '..oaaaaaaaaaaao.', '...oaaaaaaaaao..', '...obbbbbbbbbo..', '....obbbbbbbo...', '....ooooooooo...',
   ],
 };
-const TRI = ['oo.....', 'oyoo...', 'oyyYoo.', 'oyYYggo', 'oYggoo.', 'oGoo...', 'oo.....'];
+const TRI = ['oo.....', 'oloo...', 'ollLoo.', 'olLLuuo', 'oLuuoo.', 'oUoo...', 'oo.....'];
 const SPARK = ['...y...', '...y...', '..yyy..', 'yyywyyy', '..yyy..', '...y...', '...y...'];
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -368,7 +368,7 @@ const FRAMES = {
   cyan: SLIM('l', 'L', 'u'),
   inset: SLIM('z', 'z', 'Z'),
   well: SLIM('z', 'z', 'Z'),
-  ...BTN('btn', 'hZ', 'zO'), ...BTN('btnGreen', 'nN', 'mM'), ...BTN('btnRed', 'rR', 'qQ'), ...BTN('btnGold', 'yY', 'GH'),
+  ...BTN('btn', 'hZ', 'zO'), ...BTN('btnGreen', 'nN', 'mM'), ...BTN('btnRed', 'rR', 'qQ'), ...BTN('btnGold', 'yY', 'GH'), ...BTN('btnCyan', 'lL', 'uU'),
 };
 
 export const skin = (root: HTMLElement = document.documentElement) => {

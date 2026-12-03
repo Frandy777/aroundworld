@@ -248,7 +248,7 @@ function AssetsSheet() {
             <div className="as-title">
               <b>{p.name}</b>
               <span className="tags">
-                {pi === G.myPlayer && <span className="badge gold">YOU</span>}
+                {pi === G.myPlayer && <span className="badge cyan">YOU</span>}
                 {seat?.bot && <span className="tag-dim">BOT</span>}
                 {p.jail && <span className="badge">JAIL</span>}
               </span>
@@ -276,7 +276,7 @@ function AssetsSheet() {
             {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
           </div>
           <div className="as-metrics">
-            <span><i className="dot b-cash" />CASH <b className="gold">{money(p.cash)}</b></span>
+            <span><i className="dot b-cash" />CASH <b>{money(p.cash)}</b></span>
             <span><i className="dot b-dep" />DEPOSIT <b className="good">{money(st.deposit)}</b></span>
             <span><i className="dot b-lot" />LOTS <b>{money(st.propertyValue)}</b></span>
           </div>

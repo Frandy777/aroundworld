@@ -225,7 +225,7 @@ export function DepCard({ id, p }: { id: number; p: Of<'dep'> }) {
         <button className="btn sm" onClick={() => setPrincipal(Math.max(DEPOSIT_STEP, principal - DEPOSIT_STEP))}><Icon n="minus" /></button>
         <b>{money(principal)}</b>
         <button className="btn sm" onClick={() => setPrincipal(Math.min(p.maxPrincipal, principal + DEPOSIT_STEP))}><Icon n="plus" /></button>
-        <button className="btn sm gold max" onClick={() => setPrincipal(p.maxPrincipal)}>MAX</button>
+        <button className="btn sm max" onClick={() => setPrincipal(p.maxPrincipal)}>MAX</button>
       </div>
       <div className="stepper dep">
         <button className="btn sm" onClick={() => setTermRounds(Math.max(DEPOSIT_MIN_ROUNDS, termRounds - 1))}><Icon n="minus" /></button>
@@ -272,7 +272,7 @@ export function OrderCard({ players, passes, order, close }: { players: Player[]
         <div className={`order-row ${tie.includes(i) ? 'tie' : ''}`} key={i}>
           <Face color={p.color} /><span className="nm" style={{ color: hex(p.color) }}>{p.name}</span>
           <Die v={rolls[i][0]} /><Die v={rolls[i][1]} /><b>{rolls[i][0] + rolls[i][1] || ''}</b>
-          {rank[i] && <span className="pill gold">{rank[i]}</span>}
+          {rank[i] && <span className={`pill${rank[i] === '1ST' ? ' cyan' : ''}`}>{rank[i]}</span>}
         </div>
       ))}</div>
       <div className="note">Everyone rolls two dice. The LOWEST total goes first. Ties re-roll automatically.</div>
@@ -301,8 +301,8 @@ export function ResultsCard({ rank, close }: { rank: RankRow[]; close(v: 'menu' 
       ))}</div>
       <div className="list">{rows.map((r, k) => (
         <div className={`item${k === myRank ? ' sel' : ''}`} style={{ cursor: 'default' }} key={k}>
-          <b>#{k + 1}</b><Face color={r.color} /><span className="grow">{r.name}{k === myRank && <span className="badge gold">YOU</span>}</span>
-          {r.bankruptRound ? <span className="pill red">BANKRUPT R{r.bankruptRound}</span> : <b className="gold">{money(r.netWorth)}</b>}
+          <b>#{k + 1}</b><Face color={r.color} /><span className="grow">{r.name}{k === myRank && <span className="badge cyan">YOU</span>}</span>
+          {r.bankruptRound ? <span className="pill red">BANKRUPT R{r.bankruptRound}</span> : <b className={k === 0 ? 'gold' : undefined}>{money(r.netWorth)}</b>}
         </div>
       ))}</div>
     </Card>
@@ -400,7 +400,7 @@ export function CasinoCard({ ctl, close }: { ctl: Ctl; close(): void }) {
           <button className="btn sm" data-audio="none" {...minus}><Icon n="minus" /></button>
           <b>BET {money(bet)}</b>
           <button className="btn sm" data-audio="none" {...plus}><Icon n="plus" /></button>
-          <button className="btn sm gold" onClick={() => setBet(v.maxBet)}>ALL IN</button>
+          <button className="btn sm" onClick={() => setBet(v.maxBet)}>ALL IN</button>
         </div>
       )}
       <div className="dice-row"><Die v={dice[0]} cls={rolling ? 'roll' : ''} n={32} /><Die v={dice[1]} cls={rolling ? 'roll' : ''} n={32} /></div>

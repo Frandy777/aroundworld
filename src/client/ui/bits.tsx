@@ -67,7 +67,7 @@ export function VolumeRow() {
         <i style={{ width: `${pct}%` }} />
         <b style={{ left: `${pct}%` }} />
       </div>
-      <span className={`vol-val${off ? ' dim' : ' gold'}`}>{off ? 'MUTE' : `${pct}%`}</span>
+      <span className={`vol-val${off ? ' dim' : ''}`}>{off ? 'MUTE' : `${pct}%`}</span>
     </div>
   );
 }
