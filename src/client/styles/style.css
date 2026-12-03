@@ -217,7 +217,24 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #log-tab { top: 72px; right: 14px; }
 
 .pane { padding: 10px; overflow-y: auto; flex: 1; }
-#pane-tile .hd { padding: 6px 10px 5px; }
+#pane-tile .hd {
+  flex-direction: column; align-items: stretch; gap: 2px;
+  margin: -10px -10px 10px; padding: 6px 10px 5px;
+  font: var(--fs-md) / 24px var(--font-md);
+}
+#pane-tile .hd > span { gap: 6px; }
+#pane-tile .hd .tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pane-tile .hd .tile-sp {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 5px 0 4px; font: var(--fs) / 16px var(--font);
+  background: var(--navy); color: var(--gold);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 2px rgba(255, 255, 255, 0.08);
+}
+#pane-tile .hd .tile-sp .ic { vertical-align: 0; }
+#pane-tile .hd small {
+  font: var(--fs) / 16px var(--font); text-align: left; opacity: 0.88;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .log-round + .log-round { margin-top: 8px; }
 .log-hd { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; letter-spacing: 1px; color: var(--dim); }
 .log-hd::after { content: ''; flex: 1; height: 2px; background: var(--line); }

@@ -146,9 +146,17 @@ function TilePane() {
   const sel = useCell(selectedTile);
   if (sel < 0) return <div className="empty">Click any tile to inspect it.<br />Hover for a quick look.</div>;
   const t = TILES[sel], hd = tileHead(t);
+  const sub = t.type === 'special' ? REGIONS[t.region!][0] : hd.sub;
   return (
     <>
-      <div className="hd" style={{ '--tone': hex(hd.tone), color: hd.ink, margin: '-10px -10px 10px' } as CSSProperties}><span>{hd.title}</span><small>{hd.sub}</small></div>
+      <div className="hd" style={{ '--tone': hex(hd.tone), color: hd.ink } as CSSProperties}>
+        <span>
+          <Flag name={t.name} z={1} />
+          <span className="tile-name" title={t.name}>{t.name}</span>
+          {t.type === 'special' && <span className="tile-sp" title="Special city"><Icon n="starSm" />SP</span>}
+        </span>
+        <small>{sub}</small>
+      </div>
       <div className="bd" style={{ padding: 0, overflow: 'visible' }}><TileBody t={t} /></div>
     </>
   );
