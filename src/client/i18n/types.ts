@@ -3,7 +3,7 @@ import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
 
-export type Locale = 'en';
+export type Locale = 'en' | 'zh-CN';
 export type Tone = '' | 'good' | 'bad';
 export type DisconnectReason = 'cancelled' | 'replaced' | 'closed' | 'unreachable' | 'lost';
 export type ConnectionError = Fail | DisconnectReason;
@@ -27,6 +27,7 @@ export interface ToastPresentation { parts: RichText; tone: Tone }
 export interface NewsStory { title: string; text: string | ((effect: NewsEffect) => string) }
 
 type UiLabel =
+  | 'pageTitle' | 'language' | 'switchLanguageTooltip'
   | 'viewBoard' | 'gotIt' | 'ok' | 'skip' | 'leave' | 'cancel' | 'howToPlay' | 'helpTooltip'
   | 'rulesSubtitle' | 'news' | 'drawAgain' | 'keep' | 'newsRedraw' | 'selectedRaises' | 'stillToPay' | 'covered'
   | 'cost' | 'cashLeft' | 'fixedDeposit' | 'max' | 'ratePerRound' | 'interestAtMaturity' | 'orderTitle' | 'orderSubtitle'

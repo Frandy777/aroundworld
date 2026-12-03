@@ -8,7 +8,7 @@ import { playCasinoResult, playCasinoTick, playGameOver, playNewsSpin, playOrder
 import { hex, inkOn, outlineVar } from '../render/art';
 import { G, autoFocus, cardsSetAside, fullscreen, paused, state, useCell, type Cell } from '../store';
 import { fixedPercent, money, signedMoney, tileName, useLocale, type RuleSection } from '../i18n';
-import { Die, Face, Flag, Icon, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
+import { Die, Face, Flag, Icon, LangRow, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
 import { TileBody } from './tile';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
@@ -437,6 +437,7 @@ export function MenuCard({ room, quit, bankrupt, close, openRules, confirm }: {
       <Btn id="resume" cls="primary" onClick={close}>{copy.resume}</Btn>
     </>}>
       <VolumeRow />
+      <LangRow />
       <Check label={copy.autoFocus} on={autoFocus} />
       {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
       {bankrupt && <>

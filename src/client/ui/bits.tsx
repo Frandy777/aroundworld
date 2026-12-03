@@ -5,7 +5,7 @@ import { ICONS, PAL, dieRows, faceRows, facePal, hex, svgParts, type Pal } from 
 import { FLAG_PAL, flagRows } from '../render/flags';
 import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell } from '../store';
 
-import { signedMoney, tileName, useLocale, type RichText } from '../i18n';
+import { LOCALES, locale, setLocale, signedMoney, tileName, useLocale, type RichText } from '../i18n';
 
 function Sprite({ rows, cls = '', pal = PAL, z = 1 }: { rows: string[]; cls?: string; pal?: Pal; z?: number }) {
   const { w, h, paths } = useMemo(() => svgParts(rows, pal), [rows, pal]);
@@ -21,6 +21,26 @@ export function FullBtn({ corner }: { corner?: boolean }) {
   const fs = useCell(fullscreen);
   if (!document.fullscreenEnabled) return null;
   return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-full" title={fs ? copy.exitFullscreenTooltip : copy.fullscreenTooltip} onClick={() => fullscreen.set(!fs)}><Icon n={fs ? 'shrink' : 'full'} /></button>;
+}
+export function LangBtn() {
+  const { ui: copy } = useLocale();
+  const current = useCell(locale);
+  const next = LOCALES.find((item) => item.id !== current) ?? LOCALES[0];
+  return <button className="btn sm lang-btn" id="btn-lang" title={copy.switchLanguageTooltip} onClick={() => setLocale(next.id)}>{next.short}</button>;
+}
+export function LangRow() {
+  const { ui: copy } = useLocale();
+  const current = useCell(locale);
+  return (
+    <div className="field">
+      <label>{copy.language}</label>
+      <div className="seg">
+        {LOCALES.map((item) => (
+          <button key={item.id} className={current === item.id ? 'on' : ''} onClick={() => setLocale(item.id)}>{item.label}</button>
+        ))}
+      </div>
+    </div>
+  );
 }
 export function SoundBtn({ corner }: { corner?: boolean }) {
   const { ui: copy } = useLocale();

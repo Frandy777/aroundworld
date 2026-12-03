@@ -382,6 +382,7 @@ const notice: LocaleCatalog['notice'] = ({ player, owed, raised, creditor }) => 
 
 const ordinals = ['1ST', '2ND', '3RD', '4TH'] as const;
 const ui: LocaleCatalog['ui'] = {
+  pageTitle: 'AroundWorld - Pixel Monopoly', language: 'LANGUAGE', switchLanguageTooltip: 'Switch language',
   viewBoard: 'VIEW BOARD', gotIt: 'GOT IT', ok: 'OK',
   skip: 'SKIP', leave: 'LEAVE', cancel: 'CANCEL',
   howToPlay: 'HOW TO PLAY', helpTooltip: 'How to play', rulesSubtitle: 'AroundWorld rules',

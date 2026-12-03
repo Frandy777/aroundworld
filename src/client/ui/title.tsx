@@ -7,7 +7,7 @@ import { send } from '../net';
 import { money, useLocale, type ConnectionError } from '../i18n';
 import { PAL, hex, logo } from '../render/art';
 import { session, useCell } from '../store';
-import { Face, FullBtn, Icon, SoundBtn, VolumeRow } from './bits';
+import { Face, FullBtn, Icon, LangBtn, LangRow, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card } from './dialogs';
 import { openRules } from './open';
 
@@ -88,7 +88,7 @@ export function Title() {
         <p className="hint">{copy.titleHint}</p>
         <small className="ver">{copy.version}</small>
       </section>
-      <div className="corner-tools"><SoundBtn /><FullBtn /></div>
+      <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
       {view === 'title' && dialog && <RoomCard join={dialog === 'join'} invite={invite} back={back} />}
     </>
   );
@@ -191,6 +191,7 @@ export function Lobby() {
       )}
       <div className="row"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
       <VolumeRow />
+      <LangRow />
     </Card>
   );
 }
