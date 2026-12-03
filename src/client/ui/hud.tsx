@@ -117,8 +117,6 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
         <div className="nm">
           <span className="pl-title">{p.name}</span>
           <span className="tags">
-            {i === G.myPlayer && <span className="badge gold">YOU</span>}
-            {seat?.bot && <span className="tag-dim" title={`AI bot (${seat.botStrategy ?? 'rational'})`}>BOT</span>}
             {offline && <span className="badge dim">OFF</span>}
             {p.party && <span className="badge blue">PARTY</span>}
             {p.stay && <span className="badge blue">STAY</span>}
