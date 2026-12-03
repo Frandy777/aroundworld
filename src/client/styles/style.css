@@ -18,6 +18,7 @@ b { font-weight: normal; color: #fff; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #gl.hot { cursor: var(--cur-hand); }
 button, input { font-family: inherit; }
+button:focus:not(:focus-visible) { outline: none; }
 button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--well); }
@@ -373,6 +374,10 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #dev .dock { display: flex; gap: 6px; touch-action: none; }
 #dev .dock .btn, #dev .field > .btn, #dev .pl-row .btn { margin: 0; }
 #dev .box { width: 100%; display: flex; flex-direction: column; max-height: calc(100vh - 120px); background: var(--bg-solid) padding-box; }
+#dev .tabs { flex: none; display: flex; gap: 2px; padding: 4px 6px; background: var(--well); border-bottom: 2px solid var(--line); }
+#dev .tabs button { flex: 1; font: var(--fs) / 20px var(--font); padding: 4px 6px 2px; border: 0; background: var(--bg-solid); color: var(--dim); box-shadow: inset 0 0 0 2px var(--line); }
+#dev .tabs button:hover { color: #fff; background: var(--bg-hi); }
+#dev .tabs button.on { background: var(--cyan-lo); color: #fff; box-shadow: inset 0 0 0 2px #0e224d, inset 2px 2px var(--cyan-hi), inset -2px -2px #1a3f8f; }
 :root:not(:has(#hud)) #dev .box { max-height: calc(100vh - 64px); }
 #dev .bd { min-height: 0; gap: 8px; }
 #dev .bd > * { flex: none; }

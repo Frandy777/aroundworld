@@ -348,12 +348,12 @@ export const TORSO = [
 ];
 
 const F = (T: number, tl: string, br: string) => uri(svg(frame(T, [tl, br, br, tl])));
-const SLIM = (tl: string, tr: string, br: string) => uri(svg([
+const SLIM = (top: string, side: string, bot: string) => uri(svg([
   '.DDDD.',
-  `D${tl}${tl}${tr}${tr}D`,
-  `D${tl}..${br}D`,
-  `D${tl}..${br}D`,
-  `D${br}${br}${br}${br}D`,
+  `D${top}${top}${top}${top}D`,
+  `D${side}..${side}D`,
+  `D${side}..${side}D`,
+  `D${bot}${bot}${bot}${bot}D`,
   '.DDDD.',
 ]));
 const rev = (s: string) => [...s].reverse().join('');
