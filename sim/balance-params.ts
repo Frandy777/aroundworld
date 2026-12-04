@@ -45,9 +45,16 @@ function tileKeys(value: unknown, allowed: object, path: string): unknown {
 
 export function resolveRunParameters(input: unknown) {
   let value = input;
-  // Older overlays and saved reports contain city display names as object keys.
+  // Normalize legacy START bonuses and tile keys before validating overlays and saved reports.
   if (isRecord(input)) {
     value = Object.fromEntries(Object.entries(input).map(([group, fields]) => {
+      if (group === 'economy' && isRecord(fields) && Object.hasOwn(fields, 'startBonus')) {
+        const { startBonus, ...economy } = fields;
+        if (!Object.hasOwn(economy, 'startPassBonus') && !Object.hasOwn(economy, 'startLandBonus')) {
+          return [group, { ...economy, startPassBonus: startBonus, startLandBonus: startBonus }];
+        }
+        return [group, economy];
+      }
       if (group === 'city' && isRecord(fields) && Object.hasOwn(fields, 'priceOverrides')) {
         return [group, { ...fields, priceOverrides: tileKeys(fields.priceOverrides, BASE_CITY_PRICES, 'city.priceOverrides') }];
       }

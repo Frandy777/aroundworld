@@ -104,11 +104,18 @@ const perGame = (num: number): RatioSample => ({ num, den: 1 });
 const noObservation: RatioSample = { num: 0, den: 0 };
 const pickRate = ({ picks, opportunities }: { picks: number; opportunities: number }): RatioSample => ({ num: picks, den: opportunities });
 const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
-export const HEADLINE_METRICS = ['Completion', 'Final round median', 'First bankruptcy rate', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
-export function headlineMetrics({ summary }: BalanceDiffInput): string[] {
+export const HEADLINE_METRICS = ['Completion', 'Last survivor <=200r', 'Final round median', 'First bankruptcy rate',
+  'Active-passive', 'R30 / R50 cash', 'City peak Lv', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
+export function headlineMetrics({ summary, games }: BalanceDiffInput): string[] {
+  const lastSurvivorRate = summary.lastSurvivorByRound?.find(({ maxRounds }) => maxRounds === 200)?.rate
+    ?? (games?.length ? games.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= 200).length / games.length : null);
+  const cashAtRound = (round: number) => summary.roundCurves?.find((slice) => slice.round === round)?.meanCash;
+  const round30Cash = cashAtRound(30), round50Cash = cashAtRound(50);
   return [
-    format(summary.completionRate, 'rate'), format(summary.roundDistribution.median),
-    format(summary.firstBankruptcyGames / summary.games, 'rate'), format(summary.fun.garbageTimeRatio, 'rate'),
+    format(summary.completionRate, 'rate'), format(lastSurvivorRate, 'rate'), format(summary.roundDistribution.median),
+    format(summary.firstBankruptcyGames / summary.games, 'rate'), format(summary.fun.activePassiveTurnRate, 'rate'),
+    round30Cash == null && round50Cash == null ? MISSING : `${format(round30Cash)} / ${format(round50Cash)}`,
+    format(ownEntry(summary.byTileType, 'city')?.meanPeakLevel), format(summary.fun.garbageTimeRatio, 'rate'),
     format(summary.fun.leadChangesPerGame), format(netTableCash(summary.ledger) / summary.games),
   ];
 }
