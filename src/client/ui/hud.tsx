@@ -351,8 +351,9 @@ function Actions() {
 
 function DeedHand() {
   const locale = useLocale(), { ui: copy } = locale;
-  const S = useGame(), sel = useCell(selectedTile), view = useCell(viewedPlayer);
+  const S = useGame(), view = useCell(viewedPlayer);
   const trackRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const meLive = G.myPlayer >= 0 && !S.players[G.myPlayer]?.bankruptRound;
   const owner = meLive ? G.myPlayer : (view >= 0 && !S.players[view]?.bankruptRound ? view : S.turnOrder[S.turnIndex]);
@@ -369,11 +370,13 @@ function DeedHand() {
   const push = Math.max(10, -overlap + 6);
 
   useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const el = trackRef.current, row = rowRef.current;
+    if (!el || !row) return;
+    // Measure row.offsetWidth (+ 16px horizontal track padding) rather than el.scrollWidth so hover translateX never triggers false overflow.
+    const contentWidth = () => row.offsetWidth + 16;
+    const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < contentWidth() - 2 });
     const onWheel = (e: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth + 2) return;
+      if (contentWidth() <= el.clientWidth + 2) return;
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (!d) return;
       e.preventDefault();
@@ -392,10 +395,10 @@ function DeedHand() {
   const nudge = (dir: number) => trackRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
   const overflow = edges.left || edges.right;
   return (
-    <div id="hand" style={{ '--overlap': `${overlap}px`, '--push': `${push}px` } as CSSProperties}>
+    <div id="hand" className={overflow ? 'overflow' : undefined} style={{ '--overlap': `${overlap}px`, '--push': `${push}px` } as CSSProperties}>
       {overflow && <button type="button" className="hand-arrow" disabled={!edges.left} title={copy.scrollLeft} onClick={() => nudge(-1)}><Icon n="left" /></button>}
       <div className="hand-track" ref={trackRef}>
-        <div className="hand-row">
+        <div className="hand-row" ref={rowRef}>
           {mine.map(([t, o]) => {
             const mono = t.type === 'city' && hasMonopoly(S, t);
             const rent = t.type === 'city' ? cityRent(t)[o.level] : null;
@@ -406,7 +409,7 @@ function DeedHand() {
               <button
                 key={t.i}
                 type="button"
-                className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}${sel === t.i ? ' sel' : ''}`}
+                className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}`}
                 style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
                 onClick={() => lookAtTile(t.i)}
               >

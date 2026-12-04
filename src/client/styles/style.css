@@ -335,9 +335,10 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 #hand:has(.deed:hover) { z-index: 22; }
 .hand-track {
-  pointer-events: auto; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+  pointer-events: auto; min-width: 0; max-width: 100%; overflow: visible;
   padding: 58px 8px 0; scrollbar-width: none;
 }
+#hand.overflow .hand-track { overflow-x: auto; overflow-y: hidden; }
 .hand-track::-webkit-scrollbar { display: none; }
 .hand-row { display: inline-flex; align-items: flex-end; min-width: min-content; }
 .hand-arrow {
@@ -360,10 +361,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   image-rendering: pixelated;
 }
 .deed + .deed { margin-left: var(--overlap, 6px); }
-.deed.sel {
-  z-index: 20; background: #1c2747 padding-box;
-  transform: translateY(-10px);
-}
 .deed:hover {
   z-index: 30; background: #1c2747 padding-box;
   transform: translateY(-48px);
