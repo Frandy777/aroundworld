@@ -80,12 +80,7 @@ export const lookAtTile = (i: number) => { selectTile(i); lookAt(POS[i].x, POS[i
 
 export function selectTile(i: number) {
   selectedTile.set(i);
-  if (i >= 0) {
-    tileOpen.set(true);
-    playTileSelect(i);
-  } else {
-    tileOpen.set(false);
-  }
+  if (i >= 0) { tileOpen.set(true); playTileSelect(i); }
   board.select(i);
 }
 
