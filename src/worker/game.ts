@@ -254,6 +254,12 @@ export class Game {
     const tile = 'tile' in meta ? meta.tile : undefined;
     if (tile !== undefined && this.S.ownedByTile[tile]?.owner === recipient) this.emit({ t: 'earn', tile, amount });
   }
+  /** The upgrade a build company makes free is `saved` to its owner, no cash moves: it counts as the company's earnings, shared among the owner's companies (the first takes the odd rest). */
+  private earnFreeUpgrade(player: number, saved: number) {
+    const builders = tilesOfKind('build').filter((tile) => { const o = this.S.ownedByTile[tile]; return o?.owner === player && !o.mortgaged; });
+    const share = Math.floor(saved / builders.length);
+    builders.forEach((tile, n) => this.emit({ t: 'earn', tile, amount: share + (n ? 0 : saved - share * builders.length) }));
+  }
   /** Estate liquidation credits the recipient directly because the estate value is outside the payer's cash balance. */
   private xfer(payer: number, recipient: number, amount: number, reason: CashReason, meta: CashMeta, cashPaid = amount, mode?: 'partial' | 'bankrupt') {
     if (cashPaid) this.emit({ t: 'cash', player: payer, delta: -cashPaid });
@@ -713,6 +719,7 @@ export class Game {
       const level = o.level + 1;
       if (!(await this.pay(player, price, { k: 'upgrade', tile: i, level }, { source: 'upgrade', tile: i }))) return;
       if (!price && !this.silent) this.log({ k: 'freeUpgrade', player, tile: i, level }); // a free one has no payment to say it — and adds nothing to the lot value
+      if (!price) this.earnFreeUpgrade(player, t.upgradeCost);
       this.own(i, { ...o, level, upgradePaid: (o.upgradePaid ?? o.level * t.upgradeCost) + price });
       if (!this.silent) this.toast({ k: 'upgrade', tile: i, level });
       this.bonus('new-york', NEW_YORK_BONUSES, { k: 'upgrade', player, tile: i });
