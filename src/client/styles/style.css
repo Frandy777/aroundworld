@@ -361,11 +361,11 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 .deed + .deed { margin-left: var(--overlap, 6px); }
 .deed.sel {
-  z-index: 20; border-image-source: var(--fr-cyan); background: #1c2747 padding-box;
+  z-index: 20; background: #1c2747 padding-box;
   transform: translateY(-10px);
 }
 .deed:hover {
-  z-index: 30; border-image-source: var(--fr-cyan); background: #1c2747 padding-box;
+  z-index: 30; background: #1c2747 padding-box;
   transform: translateY(-48px);
 }
 .deed.mono { border-image-source: var(--fr-gold); }
