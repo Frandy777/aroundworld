@@ -357,8 +357,7 @@ const SLIM = (top: string, side: string, bot: string) => uri(svg([
   `D${bot}${bot}${bot}${bot}D`,
   '.DDDD.',
 ]));
-const rev = (s: string) => [...s].reverse().join('');
-const BTN = (k: string, hi: string, lo: string) => ({ [k]: F(3, 'D' + hi, 'D' + lo), [k + 'Dn']: F(3, 'D' + rev(lo), 'D' + rev(hi)) });
+const BTN = (k: string, top: string, side: string, bot: string) => ({ [k]: SLIM(top, side, bot), [k + 'Dn']: SLIM(bot, side, top) });
 const FRAMES = {
   win: SLIM('h', 'Z', 'z'),
   gold: SLIM('y', 'Y', 'G'),
@@ -369,7 +368,7 @@ const FRAMES = {
   cyan: SLIM('l', 'L', 'u'),
   inset: SLIM('z', 'z', 'Z'),
   well: SLIM('z', 'z', 'Z'),
-  ...BTN('btn', 'hZ', 'zO'), ...BTN('btnGreen', 'nN', 'mM'), ...BTN('btnRed', 'rR', 'qQ'), ...BTN('btnGold', 'yY', 'GH'), ...BTN('btnCyan', 'lL', 'uU'),
+  ...BTN('btn', 'h', 'Z', 'O'), ...BTN('btnGreen', 'n', 'N', 'M'), ...BTN('btnRed', 'r', 'R', 'Q'), ...BTN('btnGold', 'y', 'Y', 'G'), ...BTN('btnCyan', 'l', 'L', 'U'),
 };
 
 export const skin = (root: HTMLElement = document.documentElement) => {

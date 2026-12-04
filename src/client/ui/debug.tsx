@@ -12,6 +12,7 @@ import { camera, controls, dirtyShadow, fitZoom, jumpTo, lod, resetView, viewAng
 import { clock, wallHour } from '../render/sky';
 import { FOCUS_VIEW, loop, playStrike } from '../stage';
 import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
+import { Slider } from './bits';
 import { openAlert, openAsk, openNews, openNotice } from './open';
 
 const SAMPLES = {
@@ -87,7 +88,7 @@ function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: (
         <Seg opts={[[copy.devFit, false, cam(() => { jumpTo(0, 0, 'fit'); loop.draw(); })], [copy.devReset, false, cam(() => void resetView())], ...orbit]} />
       </Field>
       <Field label={copy.devTime} note={hhmm(hour)}>
-        <input type="range" min={0} max={24} step="any" value={hour} onChange={(e) => seek(+e.target.value)} />
+        <Slider value={hour} min={0} max={24} step={0.05} keyStep={0.5} label={copy.devTime} onChange={seek} />
         <Seg opts={[
           [copy.devPause, clock.stop !== null, toggleStop],
           [copy.devLive, clock.stop === null && !clock.shift, () => setClock(0, null)],
