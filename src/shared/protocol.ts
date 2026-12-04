@@ -4,7 +4,7 @@ export const NAME_MAX = 10;
 export const CODE_RE = /^\d{6}$/;
 export const PLAYER_ID_RE = /^[\w-]{8,64}$/;
 export const ROUNDS_MIN = 5;
-export const ROUNDS_MAX = 100;
+export const ROUNDS_MAX = 300;
 export const DEFAULT_SETTINGS: Settings = { mode: 'limited', rounds: 30 };
 export const AUTO_CLOSE_MS = 20_000;
 

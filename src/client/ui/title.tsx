@@ -7,7 +7,7 @@ import { send } from '../net';
 import { money, useLocale, type ConnectionError } from '../i18n';
 import { PAL, hex, logo } from '../render/art';
 import { fullscreen, session, useCell } from '../store';
-import { Face, FullBtn, Icon, LangBtn, LangRow, SoundBtn, VolumeRow } from './bits';
+import { Face, FullBtn, Icon, LangBtn, LangRow, Slider, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card, Check } from './dialogs';
 import { openRules } from './open';
 
@@ -162,20 +162,61 @@ function CopyBtn({ id, text, children }: { id: string; text: string; children: s
 }
 
 const GAME_MODES = ['limited', 'endless'] as const;
+const ROUNDS_STEP = 5, ROUNDS_DELAY_MS = 300;
+const clampRounds = (rounds: number) => Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, Math.round(rounds)));
+
+// The room is told once the host has stopped changing the value: a drag would otherwise send a `settings` message per pixel, and the room closes a seat that sends them faster than its pace.
+// `flushRef` sends a change still waiting at once: START must not outrun it, or the game begins with the old rounds while the host's screen shows the new ones.
+function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(rounds: number): void; flushRef: { current?: () => void } }) {
+  const { ui: copy } = useLocale();
+  const [draft, setDraft] = useState(rounds), [typed, setTyped] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined), unsentRounds = useRef<number>(undefined), commitRef = useRef(commit);
+  commitRef.current = commit;
+  const sendNow = () => {
+    clearTimeout(timer.current);
+    const next = unsentRounds.current;
+    unsentRounds.current = undefined;
+    if (next !== undefined) commitRef.current(next);
+  };
+  flushRef.current = sendNow;
+  useEffect(() => { if (unsentRounds.current === undefined) setDraft(rounds); }, [rounds]); // follow the room, but never over a change that is still waiting to be sent
+  useEffect(() => () => { clearTimeout(timer.current); flushRef.current = undefined; }, [flushRef]);
+  const set = (value: number) => {
+    const next = clampRounds(value);
+    if (next === draft) return;
+    setDraft(next);
+    unsentRounds.current = next;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(sendNow, ROUNDS_DELAY_MS);
+  };
+  const finishTyping = () => { if (typed) set(Number(typed)); setTyped(null); };
+  return (
+    <div className="pl-row rounds">
+      <button className="btn sm" onClick={() => set(draft - ROUNDS_STEP)}><Icon n="minus" /></button>
+      <Slider value={draft} min={ROUNDS_MIN} max={ROUNDS_MAX} step={ROUNDS_STEP} label={copy.roundsLabel} onChange={set} />
+      <button className="btn sm" onClick={() => set(draft + ROUNDS_STEP)}><Icon n="plus" /></button>
+      <input inputMode="numeric" maxLength={String(ROUNDS_MAX).length} aria-label={copy.roundsLabel} value={typed ?? String(draft)}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
+        onBlur={finishTyping}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+    </div>
+  );
+}
 
 export function Lobby() {
   const { ui: copy, modes } = useLocale();
-  const room = useCell(session).room;
+  const room = useCell(session).room, flushRounds = useRef<() => void>(undefined);
   if (!room) return null;
   const { seats, settings } = room, host = !!seats.find((s) => s.seat === room.mySeat)?.host;
   const put = (s: Partial<Settings>) => send({ t: 'settings', settings: { ...settings, ...s } });
-  const step = (d: number) => put({ rounds: Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, settings.rounds + d)) });
+  const start = () => { flushRounds.current?.(); send({ t: 'start' }); };
   return (
     <Card title={copy.lobby} cls="wide lobby" peek={false} foot={<>
       <Btn id="rules" cls="peek" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
       <Btn id="leave" onClick={leaveRoom}>{copy.leave}</Btn>
       {host
-        ? <Btn id="go" cls="primary" disabled={seats.length < 2} onClick={() => send({ t: 'start' })}>{seats.length < 2 ? copy.extraPlayerNeeded : copy.startGame}</Btn>
+        ? <Btn id="go" cls="primary" disabled={seats.length < 2} onClick={start}>{seats.length < 2 ? copy.extraPlayerNeeded : copy.startGame}</Btn>
         : <Btn id="wait" disabled onClick={() => {}}>{copy.waitingHost}</Btn>}
     </>}>
       <div className="grp">{copy.roomNumber}</div>
@@ -198,7 +239,7 @@ export function Lobby() {
         {settings.mode === 'limited' && (
           <div className="row opt"><span>{copy.roundsLabel}</span>
             {host
-              ? <div className="stepper"><button className="btn sm" onClick={() => step(-5)}><Icon n="minus" /></button><b>{copy.roundCount(settings.rounds)}</b><button className="btn sm" onClick={() => step(5)}><Icon n="plus" /></button></div>
+              ? <RoundsControl rounds={settings.rounds} commit={(rounds) => put({ rounds })} flushRef={flushRounds} />
               : <b>{copy.roundCount(settings.rounds)}</b>}
           </div>
         )}

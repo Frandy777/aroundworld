@@ -49,21 +49,16 @@ export function SoundBtn({ corner }: { corner?: boolean }) {
   const toggle = () => { toggleSoundMute(); if (!soundMuted.get()) playVolumePreview(); };
   return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-sound" title={off ? copy.unmuteSound : copy.muteSound} onClick={toggle}><Icon n={off ? 'mute' : 'sound'} /></button>;
 }
-export function VolumeRow() {
-  const { ui: copy } = useLocale();
-  const muted = useCell(soundMuted), volume = useCell(soundVolume);
+export function Slider({ value, min, max, step, keyStep = step, label, muted, onChange }: {
+  value: number; min: number; max: number; step: number; keyStep?: number; label: string; muted?: boolean; onChange(value: number): void;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const off = muted || volume <= 0;
-  const shown = off ? 0 : volume;
-  const pct = Math.round(shown * 100);
-  const apply = (v: number) => {
-    setSoundVolume(v);
-    if (!soundMuted.get() && soundVolume.get() > 0) playVolumePreview();
-  };
+  const pct = ((value - min) / (max - min)) * 100;
+  const set = (v: number) => onChange(Math.max(min, Math.min(max, min + Math.round((v - min) / step) * step)));
   const seek = (clientX: number) => {
     const r = trackRef.current?.getBoundingClientRect();
     if (!r || r.width <= 0) return;
-    apply((clientX - r.left) / r.width);
+    set(min + ((clientX - r.left) / r.width) * (max - min));
   };
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button) return;
@@ -74,18 +69,31 @@ export function VolumeRow() {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e.clientX);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); apply(shown - 0.05); }
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); apply(shown + 0.05); }
-    else if (e.key === 'Home') { e.preventDefault(); apply(0); }
-    else if (e.key === 'End') { e.preventDefault(); apply(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); set(value - keyStep); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); set(value + keyStep); }
+    else if (e.key === 'Home') { e.preventDefault(); set(min); }
+    else if (e.key === 'End') { e.preventDefault(); set(max); }
+  };
+  return (
+    <div ref={trackRef} className={`slider${muted ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
+      <i style={{ width: `${pct}%` }} />
+      <b style={{ left: `${pct}%` }} />
+    </div>
+  );
+}
+export function VolumeRow() {
+  const { ui: copy } = useLocale();
+  const muted = useCell(soundMuted), volume = useCell(soundVolume);
+  const off = muted || volume <= 0;
+  const pct = off ? 0 : Math.round(volume * 100);
+  const apply = (percent: number) => {
+    setSoundVolume(percent / 100);
+    if (!soundMuted.get() && soundVolume.get() > 0) playVolumePreview();
   };
   return (
     <div className="vol-row">
       <SoundBtn />
-      <div ref={trackRef} className={`vol-track${off ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label={copy.soundVolume} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
-        <i style={{ width: `${pct}%` }} />
-        <b style={{ left: `${pct}%` }} />
-      </div>
+      <Slider value={pct} min={0} max={100} step={1} keyStep={5} label={copy.soundVolume} muted={off} onChange={apply} />
       <span className={`vol-val${off ? ' dim' : ''}`}>{off ? copy.mute : `${pct}%`}</span>
     </div>
   );
