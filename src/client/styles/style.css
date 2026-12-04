@@ -125,11 +125,17 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 .pcard:hover { translate: 0 2px; background: rgba(24, 34, 62, 0.94) padding-box; }
 .pcard.on { --f: var(--fr-cyan); background: rgba(26, 38, 70, 0.95) padding-box; }
+.pcard.viewing {
+  --f: var(--fr-hi); translate: 0 2px;
+  filter: drop-shadow(0 2px 0 rgba(4, 6, 14, 0.55));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 20%, #1a2442), rgba(26, 38, 70, 0.96) 55%) padding-box;
+}
+.pcard.on.viewing { --f: var(--fr-cyan); }
 .pcard.out { background: rgba(12, 15, 26, 0.88) padding-box; }
+.pcard.out.viewing { background: rgba(20, 25, 42, 0.94) padding-box; }
 .pcard.out::after { background: #3b445e; }
 .pcard.out .face { filter: grayscale(0.9) brightness(0.65); }
 .pcard.out .p-main, .pcard.out .p-stats { opacity: 0.48; }
-.pcard.viewing { box-shadow: inset 0 0 0 2px #fff; }
 .pcard.gain { --fx: var(--fr-green); --c1: rgba(24, 72, 46, 0.94); --hi: var(--green-hi); --lo: var(--pine); }
 .pcard.loss { --fx: var(--fr-red); --c1: rgba(84, 22, 38, 0.94); --hi: var(--red-hi); --lo: var(--wine); }
 .pcard.gain, .pcard.loss { animation: flash 0.4s steps(1) -0.2s infinite; }

@@ -360,6 +360,7 @@ const SLIM = (top: string, side: string, bot: string) => uri(svg([
 const BTN = (k: string, top: string, side: string, bot: string) => ({ [k]: SLIM(top, side, bot), [k + 'Dn']: SLIM(bot, side, top) });
 const FRAMES = {
   win: SLIM('h', 'Z', 'z'),
+  hi: SLIM('a', 'b', 'c'),
   gold: SLIM('y', 'Y', 'G'),
   red: SLIM('r', 'R', 'q'),
   green: SLIM('n', 'N', 'm'),
