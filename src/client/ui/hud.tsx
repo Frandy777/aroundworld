@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { MONOPOLY_RENT_BONUS, TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
+import { INVEST_PRICES, MONOPOLY_RENT_BONUS, TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
@@ -14,6 +14,7 @@ import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
 
 const monopolyRentBadge = `×${1 + MONOPOLY_RENT_BONUS}`;
+const investKindRank = new Map(Object.keys(INVEST_PRICES).map((kind, rank) => [kind, rank]));
 
 function Topbar() {
   const { ui: copy } = useLocale();
@@ -362,7 +363,12 @@ function DeedHand() {
     .map(([k, o]) => [TILES[+k], o] as const)
     .sort(([a], [b]) => {
       const rank = (t: typeof a) => (t.type === 'invest' ? 1 : 0);
-      return rank(a) - rank(b) || a.i - b.i;
+      const rankDiff = rank(a) - rank(b);
+      if (rankDiff) return rankDiff;
+      if (a.type === 'invest' && b.type === 'invest') {
+        return investKindRank.get(a.kind)! - investKindRank.get(b.kind)! || a.i - b.i;
+      }
+      return a.i - b.i;
     });
   const n = mine.length;
   // Minimum 52px visible per card (108 - 56) so flag + at least 2 letters always remain legible.
