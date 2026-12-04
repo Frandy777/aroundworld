@@ -3,7 +3,7 @@ import { COUNTRY, PLAYER_DEFS, TILES, type Tile, type TileId } from '../../share
 import { playVolumePreview } from '../audio';
 import { ICONS, PAL, dieRows, faceRows, facePal, hex, svgParts, type Pal } from '../render/art';
 import { FLAG_PAL, flagRows } from '../render/flags';
-import { badgeRows } from '../render/badges';
+import { badgeRows, spBadgeRows } from '../render/badges';
 import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell } from '../store';
 
 import { LOCALES, locale, setLocale, signedMoney, tileName, useLocale, type RichText } from '../i18n';
@@ -113,6 +113,11 @@ export function Flag({ tile, z = 1 }: { tile: TileId; z?: number }) {
     FLAGS.set(key, rows);
   }
   return <Sprite rows={FLAGS.get(key)!} cls="flag" pal={FLAG_PAL} z={z} />;
+}
+let spBadgeCache: string[] | null = null;
+export function SpBadge({ title, z = 1 }: { title?: string; z?: number }) {
+  spBadgeCache ??= spBadgeRows();
+  return <span className="tile-sp" title={title}><Sprite rows={spBadgeCache} cls="flag" pal={FLAG_PAL} z={z} /></span>;
 }
 export function Named({ tile, z }: { tile: TileId; z?: number }) {
   const copy = useLocale();

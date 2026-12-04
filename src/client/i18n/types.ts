@@ -35,7 +35,7 @@ type UiLabel =
   | 'stakesCasino' | 'luckySubtitle' | 'stakesSubtitle' | 'cashOut' | 'goToJail' | 'collect' | 'allIn' | 'pickNumber'
   | 'feelingLucky' | 'jackpotJail' | 'repeatPairJail' | 'round' | 'endlessRound' | 'paused' | 'menuTooltip' | 'inJail'
   | 'out' | 'off' | 'party' | 'stay' | 'depositBadge' | 'netWorth' | 'cities' | 'investments'
-  | 'mortgagedTooltip' | 'chooseTile' | 'hoverTile' | 'specialCityTooltip' | 'specialBadge' | 'showTile' | 'tile' | 'collapseTile'
+  | 'mortgagedTooltip' | 'chooseTile' | 'hoverTile' | 'specialCityTooltip' | 'showTile' | 'tile' | 'collapseTile'
   | 'showLog' | 'log' | 'collapseLog' | 'bot' | 'jail' | 'closePortfolio' | 'cash' | 'deposit'
   | 'lots' | 'noProperties' | 'investmentsHeading' | 'mortgageBadge' | 'mortgageSuffix' | 'space' | 'showCard' | 'scrollLeft'
   | 'scrollRight' | 'special' | 'widerScreen' | 'widerScreenNote' | 'fullscreenButton' | 'fullscreenKey' | 'rollDice' | 'endTurn'

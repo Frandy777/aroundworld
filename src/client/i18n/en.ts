@@ -407,7 +407,7 @@ const ui: LocaleCatalog['ui'] = {
   stay: 'STAY', depositBadge: 'DEP', netWorth: 'Total net worth',
   cities: 'Cities', investments: 'Investments', mortgagedTooltip: 'Mortgaged',
   chooseTile: 'Click any tile to inspect it.', hoverTile: 'Hover for a quick look.', specialCityTooltip: 'Special city',
-  specialBadge: 'SP', showTile: 'Show Tile Inspector', tile: 'TILE',
+  showTile: 'Show Tile Inspector', tile: 'TILE',
   collapseTile: 'Collapse tile panel', showLog: 'Show Log', log: 'LOG',
   collapseLog: 'Collapse log', bot: 'BOT', jail: 'JAIL',
   closePortfolio: 'Close portfolio', cash: 'CASH', deposit: 'DEPOSIT',

@@ -237,13 +237,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 #pane-tile .hd > span { gap: 6px; }
 #pane-tile .hd .tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pane-tile .hd .tile-sp {
-  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 3px;
-  padding: 1px 5px 0 4px; font: 700 var(--fs-xs) / 16px var(--font);
-  background: var(--navy); color: var(--gold);
-  box-shadow: 0 0 0 2px var(--ink), inset 0 2px rgba(255, 255, 255, 0.08);
-}
-#pane-tile .hd .tile-sp .ic { vertical-align: 0; }
+#pane-tile .hd .tile-sp { margin-left: auto; flex: none; display: inline-flex; align-items: center; }
 #pane-tile .hd small {
   font: 500 var(--fs) / 16px var(--font); text-align: left; opacity: 0.88;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

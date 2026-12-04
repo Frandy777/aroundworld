@@ -66,6 +66,36 @@ const CUSTOM_BADGES: Partial<Record<TileId, () => string[]>> = {
   bbc: bbcBadge,
 };
 
+// 24x16 (22x14 inner + 1px chamfered selout) dark-navy & gold "SP" emblem for special cities.
+const SP_ART = [
+  'BBBBBBBBBBBBBBBBBBBBBB',
+  'BGBBBBBBBBBBBBBBBBBBGB',
+  'BBBBBBBBBBBBBBBBBBBBBB',
+  'BBBBBYYYYYBBYYYYYBBBBB',
+  'BBBBYYBBBBBBYYBBYYBBBB',
+  'BBBBYYBBBBBBYYBBYYBBBB',
+  'BBBBBYYYYBBBYYYYYBBBBB',
+  'BBBBBBBBYYBBYYBBBBBBBB',
+  'BBBBBBBBYYBBYYBBBBBBBB',
+  'BBBBYYYYYBBBYYBBBBBBBB',
+  'BBBBBBBBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBBBBBBBBBBBBB',
+  'BGBBBBBBBBBBBBBBBBBBGB',
+  'BBBBBBBBBBBBBBBBBBBBBB',
+];
+
+export const spBadgeRows = (): string[] => {
+  const shaded = SP_ART.map((row, y) =>
+    [...row].map((c, x) => {
+      let lv: 0 | 1 | 2 | 3 = y === 0 ? 0 : y === 13 ? 3 : y === 12 ? 2 : 1;
+      if (c === 'Y') lv = y <= 4 ? 0 : y >= 9 ? 2 : 1;
+      else if (c === 'B' && y > 0 && SP_ART[y - 1][x] === 'Y') lv = 3;
+      return shadeCell(c, lv);
+    }).join(''),
+  );
+  return frameBadge(shaded);
+};
+
 const INVEST_BADGES: Partial<Record<TileId, BadgeSpec>> = {
   // United Airlines: blue square with sweeping white gridded globe from lower-left.
   'united-airlines': {

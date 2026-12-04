@@ -408,7 +408,7 @@ const ui: LocaleCatalog['ui'] = {
   stay: '滞留', depositBadge: '定期', netWorth: '总净资产',
   cities: '城市', investments: '投资', mortgagedTooltip: '已抵押',
   chooseTile: '点击任意地块查看详情。', hoverTile: '悬停快速预览。', specialCityTooltip: '特殊地标城市',
-  specialBadge: '特', showTile: '展开地块面板', tile: '地块详情',
+  showTile: '展开地块面板', tile: '地块详情',
   collapseTile: '收起地块面板', showLog: '展开日志', log: '对局日志',
   collapseLog: '收起日志', bot: 'AI', jail: '监狱',
   closePortfolio: '关闭资产面板', cash: '现金', deposit: '存款',

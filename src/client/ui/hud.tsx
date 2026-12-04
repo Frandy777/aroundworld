@@ -9,7 +9,7 @@ import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
 import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
 import { money, specialValue, tileName, useLocale } from '../i18n';
-import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, TileSubtitle } from './bits';
+import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, SpBadge, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
 
@@ -160,7 +160,7 @@ function TilePane() {
         <span>
           <Flag tile={t.id} />
           <span className="tile-name" title={name}>{name}</span>
-          {t.type === 'special' && <span className="tile-sp" title={copy.specialCityTooltip}><Icon n="starSm" />{copy.specialBadge}</span>}
+          {t.type === 'special' && <SpBadge title={copy.specialCityTooltip} />}
         </span>
         <small><TileSubtitle tile={t} compact /></small>
       </div>
