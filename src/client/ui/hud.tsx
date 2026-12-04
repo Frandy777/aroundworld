@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MONOPOLY_RENT_BONUS, TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
@@ -475,11 +475,31 @@ export function Hud() {
 export function Tip() {
   const locale = useLocale(), { ui: copy } = locale;
   const t = useCell(hoveredTileTip);
+  const tipRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (!t || !el) return;
+    el.style.left = '0px';
+    el.style.top = '0px';
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const pad = 8, aboveGap = 14, sideRight = 56, sideLeft = 32;
+    const aboveTop = t.y - h - aboveGap;
+    let left: number, top: number;
+    if (aboveTop >= pad) {
+      // Place above the cursor hotspot (y=0 on our custom cursors) so enlarged OS pointers never cover the label.
+      left = Math.max(pad, Math.min(t.x - w / 2, innerWidth - w - pad));
+      top = aboveTop;
+    } else {
+      top = Math.max(pad, Math.min(t.y, innerHeight - h - pad));
+      left = t.x + sideRight + w <= innerWidth - pad ? t.x + sideRight : Math.max(pad, t.x - w - sideLeft);
+    }
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+  });
   if (!t || !G.S) return null;
   const S = G.S, tile = TILES[t.tile], o = S.ownedByTile[t.tile], p = o && S.players[o.owner];
-  const left = Math.round(Math.min(t.x + 18, innerWidth - 282)), top = Math.round(Math.min(t.y + 18, innerHeight - 140));
   return (
-    <div id="tip" className="box" style={{ left, top }}>
+    <div id="tip" ref={tipRef} className="box">
       <b><Named tile={tile.id} /></b>{tile.type !== 'public' && <span className="tip-price">{money(tile.price)}</span>}
       {p && <><br /><b className="pl-ref" style={{ '--pc': hex(p.color) } as CSSProperties}>{p.name}</b> {'\u00B7'} {locale.levels[o.level]}{o.mortgaged && copy.mortgageSuffix}</>}
     </div>
