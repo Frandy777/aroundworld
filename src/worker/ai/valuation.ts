@@ -1,7 +1,7 @@
 import {
   BBC_NEWS_BONUS, CHOKE_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
-  OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_BONUS, START_CASH,
+  OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
   TRANSPORT_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
@@ -21,7 +21,9 @@ const cityRents = TILES.map(cityRent);
 
 interface VisitAggregates {
   visits: VisitProbabilities;
-  startVisits: number;
+  startPassVisits: number;
+  startLandVisits: number;
+  startPayoutVisits: number;
   newsVisits: number;
   exchangeVisits: number;
   taxVisits: number[];
@@ -34,9 +36,13 @@ function aggregatesFor(visits: VisitProbabilities): VisitAggregates {
   if (cachedAggregates?.visits === visits) return cachedAggregates;
   const { landProb, passProb } = visits;
   const totalLand = (kind: string) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
+  const startPassVisits = TILES.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] : 0), 0);
+  const startLandVisits = totalLand('start');
   cachedAggregates = {
     visits,
-    startVisits: TILES.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] + landProb[tile.i] : 0), 0),
+    startPassVisits,
+    startLandVisits,
+    startPayoutVisits: (START_PASS_BONUS > 0 ? startPassVisits : 0) + (START_LAND_BONUS > 0 ? startLandVisits : 0),
     newsVisits: totalLand('news'),
     exchangeVisits: totalLand('exchange'),
     taxVisits: TILES.filter((tile) => tile.kind === 'tax').map((tile) => landProb[tile.i]),
@@ -154,7 +160,7 @@ function forecastDeposit(state: GameState, playerIndex: number, forecast: Player
 
 export function valueBoard(state: GameState, visits = getVisits()) {
   const { landProb, passProb, jailRate } = visits;
-  const { startVisits, newsVisits, exchangeVisits, taxVisits, casinoPayouts } = aggregatesFor(visits);
+  const { startPassVisits, startLandVisits, startPayoutVisits, newsVisits, exchangeVisits, taxVisits, casinoPayouts } = aggregatesFor(visits);
   const roundsLeft = remainingRounds(state);
   const effectiveRounds = (1 - DISCOUNT ** roundsLeft) / (1 - DISCOUNT);
   const riskWeight = Math.min(1, roundsLeft / 10);
@@ -207,7 +213,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   const expectedJails = jailRate * alive.length + newsVisits * alive.length * militaryOwners * militaryJailCardCount / NEWS_META.length;
   const expectedDoubles = alive.length * 0.20;
   const passTolls: { tile: number; owner: number; fee: number }[] = [];
-  let bankPayoutsPerRound = alive.length * (startVisits + casinoPayouts);
+  let bankPayoutsPerRound = alive.length * (startPayoutVisits + casinoPayouts);
   let upgradeRate = 0;
   let zurichYield = 0, newYorkYield = 0;
   let zurichOwner = -1, newYorkOwner = -1;
@@ -333,7 +339,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
 
   for (const playerIndex of alive) {
     const forecast = forecasts[playerIndex];
-    forecast.netFlowPerRound += startVisits * START_BONUS
+    forecast.netFlowPerRound += startPassVisits * START_PASS_BONUS + startLandVisits * START_LAND_BONUS
       - (taxVisits[0] ?? 0) * (TAX_FLAT_CITY_RATE * forecast.cities + TAX_FLAT_INVEST_RATE * forecast.investments)
       - (taxVisits[1] ?? 0) * TAX_PERCENT_CASH_RATE * forecast.effectiveCash;
     const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - 6) / 24));

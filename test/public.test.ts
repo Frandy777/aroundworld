@@ -1,5 +1,5 @@
 // Public tile effects on landing (only START also pays on the way past).
-//   START      — collect a bonus when you pass or stop here.
+//   START      — collect the pass bonus when passing and the land bonus when stopping here.
 //   Jail       — jailed players are sent here and skip their next turn; stopping is just a visit.
 //   Go To Jail — sends you to jail.
 //   Exchange   — collect a dividend per investment owned.
@@ -17,8 +17,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND, NIGHTCLUB_FEE, START_BONUS,
-  START_CASH, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
+  BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND, NIGHTCLUB_FEE,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
   VOLUNTARY_MORTGAGE_RATE, answer, asked, cash, draw, give, goto, idle, idler, kindAt, playUntil, putAt, roll, seize, setCash,
   setDep, start, tileAt,
 } from './harness.ts';
@@ -30,17 +30,17 @@ const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky
 const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'stakes');
 const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), CR = tileAt('china-railway'), BBC = tileAt('bbc');
 
-test('START pays its bonus on pass and on stop', async () => {
+test('START pays its pass bonus on pass and its land bonus on stop', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   putAt(g, A, TILE_COUNT - 2); // New Delhi — two steps before START
   await roll(g, h, [1, 2]); // passes START, lands on Wellington
-  assert.equal(cash(g, A), START_CASH + START_BONUS);
+  assert.equal(cash(g, A), START_CASH + START_PASS_BONUS);
   await answer(g, h, false); // Wellington deed
 
   await idle(g, h);
-  await goto(g, h, A, START); // stopping collects the same
-  assert.equal(cash(g, A), START_CASH + 2 * START_BONUS);
+  await goto(g, h, A, START); // stopping collects the land bonus
+  assert.equal(cash(g, A), START_CASH + START_PASS_BONUS + START_LAND_BONUS);
 });
 
 test('Jail: stopping is just a visit; Go To Jail jails you and costs the next turn', async () => {
@@ -174,7 +174,7 @@ test('Area 51 teleports to a random tile and resolves its effect', async () => {
   await draw(g, h, [1]); // first tile of the draw order: START
   await goto(g, h, A, AREA51);
   assert.equal(g.S.players[A].tile, START);
-  assert.equal(cash(g, A), START_CASH + START_BONUS, 'the destination effect applies — once');
+  assert.equal(cash(g, A), START_CASH + START_LAND_BONUS, 'the destination effect applies — once');
 });
 
 test('Casino (lucky): a hit on the picked number pays out', async () => {

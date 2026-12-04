@@ -20,8 +20,8 @@ const PROFILES = {
   confirm: { games: 192, rolloutsPerAction: 16, finalistRollouts: 16, probeRollouts: 24 },
 };
 const SUITES = {
-  standard: ['balance', 'meta'],
-  full: ['balance', 'meta', 'balance-2p', 'ladder'],
+  standard: ['balance', 'balance-3p', 'meta'],
+  full: ['balance', 'balance-3p', 'meta', 'balance-2p', 'ladder'],
 } as const;
 const STUDY_LINEUPS: Record<Exclude<Study, 'balance'>, AgentSpec[]> = {
   meta: ['rollout:rational', 'rollout:averse', 'rollout:gambler', 'rollout:shark'],
@@ -64,12 +64,14 @@ Options
   --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
   --params FILE.json          Apply a validated balance override for this run
+  --override JSON             Apply an inline balance override (incompatible with --params and --sweep)
   --label NAME                Record a run label and default to ${DEFAULT_OUTPUT_DIRECTORY}/runs/<timestamp>-<label>
-  --suite standard|full       Standard runs limited 4p balance and meta. Full adds 2p balance and ladder.
+  --suite standard|full       Standard runs 4p balance, 3p balance, and meta. Full adds 2p balance and ladder.
+                             Both use the selected --mode (default limited).
                              Incompatible with --study, --agents, --players, --diff, and --sweep.
   --sweep FILE1.json,FILE2.json
                              Compare overlays on common seeds, running a default baseline if --vs is omitted.
-                             Incompatible with --params, --diff, and --suite.
+                             Incompatible with --params, --override, --diff, and --suite.
   --out DIR                   Output directory (default ${DEFAULT_OUTPUT_DIRECTORY}, or derived from --label)
   --vs PATH                   Baseline report JSON, or a baseline suite directory with --suite
   --diff                      Print a diff of two existing reports and write diff.md if --out is supplied
@@ -84,6 +86,7 @@ Aliases
 
 Examples
   npm run balance -- --profile quick --params tuning.json --vs baseline/balance.json
+  npm run balance -- --profile quick --override '{"economy":{"startCash":22000}}'
   npm run balance -- --profile quick --sweep rent.json,cash.json --label screening
   npm run balance -- --profile confirm --suite standard --params tuning.json --vs baseline-suite
 `;
@@ -162,14 +165,16 @@ async function gitOutput(...args: string[]): Promise<string | null> {
 type RunParameters = Pick<ReportMeta, 'paramsPath' | 'paramsOverrides' | 'balance'>;
 type RunProvenance = Omit<ReportMeta, keyof RunParameters>;
 
-async function readParameters(path: string | undefined): Promise<RunParameters> {
-  if (path === undefined) return { paramsPath: null, paramsOverrides: null, balance: BALANCE };
-  const paramsPath = resolve(path);
+async function readParameters(path?: string, inlineOverride?: string): Promise<RunParameters> {
+  const paramsPath = path === undefined ? null : resolve(path);
   try {
-    const { overrides, balance } = resolveRunParameters(JSON.parse(await readFile(paramsPath, 'utf8')));
+    const json = paramsPath === null ? inlineOverride : await readFile(paramsPath, 'utf8');
+    if (json === undefined) return { paramsPath: null, paramsOverrides: null, balance: BALANCE };
+    const { overrides, balance } = resolveRunParameters(JSON.parse(json));
     return { paramsPath, paramsOverrides: overrides, balance };
   } catch (error) {
-    throw new Error(`Cannot read balance parameters ${paramsPath}: ${balanceErrorMessage(error)}`);
+    const source = paramsPath === null ? 'Invalid --override' : `Cannot read balance parameters ${paramsPath}`;
+    throw new Error(`${source}: ${balanceErrorMessage(error)}`);
   }
 }
 
@@ -219,8 +224,9 @@ async function runSuite(
   }));
   const rows: string[][] = [], scorecards: string[] = [], diffs: string[] = [];
   for (const name of names) {
-    const lineup = name === 'balance-2p'
-      ? resolveStudyAndAgents('balance', '2', undefined) : resolveStudyAndAgents(name, undefined, undefined);
+    const lineup = name === 'balance-2p' || name === 'balance-3p'
+      ? resolveStudyAndAgents('balance', name === 'balance-2p' ? '2' : '3', undefined)
+      : resolveStudyAndAgents(name, undefined, undefined);
     const path = baselinePath(name);
     const baseline = path ? await readBalanceReport(path) : undefined;
     const { report, diff } = await runStudy({ ...config, ...lineup }, meta, join(outputDirectory, name), quiet, baseline);
@@ -243,9 +249,9 @@ async function runSweep(
 ): Promise<void> {
   const paths = sweep.split(',').map((path) => path.trim());
   if (paths.some((path) => !path)) throw new Error('--sweep requires a comma-separated list of parameter JSON files');
-  const candidates = await Promise.all(paths.map(readParameters));
+  const candidates = await Promise.all(paths.map((path) => readParameters(path)));
   const baseline = baselinePath !== undefined ? await readBalanceReport(baselinePath) : (await runStudy(
-    config, { ...provenance, ...await readParameters(undefined) }, join(outputDirectory, 'baseline'), quiet,
+    config, { ...provenance, ...await readParameters() }, join(outputDirectory, 'baseline'), quiet,
   )).report;
   const baselineScorecard = evaluateScorecard(baseline);
   const baselineName = baselinePath === undefined ? '[Baseline](baseline/balance.md)' : 'Baseline';
@@ -281,7 +287,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
       'finalist-rollouts': { type: 'string' }, 'probe-rollouts': { type: 'string' },
       'horizon-rounds': { type: 'string' }, horizon: { type: 'string' },
       'max-rollout-steps': { type: 'string' }, out: { type: 'string' }, 'out-dir': { type: 'string' },
-      params: { type: 'string' }, label: { type: 'string' }, profile: { type: 'string' },
+      params: { type: 'string' }, override: { type: 'string' }, label: { type: 'string' }, profile: { type: 'string' },
       suite: { type: 'string' }, sweep: { type: 'string' },
       vs: { type: 'string' }, diff: { type: 'boolean' }, quiet: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
@@ -303,7 +309,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     return;
   }
   if (positionals.length) throw new Error('Positional paths require --diff');
-  const { suite, sweep, vs, params, label = null, quiet = false } = values;
+  const { suite, sweep, vs, params, override, label = null, quiet = false } = values;
   const profile = values.profile ?? 'standard';
   if (profile !== 'quick' && profile !== 'standard' && profile !== 'confirm') {
     throw new Error('--profile must be quick, standard, or confirm');
@@ -314,6 +320,8 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     if (conflict) throw new Error(`--suite cannot be combined with --${conflict}`);
   }
   if (sweep !== undefined && params !== undefined) throw new Error('--sweep cannot be combined with --params');
+  if (override !== undefined && params !== undefined) throw new Error('--override cannot be combined with --params');
+  if (override !== undefined && sweep !== undefined) throw new Error('--override cannot be combined with --sweep');
   if (vs !== undefined && !vs.trim()) throw new Error(suite ? '--vs requires a baseline suite directory' : '--vs requires a baseline JSON path');
   if (label !== null && !label.trim()) throw new Error('--label requires a non-empty name');
   const defaults = PROFILES[profile];
@@ -324,7 +332,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     study,
     games: integer(values.games, defaults.games, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
     workers: integer(values.workers, DEFAULT_WORKERS, 'workers'),
-    settings: { mode: suite === 'standard' ? 'limited' : mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
+    settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
     agents,
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
     rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, defaults.rolloutsPerAction, 'rollouts-per-action'),
@@ -340,7 +348,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   const [gitSha, gitStatus] = await Promise.all([gitOutput('rev-parse', '--short', 'HEAD'), gitOutput('status', '--porcelain')]);
   const provenance: RunProvenance = { createdAt, label, gitSha, gitDirty: gitStatus === null ? null : gitStatus !== '' };
   if (sweep !== undefined) return runSweep(sweep, config, provenance, outputDirectory, quiet, vs);
-  const meta = { ...provenance, ...await readParameters(params) };
+  const meta = { ...provenance, ...await readParameters(params, override) };
   if (suite !== undefined) return runSuite(suite, config, meta, outputDirectory, quiet, vs);
   const baseline = vs === undefined ? undefined : await readBalanceReport(vs);
   await runStudy(config, meta, outputDirectory, quiet, baseline);

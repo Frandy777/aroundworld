@@ -253,6 +253,9 @@ export interface BatchTelemetry {
   completedRoundDistribution: Distribution;
   firstBankruptcyGames: number;
   firstBankruptcyRound: Distribution | null;
+  bankruptcyMilestones: { order: number; games: number; round: Distribution | null }[];
+  lastSurvivorByRound: { maxRounds: number; games: number; rate: number }[];
+  meanBankruptciesPerGame: number;
   roundCurves: { round: number; games: number; meanCash: number; meanNetWorth: number; meanGini: number; meanAlive: number }[];
   fairness: {
     byTurnOrderSlot: Fairness[];
@@ -260,6 +263,14 @@ export interface BatchTelemetry {
     byAgent: Partial<Record<AgentSpec, Fairness>>;
   };
   ledger: Ledger;
+  ledgerMacro: {
+    bankPrintPerGame: { total: number; start: number; exchange: number; specialAndInvest: number; other: number };
+    recurringSinkPerGame: number;
+    capexPerGame: number;
+    financingNetPerGame: number;
+    netNonCapexPerGame: number;
+    postExpansionCashDriftPerRound: number | null;
+  };
   tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investKind: InvestKind | null })[];
   byTileType: Record<TileType, TileBalance>;
   byRegion: Record<RegionKey, TileBalance>;
@@ -296,7 +307,7 @@ export interface ReportMeta {
 }
 
 export interface BalanceReport {
-  schemaVersion: 5;
+  schemaVersion: 6;
   config: Omit<SimConfig, 'workers' | 'balanceOverride'>;
   meta: ReportMeta;
   summary: BatchTelemetry;

@@ -33,9 +33,11 @@ export const TILE_METRICS = [
 type RoundStats = Pick<BatchTelemetry['roundDistribution'], 'median' | 'mean'>;
 type AgentStats = Pick<Fairness, 'completedGames' | 'wins' | 'winRate' | 'meanRank' | 'bankruptcyRate' | 'meanFinalNetWorth'>;
 export type CashFlow = Pick<LedgerFlow, 'bankIn' | 'bankOut' | 'estateLiquidationIn'>;
-export type TileStats = Pick<TileBalance, typeof TILE_METRICS[number][1] | 'earlyBuyerWinRateAdded' | 'earlyBuyerObservations' | 'lowSampleEarlyBuyer'>;
+export type TileStats = Pick<TileBalance, typeof TILE_METRICS[number][1] | 'earlyBuyerWinRateAdded' | 'earlyBuyerObservations' | 'lowSampleEarlyBuyer'>
+  & Partial<Pick<TileBalance, 'meanPeakLevel'>>;
 type TileRow = TileStats & { tileIndex: number; name: string };
-type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankruptcyGames'> & {
+type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankruptcyGames'> &
+  Partial<Pick<BatchTelemetry, 'bankruptcyMilestones' | 'lastSurvivorByRound' | 'meanBankruptciesPerGame' | 'roundCurves' | 'ledgerMacro'>> & {
   outcomes: Pick<BatchTelemetry['outcomes'], 'lastSurvivor' | 'roundLimit'>;
   roundDistribution: RoundStats;
   firstBankruptcyRound: Pick<RoundStats, 'median'> | null;
@@ -73,7 +75,7 @@ export type DiffGame = Pick<GameTelemetry, 'gameIndex' | 'seed' | 'agentsBySeat'
 };
 
 export interface BalanceDiffInput {
-  schemaVersion: 3 | 4 | 5;
+  schemaVersion: 3 | 4 | 5 | 6;
   config: Pick<BalanceReport['config'], 'study' | 'games' | 'seed' | 'settings' | 'agents' | 'maxSimRounds'>;
   meta?: Partial<ReportMeta>;
   summary: DiffSummary;
@@ -90,6 +92,8 @@ const hasNullableNumbers = (value: Record<string, unknown>, keys: readonly strin
   keys.every((key) => isNullableNumber(value[key]));
 const valuesMatch = (value: unknown, check: (entry: unknown) => boolean) =>
   isRecord(value) && Object.values(value).every(check);
+const optionalRowsMatch = (value: unknown, check: (entry: unknown) => boolean) =>
+  value === undefined || (Array.isArray(value) && value.every(check));
 
 function isAgentStats(value: unknown): boolean {
   return hasNumbers(value, ['completedGames', 'wins', 'bankruptcyRate', 'meanFinalNetWorth'])
@@ -101,6 +105,7 @@ function isAgentStats(value: unknown): boolean {
 function isTileStats(value: unknown): value is Record<string, unknown> {
   return hasNumbers(value, ['earlyBuyerObservations', ...TILE_METRICS.filter(([, , unit]) => unit === 'number').map(([, key]) => key)])
     && hasNullableNumbers(value, ['earlyBuyerWinRateAdded', ...TILE_METRICS.filter(([, , unit]) => unit !== 'number').map(([, key]) => key)])
+    && (!Object.hasOwn(value, 'meanPeakLevel') || isNumber(value.meanPeakLevel))
     && typeof value.lowSampleEarlyBuyer === 'boolean';
 }
 
@@ -170,8 +175,8 @@ function validateMeta(meta: unknown): void {
 
 function validateReport(report: unknown): asserts report is SavedBalanceDiffInput {
   if (!isRecord(report)) throw new Error('expected a balance report object');
-  if (report.schemaVersion !== 3 && report.schemaVersion !== 4 && report.schemaVersion !== 5) {
-    throw new Error(`unsupported balance report schema version ${report.schemaVersion ?? '(missing)'} (expected 3, 4, or 5)`);
+  if (report.schemaVersion !== 3 && report.schemaVersion !== 4 && report.schemaVersion !== 5 && report.schemaVersion !== 6) {
+    throw new Error(`unsupported balance report schema version ${report.schemaVersion ?? '(missing)'} (expected 3, 4, 5, or 6)`);
   }
   if (Object.hasOwn(report, 'meta')) validateMeta(report.meta);
   const { config, summary, games } = report;
@@ -188,6 +193,15 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     || !hasNumbers(summary.roundDistribution, ['median', 'mean'])
     || !(summary.firstBankruptcyRound === null || hasNumbers(summary.firstBankruptcyRound, ['median']))) {
     throw new Error('invalid game counts or pacing summary');
+  }
+  const { bankruptcyMilestones, lastSurvivorByRound, meanBankruptciesPerGame, roundCurves, ledgerMacro } = summary;
+  if (!optionalRowsMatch(bankruptcyMilestones, (milestone) =>
+    hasNumbers(milestone, ['order', 'games']) && (milestone.round === null
+      || hasNumbers(milestone.round, ['min', 'p10', 'p25', 'median', 'mean', 'p75', 'p90', 'max'])))
+    || !optionalRowsMatch(lastSurvivorByRound, (milestone) => hasNumbers(milestone, ['maxRounds', 'games', 'rate']))
+    || (meanBankruptciesPerGame !== undefined && !isNumber(meanBankruptciesPerGame))
+    || !optionalRowsMatch(roundCurves, (slice) => hasNumbers(slice, ['round', 'games', 'meanCash', 'meanNetWorth', 'meanGini', 'meanAlive']))) {
+    throw new Error('invalid pacing milestones or round curves');
   }
   const schemaVersion = report.schemaVersion;
   const playerCount = config.agents.length;
@@ -211,6 +225,9 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     || !valuesMatch(ledger.categories, (flow) => hasNumbers(flow, CASH_FIELDS))) {
     throw new Error('invalid cash ledger');
   }
+  if (ledgerMacro !== undefined && (!hasNumbers(ledgerMacro, ['recurringSinkPerGame', 'capexPerGame', 'financingNetPerGame', 'netNonCapexPerGame'])
+    || !hasNumbers(ledgerMacro.bankPrintPerGame, ['total', 'start', 'exchange', 'specialAndInvest', 'other'])
+    || !isNullableNumber(ledgerMacro.postExpansionCashDriftPerRound))) throw new Error('invalid macro cash ledger');
   if (!isRecord(subsystemRates) || !hasNullableNumbers(subsystemRates, SUBSYSTEM_METRICS.map(([, key]) => key))
     || !isRecord(subsystemRates.casino)) {
     throw new Error('invalid subsystem rates');
