@@ -1,7 +1,7 @@
 import {
   BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKE_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
-  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_BONUS, START_CASH, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -90,7 +90,9 @@ const specials: LocaleCatalog['specials'] = {
 };
 
 const publicEffects: LocaleCatalog['publicEffects'] = {
-  start: `经过或停留起点时领取 ${dollars(START_BONUS)}。`,
+  start: START_PASS_BONUS === START_LAND_BONUS
+    ? `经过或停留起点时领取 ${dollars(START_LAND_BONUS)}。`
+    : `经过起点领取 ${dollars(START_PASS_BONUS)}，停留起点领取 ${dollars(START_LAND_BONUS)}。`,
   jail: '入狱玩家被送至此格并跳过下一回合。正常停留不会入狱；入狱期间无法收取费用。',
   gojail: '停留于此将立即被送进监狱。',
   exchange: `停留于此从银行领取（持有投资数量 × ${dollars(EXCHANGE_DIVIDEND)}）股息。`,
@@ -150,7 +152,9 @@ const rules: LocaleCatalog['rules'] = {
     { k: 'paragraph', parts: ['包括交通公司、建筑公司、军事基地、战略要道、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
     { k: 'heading', text: '公共地块' },
     { k: 'list', items: [
-      [B('起点：'), `经过或停留领取 ${money(START_BONUS)}。`],
+      [B('起点：'), START_PASS_BONUS === START_LAND_BONUS
+        ? `经过或停留领取 ${money(START_LAND_BONUS)}。`
+        : `经过领取 ${money(START_PASS_BONUS)}，停留领取 ${money(START_LAND_BONUS)}。`],
       [B('交易所：'), `领取持有投资数 × ${money(EXCHANGE_DIVIDEND)} 股息。`],
       [B('税务局：'), `第一处收 城市数 × ${money(TAX_FLAT_CITY_RATE)} + 投资数 × ${money(TAX_FLAT_INVEST_RATE)}；第二处收 现金 ${percent(TAX_PERCENT_CASH_RATE)} + 定期存款 ${percent(TAX_PERCENT_DEPOSIT_RATE)}。`],
       [B('赌场：'), '下注掷骰博取高额回报，触发特定条件可能进监狱。'],

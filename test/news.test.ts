@@ -20,7 +20,7 @@
 //  public.test / invest.test.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH } from './harness.ts';
+import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, START_LAND_BONUS } from './harness.ts';
 
 const NEWS_T = kindAt('news'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
@@ -262,7 +262,7 @@ test('Action: Homecoming sends transport owners to START and charges $1,000', as
   await draw(g, h, [CARD.homecoming]);
   await goto(g, h, A, NEWS_T);
   assert.equal(g.S.players[B].tile, 0, 'moved to START');
-  assert.equal(cash(g, B), START_CASH + 3000 - 1000, 'collects START, pays the fare');
+  assert.equal(cash(g, B), START_CASH + START_LAND_BONUS - 1000, 'collects START, pays the fare');
 });
 
 test('Action: Shoddy Construction — a builder lowers one of their built cities', async () => {

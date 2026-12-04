@@ -89,8 +89,10 @@ export function evaluateScorecard({ config, summary }: BalanceDiffInput): Scorec
   }
 
   if (study === 'balance') {
-    if (settings.mode === 'endless' || settings.rounds >= 100) {
-      const rate = summary.firstBankruptcyGames / summary.games;
+    const rate = summary.firstBankruptcyGames / summary.games;
+    if (settings.mode === 'endless') {
+      threshold('First bankruptcy rate', rate, 0.95, 0.80);
+    } else if (settings.rounds >= 100) {
       add('First bankruptcy rate', percent(rate), '35.0–90.0%', rate >= 0.35 && rate <= 0.90 ? 'pass'
         : rate >= 0.20 && rate <= 0.98 ? 'warn' : 'fail');
     }

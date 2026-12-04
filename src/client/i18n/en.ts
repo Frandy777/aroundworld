@@ -1,7 +1,7 @@
 import {
   BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKE_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
-  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_BONUS, START_CASH, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -89,7 +89,9 @@ const specials: LocaleCatalog['specials'] = {
 };
 
 const publicEffects: LocaleCatalog['publicEffects'] = {
-  start: `Collect ${dollars(START_BONUS)} when you pass or stop here.`,
+  start: START_PASS_BONUS === START_LAND_BONUS
+    ? `Collect ${dollars(START_LAND_BONUS)} when you pass or stop here.`
+    : `Collect ${dollars(START_PASS_BONUS)} when passing here, or ${dollars(START_LAND_BONUS)} when stopping here.`,
   jail: 'Jailed players are sent here and skip their next turn. Stopping here does not jail you. Jailed players collect no fees.',
   gojail: 'Stop here and you are sent to Jail.',
   exchange: `Stop here to collect (investments owned) × ${dollars(EXCHANGE_DIVIDEND)} from the bank.`,
@@ -149,7 +151,9 @@ const rules: LocaleCatalog['rules'] = {
     { k: 'paragraph', parts: ['Transport, Construction, Military, Chokepoints, Oil, Media and Prison Island. Own more of a group to make it stronger.'] },
     { k: 'heading', text: 'PUBLIC TILES' },
     { k: 'list', items: [
-      [B('START:'), ` collect ${money(START_BONUS)} passing or stopping.`],
+      [B('START:'), START_PASS_BONUS === START_LAND_BONUS
+        ? ` collect ${money(START_LAND_BONUS)} passing or stopping.`
+        : ` collect ${money(START_PASS_BONUS)} passing or ${money(START_LAND_BONUS)} stopping.`],
       [B('Exchanges:'), ` investments owned × ${money(EXCHANGE_DIVIDEND)}.`],
       [B('Tax Bureau:'), ` properties × ${money(TAX_FLAT_CITY_RATE)} + investments × ${money(TAX_FLAT_INVEST_RATE)} (1st); ${percent(TAX_PERCENT_CASH_RATE)} of cash + ${percent(TAX_PERCENT_DEPOSIT_RATE)} of deposit (2nd).`],
       [B('Casino:'), ' gamble on the dice — certain rolls can send you to jail.'],

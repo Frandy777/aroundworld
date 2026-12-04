@@ -1,5 +1,5 @@
 import { INVEST_PRICES, REGION_KEYS, TILES, type InvestKind, type RegionKey, type TileId } from '../src/shared/data.ts';
-import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
@@ -185,6 +185,38 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
   };
 }
 
+function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry['ledgerMacro'] {
+  const bankIn = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankIn));
+  const bankOut = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankOut));
+  const start = bankIn('startPass', 'startLand');
+  const exchange = bankIn('exchangeDividend');
+  const specialAndInvest = bankIn('oilPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
+  const other = bankIn('depositInterest', 'newsGain', 'casino');
+  const bankPrint = start + exchange + specialAndInvest + other;
+  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
+  const capex = bankOut('propertyBuy', 'upgrade');
+  const financingNet = bankIn('voluntaryMortgage', 'forcedMortgage', 'depositMaturityPrincipal', 'depositEarlyPrincipal')
+    - bankOut('redeem', 'depositPlacement');
+  // Reconcile the totals before division can introduce floating-point rounding.
+  const residual = ledger.finalCash - ledger.initialCash - (bankPrint - recurringSink - capex + financingNet + ledger.estateLiquidationIn);
+  if (residual !== 0) throw new Error(`Macro cash ledger does not conserve: residual ${residual}`);
+
+  const cashDrifts = games.flatMap(({ finalRound, rounds }) => {
+    const round50 = rounds[49];
+    if (finalRound <= 50 || !round50) return [];
+    return [(sum(rounds.at(-1)!.cash) - sum(round50.cash)) / (finalRound - 50)];
+  });
+  const gameCount = games.length;
+  const bankPrintPerGame = { total: bankPrint / gameCount, start: start / gameCount, exchange: exchange / gameCount,
+    specialAndInvest: specialAndInvest / gameCount, other: other / gameCount };
+  const recurringSinkPerGame = recurringSink / gameCount;
+  return {
+    bankPrintPerGame, recurringSinkPerGame, capexPerGame: capex / gameCount, financingNetPerGame: financingNet / gameCount,
+    netNonCapexPerGame: bankPrintPerGame.total - recurringSinkPerGame,
+    postExpansionCashDriftPerRound: ratio(sum(cashDrifts), cashDrifts.length),
+  };
+}
+
 export function buildReport({ workers: _workers, balanceOverride: _balanceOverride, ...config }: SimConfig, games: GameTelemetry[], meta: ReportMeta): BalanceReport {
   const gameCount = games.length, playerCount = config.agents.length;
   const uniqueAgents = [...new Set(config.agents)];
@@ -195,13 +227,14 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
   const subsystemsByAgent = keyed(uniqueAgents, emptySubsystems);
   const byPrompt: Partial<Record<PromptKind, DecisionTotals>> = {};
   const decisionKeys = Object.keys(decisions) as (keyof DecisionTotals)[];
-  const firstBankruptcies: number[] = [];
+  const bankruptciesByOrder = Array.from({ length: playerCount }, (): number[] => []);
 
   const fairnessRecords = [...seatCounts, ...slotCounts, ...Object.values(agentCounts)];
   for (const game of games) {
     for (const record of fairnessRecords) record.winSamples.push({ num: 0, den: 0 });
     outcomes[game.outcome]++;
-    if (game.firstBankruptcyRound !== null) firstBankruptcies.push(game.firstBankruptcyRound);
+    game.bankruptRounds.filter((round) => round > 0).sort((left, right) => left - right)
+      .forEach((round, index) => bankruptciesByOrder[index].push(round));
     for (const [index, row] of game.finalRank.entries()) {
       const records = [seatCounts[row.player], slotCounts[game.turnOrder.indexOf(row.player)], agentCounts[game.agentsBySeat[row.player]]];
       for (const record of records) recordFairness(record, game, row.player, index + 1, row.netWorth);
@@ -225,11 +258,19 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
   const experiences = games.flatMap((game) => game.players);
   const turns = sum(experiences.map((player) => player.turns));
   const skippedTurns = keyed(SKIP_CAUSES, (cause) => sum(experiences.map((player) => player.skips[cause])));
+  const bankruptcyMilestones = bankruptciesByOrder.slice(0, -1).map((rounds, index) => ({
+    order: index + 1, games: rounds.length, round: rounds.length ? distribution(rounds) : null,
+  }));
+  const lastSurvivorByRound = [150, 200].map((maxRounds) => {
+    const finishes = completed.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= maxRounds).length;
+    return { maxRounds, games: finishes, rate: finishes / gameCount };
+  });
   const summary: BatchTelemetry = {
     games: gameCount, outcomes, completionRate: completed.length / gameCount, truncationRate: outcomes.truncated / gameCount,
     roundDistribution: distribution(games.map((game) => game.finalRound)),
-    completedRoundDistribution: distribution(games.map((game) => game.completedRounds)), firstBankruptcyGames: firstBankruptcies.length,
-    firstBankruptcyRound: firstBankruptcies.length ? distribution(firstBankruptcies) : null,
+    completedRoundDistribution: distribution(games.map((game) => game.completedRounds)),
+    firstBankruptcyGames: bankruptcyMilestones[0].games, firstBankruptcyRound: bankruptcyMilestones[0].round,
+    bankruptcyMilestones, lastSurvivorByRound, meanBankruptciesPerGame: sum(bankruptciesByOrder.map((rounds) => rounds.length)) / gameCount,
     roundCurves: CURVE_ROUNDS.flatMap((round) => {
       const slices = games.flatMap((game) => game.rounds[round - 1] ?? []);
       if (!slices.length) return [];
@@ -238,7 +279,7 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
         meanGini: sum(slices.map((slice) => slice.gini)) / slices.length, meanAlive: sum(slices.map((slice) => slice.alive)) / slices.length }];
     }),
     fairness: { bySeat: seatCounts.map(fairness), byTurnOrderSlot: slotCounts.map(fairness), byAgent: keyed(uniqueAgents, (agent) => fairness(agentCounts[agent])) },
-    ledger, ...aggregateTiles(games, playerCount), subsystems, subsystemRates: subsystemRates(subsystems),
+    ledger, ledgerMacro: summarizeLedger(ledger, games), ...aggregateTiles(games, playerCount), subsystems, subsystemRates: subsystemRates(subsystems),
     subsystemsByAgent, subsystemRatesByAgent: keyed(uniqueAgents, (agent) => subsystemRates(subsystemsByAgent[agent])),
     fun: {
       nontrivialDecisionsPerGame: decisions.nontrivial / gameCount, decisions: decisionBalance(decisions),
@@ -267,7 +308,7 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
       meanPlayerMaxConsecutiveHelplessRounds: sum(experiences.map((player) => player.maxConsecutiveHelplessRounds)) / experiences.length,
     },
   };
-  return { schemaVersion: 5, config, meta, summary, games };
+  return { schemaVersion: 6, config, meta, summary, games };
 }
 
 type Cell = string | number;
@@ -315,12 +356,17 @@ function orderedAgents(byAgent: Partial<Record<AgentSpec, Fairness>>): [AgentSpe
 }
 
 function pacingSection(summary: BatchTelemetry): string {
+  const [byRound150, byRound200] = summary.lastSurvivorByRound;
   return section('Pacing', [
-    `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy.`,
+    `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy. The batch averaged ${number(summary.meanBankruptciesPerGame)} bankruptcies per game.`,
+    `Last-survivor finishes across all games were ${percent(byRound150.rate)} at ≤150r, ${percent((byRound200.games - byRound150.games) / summary.games)} after 150r through 200r, and ${percent(byRound200.rate)} at ≤200r.`,
     table(['Milestone', 'Min', 'P10', 'P25', 'Median', 'Mean', 'P75', 'P90', 'Max'], [
       ['Final round', ...Object.values(summary.roundDistribution).map(number)],
       ['Completed rounds', ...Object.values(summary.completedRoundDistribution).map(number)],
-      ['First bankruptcy', ...(summary.firstBankruptcyRound ? Object.values(summary.firstBankruptcyRound).map(number) : Array<string>(8).fill('—'))],
+      ...summary.bankruptcyMilestones.map(({ order, games, round }) => [
+        `${['1st', '2nd', '3rd'][order - 1]} bankruptcy (${games}/${summary.games})`,
+        ...(round ? Object.values(round).map(number) : Array<string>(8).fill('—')),
+      ]),
     ]),
     table(['Round', 'Games observed', 'Mean cash/player', 'Mean net worth/player', 'Mean Gini', 'Mean alive'],
       summary.roundCurves.filter((slice) => slice.games > 0).map((slice) => [slice.round, slice.games, number(slice.meanCash), number(slice.meanNetWorth), number(slice.meanGini), number(slice.meanAlive)])),
@@ -360,9 +406,24 @@ function agentStandingsSection(agents: [AgentSpec, Fairness][], summary: BatchTe
 }
 
 function ledgerSection(summary: BatchTelemetry): string {
-  const { ledger } = summary;
+  const { ledger, ledgerMacro } = summary;
+  const { bankPrintPerGame } = ledgerMacro;
   return section('Cash ledger', [
     `Initial cash ${number(ledger.initialCash)} + bank inflows ${number(ledger.bankIn)} − bank outflows ${number(ledger.bankOut)} + estate liquidation ${number(ledger.estateLiquidationIn)} = final cash ${number(ledger.finalCash)}. Total residual ${number(ledger.residual)}. Largest per-player residual ${number(ledger.maxPlayerResidual)}.`,
+    '### Macro cash flow (per game)',
+    table(['Cash flow', 'Amount'], [
+      ['Bank printing', number(bankPrintPerGame.total)],
+      ['↳ START', number(bankPrintPerGame.start)],
+      ['↳ Exchange dividends', number(bankPrintPerGame.exchange)],
+      ['↳ Special and investment payouts', number(bankPrintPerGame.specialAndInvest)],
+      ['↳ Other printing', number(bankPrintPerGame.other)],
+      ['Recurring bank sinks', number(ledgerMacro.recurringSinkPerGame)],
+      ['Net non-CapEx flow', number(ledgerMacro.netNonCapexPerGame)],
+      ['Board CapEx', number(ledgerMacro.capexPerGame)],
+      ['Financing churn (net)', number(ledgerMacro.financingNetPerGame)],
+      ['Estate liquidation', number(ledger.estateLiquidationIn / summary.games)],
+      ['Post-R50 table cash drift/round', number(ledgerMacro.postExpansionCashDriftPerRound)],
+    ]),
     table(['Category', 'Bank in', 'Bank out', 'Between players', 'Estate liquidation', 'Net table cash'],
       LEDGER_CATEGORIES.map((key) => {
         const entry = ledger.categories[key];
