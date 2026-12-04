@@ -3,6 +3,7 @@ import { COUNTRY, PLAYER_DEFS, TILES, type Tile, type TileId } from '../../share
 import { playVolumePreview } from '../audio';
 import { ICONS, PAL, dieRows, faceRows, facePal, hex, svgParts, type Pal } from '../render/art';
 import { FLAG_PAL, flagRows } from '../render/flags';
+import { badgeRows } from '../render/badges';
 import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell } from '../store';
 
 import { LOCALES, locale, setLocale, signedMoney, tileName, useLocale, type RichText } from '../i18n';
@@ -105,9 +106,13 @@ export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 }) {
 const FLAGS = new Map<string, string[]>();
 export function Flag({ tile, z = 1 }: { tile: TileId; z?: number }) {
   const code = COUNTRY[tile];
-  if (!code) return null;
-  if (!FLAGS.has(code)) FLAGS.set(code, flagRows(code));
-  return <Sprite rows={FLAGS.get(code)!} cls="flag" pal={FLAG_PAL} z={z} />;
+  const key = code ?? tile;
+  if (!FLAGS.has(key)) {
+    const rows = code ? flagRows(code) : badgeRows(tile);
+    if (!rows) return null;
+    FLAGS.set(key, rows);
+  }
+  return <Sprite rows={FLAGS.get(key)!} cls="flag" pal={FLAG_PAL} z={z} />;
 }
 export function Named({ tile, z }: { tile: TileId; z?: number }) {
   const copy = useLocale();
