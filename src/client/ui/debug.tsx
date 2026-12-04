@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
@@ -11,7 +11,7 @@ import { POS } from '../render/layout';
 import { camera, controls, dirtyShadow, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
 import { clock, wallHour } from '../render/sky';
 import { FOCUS_VIEW, loop, playStrike } from '../stage';
-import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
+import { G, actionBtn, hudLive, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
 import { Slider } from './bits';
 import { openAlert, openAsk, openNews, openNotice } from './open';
 
@@ -171,9 +171,17 @@ const TABS = ['scene', 'game', 'cards'] as const;
 
 export function Debug() {
   const { ui: copy } = useLocale();
-  const { view, room } = useCell(session), sel = useCell(selectedTile);
+  const { view, room } = useCell(session), sel = useCell(selectedTile), live = useCell(hudLive);
   const [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number]>('scene'), [tile, setTile] = useState(1), [, setTick] = useState(0), [busy, setBusy] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  // In a game the CSS default (top-left) sits on the round card, so the undragged dock homes under the players row:
+  // dock-panel top (HUD bottom + the HUD's 8px gap), left edge aligned with the first player card.
+  const [home, setHome] = useState<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!live) { setHome(null); return; }
+    const hud = document.querySelector('#top-hud')?.getBoundingClientRect(), players = document.querySelector('#players')?.getBoundingClientRect();
+    if (hud && players) setHome({ x: players.left, y: hud.bottom + 8 });
+  }, [live]);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; baseX: number; baseY: number; moved: boolean } | null>(null);
   const dragMoved = useRef(false);
   useEffect(() => { if (sel >= 0) setTile(sel); }, [sel]);
@@ -184,9 +192,10 @@ export function Debug() {
   }, [open]);
 
   if (!devUrl && !room?.dev) return null;
+  const at = pos ?? home;
   const bump = () => setTick((n) => n + 1), pane = (t: (typeof TABS)[number]) => ({ show: tab === t, tile, setTile });
   return (
-    <aside id="dev" style={pos ? { left: pos.x, top: pos.y } : undefined}>
+    <aside id="dev" style={at ? { left: at.x, top: at.y } : undefined}>
       <div className="dock">
         <button
           className={`btn sm ${open ? 'on' : ''}`}
