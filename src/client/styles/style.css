@@ -68,6 +68,8 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .tagline { margin: 4px 0 0; font: 700 var(--fs-hd) / 36px var(--font); color: var(--mist); text-shadow: 2px 2px 0 var(--ink); }
 .menu { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 .menu .btn { min-width: 300px; }
+.menu-row { display: flex; gap: 8px; }
+.menu-row .btn { flex: 1; min-width: 0; }
 .hint { margin: 0; color: var(--dim); text-shadow: 0 2px 0 var(--ink); }
 .ver { color: var(--dim); opacity: 0.8; text-shadow: 0 2px 0 var(--ink); }
 
@@ -446,5 +448,11 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 .pl-row .nm { flex: 1; min-width: 0; padding-left: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px 6px 14px; background: var(--well); box-shadow: inset 0 -2px var(--ink); }
 .invite .code { flex: 1; font: 700 var(--fs-hd) / 34px var(--font); color: #fff; text-shadow: 2px 2px 0 var(--ink); letter-spacing: 4px; }
+.lobby .bd > .grp:first-child { margin-top: 0; }
+.seat { min-height: 46px; padding: 2px 8px 2px 14px; background: var(--well); box-shadow: inset 4px 0 var(--pc, var(--line)), inset 0 -2px var(--ink); }
+.seat.vacant .face { opacity: 0.45; }
+.opt { align-items: center; min-height: 40px; padding: 2px 8px 2px 14px; background: var(--well); box-shadow: inset 0 -2px var(--ink); }
+.opt .seg { width: 300px; flex: none; }
+.opt .stepper b { min-width: 104px; }

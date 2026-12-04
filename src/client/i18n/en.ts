@@ -382,7 +382,7 @@ const notice: LocaleCatalog['notice'] = ({ player, owed, raised, creditor }) => 
 
 const ordinals = ['1ST', '2ND', '3RD', '4TH'] as const;
 const ui: LocaleCatalog['ui'] = {
-  pageTitle: 'AroundWorld - Pixel Monopoly', language: 'LANGUAGE', switchLanguageTooltip: 'Switch language',
+  pageTitle: 'AroundWorld - Pixel Monopoly', language: 'LANGUAGE', switchLanguageTooltip: 'Switch language', settings: 'SETTINGS',
   viewBoard: 'VIEW BOARD', gotIt: 'GOT IT', ok: 'OK',
   skip: 'SKIP', leave: 'LEAVE', cancel: 'CANCEL',
   howToPlay: 'HOW TO PLAY', helpTooltip: 'How to play', rulesSubtitle: 'AroundWorld rules',
@@ -413,7 +413,7 @@ const ui: LocaleCatalog['ui'] = {
   special: 'SPECIAL', widerScreen: 'WIDER SCREEN NEEDED', widerScreenNote: 'AroundWorld is made for a wide screen. Widen the window or go fullscreen, or play on a wider display.',
   fullscreenButton: 'FULLSCREEN', fullscreenKey: 'F', rollDice: 'ROLL DICE',
   endTurn: 'END TURN', exitFullscreenTooltip: 'Exit fullscreen (F)', fullscreenTooltip: 'Fullscreen (F)',
-  muteSound: 'Mute sound (M)', unmuteSound: 'Unmute sound (M)', soundVolume: 'Sound volume',
+  muteSound: 'Mute sound (M)', unmuteSound: 'Unmute sound (M)', soundVolume: 'SOUND VOLUME',
   mute: 'MUTE', publicTile: 'Public tile', price: 'Price',
   upgrade: 'Upgrade', lotValue: 'Lot value', levelHeading: 'LEVEL',
   rentHeading: 'RENT', specialValue: 'X', notUpgradable: 'Not upgradable',
@@ -427,7 +427,7 @@ const ui: LocaleCatalog['ui'] = {
   addBot: '+ BOT', host: 'HOST', offline: 'OFFLINE',
   remove: 'REMOVE', copied: 'COPIED!', lobby: 'LOBBY',
   extraPlayerNeeded: 'NEED 1 MORE PLAYER', startGame: 'START GAME', waitingHost: 'WAITING FOR HOST',
-  copyCode: 'COPY CODE', copyLink: 'COPY LINK', gameMode: 'GAME MODE',
+  copyCode: 'COPY CODE', copyLink: 'COPY LINK', gameSetup: 'GAME SETUP',
   gameModeLabel: 'Game mode', roundsLabel: 'Rounds', startingCash: 'Starting cash',
   disconnected: 'DISCONNECTED', quitTitle: 'QUIT TO TITLE?', quit: 'QUIT TO TITLE',
   quitNote: "You forfeit the game. Everything you own goes back to the bank and you can't come back to this room.", menu: 'MENU', resume: 'RESUME',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { MAX_PLAYERS, PLAYER_DEFS, START_CASH } from '../../shared/data';
 import { BOT_STRATEGIES, CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
 import type { Settings } from '../../shared/types';
@@ -6,9 +6,9 @@ import { enter, leaveRoom } from '../controller';
 import { send } from '../net';
 import { money, useLocale, type ConnectionError } from '../i18n';
 import { PAL, hex, logo } from '../render/art';
-import { session, useCell } from '../store';
+import { fullscreen, session, useCell } from '../store';
 import { Face, FullBtn, Icon, LangBtn, LangRow, SoundBtn, VolumeRow } from './bits';
-import { Btn, Card } from './dialogs';
+import { Btn, Card, Check } from './dialogs';
 import { openRules } from './open';
 
 const P = PAL;
@@ -67,10 +67,21 @@ function RoomCard({ join, invite, back }: { join: boolean; invite: string; back(
   );
 }
 
+function SettingsCard({ back }: { back(): void }) {
+  const { ui: copy } = useLocale();
+  return (
+    <Card title={copy.settings} dismiss="back" foot={<Btn id="back" cls="primary" onClick={back}>{copy.back}</Btn>}>
+      <div className="field"><label>{copy.soundVolume}</label><VolumeRow /></div>
+      <LangRow />
+      {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
+    </Card>
+  );
+}
+
 export function Title() {
   const { ui: copy } = useLocale();
   const { view } = useCell(session);
-  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | null>(invite ? 'join' : null);
+  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | 'settings' | null>(invite ? 'join' : null);
   const back = () => { setDialog(null); setInvite(''); };
   useEffect(() => { if (view !== 'title') back(); }, [view]);
   return (
@@ -82,14 +93,18 @@ export function Title() {
           <nav className="menu">
             <button className="btn primary big" onClick={() => setDialog('create')}>{copy.createRoom}</button>
             <button className="btn big" onClick={() => setDialog('join')}>{copy.joinRoom}</button>
-            <button className="btn big" onClick={() => void openRules()}>{copy.howToPlay}</button>
+            <div className="menu-row">
+              <button className="btn" onClick={() => void openRules()}>{copy.howToPlay}</button>
+              <button className="btn" onClick={() => setDialog('settings')}>{copy.settings}</button>
+            </div>
           </nav>
         )}
         <p className="hint">{copy.titleHint}</p>
         <small className="ver">{copy.version}</small>
       </section>
       <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
-      {view === 'title' && dialog && <RoomCard join={dialog === 'join'} invite={invite} back={back} />}
+      {view === 'title' && dialog === 'settings' && <SettingsCard back={back} />}
+      {view === 'title' && (dialog === 'create' || dialog === 'join') && <RoomCard join={dialog === 'join'} invite={invite} back={back} />}
     </>
   );
 }
@@ -112,12 +127,13 @@ function NameInput({ name }: { name: string }) {
 function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: boolean }) {
   const { ui: copy, bots: botCopy } = useLocale();
   const def = PLAYER_DEFS[i], toggle = (label: string) => <button className="btn sm" onClick={() => send({ t: 'bot', seat: i })}>{label}</button>;
-  if (!s) return <div className="pl-row"><Face color={def.color} /><span className="nm dim">{copy.waitingPlayer}</span>{bots && toggle(copy.addBot)}</div>;
+  const tint = { '--pc': hex(def.color) } as CSSProperties;
+  if (!s) return <div className="pl-row seat vacant"><Face color={def.color} /><span className="nm dim">{copy.waitingPlayer}</span>{bots && toggle(copy.addBot)}</div>;
   const strategy = s.botStrategy ?? 'rational';
   const nextStrategy = BOT_STRATEGIES[(BOT_STRATEGIES.indexOf(strategy) + 1) % BOT_STRATEGIES.length];
   const info = botCopy[strategy];
   return (
-    <div className="pl-row">
+    <div className="pl-row seat" style={tint}>
       <Face color={def.color} />
       {me
         ? <NameInput name={s.name} />
@@ -155,43 +171,39 @@ export function Lobby() {
   const put = (s: Partial<Settings>) => send({ t: 'settings', settings: { ...settings, ...s } });
   const step = (d: number) => put({ rounds: Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, settings.rounds + d)) });
   return (
-    <Card title={copy.lobby} cls="wide" peek={false} foot={<>
+    <Card title={copy.lobby} cls="wide lobby" peek={false} foot={<>
       <Btn id="rules" cls="peek" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
       <Btn id="leave" onClick={leaveRoom}>{copy.leave}</Btn>
       {host
         ? <Btn id="go" cls="primary" disabled={seats.length < 2} onClick={() => send({ t: 'start' })}>{seats.length < 2 ? copy.extraPlayerNeeded : copy.startGame}</Btn>
         : <Btn id="wait" disabled onClick={() => {}}>{copy.waitingHost}</Btn>}
     </>}>
-      <div className="field"><label>{copy.roomNumber}</label>
-        <div className="invite">
-          <b className="code">{room.code}</b>
-          <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
-          <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
-        </div>
+      <div className="grp">{copy.roomNumber}</div>
+      <div className="invite">
+        <b className="code">{room.code}</b>
+        <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
+        <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
       </div>
-      <div className="field"><label>{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</label>
+      <div className="grp">{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</div>
+      <div className="rows">
         {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host} />)}
       </div>
-      {host ? (
-        <>
-          <div className="field"><label>{copy.gameMode}</label>
-            <div className="seg">{GAME_MODES.map((m) => <button key={m} className={settings.mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>)}</div>
+      <div className="grp">{copy.gameSetup}</div>
+      <div className="rows">
+        <div className="row opt"><span>{copy.gameModeLabel}</span>
+          {host
+            ? <div className="seg">{GAME_MODES.map((m) => <button key={m} className={settings.mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>)}</div>
+            : <b>{modes[settings.mode]}</b>}
+        </div>
+        {settings.mode === 'limited' && (
+          <div className="row opt"><span>{copy.roundsLabel}</span>
+            {host
+              ? <div className="stepper"><button className="btn sm" onClick={() => step(-5)}><Icon n="minus" /></button><b>{copy.roundCount(settings.rounds)}</b><button className="btn sm" onClick={() => step(5)}><Icon n="plus" /></button></div>
+              : <b>{copy.roundCount(settings.rounds)}</b>}
           </div>
-          {settings.mode === 'limited' && (
-            <div className="stepper">
-              <button className="btn sm" onClick={() => step(-5)}><Icon n="minus" /></button><b>{copy.roundCount(settings.rounds)}</b><button className="btn sm" onClick={() => step(5)}><Icon n="plus" /></button>
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="row"><span>{copy.gameModeLabel}</span><b>{modes[settings.mode]}</b></div>
-          {settings.mode === 'limited' && <div className="row"><span>{copy.roundsLabel}</span><b>{settings.rounds}</b></div>}
-        </>
-      )}
-      <div className="row"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
-      <VolumeRow />
-      <LangRow />
+        )}
+        <div className="row opt"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
+      </div>
     </Card>
   );
 }

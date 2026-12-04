@@ -27,7 +27,7 @@ export interface ToastPresentation { parts: RichText; tone: Tone }
 export interface NewsStory { title: string; text: string | ((effect: NewsEffect) => string) }
 
 type UiLabel =
-  | 'pageTitle' | 'language' | 'switchLanguageTooltip'
+  | 'pageTitle' | 'language' | 'switchLanguageTooltip' | 'settings'
   | 'viewBoard' | 'gotIt' | 'ok' | 'skip' | 'leave' | 'cancel' | 'howToPlay' | 'helpTooltip'
   | 'rulesSubtitle' | 'news' | 'drawAgain' | 'keep' | 'newsRedraw' | 'selectedRaises' | 'stillToPay' | 'covered'
   | 'cost' | 'cashLeft' | 'fixedDeposit' | 'max' | 'ratePerRound' | 'interestAtMaturity' | 'orderTitle' | 'orderSubtitle'
@@ -44,7 +44,7 @@ type UiLabel =
   | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'roomCapacity' | 'back' | 'join' | 'create'
   | 'roomNumber' | 'roomPlaceholder' | 'yourName' | 'defaultName' | 'gameName' | 'logoAround' | 'logoWorld' | 'tagline'
   | 'titleHint' | 'version' | 'waitingPlayer' | 'addBot' | 'host' | 'offline' | 'remove' | 'copied'
-  | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameMode' | 'gameModeLabel'
+  | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'gameModeLabel'
   | 'roundsLabel' | 'startingCash' | 'disconnected' | 'quitTitle' | 'quit' | 'quitNote' | 'menu' | 'resume'
   | 'autoFocus' | 'fullscreen' | 'forfeit' | 'bankruptTitle' | 'bankrupt' | 'bankruptNote' | 'preview' | 'previewInvalid'
   | 'devFocus' | 'devStrike' | 'devLook' | 'devStageOnly' | 'devCamera' | 'devFit' | 'devReset' | 'devOrbit'

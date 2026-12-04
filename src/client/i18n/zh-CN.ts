@@ -383,7 +383,7 @@ const notice: LocaleCatalog['notice'] = ({ player, owed, raised, creditor }) => 
 
 const ordinals = ['第1位', '第2位', '第3位', '第4位'] as const;
 const ui: LocaleCatalog['ui'] = {
-  pageTitle: 'AroundWorld - 像素大富翁', language: '界面语言', switchLanguageTooltip: '切换语言',
+  pageTitle: 'AroundWorld - 像素大富翁', language: '界面语言', switchLanguageTooltip: '切换语言', settings: '设置',
   viewBoard: '查看棋盘', gotIt: '知道了', ok: '确定',
   skip: '跳过', leave: '离开', cancel: '取消',
   howToPlay: '玩法说明', helpTooltip: '玩法说明', rulesSubtitle: 'AroundWorld 规则手册',
@@ -429,7 +429,7 @@ const ui: LocaleCatalog['ui'] = {
   addBot: '+ 电脑', host: '房主', offline: '离线',
   remove: '移除', copied: '已复制！', lobby: '房间大厅',
   extraPlayerNeeded: '至少需要 2 名玩家', startGame: '开始游戏', waitingHost: '等待房主开始',
-  copyCode: '复制房间号', copyLink: '复制链接', gameMode: '游戏模式',
+  copyCode: '复制房间号', copyLink: '复制链接', gameSetup: '对局设置',
   gameModeLabel: '游戏模式', roundsLabel: '总回合数', startingCash: '初始现金',
   disconnected: '连接已断开', quitTitle: '返回主菜单？', quit: '退出对局',
   quitNote: '你将放弃本局游戏，名下全部资产归还银行且无法再回到本房间。', menu: '菜单', resume: '继续游戏',
