@@ -20,7 +20,7 @@ export const PLAYER_DEFS = [
 ];
 export const MAX_PLAYERS = PLAYER_DEFS.length;
 export const {
-  startCash: START_CASH, startBonus: START_BONUS, exchangeDividend: EXCHANGE_DIVIDEND,
+  startCash: START_CASH, startPassBonus: START_PASS_BONUS, startLandBonus: START_LAND_BONUS, exchangeDividend: EXCHANGE_DIVIDEND,
   taxFlatCityRate: TAX_FLAT_CITY_RATE, taxFlatInvestRate: TAX_FLAT_INVEST_RATE,
   taxPercentCashRate: TAX_PERCENT_CASH_RATE, taxPercentDepositRate: TAX_PERCENT_DEPOSIT_RATE, nightclubFee: NIGHTCLUB_FEE,
   forcedMortgageRate: FORCED_MORTGAGE_RATE, voluntaryMortgageRate: VOLUNTARY_MORTGAGE_RATE,

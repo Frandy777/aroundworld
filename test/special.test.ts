@@ -13,7 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BALANCE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
-  PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_BONUS, START_CASH, TILES, TILE_COUNT,
+  PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_PASS_BONUS, TILES, TILE_COUNT,
   ZURICH_BONUSES, answer, asked, cash, draw, give, goto, idle, putAt, roll, setCash, setFlag, start, stats, tileAt,
 } from './harness.ts';
 
@@ -81,7 +81,7 @@ test('Zurich: earns when anyone gets bank money, nothing while jailed', async ()
   give(g, ZUR, B, 2);
   putAt(g, A, TILE_COUNT - 2);
   await roll(g, h, [1, 2]); // passes START
-  assert.equal(cash(g, A), START_CASH + START_BONUS);
+  assert.equal(cash(g, A), START_CASH + START_PASS_BONUS);
   assert.equal(cash(g, B), START_CASH + ZURICH_BONUSES[2]);
   await answer(g, h, false); // Wellington deed
 
@@ -89,7 +89,7 @@ test('Zurich: earns when anyone gets bank money, nothing while jailed', async ()
   setFlag(g, B, 'jail');
   putAt(g, A, TILE_COUNT - 2);
   await roll(g, h, [1, 2]);
-  assert.equal(cash(g, A), START_CASH + 2 * START_BONUS);
+  assert.equal(cash(g, A), START_CASH + 2 * START_PASS_BONUS);
   assert.equal(cash(g, B), START_CASH + ZURICH_BONUSES[2], 'a jailed owner collects nothing');
   await answer(g, h, false);
 });

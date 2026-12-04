@@ -2,7 +2,7 @@ import {
   BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKE_TOLLS,
   DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS,
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
-  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_PASS_BONUS, RIO_BONUSES, START_BONUS, START_CASH,
+  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type Tile, type TileId, type TileType,
@@ -656,8 +656,8 @@ export class Game {
   private async passEffect(player: number, i: number) {
     const S = this.S, t = TILES[i], o = S.ownedByTile[i];
     if (t.kind === 'start') {
-      this.give(player, START_BONUS, { k: 'startPass' }, { source: 'startPass' });
-      if (!this.silent) this.toast({ k: 'startPass', player, amount: START_BONUS });
+      this.give(player, START_PASS_BONUS, { k: 'startPass' }, { source: 'startPass' });
+      if (!this.silent) this.toast({ k: 'startPass', player, amount: START_PASS_BONUS });
       return;
     }
     if (!o || o.mortgaged) return;
@@ -798,8 +798,8 @@ export class Game {
     const p = this.S.players[player];
     switch (t.kind) {
       case 'start':
-        this.give(player, START_BONUS, { k: 'startLand' }, { source: 'startLand' });
-        if (!this.silent) this.toast({ k: 'startLand', amount: START_BONUS });
+        this.give(player, START_LAND_BONUS, { k: 'startLand' }, { source: 'startLand' });
+        if (!this.silent) this.toast({ k: 'startLand', amount: START_LAND_BONUS });
         break;
       case 'gojail':
         await this.sendToJail(player);

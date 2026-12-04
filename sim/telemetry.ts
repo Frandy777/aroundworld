@@ -1,7 +1,7 @@
 import {
   DEVILS_ISLAND_BAIL_FEE, EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
-  SINGAPORE_RENT_BONUSES, START_BONUS, START_CASH, TILES, TILE_COUNT, ZURICH_BONUSES,
+  SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestKind, type Tile,
 } from '../src/shared/data.ts';
 import { apply, cityRentQuote, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
@@ -157,7 +157,7 @@ class CashLedger {
 
 const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang');
 const bbcTile = tileAt('bbc'), devilsIslandTile = tileAt('devils-island');
-const startVisits = sum(tilesOfKind('start').map((tile) => landProb[tile] + passProb[tile]));
+const startExpectedBonus = sum(tilesOfKind('start').map((tile) => passProb[tile] * START_PASS_BONUS + landProb[tile] * START_LAND_BONUS));
 
 interface StrikeLayer {
   baseTile: number;
@@ -202,7 +202,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
       return effect.amount * opponentsOnTile;
     }
     case 'regionFee': return tileRegion(player.tile) === effect.region ? -effect.amount : 0;
-    case 'homecoming': return ownsActive(effect.kinds) ? START_BONUS - effect.fee : 0;
+    case 'homecoming': return ownsActive(effect.kinds) ? START_LAND_BONUS - effect.fee : 0;
     case 'shoddy': {
       if (!ownsActive(effect.kinds)) return 0;
       const yieldRounds = Math.min(13, remainingRounds(state));
@@ -225,7 +225,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'stayOwners':
     case 'extraTurn': {
       if (effect.k === 'stayOwners' && !ownsActive(effect.kinds)) return 0;
-      const turnFlow = startVisits * START_BONUS - valueBoard(state).forecasts[playerIndex].outgoingRentHazard;
+      const turnFlow = startExpectedBonus - valueBoard(state).forecasts[playerIndex].outgoingRentHazard;
       return effect.k === 'extraTurn' ? turnFlow : -turnFlow;
     }
     case 'jumpPlace': {

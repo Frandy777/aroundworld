@@ -22,12 +22,12 @@ type FourLevels = readonly [number, number, number, number];
 
 export const DEFAULT_BALANCE = {
   economy: {
-    startCash: 20000, startBonus: 3000, exchangeDividend: 500, taxFlatCityRate: 30, taxFlatInvestRate: 50,
-    taxPercentCashRate: 0.03, taxPercentDepositRate: 0.05, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
+    startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, exchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestRate: 80,
+    taxPercentCashRate: 0.05, taxPercentDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
   city: {
-    upgradeCostRatio: 0.25, rentRatios: [0.15, 0.4, 0.8, 1.5] as FourLevels, monopolyRentBonus: 0.5,
+    upgradeCostRatio: 0.25, rentRatios: [0.2, 0.5, 1, 2] as FourLevels, monopolyRentBonus: 0.5,
     priceScale: 1, priceOverrides: {} as Partial<Record<CityTileId, number>>,
   },
   invest: {
@@ -40,7 +40,7 @@ export const DEFAULT_BALANCE = {
     upgradeCosts: { singapore: 4000, 'hong-kong': 3000, pyongyang: 2000, zurich: 3000, 'new-york': 4000, 'las-vegas': 2000, rio: 3000, jerusalem: 2000 },
     hongKongRates: [0.03, 0.05, 0.07] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
     pyongyangRentDiscounts: [0.1, 0.15, 0.2] as ThreeLevels, zurichBonuses: [50, 100, 150] as ThreeLevels,
-    newYorkBonuses: [200, 300, 500] as ThreeLevels, rioBonuses: [150, 300, 450] as ThreeLevels,
+    newYorkBonuses: [200, 300, 500] as ThreeLevels, rioBonuses: [100, 200, 300] as ThreeLevels,
     lasVegasPerPip: [300, 500, 700] as ThreeLevels, jerusalemPerPip: [100, 200, 300] as ThreeLevels,
   },
   casino: {
