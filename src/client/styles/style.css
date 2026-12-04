@@ -99,16 +99,14 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 @keyframes blink { 50% { opacity: 0.5; } }
 
 /* Unified utility dock buttons (camera controls + system tools) */
-#sysbar { flex: none; width: var(--rail-w); display: flex; align-items: center; gap: 8px; padding: 0 8px; }
-#sysbar .tools { flex: 1; display: flex; align-items: center; justify-content: space-evenly; }
-#sysbar .dock-sep { width: 2px; height: 28px; background: var(--line); flex: none; }
-#camctl { display: grid; grid-template-columns: repeat(2, 20px); gap: 2px; }
+#sysbar { flex: none; width: var(--rail-w); display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+#sysbar .tools, #camctl { flex: 1; display: flex; align-items: center; justify-content: space-evenly; }
+#sysbar .dock-sep { width: 2px; height: 22px; background: var(--line); flex: none; }
 #sysbar .btn {
-  margin: 0; width: 28px; height: 28px; padding: 0; border: 0; border-image: none;
+  margin: 0; width: 24px; height: 24px; padding: 0; border: 0; border-image: none;
   background: transparent; color: var(--txt);
-  box-shadow: none; opacity: 0.82; filter: none;
+  box-shadow: none; opacity: 0.85; filter: none;
 }
-#camctl .btn { width: 20px; height: 20px; }
 #sysbar .btn:hover {
   opacity: 1; background: var(--bg-hi);
   box-shadow: inset 0 0 0 2px var(--peri);
