@@ -411,7 +411,7 @@ const ui: LocaleCatalog['ui'] = {
   collapseTile: 'Collapse tile panel', showLog: 'Show Log', log: 'LOG',
   collapseLog: 'Collapse log', bot: 'BOT', jail: 'JAIL',
   closePortfolio: 'Close portfolio', cash: 'CASH', deposit: 'DEPOSIT',
-  lots: 'LOTS', noProperties: 'No properties yet.', investmentsHeading: 'INVESTMENTS',
+  lots: 'LOTS', earned: 'EARNED', noProperties: 'No properties yet.', investmentsHeading: 'INVESTMENTS',
   mortgageBadge: 'MORT', mortgageSuffix: ' · MORT.', space: 'SPACE',
   showCard: 'SHOW CARD', scrollLeft: 'Scroll left', scrollRight: 'Scroll right',
   special: 'SPECIAL', widerScreen: 'WIDER SCREEN NEEDED', widerScreenNote: 'AroundWorld is made for a wide screen. Widen the window or go fullscreen, or play on a wider display.',

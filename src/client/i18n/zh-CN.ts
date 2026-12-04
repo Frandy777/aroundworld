@@ -412,7 +412,7 @@ const ui: LocaleCatalog['ui'] = {
   collapseTile: '收起地块面板', showLog: '展开日志', log: '对局日志',
   collapseLog: '收起日志', bot: 'AI', jail: '监狱',
   closePortfolio: '关闭资产面板', cash: '现金', deposit: '存款',
-  lots: '地产', noProperties: '暂无资产。', investmentsHeading: '投资资产',
+  lots: '地产', earned: '收益', noProperties: '暂无资产。', investmentsHeading: '投资资产',
   mortgageBadge: '抵押', mortgageSuffix: ' · 抵押', space: '空格',
   showCard: '显示卡片', scrollLeft: '向左滚动', scrollRight: '向右滚动',
   special: '特殊地标', widerScreen: '需要更宽的窗口', widerScreenNote: 'AroundWorld 专为宽屏设计。请拉宽窗口、进入全屏，或更换更宽的显示器游玩。',

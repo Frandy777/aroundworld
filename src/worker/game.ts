@@ -245,13 +245,20 @@ export class Game {
   cash(player: number, delta: number, reason: CashReason, meta: CashMeta, mode?: 'partial') {
     if (!delta) return;
     this.emit({ t: 'cash', player, delta });
+    if (delta > 0) this.earnFromTile(player, meta, delta);
     if (!this.replayTape) this.host.onTelemetry?.({ t: 'cash', player, delta, meta });
     if (!this.silent) this.log({ k: 'cash', player, delta, reason, mode });
+  }
+  /** What a tile pays its owner (rent, toll, bonus) goes on the tile's own tally as well. */
+  private earnFromTile(recipient: number, meta: CashMeta, amount: number) {
+    const tile = 'tile' in meta ? meta.tile : undefined;
+    if (tile !== undefined && this.S.ownedByTile[tile]?.owner === recipient) this.emit({ t: 'earn', tile, amount });
   }
   /** Estate liquidation credits the recipient directly because the estate value is outside the payer's cash balance. */
   private xfer(payer: number, recipient: number, amount: number, reason: CashReason, meta: CashMeta, cashPaid = amount, mode?: 'partial' | 'bankrupt') {
     if (cashPaid) this.emit({ t: 'cash', player: payer, delta: -cashPaid });
     this.emit({ t: 'cash', player: recipient, delta: amount });
+    this.earnFromTile(recipient, meta, amount);
     if (!this.replayTape) this.host.onTelemetry?.({ t: 'transfer', payer, recipient, amount, cashPaid, meta });
     if (!this.silent) this.log({ k: 'transfer', payer, recipient, amount, reason, mode });
   }
@@ -809,6 +816,7 @@ export class Game {
         if (!investments) break;
         if (!this.silent) this.toast({ k: 'exchange', tile: t.i, amount: investments * EXCHANGE_DIVIDEND });
         this.give(player, investments * EXCHANGE_DIVIDEND, { k: 'exchange', tile: t.i }, { source: 'exchangeDividend' });
+        if (EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'invest') this.emit({ t: 'earn', tile: +k, amount: EXCHANGE_DIVIDEND });
         break;
       }
       case 'tax': {

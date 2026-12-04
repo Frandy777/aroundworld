@@ -229,6 +229,7 @@ async function play(ev: Ev) {
       return;
     }
     case 'dep': apply(S, ev); bumpAssets(); return;
+    case 'earn': apply(S, ev); bump(); return;
     case 'flag': {
       apply(S, ev);
       const tok = tokens[ev.player];

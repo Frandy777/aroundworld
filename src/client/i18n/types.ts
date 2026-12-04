@@ -37,7 +37,7 @@ type UiLabel =
   | 'out' | 'off' | 'party' | 'stay' | 'depositBadge' | 'netWorth' | 'cities' | 'investments'
   | 'mortgagedTooltip' | 'chooseTile' | 'hoverTile' | 'specialCityTooltip' | 'showTile' | 'tile' | 'collapseTile'
   | 'showLog' | 'log' | 'collapseLog' | 'bot' | 'jail' | 'closePortfolio' | 'cash' | 'deposit'
-  | 'lots' | 'noProperties' | 'investmentsHeading' | 'mortgageBadge' | 'mortgageSuffix' | 'space' | 'showCard' | 'scrollLeft'
+  | 'lots' | 'earned' | 'noProperties' | 'investmentsHeading' | 'mortgageBadge' | 'mortgageSuffix' | 'space' | 'showCard' | 'scrollLeft'
   | 'scrollRight' | 'special' | 'widerScreen' | 'widerScreenNote' | 'fullscreenButton' | 'fullscreenKey' | 'rollDice' | 'endTurn'
   | 'exitFullscreenTooltip' | 'fullscreenTooltip' | 'muteSound' | 'unmuteSound' | 'soundVolume' | 'mute' | 'publicTile' | 'price'
   | 'upgrade' | 'lotValue' | 'levelHeading' | 'rentHeading' | 'specialValue' | 'notUpgradable' | 'group' | 'unowned'

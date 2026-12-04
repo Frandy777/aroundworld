@@ -8,7 +8,7 @@ import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
 import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
-import { money, specialValue, tileName, useLocale } from '../i18n';
+import { money, signedMoney, specialValue, tileName, useLocale } from '../i18n';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, SpBadge, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
@@ -307,6 +307,7 @@ function AssetsSheet() {
                     <div className="as-grp-hd">
                       <span>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
                       {mono && <span className="deed-mono">{monopolyRentBadge}</span>}
+                      <span className="as-earned-hd">{copy.earned}</span>
                     </div>
                     <div className="as-list">
                       {items.map(([t, o]) => (
@@ -316,6 +317,7 @@ function AssetsSheet() {
                           <span className="grow">{tileName(t.id, locale)}</span>
                           {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
                           {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
+                          <b className={`as-earned ${o.earnedCash ? 'good' : 'dim'}`}>{signedMoney(o.earnedCash ?? 0)}</b>
                         </div>
                       ))}
                     </div>
