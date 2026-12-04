@@ -130,7 +130,7 @@ export function DeedCard({ id, p }: { id: number; p: Of<'deed'> }) {
   const { ui: copy } = useLocale();
   const t = TILES[p.tile];
   return (
-    <Card title={<Named tile={t.id} z={1} />} sub={<TileSubtitle tile={t} />} tone={t.color} ink={inkOn(t.color)} foot={<>
+    <Card title={<Named tile={t.id} z={2} />} sub={<TileSubtitle tile={t} />} tone={t.color} ink={inkOn(t.color)} foot={<>
       <Btn id="skip" onClick={() => reply(id, false)}>{copy.skip}</Btn>
       <Btn id={p.mode} cls="primary spend" onClick={() => reply(id, true)}>{copy.priceAction(p.mode, p.price)}</Btn>
     </>}>

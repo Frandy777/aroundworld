@@ -157,7 +157,7 @@ function TilePane() {
     <>
       <div className="hd" style={{ '--tone': hex(t.color), color: inkOn(t.color) } as CSSProperties}>
         <span>
-          <Flag tile={t.id} z={1} />
+          <Flag tile={t.id} />
           <span className="tile-name" title={name}>{name}</span>
           {t.type === 'special' && <span className="tile-sp" title={copy.specialCityTooltip}><Icon n="starSm" />{copy.specialBadge}</span>}
         </span>
@@ -175,7 +175,7 @@ function TilePanel() {
     const t = sel >= 0 ? TILES[sel] : null;
     return (
       <button type="button" id="tile-tab" className="fold-tab box" title={copy.showTile} onClick={() => tileOpen.set(true)}>
-        {t ? <><Flag tile={t.id} z={1} /><span>{tileName(t.id, locale)}</span></> : <><Icon n="city" /><span>{copy.tile}</span></>}
+        {t ? <><Flag tile={t.id} /><span>{tileName(t.id, locale)}</span></> : <><Icon n="city" /><span>{copy.tile}</span></>}
         <Icon n="right" />
       </button>
     );
@@ -204,7 +204,7 @@ function Log() {
       {rounds.map((r) => (
         <div className="log-round" key={r.round}>
           <div className="log-hd">{copy.roundHeading(r.round)}</div>
-          {r.lines.map((l) => <div className="logline" key={l.id}><RichParts parts={locale.log(l.entry)} z={1} /></div>)}
+          {r.lines.map((l) => <div className="logline" key={l.id}><RichParts parts={locale.log(l.entry)} /></div>)}
         </div>
       ))}
     </div>
@@ -414,7 +414,7 @@ function DeedHand() {
                 onClick={() => lookAtTile(t.i)}
               >
                 <div className="deed-hd">
-                  <Flag tile={t.id} z={1} />
+                  <Flag tile={t.id} />
                   <span>{tileName(t.id, locale)}</span>
                 </div>
                 <div className="deed-bd">
@@ -514,7 +514,7 @@ export function Overlays() {
   const ts = useCell(toasts), fs = useCell(floats), cs = useCell(cards), aside = useCell(cardsSetAside);
   return (
     <>
-      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><RichParts parts={toast(t.data).parts} z={1} /></div>)}</div>
+      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><RichParts parts={toast(t.data).parts} /></div>)}</div>
       <div id="floats">{fs.map((f) => <div key={f.id} className={`float ${f.cls}`} style={{ left: f.x, top: f.y }}>{f.text}</div>)}</div>
       <div id="modals" hidden={aside}>{cs.map((c) => <Fragment key={c.key}>{c.node}</Fragment>)}</div>
     </>

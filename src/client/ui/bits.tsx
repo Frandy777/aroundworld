@@ -103,7 +103,7 @@ export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 }) {
   return <Sprite rows={rows} cls="face" pal={pal} z={z} />;
 }
 const FLAGS = new Map<string, string[]>();
-export function Flag({ tile, z = 2 }: { tile: TileId; z?: number }) {
+export function Flag({ tile, z = 1 }: { tile: TileId; z?: number }) {
   const code = COUNTRY[tile];
   if (!code) return null;
   if (!FLAGS.has(code)) FLAGS.set(code, flagRows(code));
