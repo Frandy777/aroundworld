@@ -424,7 +424,7 @@ const ui: LocaleCatalog['ui'] = {
   create: '创建', roomNumber: '房间号', roomPlaceholder: '000000',
   yourName: '你的昵称', defaultName: '留空使用默认昵称', gameName: 'AroundWorld',
   // Keep English pixel logo unchanged.
-  logoAround: 'AROUND', logoWorld: 'WORLD', tagline: '买下城市 · 建起帝国 · 让对手破产',
+  logoAround: 'AROUND', logoWorld: 'WORLD',
   titleHint: '左键拖拽平移 \u00a0|\u00a0 右键拖拽旋转 \u00a0|\u00a0 滚轮缩放', version: 'AROUNDWORLD v0.1', waitingPlayer: '等待玩家加入……',
   addBot: '+ 电脑', host: '房主', offline: '离线',
   remove: '移除', copied: '已复制！', lobby: '房间大厅',

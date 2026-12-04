@@ -65,7 +65,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .logo::before { left: -34px; top: 8px; } .logo::after { right: -40px; bottom: 46px; animation-delay: 0.8s; }
 @keyframes bob { 50% { transform: translateY(-6px); } }
 @keyframes twinkle { 50% { transform: scale(0.5); opacity: 0.6; } }
-.tagline { margin: 4px 0 0; font: 700 var(--fs-hd) / 36px var(--font); color: var(--mist); text-shadow: 2px 2px 0 var(--ink); }
 .menu { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 .menu .btn { min-width: 300px; }
 .menu-row { display: flex; gap: 8px; }

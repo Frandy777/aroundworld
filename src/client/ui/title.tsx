@@ -88,7 +88,6 @@ export function Title() {
     <>
       <section id="title" className="screen">
         <h1 className="logo" aria-label={copy.gameName}><Banner text={copy.logoAround} i={0} /><Banner text={copy.logoWorld} i={1} /></h1>
-        <p className="tagline">{copy.tagline}</p>
         {view === 'title' && (
           <nav className="menu">
             <button className="btn primary big" onClick={() => setDialog('create')}>{copy.createRoom}</button>

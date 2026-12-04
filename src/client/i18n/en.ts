@@ -422,7 +422,7 @@ const ui: LocaleCatalog['ui'] = {
   roomCapacity: 'Up to 4 players', back: 'BACK', join: 'JOIN',
   create: 'CREATE', roomNumber: 'ROOM NUMBER', roomPlaceholder: '000000',
   yourName: 'YOUR NAME', defaultName: 'Leave empty for a default name', gameName: 'AroundWorld',
-  logoAround: 'AROUND', logoWorld: 'WORLD', tagline: 'Buy cities. Build empires. Bankrupt your friends.',
+  logoAround: 'AROUND', logoWorld: 'WORLD',
   titleHint: 'Drag: pan \u00a0|\u00a0 Right-drag: rotate \u00a0|\u00a0 Wheel: zoom', version: 'AROUNDWORLD v0.1', waitingPlayer: 'Waiting for a player...',
   addBot: '+ BOT', host: 'HOST', offline: 'OFFLINE',
   remove: 'REMOVE', copied: 'COPIED!', lobby: 'LOBBY',
