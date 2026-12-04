@@ -19,8 +19,37 @@ const CODE: Record<TileId, string> = {
 };
 const ACCENT: Record<string, number> = { transport: 0x4da3ff, build: 0xf0a020, military: 0x6a8a4a, choke: 0xe0524e, oil: 0x4a4f6e, bbc: 0xd9423e, devil: 0x2fa84f };
 const GOLD = ['#fff6b0', '#ffd23f', '#b36a14'];
-const tone = (t: Tile): [number, boolean] => { const col = t.type === 'invest' ? ACCENT[t.kind] : t.color; return [col, t.type !== 'public' && lum(col) > 0.55]; };
-export const codeOf = (t: Tile): [string, number] => [CODE[t.id], tone(t)[1] ? 0x0b0e24 : 0xffffff];
+const cardColor = (t: Tile) => (t.type === 'invest' ? ACCENT[t.kind] : t.color);
+const rgbScale = (c: number, k: number) => [16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k)) << s), 0);
+const toHsv = (c: number): [number, number, number] => {
+  const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
+  const max = Math.max(r, g, b), span = max - Math.min(r, g, b);
+  const hue = span === 0 ? 0 : 60 * (max === r ? ((g - b) / span + 6) % 6 : max === g ? (b - r) / span + 2 : (r - g) / span + 4);
+  return [hue, max ? span / max : 0, max];
+};
+const fromHsv = (hue: number, s: number, v: number) => {
+  const ch = (n: number) => { const k = (n + (hue + 360) / 60) % 6; return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return (ch(5) << 16) | (ch(3) << 8) | ch(1);
+};
+// Gently deepen bright nameplates so lighter tone-on-tone letters stay clearly legible across every tile.
+const cardSurface = (t: Tile) => {
+  const col = cardColor(t);
+  if (t.type === 'public') return rgbScale(col, 0.72);
+  const l = lum(col);
+  if (l <= 0.58) return col;
+  const [h0, s0, v0] = toHsv(col);
+  const scale = (0.58 + (l - 0.58) * 0.25) / l;
+  // Nudge deepened yellows slightly toward amber so they stay warm gold instead of olive.
+  const hue = h0 >= 38 && h0 <= 68 ? h0 - 4 * (1 - Math.abs(h0 - 52) / 16) : h0;
+  return fromHsv(hue, Math.min(0.88, s0 * (1 + (1 - scale) * 0.75)), Math.max(0.4, v0 * scale));
+};
+const lightInk = (surface: number) => {
+  const [hue, sat, val] = toHsv(surface);
+  const k = Math.max(0, Math.min(1, (lum(surface) - 0.35) / 0.28));
+  const lift = 0.68 + 0.16 * k, satKeep = 0.42 - 0.14 * k;
+  return fromHsv(hue, sat * satKeep, Math.min(0.98, val + (1 - val) * lift));
+};
+export const codeOf = (t: Tile): [string, number] => [CODE[t.id], lightInk(cardSurface(t))];
 const rim = (surface: string, L: number) => outline(surface) + (L < 2 ? '80' : '');
 const edge = (fill: Fill, w: number, h: number, L: number, ring: string) => {
   if (L) {
@@ -54,15 +83,15 @@ const FLOOR: Record<string, (f: Fill, c: number, x: number, y: number, w: number
 
 export function drawCard(g: Ctx, t: Tile, L: number) {
   const [W, H] = CARD_SIZE[L], fill = filler(g);
-  const pub = t.type === 'public', sp = t.type === 'special', col = tone(t)[0];
-  const [hi, base, lo] = [shade(col, 1.3, 14), hex(col), shade(col, 0.62)], surface = pub ? shade(col, 0.72) : base;
+  const pub = t.type === 'public', sp = t.type === 'special', col = cardColor(t), surf = cardSurface(t);
+  const [hi, lo] = pub ? [shade(col, 0.9), shade(col, 0.5)] : [shade(surf, 1.3, 14), shade(surf, 0.62)], surface = hex(surf);
 
   fill(surface, 0, 0, W, H);
   if (L === 2) {
-    fill(pub ? shade(col, 0.9) : hi, 0, 0, W, 2); fill(pub ? shade(col, 0.5) : lo, 0, H - 2, W, 2);
+    fill(hi, 0, 0, W, 2); fill(lo, 0, H - 2, W, 2);
     for (let y = 13; y < H - 2; y++) for (let x = y & 1; x < W; x += 2) fill('rgba(255,255,255,.08)', x, y, 1, 1);
   } else {
-    fill(pub ? shade(col, 0.9) : hi, 0, 1, W, 1); fill(pub ? shade(col, 0.5) : lo, 0, H - 2, W, 1);
+    fill(hi, 0, 1, W, 1); fill(lo, 0, H - 2, W, 1);
   }
 
   if (sp && L) {

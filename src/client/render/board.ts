@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { scene, artH, camera, controls, lod, toon, lodMap, pixelTexture, texels, dirtyShadow, pxUnit, fitZoom, ELEV, DENSITY } from './scene';
-import { backlit, flat } from './light';
+import { backlit } from './light';
 import { TILES, type Tile } from '../../shared/data';
 import { canvas, codePixels, shade } from './art';
 import { CARD_SIZE, codeOf, drawCard, drawGround, drawPad } from './labels';
@@ -12,7 +12,7 @@ import { MISSILE_NAME } from './models/missile';
 
 const VACANT = 0xb9b2a0;
 
-const THROUGH = { floor: 0.06, plot: 0.18, ink: 0.75, card: { white: 0.35, dark: 0.72 } };
+const THROUGH = { floor: 0.06, plot: 0.18, card: 0.22, ink: 0.24 };
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
 const groundTex = memo((type: string, kind: string, color: number, L: number) => {
@@ -57,7 +57,7 @@ export function createBoard() {
     slab.position.y = (TOP - 0.8) / 2;
     slab.receiveShadow = slab.castShadow = true;
     const [code, fg] = codeOf(t), letters = new THREE.Mesh(codeGeo(code), inkMat(fg, false));
-    const card = new THREE.Mesh(CARD_GEO, flat(lodMap(toon(0xffffff), (L) => cardTex(t, L)), fg === 0xffffff ? THROUGH.card.white : THROUGH.card.dark));
+    const card = new THREE.Mesh(CARD_GEO, lodMap(backlit(toon(0xffffff), THROUGH.card), (L) => cardTex(t, L)));
     card.receiveShadow = true;
     card.position.set(CARD.x, TOP + 0.03, CARD.z);
     letters.position.copy(card.position);
