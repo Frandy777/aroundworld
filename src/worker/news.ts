@@ -12,8 +12,8 @@ type NewsMeta =
 type Def = ((g: Game, pi: number) => Story) & { readonly meta?: NewsMeta };
 const withMeta = (meta: NewsMeta, draw: Def): Def => Object.assign(draw, { meta });
 
-const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);
-const investments = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
+const places = TILES.filter((t) => t.type === 'city' || t.type === 'special-city').map((t) => t.i);
+const investments = TILES.filter((t) => t.type === 'investment').map((t) => t.i);
 const forwardDistance = (fromTile: number, toTile: number) => (((toTile - fromTile) % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
 const newsCash = { source: 'news' } as const;
 
@@ -27,7 +27,7 @@ const lose = (id: NewsId, vals: number[]): Def => (g, pi) => {
   return { card: { category: 'money', id, amount: -v, effect: { k: 'cash', amount: -v } }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
 const incentive = withMeta({ k: 'investIncentive' }, (g, pi) => {
-  const v = 50 * g.owned(pi, 'invest');
+  const v = 50 * g.owned(pi, 'investment');
   return { card: { category: 'money', id: 'investIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
 });
 const repairs: Def = (g, pi) => {
@@ -257,10 +257,10 @@ export const NEWS: Def[] = [
   another, worldTour, destination,
   homecoming, shoddy, martial, standoff, fuel, winds,
   swap, meet, blindDate, runningMan,
-  weather('severeCold', ['jpk', 'rus', 'eeu', 'nat']),
-  weather('heatWave', ['oce', 'afr', 'mea', 'cas']),
-  weather('gale', ['sea', 'chn', 'usa', 'cam']),
-  weather('heavyRain', ['weu', 'sam']),
+  weather('severeCold', ['japan-korea', 'russia', 'eastern-europe', 'north-atlantic']),
+  weather('heatWave', ['oceania', 'africa', 'middle-east', 'south-asia']),
+  weather('gale', ['southeast-asia', 'china', 'united-states', 'central-america']),
+  weather('heavyRain', ['western-europe', 'south-america']),
 ];
 
 export const NEWS_META: readonly NewsMeta[] = NEWS.map((draw) => draw.meta ?? { k: 'other' });

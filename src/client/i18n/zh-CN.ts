@@ -54,11 +54,11 @@ const tiles: LocaleCatalog['tiles'] = {
 };
 
 const regions: LocaleCatalog['regions'] = {
-  oce: '大洋洲', sea: '东南亚', chn: '中国',
-  jpk: '日韩', rus: '俄罗斯', eeu: '东欧',
-  weu: '西欧', nat: '北大西洋', usa: '美国',
-  cam: '中美洲', sam: '南美洲', afr: '非洲',
-  mea: '中东', cas: '中亚南亚',
+  oceania: '大洋洲', 'southeast-asia': '东南亚', china: '中国',
+  'japan-korea': '日韩', russia: '俄罗斯', 'eastern-europe': '东欧',
+  'western-europe': '西欧', 'north-atlantic': '北大西洋', 'united-states': '美国',
+  'central-america': '中美洲', 'south-america': '南美洲', africa: '非洲',
+  'middle-east': '中东', 'south-asia': '南亚',
 };
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format;

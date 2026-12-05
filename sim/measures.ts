@@ -4,7 +4,7 @@ import type { GameTelemetry } from './types.ts';
 
 export const SKIP_CAUSES = ['jail', 'party', 'stay'] as const;
 export const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
-export const investKind = (tile: Tile) => tile.type === 'invest' ? tile.kind : null;
+export const investKind = (tile: Tile) => tile.type === 'investment' ? tile.kind : null;
 export const tileGroupIndices = {
   byTileType: (key: string) => TILES.filter((tile) => tile.type === key).map((tile) => tile.i),
   byRegion: (key: string) => TILES.filter((tile) => tile.region === key).map((tile) => tile.i),

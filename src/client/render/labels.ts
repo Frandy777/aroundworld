@@ -19,7 +19,7 @@ const CODE: Record<TileId, string> = {
 };
 const ACCENT: Record<InvestmentTileKind, number> = { 'transport-company': 0x4da3ff, 'construction-company': 0xf0a020, 'military-base': 0x6a8a4a, chokepoint: 0xe0524e, 'oil-company': 0x4a4f6e, 'media-organization': 0xd9423e, 'prison-island': 0x2fa84f };
 const GOLD = ['#fff6b0', '#ffd23f', '#b36a14'];
-const cardColor = (t: Tile) => (t.type === 'invest' ? ACCENT[t.kind] : t.color);
+const cardColor = (t: Tile) => (t.type === 'investment' ? ACCENT[t.kind] : t.color);
 const rgbScale = (c: number, k: number) => [16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k)) << s), 0);
 const toHsv = (c: number): [number, number, number] => {
   const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
@@ -83,7 +83,7 @@ const FLOOR: Record<string, (f: Fill, c: number, x: number, y: number, w: number
 
 export function drawCard(g: Ctx, t: Tile, L: number) {
   const [W, H] = CARD_SIZE[L], fill = filler(g);
-  const pub = t.type === 'public', sp = t.type === 'special', col = cardColor(t), surf = cardSurface(t);
+  const pub = t.type === 'public', sp = t.type === 'special-city', col = cardColor(t), surf = cardSurface(t);
   const [hi, lo] = pub ? [shade(col, 0.9), shade(col, 0.5)] : [shade(surf, 1.3, 14), shade(surf, 0.62)], surface = hex(surf);
 
   fill(surface, 0, 0, W, H);
@@ -111,16 +111,16 @@ export function drawPad(g: Ctx, color: number, w: number, h: number, L: number) 
   edge(fill, w, h, L, rim(border, L));
 }
 
-export function drawGround(g: Ctx, type: string, kind: string, color: number, L: number, size?: number) {
+export function drawGround(g: Ctx, type: Tile['type'], kind: Tile['kind'], color: number, L: number, size?: number) {
   const G = size ?? (32 << L), fill = filler(g), s = (n: number, min = 1) => Math.max(min, Math.round((n * G) / 128)), tint = (t: number) => shade(color, 0.38, t);
-  const ground = type === 'public' ? hex(color) : type === 'invest' ? '#c3cbe0' : tint(130);
+  const ground = type === 'public' ? hex(color) : type === 'investment' ? '#c3cbe0' : tint(130);
   if (type === 'public') { const m = s(4); fill(ground, 0, 0, G, G); FLOOR[kind]?.(fill, color, m, m, G - 2 * m, G - 2 * m, s); }
-  else if (type === 'invest') { fill(ground, 0, 0, G, G); for (let i = -G; i < G; i += s(12, 3)) for (let j = 0; j < G; j++) fill('#b3bdd6', i + j, j, s(4), 1); }
+  else if (type === 'investment') { fill(ground, 0, 0, G, G); for (let i = -G; i < G; i += s(12, 3)) for (let j = 0; j < G; j++) fill('#b3bdd6', i + j, j, s(4), 1); }
   else {
     const S = G / 4, joint = tint(112);
     fill(ground, 0, 0, G, G);
     for (let i = S; i < G; i += S) { fill(joint, i, 1, 1, G - 2); fill(joint, 1, i, G - 2, 1); }
-    if (type === 'special') {
+    if (type === 'special-city') {
       const m = s(7), th = s(3);
       for (const [x, y, w, h] of [[m, m, G - 2 * m, th], [m, G - m - th, G - 2 * m, th], [m, m, th, G - 2 * m], [G - m - th, m, th, G - 2 * m]]) fill(GOLD[1], x, y, w, h);
       fill(GOLD[0], m, m, G - 2 * m, 1); fill(GOLD[2], m, G - m - 1, G - 2 * m, 1);

@@ -396,7 +396,7 @@ export class Collector {
         const totals = this.tiles[tileIndex], tile = TILES[tileIndex];
         totals.peakLevel = Math.max(totals.peakLevel, owned.level);
         if (!previous && state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
-        if ((tile.type === 'city' || tile.type === 'special') && owned.level === 1 && owned.upgradePaid === 0
+        if ((tile.type === 'city' || tile.type === 'special-city') && owned.level === 1 && owned.upgradePaid === 0
           && previous?.owner === owned.owner && previous.level === 0 && (previous.upgradePaid ?? 0) === 0) {
           const constructionCompanyTiles = tilesOfKind('construction-company').filter((index) => {
             const constructionCompany = state.ownedByTile[index];
@@ -470,7 +470,7 @@ export class Collector {
         if (source === 'exchangeDividend') {
           for (const [index, owned] of Object.entries(state.ownedByTile)) {
             const tile = Number(index);
-            if (owned.owner === player && TILES[tile].type === 'invest') this.tiles[tile].indirectValue += EXCHANGE_DIVIDEND;
+            if (owned.owner === player && TILES[tile].type === 'investment') this.tiles[tile].indirectValue += EXCHANGE_DIVIDEND;
           }
         }
         break;

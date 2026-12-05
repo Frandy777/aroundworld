@@ -54,11 +54,11 @@ const tiles: LocaleCatalog['tiles'] = {
 };
 
 const regions: LocaleCatalog['regions'] = {
-  oce: 'Oceania', sea: 'Southeast Asia', chn: 'China',
-  jpk: 'Japan & Korea', rus: 'Russia', eeu: 'Eastern Europe',
-  weu: 'Western Europe', nat: 'North Atlantic', usa: 'United States',
-  cam: 'Central America', sam: 'South America', afr: 'Africa',
-  mea: 'Middle East', cas: 'Central Asia',
+  oceania: 'Oceania', 'southeast-asia': 'Southeast Asia', china: 'China',
+  'japan-korea': 'Japan & Korea', russia: 'Russia', 'eastern-europe': 'Eastern Europe',
+  'western-europe': 'Western Europe', 'north-atlantic': 'North Atlantic', 'united-states': 'United States',
+  'central-america': 'Central America', 'south-america': 'South America', africa: 'Africa',
+  'middle-east': 'Middle East', 'south-asia': 'South Asia',
 };
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format;
 const { lucky, stakes } = BALANCE.casino;

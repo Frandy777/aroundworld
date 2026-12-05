@@ -22,7 +22,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
           {mono && <div className="note"><RichParts parts={copy.monopolyRent()} /></div>}
         </>
       )}
-      {t.type === 'special' && (
+      {t.type === 'special-city' && (
         <>
           <Rows a={[[copy.price, money(t.price)], [copy.upgrade, t.upgradeCost ? money(t.upgradeCost) : copy.notUpgradable], [copy.lotValue, money(lotValue(t, o))]]} />
           <div className="note">{tileEffect(t, locale)}</div>
@@ -32,7 +32,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
           </tbody></table>
         </>
       )}
-      {t.type === 'invest' && (() => {
+      {t.type === 'investment' && (() => {
         const group = TILES.filter((x) => x.kind === t.kind), mine = o ? group.filter((x) => S.ownedByTile[x.i]?.owner === o.owner).length : 0;
         return (
           <>

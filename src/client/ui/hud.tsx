@@ -160,7 +160,7 @@ function TilePane() {
         <span>
           <Flag tile={t.id} />
           <span className="tile-name" title={name}>{name}</span>
-          {t.type === 'special' && <SpBadge title={copy.specialCityTooltip} />}
+          {t.type === 'special-city' && <SpBadge title={copy.specialCityTooltip} />}
         </span>
         <small><TileSubtitle tile={t} compact /></small>
       </div>
@@ -316,7 +316,7 @@ function AssetsSheet() {
                           <Flag tile={t.id} />
                           <span className="grow">{tileName(t.id, locale)}</span>
                           {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
-                          {t.type !== 'invest' && <Pips n={o.level} max={maxLevel(t) || 1} />}
+                          {t.type !== 'investment' && <Pips n={o.level} max={maxLevel(t) || 1} />}
                           <b className={`as-earned ${o.earnedCash ? 'good' : 'dim'}`}>{signedMoney(o.earnedCash ?? 0)}</b>
                         </div>
                       ))}
@@ -364,10 +364,10 @@ function DeedHand() {
     .filter(([, o]) => o.owner === owner)
     .map(([k, o]) => [TILES[+k], o] as const)
     .sort(([a], [b]) => {
-      const rank = (t: typeof a) => (t.type === 'invest' ? 1 : 0);
+      const rank = (t: typeof a) => (t.type === 'investment' ? 1 : 0);
       const rankDiff = rank(a) - rank(b);
       if (rankDiff) return rankDiff;
-      if (a.type === 'invest' && b.type === 'invest') {
+      if (a.type === 'investment' && b.type === 'investment') {
         return investKindRank.get(a.kind)! - investKindRank.get(b.kind)! || a.i - b.i;
       }
       return a.i - b.i;
@@ -410,8 +410,8 @@ function DeedHand() {
           {mine.map(([t, o]) => {
             const mono = t.type === 'city' && hasMonopoly(S, t);
             const rent = t.type === 'city' ? cityRent(t)[o.level] : null;
-            const spVal = t.type === 'special' ? specialValue(t.id, o.level) : null;
-            const invGroup = t.type === 'invest' ? TILES.filter((x) => x.kind === t.kind) : null;
+            const spVal = t.type === 'special-city' ? specialValue(t.id, o.level) : null;
+            const invGroup = t.type === 'investment' ? TILES.filter((x) => x.kind === t.kind) : null;
             const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
             return (
               <button
@@ -434,7 +434,7 @@ function DeedHand() {
                       <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
                     </>
                   )}
-                  {t.type === 'special' && (
+                  {t.type === 'special-city' && (
                     <>
                       <div className="deed-k"><Icon n="starSm" /> {copy.special}</div>
                       <div className="deed-v">{spVal}</div>
@@ -442,7 +442,7 @@ function DeedHand() {
                       <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
                     </>
                   )}
-                  {t.type === 'invest' && (
+                  {t.type === 'investment' && (
                     <>
                       <div className="deed-k">{locale.investments[t.kind].label}</div>
                       <div className="deed-v">{invOwned}/{invGroup!.length}</div>

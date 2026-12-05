@@ -31,19 +31,26 @@ export function balanceErrorMessage(error: unknown): string {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const legacyBalanceGroups: ReadonlyMap<string, keyof BalanceConfig> = new Map([
+  ['invest', 'investment'], ['special', 'specialCity'],
+]);
+
 const legacyInvestmentKinds = new Map([
   ['transport', 'transport-company'], ['build', 'construction-company'], ['military', 'military-base'],
   ['choke', 'chokepoint'], ['oil', 'oil-company'], ['oilCompany', 'oil-company'],
   ['bbc', 'media-organization'], ['devil', 'prison-island'],
 ]);
 
-const legacyInvestmentFields: ReadonlyMap<string, keyof BalanceConfig['invest']> = new Map([
+const legacyInvestmentFields: ReadonlyMap<string, keyof BalanceConfig['investment']> = new Map([
+  ['transportRents', 'transportCompanyRents'],
+  ['chokeTolls', 'chokepointTolls'],
+  ['oilPassBonus', 'oilCompanyPassBonus'],
   ['bbcNewsBonus', 'mediaOrganizationNewsBonus'],
   ['devilsIslandJailBonus', 'prisonIslandJailBonus'],
   ['devilsIslandBailFee', 'prisonIslandBailFee'],
 ]);
 
-function normalizeKeys<T>(values: Record<string, T>, aliases: ReadonlyMap<string, string>, label: string): Record<string, T> {
+export function normalizeKeys<T>(values: Record<string, T>, aliases: ReadonlyMap<string, string>, label: string): Record<string, T> {
   const entries = new Map<string, T>();
   for (const [key, value] of Object.entries(values)) {
     const canonicalKey = aliases.get(key) ?? key;
@@ -73,7 +80,8 @@ export function resolveRunParameters(input: unknown) {
   let value = input;
   // Overlays and saved reports can contain keys from before balance field and tile renames.
   if (isRecord(input)) {
-    value = Object.fromEntries(Object.entries(input).map(([group, fields]) => {
+    const groups = normalizeKeys(input, legacyBalanceGroups, 'balance group');
+    value = Object.fromEntries(Object.entries(groups).map(([group, fields]) => {
       if (group === 'economy' && isRecord(fields) && Object.hasOwn(fields, 'startBonus')) {
         const { startBonus, ...economy } = fields;
         if (!Object.hasOwn(economy, 'startPassBonus') && !Object.hasOwn(economy, 'startLandBonus')) {
@@ -81,17 +89,17 @@ export function resolveRunParameters(input: unknown) {
         }
         return [group, economy];
       }
-      if (group === 'invest' && isRecord(fields)) {
-        const invest = normalizeKeys(fields, legacyInvestmentFields, 'investment balance field');
-        if (isRecord(invest.prices)) invest.prices = normalizeInvestmentKeys(invest.prices);
-        return [group, invest];
+      if (group === 'investment' && isRecord(fields)) {
+        const investment = normalizeKeys(fields, legacyInvestmentFields, 'investment balance field');
+        if (isRecord(investment.prices)) investment.prices = normalizeInvestmentKeys(investment.prices);
+        return [group, investment];
       }
       if (group === 'city' && isRecord(fields) && Object.hasOwn(fields, 'priceOverrides')) {
         return [group, { ...fields, priceOverrides: tileKeys(fields.priceOverrides, BASE_CITY_PRICES, 'city.priceOverrides') }];
       }
-      if (group === 'special' && isRecord(fields)) {
+      if (group === 'specialCity' && isRecord(fields)) {
         return [group, Object.fromEntries(Object.entries(fields).map(([key, field]) => [
-          key, key === 'prices' || key === 'upgradeCosts' ? tileKeys(field, DEFAULT_BALANCE.special[key], `special.${key}`) : field,
+          key, key === 'prices' || key === 'upgradeCosts' ? tileKeys(field, DEFAULT_BALANCE.specialCity[key], `specialCity.${key}`) : field,
         ]))];
       }
       return [group, fields];

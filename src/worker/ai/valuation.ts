@@ -185,13 +185,13 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     const owned = state.ownedByTile[tile.i];
     if (!owned || state.players[owned.owner].bankruptRound) continue;
     const owner = forecasts[owned.owner];
-    if (tile.type === 'invest') owner.investments++;
+    if (tile.type === 'investment') owner.investments++;
     else owner.cities++;
     if (owned.mortgaged) { mortgagedLots.push(tile.i); continue; }
     owner.bookWorth += lotValue(tile, owned);
     workingLots.push(tile.i);
     if (owned.level > 0) owner.leveledLots++;
-    if (tile.type === 'invest') owner.activeInvestmentKinds.add(tile.kind);
+    if (tile.type === 'investment') owner.activeInvestmentKinds.add(tile.kind);
     if (tile.kind === 'chokepoint') owner.chokepoints++;
     if (tile.kind === 'transport-company') owner.transportCompanies++;
   }
@@ -271,8 +271,8 @@ export function valueBoard(state: GameState, visits = getVisits()) {
       continue;
     }
 
-    if (tile.type === 'special' && freeUpgrade && optionRate > 0) owner.netFlowPerRound += optionRate * tile.upgradeCost;
-    if (tile.type === 'invest') owner.netFlowPerRound += exchangeVisits * EXCHANGE_DIVIDEND;
+    if (tile.type === 'special-city' && freeUpgrade && optionRate > 0) owner.netFlowPerRound += optionRate * tile.upgradeCost;
+    if (tile.type === 'investment') owner.netFlowPerRound += exchangeVisits * EXCHANGE_DIVIDEND;
     switch (tile.id) {
       case 'hong-kong': {
         const rate = HONG_KONG_RATES[level];

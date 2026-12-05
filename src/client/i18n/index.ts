@@ -59,8 +59,8 @@ export function tileName(id: TileId | number, copy = catalog()): string {
 export function tileEffect(tile: Tile, copy = catalog()): string {
   switch (tile.type) {
     case 'city': return '';
-    case 'special': return copy.specials[tile.id];
-    case 'invest': return copy.investments[tile.kind].effect;
+    case 'special-city': return copy.specials[tile.id];
+    case 'investment': return copy.investments[tile.kind].effect;
     case 'public': return tile.variant ? copy.casinoEffects[tile.variant] : copy.publicEffects[tile.kind];
   }
 }

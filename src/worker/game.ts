@@ -819,18 +819,18 @@ export class Game {
         await this.sendToJail(player);
         break;
       case 'stock-exchange': {
-        const investments = this.owned(player, 'invest');
+        const investments = this.owned(player, 'investment');
         if (!investments) break;
         if (!this.silent) this.toast({ k: 'exchange', tile: t.i, amount: investments * EXCHANGE_DIVIDEND });
         this.give(player, investments * EXCHANGE_DIVIDEND, { k: 'exchange', tile: t.i }, { source: 'exchangeDividend' });
-        if (EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'invest') this.emit({ t: 'earn', tile: +k, amount: EXCHANGE_DIVIDEND });
+        if (EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'investment') this.emit({ t: 'earn', tile: +k, amount: EXCHANGE_DIVIDEND });
         break;
       }
       case 'tax-bureau': {
         const percentage = t.taxVariant === 'percentage';
         const amount = percentage
           ? Math.round((p.cash * TAX_PERCENT_CASH_RATE + (p.deposit?.principal ?? 0) * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10
-          : this.owned(player, 'city', 'special') * TAX_FLAT_CITY_RATE + this.owned(player, 'invest') * TAX_FLAT_INVEST_RATE;
+          : this.owned(player, 'city', 'special-city') * TAX_FLAT_CITY_RATE + this.owned(player, 'investment') * TAX_FLAT_INVEST_RATE;
         if (!amount) break;
         if (!this.silent) this.toast({ k: 'tax', tile: t.i, amount });
         await this.pay(player, amount, { k: 'tax', tile: t.i }, { source: percentage ? 'taxPercentage' : 'taxFlat' });

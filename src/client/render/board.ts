@@ -15,7 +15,7 @@ const VACANT = 0xb9b2a0;
 const THROUGH = { floor: 0.06, plot: 0.18, card: 0.22, ink: 0.24 };
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
-const groundTex = memo((type: string, kind: string, color: number, L: number) => {
+const groundTex = memo((type: Tile['type'], kind: Tile['kind'], color: number, L: number) => {
   const n = texels(SZ, L);
   return pixelTexture(canvas(n, n, (g) => drawGround(g, type, kind, color, L, n)));
 });
@@ -96,7 +96,7 @@ export function createBoard() {
     const lit = st && !st.mortgaged ? st.color : null;
     modelOwner(t, lit, o.props);
     if (!st) { if (opts?.sign !== false) sign(o.bld); }
-    else if (t.type === 'special') buildLevels(o.bld, t, st.level, st.mortgaged, lit);
+    else if (t.type === 'special-city') buildLevels(o.bld, t, st.level, st.mortgaged, lit);
     else if (t.type === 'city') st.level ? building(o.bld, st.level, st.mortgaged ? 0x8c8c8c : new THREE.Color(t.color).lerp(new THREE.Color(0xffffff), 0.6).getHex(), col, st.mortgaged) : flag(o.bld, st.mortgaged ? 0x666666 : st.color);
     bake(o.bld); live[i] = liveOf(o.g);
     dirtyShadow();

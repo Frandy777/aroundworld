@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { TILE_COUNT } from '../src/shared/data.ts';
-import { balanceErrorMessage, normalizeInvestmentKeys, resolveRunParameters } from './balance-params.ts';
+import { TILE_COUNT, type RegionKey, type TileType } from '../src/shared/data.ts';
+import { balanceErrorMessage, normalizeInvestmentKeys, normalizeKeys, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
 import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerCategory, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
@@ -60,6 +60,7 @@ const CASH_FIELDS = ['bankIn', 'bankOut', 'estateLiquidationIn'] as const;
 const TILE_FIELDS = ['revenue', 'indirectValue', 'capitalInvested'] as const;
 const DECISION_FIELDS = ['nontrivial', 'probed', ...DECISION_METRICS.map(([, , field]) => field)] as const;
 const ACTIONS = [...new Set(SUBSYSTEM_METRICS.map(([, , action]) => action))];
+const legacyActions = new Map([['military', 'militaryStrike']]);
 const CASINO_FIELDS = ['totalWagered', 'bets', 'totalPayouts', 'totalStakes'] as const;
 
 export type DiffGame = Pick<GameTelemetry, 'gameIndex' | 'seed' | 'agentsBySeat' | 'turnOrder' | 'outcome'
@@ -205,7 +206,12 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
   const schemaVersion = report.schemaVersion;
   const playerCount = config.agents.length;
-  const invalidGame = games.findIndex((game) => !validGame(game, playerCount, schemaVersion));
+  const invalidGame = games.findIndex((game) => {
+    if (isRecord(game) && isRecord(game.subsystems) && Object.hasOwn(game.subsystems, 'military')) {
+      game.subsystems = normalizeKeys(game.subsystems, legacyActions, 'subsystem action');
+    }
+    return !validGame(game, playerCount, schemaVersion);
+  });
   if (invalidGame >= 0) throw new Error(`invalid game telemetry at games[${invalidGame}]`);
   const { fun, fairness, ledger, subsystemRates } = summary;
   if (!hasNumbers(fun, ['leadChangesPerGame', 'bigSwingsPerGame'])
@@ -245,6 +251,15 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
 }
 
+const legacyRegions: ReadonlyMap<string, RegionKey> = new Map([
+  ['oce', 'oceania'], ['sea', 'southeast-asia'], ['chn', 'china'], ['jpk', 'japan-korea'],
+  ['rus', 'russia'], ['eeu', 'eastern-europe'], ['weu', 'western-europe'], ['nat', 'north-atlantic'],
+  ['usa', 'united-states'], ['cam', 'central-america'], ['sam', 'south-america'], ['afr', 'africa'],
+  ['mea', 'middle-east'], ['cas', 'south-asia'],
+]);
+const legacyTileTypes: ReadonlyMap<string, TileType> = new Map([
+  ['special', 'special-city'], ['invest', 'investment'],
+]);
 const legacyLedgerCategories = { bbcBonus: 'mediaOrganizationBonus', devilsIslandBonus: 'prisonIslandBonus' } as const satisfies Record<string, LedgerCategory>;
 
 function normalizeLedgerCategories(categories: DiffSummary['ledger']['categories']): void {
@@ -260,6 +275,8 @@ export async function readBalanceReport(path: string): Promise<SavedBalanceDiffI
   try {
     const report: unknown = JSON.parse(await readFile(path, 'utf8'));
     validateReport(report);
+    report.summary.byRegion = normalizeKeys(report.summary.byRegion, legacyRegions, 'region');
+    report.summary.byTileType = normalizeKeys(report.summary.byTileType, legacyTileTypes, 'tile type');
     report.summary.byInvestKind = normalizeInvestmentKeys(report.summary.byInvestKind);
     normalizeLedgerCategories(report.summary.ledger.categories);
     for (const game of report.games) normalizeLedgerCategories(game.ledger.categories);

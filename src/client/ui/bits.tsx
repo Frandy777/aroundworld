@@ -128,8 +128,8 @@ export function TileSubtitle({ tile, compact = false }: { tile: Tile; compact?: 
   const copy = useLocale();
   switch (tile.type) {
     case 'city': return copy.regions[tile.region];
-    case 'special': return compact ? copy.regions[tile.region] : <><Icon n="star" /> {copy.ui.special} {'\u00B7'} {copy.regions[tile.region]}</>;
-    case 'invest': return copy.investments[tile.kind].label;
+    case 'special-city': return compact ? copy.regions[tile.region] : <><Icon n="star" /> {copy.ui.special} {'\u00B7'} {copy.regions[tile.region]}</>;
+    case 'investment': return copy.investments[tile.kind].label;
     case 'public': return copy.ui.publicTile;
   }
 }

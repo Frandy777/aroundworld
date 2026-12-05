@@ -22,14 +22,14 @@ export function apply(s: GameState, e: Ev) {
 }
 
 export const lotValue = (t: Tile, o?: Owned | null) => t.price + (o ? (o.upgradePaid ?? o.level * t.upgradeCost) : 0);
-export const canMortgage = (t: Tile) => t.type === 'city' || t.type === 'special';
+export const canMortgage = (t: Tile) => t.type === 'city' || t.type === 'special-city';
 
 export function stats(S: GameState, i: number) {
   let cities = 0, investments = 0, mortgaged = 0, propertyValue = 0, levels = 0;
   for (const [k, o] of Object.entries(S.ownedByTile)) {
     if (o.owner !== i) continue;
     const t = TILES[+k];
-    t.type === 'invest' ? investments++ : cities++;
+    t.type === 'investment' ? investments++ : cities++;
     levels += o.level;
     o.mortgaged ? mortgaged++ : (propertyValue += lotValue(t, o));
   }

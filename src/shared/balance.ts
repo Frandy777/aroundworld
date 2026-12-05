@@ -30,13 +30,13 @@ export const DEFAULT_BALANCE = {
     upgradeCostRatio: 0.25, rentRatios: [0.2, 0.5, 1, 2] as FourLevels, monopolyRentBonus: 0.5,
     priceScale: 1, priceOverrides: {} as Partial<Record<CityTileId, number>>,
   },
-  invest: {
+  investment: {
     prices: { 'transport-company': 2000, 'construction-company': 4000, 'military-base': 3000, chokepoint: 2000, 'oil-company': 2000, 'media-organization': 3000, 'prison-island': 3000 },
     transportCompanyRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
     oilCompanyPassBonus: 400, mediaOrganizationNewsBonus: 200,
     prisonIslandJailBonus: 700, prisonIslandBailFee: 700, militaryStrikeFee: 500,
   },
-  special: {
+  specialCity: {
     prices: { singapore: 5000, 'hong-kong': 5000, pyongyang: 4000, zurich: 4000, 'new-york': 5000, 'las-vegas': 3000, rio: 4000, jerusalem: 3000 },
     upgradeCosts: { singapore: 4000, 'hong-kong': 3000, pyongyang: 2000, zurich: 3000, 'new-york': 4000, 'las-vegas': 2000, rio: 3000, jerusalem: 2000 },
     hongKongRates: [0.03, 0.05, 0.07] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
@@ -52,8 +52,8 @@ export const DEFAULT_BALANCE = {
 };
 
 export type BalanceConfig = typeof DEFAULT_BALANCE;
-export type SpecialTileId = keyof BalanceConfig['special']['prices'];
-export type InvestmentTileKind = keyof BalanceConfig['invest']['prices'];
+export type SpecialTileId = keyof BalanceConfig['specialCity']['prices'];
+export type InvestmentTileKind = keyof BalanceConfig['investment']['prices'];
 export type CasinoVariant = keyof BalanceConfig['casino']['minBet'];
 
 type DeepPartial<T> = T extends readonly number[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
@@ -61,14 +61,14 @@ export type BalanceOverride = DeepPartial<BalanceConfig>;
 
 const rates = new Set([
   'economy.taxPercentCashRate', 'economy.taxPercentDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
-  'special.hongKongRates', 'special.pyongyangRentDiscounts',
+  'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts',
 ]);
-const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'special.singaporeRentBonuses']);
+const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
 const positiveIntegers = new Set([
   'economy.startCash', 'deposit.step', 'deposit.minRounds', 'deposit.maxRounds',
   'casino.betStep', 'casino.defaultBet', 'casino.lucky.singleHitMultiplier', 'casino.lucky.doubleHitMultiplier',
 ]);
-const positiveIntegerMaps = new Set(['city.priceOverrides', 'invest.prices', 'special.prices', 'casino.minBet']);
+const positiveIntegerMaps = new Set(['city.priceOverrides', 'investment.prices', 'specialCity.prices', 'casino.minBet']);
 
 type BalanceIssue =
   | [code: 'finiteNumber' | 'unitRate' | 'nonNegativeMultiplier' | 'positiveNumber' | 'positiveInteger' | 'nonNegativeInteger']

@@ -29,11 +29,11 @@ const tileNames: Record<TileId, string> = {
 };
 
 const regionNames: Record<RegionKey, string> = {
-  oce: 'Oceania', sea: 'Southeast Asia', chn: 'China',
-  jpk: 'Japan & Korea', rus: 'Russia', eeu: 'Eastern Europe',
-  weu: 'Western Europe', nat: 'North Atlantic', usa: 'United States',
-  cam: 'Central America', sam: 'South America', afr: 'Africa',
-  mea: 'Middle East', cas: 'Central Asia',
+  oceania: 'Oceania', 'southeast-asia': 'Southeast Asia', china: 'China',
+  'japan-korea': 'Japan & Korea', russia: 'Russia', 'eastern-europe': 'Eastern Europe',
+  'western-europe': 'Western Europe', 'north-atlantic': 'North Atlantic', 'united-states': 'United States',
+  'central-america': 'Central America', 'south-america': 'South America', africa: 'Africa',
+  'middle-east': 'Middle East', 'south-asia': 'South Asia',
 };
 const investNames: Record<InvestmentTileKind, string> = {
   'transport-company': 'Transport Co.',
@@ -47,7 +47,7 @@ const investNames: Record<InvestmentTileKind, string> = {
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
-const TILE_TYPES = ['city', 'special', 'invest', 'public'] as const;
+const TILE_TYPES = ['city', 'special-city', 'investment', 'public'] as const;
 const MIN_EARLY_BUYER_OBSERVATIONS = 20;
 const ratio = (numerator: number, denominator: number) => denominator ? numerator / denominator : null;
 const rate = ({ picks, opportunities }: RateCounts) => ratio(picks, opportunities);
@@ -317,7 +317,7 @@ const percent = (value: number | null) => value === null ? '—' : `${(value * 1
 const percentagePoints = (value: number | null) => value === null ? '—' : `${(value * 100).toFixed(1)} pp`;
 const interval = (value: ConfidenceInterval | null, format: (bound: number) => string) =>
   value ? `${format(value.low)} to ${format(value.high)}` : '—';
-const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
+const heading = (key: string) => key.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
 const ledgerLabel = { startPass: 'START pass', startLand: 'START land',
   mediaOrganizationBonus: 'Media organization bonus', prisonIslandBonus: 'Prison island bonus',
   taxFlat: 'Tax 1 (flat)', taxPercentage: 'Tax 2 (percentage)' } as Partial<Record<typeof LEDGER_CATEGORIES[number], string>>;

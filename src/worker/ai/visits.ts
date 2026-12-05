@@ -3,7 +3,7 @@ import { NEWS_META } from '../news';
 
 const startTile = kindAt('start');
 const jailTile = kindAt('jail');
-const places = TILES.filter((tile) => tile.type === 'city' || tile.type === 'special');
+const places = TILES.filter((tile) => tile.type === 'city' || tile.type === 'special-city');
 const newsCardChance = 1 / NEWS_META.length;
 const jumpPlaceCount = NEWS_META.filter((card) => card.k === 'jumpPlace').length;
 const homecomingCount = NEWS_META.filter((card) => card.k === 'homecoming').length;

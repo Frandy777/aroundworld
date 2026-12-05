@@ -25,9 +25,9 @@ import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, an
 const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
 const CARD = { incentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, swap: 31, meet: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
-const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);
+const places = TILES.filter((t) => t.type === 'city' || t.type === 'special-city').map((t) => t.i);
 const placeN = (i) => places.indexOf(i) + 1;
-const invests = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
+const invests = TILES.filter((t) => t.type === 'investment').map((t) => t.i);
 const investN = (i) => invests.indexOf(i) + 1;
 const lastNews = (h) => h.evs.findLast((e) => e.t === 'news');
 
@@ -160,7 +160,7 @@ test('Position: Visa Crackdown charges everyone standing in a region', async () 
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 41); // the first Tax Bureau: no city of its own — counts as Western Europe (Paris)
-  await draw(g, h, [CARD.visas, 7]); // 'weu' is the 7th region key
+  await draw(g, h, [CARD.visas, 7]); // 'western-europe' is the 7th region key
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH - 300);
 });
@@ -220,7 +220,7 @@ test('Weather: players in the named regions move half steps', async () => {
   const [A, B] = g.S.turnOrder;
   await idle(g, h); // A idles; B will draw the card
   putAt(g, A, 40); // Paris — Western Europe
-  await draw(g, h, [CARD.heavyRain]); // weu + sam
+  await draw(g, h, [CARD.heavyRain]); // Western Europe and South America
   await goto(g, h, B, NEWS_T);
   assert(g.moveMods[A].halfSteps, 'A stood in Western Europe');
   assert(!g.moveMods[B].halfSteps, 'the drawer stood in China');
