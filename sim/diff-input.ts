@@ -15,7 +15,7 @@ export const SUBSYSTEM_METRICS = [
   ['Deposit placement', 'depositPlacementRate', 'deposits'],
   ['Early deposit break (per deposit placed)', 'depositEarlyWithdrawalRate', 'deposits'],
   ['Redeem', 'redeemRate', 'redeem'],
-  ['Military strike', 'militaryStrikeRate', 'military'],
+  ['Military strike', 'militaryStrikeRate', 'militaryStrike'],
   ['BBC redraw', 'redrawRate', 'redraw'],
   ['Bail', 'bailRate', 'bail'],
 ] as const;

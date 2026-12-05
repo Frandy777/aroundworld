@@ -205,7 +205,7 @@ async function play(ev: Ev) {
       bump();
       return;
     }
-    case 'strike': if (!isTabHidden()) await live(playStrike(ev.from, ev.to)); return;
+    case 'militaryStrike': if (!isTabHidden()) await live(playStrike(ev.from, ev.to)); return;
     case 'cash': {
       apply(S, ev);
       if (!isTabHidden()) {

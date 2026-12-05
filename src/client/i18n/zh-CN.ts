@@ -66,7 +66,7 @@ const { lucky, stakes } = BALANCE.casino;
 const investments: LocaleCatalog['investments'] = {
   transport: { label: '交通公司', effect: `停留于此的玩家按拥有 1 / 2 / 3 家交通公司支付 ${TRANSPORT_RENTS.map(dollars).join(' / ')}。` },
   build: { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
-  military: { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
+  'military-base': { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
   bbc: { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
@@ -262,7 +262,7 @@ function cashReason(r: CashReason): RichText {
     case 'hongKongLevy': return m`${T(r.tile, true)} 征费`;
     case 'buy': return m`购买 ${T(r.tile, true)}`;
     case 'rent': return m`${T(r.tile, true)} 租金`;
-    case 'strike': return m`空袭 ${T(r.tile, true)}`;
+    case 'militaryStrike': return m`空袭 ${T(r.tile, true)}`;
     case 'bail': return m`${T(r.tile, true)} 保释`;
     case 'exchange': return [`${tileName(r.tile)} 股息`];
     case 'tax': case 'nightclub': return [tileName(r.tile)];
@@ -329,7 +329,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'upgrade': return toast(m`${T(e.tile)} 升级至 ${level(e.level)}`, 'good');
     case 'mortgagedLot': return toast(m`${T(e.tile)} 已抵押：免收费用`);
     case 'jailedOwner': return toast(m`${name(e.player)} 正在服刑：免收费用`);
-    case 'strike': return toast(m`${name(e.player)} 支付 ${money(e.fee)}：${T(e.tile)} 被降级`, 'bad');
+    case 'militaryStrike': return toast(m`${name(e.player)} 支付 ${money(e.fee)}：${T(e.tile)} 被降级`, 'bad');
     case 'jerusalemRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，其余玩家各付 ${money(e.fee)}`, 'good');
     case 'vegasRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，支付 ${money(e.fee)}`, 'bad');
     case 'bail': return toast(m`${name(e.player)} 支付了保释金`);

@@ -15,7 +15,7 @@ const CASH_CUSHION = Math.round(START_CASH * 0.075);
 const bankGainCardCount = NEWS_META.filter((card) => card.k === 'bankGain').length;
 const investIncentiveCardCount = NEWS_META.filter((card) => card.k === 'investIncentive').length;
 const boomCards = NEWS_META.filter((card) => card.k === 'boom');
-const militaryJailCardCount = NEWS_META.filter((card) => card.k === 'jailOwners' && card.kinds.includes('military')).length;
+const militaryBaseJailCardCount = NEWS_META.filter((card) => card.k === 'jailOwners' && card.kinds.includes('military-base')).length;
 const singapore = tileAt('singapore'), pyongyang = tileAt('pyongyang'), zurich = tileAt('zurich');
 const cityRents = TILES.map(cityRent);
 
@@ -209,8 +209,8 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   const increases = forecasts.map((_, playerIndex) => rentModifier(singapore, playerIndex, SINGAPORE_RENT_BONUSES));
   const regionMonopolies = new Map<string, boolean>();
   const leveledLots = alive.reduce((total, playerIndex) => total + forecasts[playerIndex].leveledLots, 0);
-  const militaryOwners = alive.filter((playerIndex) => forecasts[playerIndex].activeInvestmentKinds.has('military')).length;
-  const expectedJails = jailRate * alive.length + newsVisits * alive.length * militaryOwners * militaryJailCardCount / NEWS_META.length;
+  const militaryBaseOwners = alive.filter((playerIndex) => forecasts[playerIndex].activeInvestmentKinds.has('military-base')).length;
+  const expectedJails = jailRate * alive.length + newsVisits * alive.length * militaryBaseOwners * militaryBaseJailCardCount / NEWS_META.length;
   const expectedDoubles = alive.length * 0.20;
   const passTolls: { tile: number; owner: number; fee: number }[] = [];
   let bankPayoutsPerRound = alive.length * (startPayoutVisits + casinoPayouts);
@@ -330,7 +330,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             owner.netFlowPerRound += expectedJails * DEVILS_ISLAND_JAIL_BONUS * owner.activeFactor;
             bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;
-          case 'military':
+          case 'military-base':
             if (cash >= MILITARY_STRIKE_FEE) owner.netFlowPerRound += landChance * Math.min(0.8 * MILITARY_STRIKE_FEE, 0.2 * MILITARY_STRIKE_FEE * (leveledLots - owner.leveledLots));
             break;
         }

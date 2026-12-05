@@ -30,7 +30,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'exchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'strikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -712,7 +712,7 @@ export class Game {
     }
     if (o.owner === player) {
       if (o.mortgaged) return;
-      if (t.kind === 'military') return this.strike(player, i);
+      if (t.kind === 'military-base') return this.strike(player, i);
       if (i === JERU) { await this.jerusalem(player, o); if (this.over()) return; }
       const price = o.level === 0 && this.count(player, 'build') ? 0 : t.upgradeCost;
       if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
@@ -741,9 +741,9 @@ export class Game {
     if (p.cash < MILITARY_STRIKE_FEE || !items.length) return;
     const sel = (await this.ask(player, { k: 'pick', of: 'tile', context: { reason: 'militaryStrike', tile: i, fee: MILITARY_STRIKE_FEE },
       items, rule: { k: 'one' }, optional: true })) as number[] | null;
-    if (!sel || !(await this.pay(player, MILITARY_STRIKE_FEE, { k: 'strike', tile: sel[0] }, { source: 'strikeFee', tile: sel[0] }))) return;
-    if (!this.silent) this.toast({ k: 'strike', player, tile: sel[0], fee: MILITARY_STRIKE_FEE });
-    this.emit({ t: 'strike', from: i, to: sel[0] });
+    if (!sel || !(await this.pay(player, MILITARY_STRIKE_FEE, { k: 'militaryStrike', tile: sel[0] }, { source: 'militaryStrikeFee', tile: sel[0] }))) return;
+    if (!this.silent) this.toast({ k: 'militaryStrike', player, tile: sel[0], fee: MILITARY_STRIKE_FEE });
+    this.emit({ t: 'militaryStrike', from: i, to: sel[0] });
     this.lower(sel[0]);
   }
 

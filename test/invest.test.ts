@@ -19,7 +19,7 @@ import {
 const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport
 const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
 const [CSCEC] = ['cscec'].map(tileAt); // construction
-const WSB = tileAt('west-sea-base'); // military
+const WSB = tileAt('west-sea-base'); // military-base
 const PDVSA = tileAt('pdvsa'); // oil
 const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
 const WEL = tileAt('wellington'), SYD = tileAt('sydney');
@@ -131,7 +131,7 @@ test('Military Base: owner may pay to lower any built city', async () => {
   assert.equal(g.S.ownedByTile[SYD].level, 1);
   assert.equal(g.S.ownedByTile[SYD].upgradePaid, TILES[SYD].upgradeCost, 'one upgrade is removed from the lot value');
   assert.equal(cash(g, A), START_CASH - MILITARY_STRIKE_FEE);
-  assert(h.evs.some((e) => e.t === 'strike' && e.to === SYD));
+  assert(h.evs.some((e) => e.t === 'militaryStrike' && e.to === SYD));
 });
 
 test('Military Base: skipping the strike costs nothing', async () => {

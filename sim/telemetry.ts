@@ -366,7 +366,7 @@ export class Collector {
         if (this.removedDeposits.delete(event.player)) this.subsystemsByPlayer[event.player].deposits.forfeited++;
         break;
       }
-      case 'strike': {
+      case 'militaryStrike': {
         const { from, to } = event;
         const striker = state.ownedByTile[from]?.owner, before = state.ownedByTile[to];
         if (striker === undefined || !before || before.level <= 0) break;
@@ -551,13 +551,13 @@ export class Collector {
       case 'pick':
         if (prompt.rule.k === 'any' && this.landed.get(playerIndex)?.kind === 'bank') pickRate(subsystems.voluntaryMortgage, answer !== null);
         if (prompt.rule.k === 'redeem') pickRate(subsystems.redeem, answer !== null);
-        if (prompt.rule.k === 'one' && prompt.of === 'tile' && this.landed.get(playerIndex)?.kind === 'military') {
-          pickRate(subsystems.military, Array.isArray(answer));
+        if (prompt.rule.k === 'one' && prompt.of === 'tile' && this.landed.get(playerIndex)?.kind === 'military-base') {
+          pickRate(subsystems.militaryStrike, Array.isArray(answer));
           if (Array.isArray(answer)) {
             const target = this.state.ownedByTile[answer[0]].owner;
-            if (target === playerIndex) subsystems.military.selfTargets++;
+            if (target === playerIndex) subsystems.militaryStrike.selfTargets++;
             const leader = ranking(this.state).find((row) => row.player !== playerIndex)?.player;
-            if (target === leader) subsystems.military.leaderTargets++;
+            if (target === leader) subsystems.militaryStrike.leaderTargets++;
           }
         }
         break;

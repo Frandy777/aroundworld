@@ -65,7 +65,7 @@ const { lucky, stakes } = BALANCE.casino;
 const investments: LocaleCatalog['investments'] = {
   transport: { label: 'Transport Co.', effect: `Players landing here pay ${TRANSPORT_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
   build: { label: 'Construction Co.', effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
-  military: { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
+  'military-base': { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} whenever they pass this tile.` },
   bbc: { label: 'Media', effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
@@ -148,7 +148,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   tiles: { label: 'TILES', blocks: [
     { k: 'heading', text: 'INVESTMENTS' },
-    { k: 'paragraph', parts: ['Transport, Construction, Military, Chokepoints, Oil, Media and Prison Island. Own more of a group to make it stronger.'] },
+    { k: 'paragraph', parts: ['Transport Co., Construction Co., Military Base, Chokepoints, Oil Co., Media and Prison Island. Own more of a group to make it stronger.'] },
     { k: 'heading', text: 'PUBLIC TILES' },
     { k: 'list', items: [
       [B('START:'), START_PASS_BONUS === START_LAND_BONUS
@@ -261,7 +261,7 @@ function cashReason(r: CashReason): RichText {
     case 'hongKongLevy': return m`${T(r.tile, true)} levy`;
     case 'buy': return m`bought ${T(r.tile, true)}`;
     case 'rent': return m`rent at ${T(r.tile, true)}`;
-    case 'strike': return m`strike on ${T(r.tile, true)}`;
+    case 'militaryStrike': return m`strike on ${T(r.tile, true)}`;
     case 'bail': return m`bail at ${T(r.tile, true)}`;
     case 'exchange': return [`${tileName(r.tile)} dividend`];
     case 'tax': case 'nightclub': return [tileName(r.tile)];
@@ -328,7 +328,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'upgrade': return toast(m`${T(e.tile)} upgraded to ${level(e.level)}`, 'good');
     case 'mortgagedLot': return toast(m`${T(e.tile)} is mortgaged: no fee`);
     case 'jailedOwner': return toast(m`${name(e.player)} is in jail: no fee`);
-    case 'strike': return toast(m`${name(e.player)} paid ${money(e.fee)}: ${T(e.tile)} is lowered`, 'bad');
+    case 'militaryStrike': return toast(m`${name(e.player)} paid ${money(e.fee)}: ${T(e.tile)} is lowered`, 'bad');
     case 'jerusalemRoll': return toast(m`${T(e.tile)}: rolled ${String(e.diceSum)}, every other player pays ${money(e.fee)}`, 'good');
     case 'vegasRoll': return toast(m`${T(e.tile)}: rolled ${String(e.diceSum)}, pays ${money(e.fee)}`, 'bad');
     case 'bail': return toast(m`${name(e.player)} paid bail`);

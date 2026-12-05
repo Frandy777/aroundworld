@@ -162,7 +162,7 @@ const shoddy: Def = (g) => ({
     }
   },
 });
-const martialEffect = { k: 'jailOwners', kinds: ['military'] } as const;
+const martialEffect = { k: 'jailOwners', kinds: ['military-base'] } as const;
 const martial = withMeta(martialEffect, (g) => ({
   card: { category: 'action', id: 'courtMartial', effect: martialEffect },
   run: async () => { for (const o of g.owners(martialEffect.kinds)) { await g.sendToJail(o); if (g.over()) return; } },
@@ -250,7 +250,7 @@ export const NEWS: Def[] = [
   boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
   boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
   boom(['build'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
-  boom(['military'], 'armsRace', 'tensions', [150, 250, 350]),
+  boom(['military-base'], 'armsRace', 'tensions', [150, 250, 350]),
   strike,
   wedding, banquet, pickpocket, finders,
   olympics, visas, tour,

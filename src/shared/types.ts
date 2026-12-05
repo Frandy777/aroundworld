@@ -65,7 +65,7 @@ export type BonusTrigger =
 
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
-  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'buy' | 'rent' | 'strike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'buy' | 'rent' | 'militaryStrike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
@@ -99,7 +99,7 @@ export type ToastData =
   | { k: 'buy'; player: number; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'mortgagedLot'; tile: number }
-  | { k: 'strike'; player: number; tile: number; fee: number }
+  | { k: 'militaryStrike'; player: number; tile: number; fee: number }
   | { k: 'jerusalemRoll' | 'vegasRoll'; tile: number; diceSum: number; fee: number }
   | { k: 'startLand'; amount: number }
   | { k: 'teleport'; tile: number; to: number }
@@ -156,7 +156,7 @@ export type Ev =
   | { t: 'step'; step: Step | null }
   | { t: 'dice'; dieA: number; dieB: number }
   | { t: 'move'; player: number; to: number; how: 'hop' | 'jump' }
-  | { t: 'strike'; from: number; to: number } // a military launch: the impact precedes the target's `own` downgrade
+  | { t: 'militaryStrike'; from: number; to: number } // a military launch: the impact precedes the target's `own` downgrade
   | { t: 'cash'; player: number; delta: number }
   | { t: 'dep'; player: number; deposit: Deposit | null } // a fixed deposit placed or gone (matured, withdrawn early, lost to bankruptcy): the money side is told by `cash`
   | { t: 'own'; tile: number; owned: Owned | null }

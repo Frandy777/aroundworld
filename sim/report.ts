@@ -38,7 +38,7 @@ const regionNames: Record<RegionKey, string> = {
 const investNames: Record<InvestKind, string> = {
   transport: 'Transport Co.',
   build: 'Construction Co.',
-  military: 'Military Base',
+  'military-base': 'Military Base',
   chokepoint: 'Chokepoint',
   'oil-company': 'Oil Co.',
   bbc: 'Media',
@@ -117,13 +117,13 @@ function decisionBalance(totals: DecisionTotals): DecisionBalance {
 }
 
 function subsystemRates(subsystems: Subsystems): SubsystemRates {
-  const { deposits, military } = subsystems;
+  const { deposits, militaryStrike } = subsystems;
   return {
     voluntaryMortgageRate: rate(subsystems.voluntaryMortgage), depositPlacementRate: rate(deposits),
     meanDepositPrincipal: ratio(deposits.totalPrincipal, deposits.picks), meanDepositTermRounds: ratio(deposits.totalTermRounds, deposits.picks),
     depositEarlyWithdrawalRate: ratio(deposits.earlyWithdrawals, deposits.picks),
-    redeemRate: rate(subsystems.redeem), militaryStrikeRate: rate(military),
-    militaryLeaderTargetRate: ratio(military.leaderTargets, military.picks), militarySelfTargetRate: ratio(military.selfTargets, military.picks),
+    redeemRate: rate(subsystems.redeem), militaryStrikeRate: rate(militaryStrike),
+    militaryStrikeLeaderTargetRate: ratio(militaryStrike.leaderTargets, militaryStrike.picks), militaryStrikeSelfTargetRate: ratio(militaryStrike.selfTargets, militaryStrike.picks),
     redrawRate: rate(subsystems.redraw), bailRate: rate(subsystems.bail),
     casino: keyed(CASINO_VARIANTS, (variant) => {
       const stats = subsystems.casino[variant];
@@ -193,7 +193,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const specialAndInvest = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
   const other = bankIn('depositInterest', 'newsGain', 'casino');
   const bankPrint = start + exchange + specialAndInvest + other;
-  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
+  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
   const capex = bankOut('propertyBuy', 'upgrade');
   const financingNet = bankIn('voluntaryMortgage', 'forcedMortgage', 'depositMaturityPrincipal', 'depositEarlyPrincipal')
     - bankOut('redeem', 'depositPlacement');
@@ -437,14 +437,14 @@ function tableSubsystemsSection(summary: BatchTelemetry): string {
   return section('Subsystems', [
     table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
       ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
-      ['Military strike', subsystems.military], ['BBC redraw', subsystems.redraw], ['Bail', subsystems.bail],
+      ['Military strike', subsystems.militaryStrike], ['BBC redraw', subsystems.redraw], ['Bail', subsystems.bail],
     ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
     `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
     subsystems.deposits.picks
       ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
       : 'No fixed deposits were placed.',
-    subsystems.military.picks
-      ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
+    subsystems.militaryStrike.picks
+      ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryStrikeLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militaryStrikeSelfTargetRate)} of the time.`
       : 'No military strikes were made.',
     table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
       CASINO_VARIANTS.map((variant) => {
@@ -460,7 +460,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
     const rates = summary.subsystemRatesByAgent[agent]!;
     return [agent, percent(rates.voluntaryMortgageRate), percent(rates.depositPlacementRate), number(rates.meanDepositTermRounds),
       percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.militaryStrikeRate),
-      percent(rates.militaryLeaderTargetRate), percent(rates.militarySelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
+      percent(rates.militaryStrikeLeaderTargetRate), percent(rates.militaryStrikeSelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
   });
   const volumeRows = agents.map((agent) => {
     const stats = summary.subsystemsByAgent[agent]!, rates = summary.subsystemRatesByAgent[agent]!;
