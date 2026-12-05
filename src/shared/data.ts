@@ -31,7 +31,7 @@ export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
 export const {
-  transportRents: TRANSPORT_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
+  transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
   devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.invest;
 
@@ -120,7 +120,7 @@ export const TILES: Tile[] = [
   city('sea', 'kuala-lumpur'), pub('casino', 'lucky'), city('sea', 'bangkok'),
   pub('club'), city('sea', 'hanoi'), pub('hkex'), special('chn', 'hong-kong'),
   city('chn', 'shenzhen'), invest('construction-company', 'cscec'), city('chn', 'taipei'), pub('news'),
-  city('chn', 'shanghai'), invest('transport', 'china-railway'), city('chn', 'beijing'),
+  city('chn', 'shanghai'), invest('transport-company', 'china-railway'), city('chn', 'beijing'),
   city('jpk', 'tokyo'), city('jpk', 'osaka'), city('jpk', 'seoul'),
   invest('military-base', 'west-sea-base'), special('jpk', 'pyongyang'), pub('jail'),
   city('rus', 'vladivostok'), city('rus', 'yekaterinburg'), pub('news'), city('rus', 'moscow'),
@@ -128,9 +128,9 @@ export const TILES: Tile[] = [
   city('eeu', 'vienna'), city('eeu', 'budapest'), pub('bank'), city('weu', 'berlin'),
   special('weu', 'zurich'), invest('construction-company', 'vinci'), city('weu', 'paris'), pub('tax'),
   city('weu', 'madrid'), invest('bbc', 'bbc'), city('weu', 'london'), pub('lse'),
-  invest('transport', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
+  invest('transport-company', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
   pub('gojail'), invest('chokepoint', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
-  special('usa', 'new-york'), city('usa', 'washington'), invest('transport', 'united-airlines'),
+  special('usa', 'new-york'), city('usa', 'washington'), invest('transport-company', 'united-airlines'),
   city('usa', 'chicago'), invest('devil', 'devils-island'), city('usa', 'san-francisco'),
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military-base', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),

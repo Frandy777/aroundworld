@@ -3,7 +3,7 @@ import {
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
   OIL_COMPANY_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
-  TRANSPORT_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
+  TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { GameState } from '../../shared/types';
@@ -127,7 +127,7 @@ interface PlayerForecast {
   cities: number;
   investments: number;
   chokepoints: number;
-  transports: number;
+  transportCompanies: number;
   activeInvestmentKinds: Set<string>;
   leveledLots: number;
   ownCityGrowth: number;
@@ -172,7 +172,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   const forecasts = state.players.map((player): PlayerForecast => ({
     bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
     economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
-    cities: 0, investments: 0, chokepoints: 0, transports: 0, activeInvestmentKinds: new Set(),
+    cities: 0, investments: 0, chokepoints: 0, transportCompanies: 0, activeInvestmentKinds: new Set(),
     leveledLots: 0, ownCityGrowth: 0, opponentCityGrowth: 0,
     activeFactor: 0.95 * (player.jail ? Math.max(0, 1 - 1 / effectiveRounds) : 1),
     effectiveCash: Math.max(0, player.cash) * cashWeight + cashAnchor * (1 - cashWeight),
@@ -191,7 +191,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     if (owned.level > 0) owner.leveledLots++;
     if (tile.type === 'invest') owner.activeInvestmentKinds.add(tile.kind);
     if (tile.kind === 'chokepoint') owner.chokepoints++;
-    if (tile.kind === 'transport') owner.transports++;
+    if (tile.kind === 'transport-company') owner.transportCompanies++;
   }
   if (effectiveRounds === 0) {
     for (const playerIndex of alive) {
@@ -307,9 +307,9 @@ export function valueBoard(state: GameState, visits = getVisits()) {
         break;
       default:
         switch (tile.kind) {
-          case 'chokepoint': case 'transport': {
+          case 'chokepoint': case 'transport-company': {
             const isChokepoint = tile.kind === 'chokepoint';
-            const fee = isChokepoint ? CHOKEPOINT_TOLLS[owner.chokepoints - 1] : TRANSPORT_RENTS[owner.transports - 1];
+            const fee = isChokepoint ? CHOKEPOINT_TOLLS[owner.chokepoints - 1] : TRANSPORT_COMPANY_RENTS[owner.transportCompanies - 1];
             for (const opponent of alive) {
               if (opponent !== owned.owner) transfer(owner, forecasts[opponent], landChance + (isChokepoint ? passes : 0), fee, isChokepoint ? 0 : fee);
             }

@@ -2,7 +2,7 @@ import {
   BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
   MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
-  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
+  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
 import { money, percent } from './format';
@@ -63,7 +63,7 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 const { lucky, stakes } = BALANCE.casino;
 
 const investments: LocaleCatalog['investments'] = {
-  transport: { label: 'Transport Co.', effect: `Players landing here pay ${TRANSPORT_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
+  'transport-company': { label: 'Transport Co.', effect: `Players landing here pay ${TRANSPORT_COMPANY_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
   'construction-company': { label: 'Construction Co.', effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
   'military-base': { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
@@ -221,7 +221,7 @@ const news: LocaleCatalog['news'] = {
   buyOneGetOne: { title: 'Buy One, Get One', text: 'Take another turn right away.' },
   worldTour: { title: 'World Tour', text: 'Your next move goes backward (no pass effects).' },
   hotDestination: { title: 'Hot Destination', text: storyText('jumpPlace', ({ tile }) => `Move to ${tileName(tile)} and stop there.`) },
-  homecoming: { title: 'Homecoming', text: storyText('homecoming', ({ fee }) => `Transport owners move to START and stop, then pay ${money(fee)}.`) },
+  homecoming: { title: 'Homecoming', text: storyText('homecoming', ({ fee }) => `Transport company owners move to START and stop, then pay ${money(fee)}.`) },
   shoddyConstruction: { title: 'Shoddy Construction', text: 'Construction company owners lower one regular city by 1 level.' },
   courtMartial: { title: 'Court Martial', text: 'Military base owners go to jail.' },
   straitStandoff: { title: 'Strait Standoff', text: 'Chokepoint owners stay put for a turn.' },

@@ -11,7 +11,7 @@
 //              investment's owner — or the bank.
 //   Action   — World Tour walks backward passing nothing; Fuel Surplus adds 3 steps; weather halves
 //              movement; Blind Date stops passers-by; Hot Destination jumps and lands; Homecoming sends
-//              transport owners to START and charges them; Shoddy Construction lowers an own city;
+//              transport company owners to START and charges them; Shoddy Construction lowers an own city;
 //              Court Martial jails base owners; Strait Standoff holds chokepoint owners; Winds of Change
 //              shifts media/prison owners.
 //   Two-side — Body Swap trades places; Wait for Me walks both toward each other; Running Man jumps
@@ -254,7 +254,7 @@ test('Action: Hot Destination jumps there and lands', async () => {
   assert(h.evs.some((e) => e.t === 'move' && e.player === A && e.to === SYD && e.how === 'jump'));
 });
 
-test('Action: Homecoming sends transport owners to START and charges $1,000', async () => {
+test('Action: Homecoming sends transport company owners to START and charges $1,000', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CR, B);

@@ -2,7 +2,7 @@ import {
   BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
   MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
-  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
+  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
 import { money, percent } from './format';
@@ -64,7 +64,7 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 const { lucky, stakes } = BALANCE.casino;
 
 const investments: LocaleCatalog['investments'] = {
-  transport: { label: '交通公司', effect: `停留于此的玩家按拥有 1 / 2 / 3 家交通公司支付 ${TRANSPORT_RENTS.map(dollars).join(' / ')}。` },
+  'transport-company': { label: '运输公司', effect: `停留于此的玩家按拥有 1 / 2 / 3 家运输公司支付 ${TRANSPORT_COMPANY_RENTS.map(dollars).join(' / ')}。` },
   'construction-company': { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
   'military-base': { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
@@ -149,7 +149,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   tiles: { label: '地块', blocks: [
     { k: 'heading', text: '投资项目' },
-    { k: 'paragraph', parts: ['包括交通公司、建筑公司、军事基地、关口、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
+    { k: 'paragraph', parts: ['包括运输公司、建筑公司、军事基地、关口、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
     { k: 'heading', text: '公共地块' },
     { k: 'list', items: [
       [B('起点：'), START_PASS_BONUS === START_LAND_BONUS
@@ -202,15 +202,15 @@ const news: LocaleCatalog['news'] = {
   homeRepairs: { title: '房屋修缮账单', text: '支付 $10 × 名下所有城市建筑等级总和。' },
   oilDiscovery: { title: '发现新油田', text: assetText('海上勘探出高产油田，', '石油公司拥有者') },
   greenEnergy: { title: '新能源冲击', text: assetText('清洁能源转型冲击传统油气，', '石油公司拥有者') },
-  touristSeason: { title: '旅游旺季爆满', text: assetText('全球游客蜂拥而至，', '交通公司拥有者') },
-  offSeason: { title: '出行淡季遇冷', text: assetText('跨国客流大幅下滑，', '交通公司拥有者') },
+  touristSeason: { title: '旅游旺季爆满', text: assetText('全球游客蜂拥而至，', '运输公司拥有者') },
+  offSeason: { title: '出行淡季遇冷', text: assetText('跨国客流大幅下滑，', '运输公司拥有者') },
   cargoPeak: { title: '航运货运高峰', text: assetText('国际海运运力供不应求，', '关口拥有者') },
   piracy: { title: '海盗袭扰航道', text: assetText('海盗频频出没关口，', '关口拥有者') },
   buildingBoom: { title: '基建大潮来袭', text: assetText('各地塔吊林立、工程不断，', '建筑公司拥有者') },
   housingBubble: { title: '地产泡沫破裂', text: assetText('楼市泡沫突然破灭，', '建筑公司拥有者') },
   armsRace: { title: '军备竞赛升温', text: assetText('各国防务预算大幅攀升，', '军事基地拥有者') },
   tensions: { title: '局势紧张对峙', text: assetText('一场代价高昂的军事对峙爆发，', '军事基地拥有者') },
-  laborStrike: { title: '行业联合大罢工', text: storyText('assetCash', ({ amount }) => `罢工波及关口、交通、建筑与石油行业，相关拥有者各损失 ${money(-amount)}。`) },
+  laborStrike: { title: '行业联合大罢工', text: storyText('assetCash', ({ amount }) => `罢工波及关口、运输、建筑与石油行业，相关拥有者各损失 ${money(-amount)}。`) },
   weddingBells: { title: '喜结良缘收礼', text: storyText('collectAll', ({ amount }) => `向其余每位玩家各收取 ${money(amount)} 份子钱。`) },
   grandBanquet: { title: '大摆宴席请客', text: storyText('payAll', ({ amount }) => `向其余每位玩家各支付 ${money(amount)}。`) },
   pickpocket: { title: '顺手牵羊', text: storyText('passedPlayers', ({ amount, count }) => count ? `沿途与对手擦肩而过，向每位经过的玩家收取 ${money(amount)}。` : nobodyPassed) },
@@ -222,7 +222,7 @@ const news: LocaleCatalog['news'] = {
   buyOneGetOne: { title: '买一送一', text: '立即额外获得一次完整回合。' },
   worldTour: { title: '反向环球游', text: '你的下一次移动将倒退行进（不触发沿途效果）。' },
   hotDestination: { title: '热门打卡地', text: storyText('jumpPlace', ({ tile }) => `立即前往 ${tileName(tile)} 并停留在那里。`) },
-  homecoming: { title: '荣归故里', text: storyText('homecoming', ({ fee }) => `交通公司拥有者返回起点停留，并支付 ${money(fee)}。`) },
+  homecoming: { title: '荣归故里', text: storyText('homecoming', ({ fee }) => `运输公司拥有者返回起点停留，并支付 ${money(fee)}。`) },
   shoddyConstruction: { title: '豆腐渣工程', text: '建筑公司拥有者需将一座普通城市降级 1 级。' },
   courtMartial: { title: '军事法庭传唤', text: '军事基地拥有者立即入狱。' },
   straitStandoff: { title: '海峡封锁滞留', text: '关口拥有者原地停留一回合。' },

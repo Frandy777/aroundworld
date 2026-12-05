@@ -36,7 +36,7 @@ const regionNames: Record<RegionKey, string> = {
   mea: 'Middle East', cas: 'Central Asia',
 };
 const investNames: Record<InvestKind, string> = {
-  transport: 'Transport Co.',
+  'transport-company': 'Transport Co.',
   'construction-company': 'Construction Co.',
   'military-base': 'Military Base',
   chokepoint: 'Chokepoint',

@@ -13,10 +13,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS,
-  START_CASH, TILES, TRANSPORT_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
+  START_CASH, TILES, TRANSPORT_COMPANY_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
 } from './harness.ts';
 
-const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport
+const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport-company
 const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
 const [CSCEC] = ['cscec'].map(tileAt); // construction-company
 const WSB = tileAt('west-sea-base'); // military-base
@@ -25,23 +25,23 @@ const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
 const WEL = tileAt('wellington'), SYD = tileAt('sydney');
 const JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), NEWS_T = kindAt('news');
 
-test('Transport: rent scales with companies held', async () => {
+test('Transport Co.: rent scales with companies held', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CR, B);
   await goto(g, h, A, CR);
-  assert.equal(cash(g, A), START_CASH - TRANSPORT_RENTS[0]);
-  assert.equal(cash(g, B), START_CASH + TRANSPORT_RENTS[0]);
+  assert.equal(cash(g, A), START_CASH - TRANSPORT_COMPANY_RENTS[0]);
+  assert.equal(cash(g, B), START_CASH + TRANSPORT_COMPANY_RENTS[0]);
 
   await idle(g, h);
   give(g, MAE, B);
   await goto(g, h, A, CR);
-  assert.equal(cash(g, A), START_CASH - TRANSPORT_RENTS[0] - TRANSPORT_RENTS[1]);
+  assert.equal(cash(g, A), START_CASH - TRANSPORT_COMPANY_RENTS[0] - TRANSPORT_COMPANY_RENTS[1]);
 
   await idle(g, h);
   give(g, UA, B);
   await goto(g, h, A, MAE);
-  const totalRent = TRANSPORT_RENTS[0] + TRANSPORT_RENTS[1] + TRANSPORT_RENTS[2];
+  const totalRent = TRANSPORT_COMPANY_RENTS[0] + TRANSPORT_COMPANY_RENTS[1] + TRANSPORT_COMPANY_RENTS[2];
   assert.equal(cash(g, A), START_CASH - totalRent);
   assert.equal(cash(g, B), START_CASH + totalRent);
 });

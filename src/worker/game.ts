@@ -4,7 +4,7 @@ import {
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
-  TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
+  TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type Tile, type TileId, type TileType,
 } from '../shared/data';
 import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, ranking } from '../shared/state';
@@ -30,7 +30,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'exchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'militaryStrikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -733,7 +733,7 @@ export class Game {
       if (t.kind === 'chokepoint' || t.id === 'hong-kong') return this.toll(player, i);
       return;
     }
-    await this.pay(player, fee, { k: 'rent', tile: i }, { source: t.kind === 'transport' ? 'transportRent' : 'cityRent', tile: i }, o.owner);
+    await this.pay(player, fee, { k: 'rent', tile: i }, { source: t.kind === 'transport-company' ? 'transportCompanyRent' : 'cityRent', tile: i }, o.owner);
   }
 
   private async strike(player: number, i: number) {
@@ -780,7 +780,7 @@ export class Game {
 
   private rent(player: number, t: Tile, o: Owned): number {
     if (t.type === 'city') return cityRentQuote(this.S, t, player)?.fullRent ?? 0;
-    if (t.kind === 'transport') return TRANSPORT_RENTS[this.count(o.owner, 'transport') - 1];
+    if (t.kind === 'transport-company') return TRANSPORT_COMPANY_RENTS[this.count(o.owner, 'transport-company') - 1];
     return 0;
   }
 

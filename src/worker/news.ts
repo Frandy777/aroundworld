@@ -49,7 +49,7 @@ const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: numb
   };
 });
 const strike: Def = (g) => {
-  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'construction-company', 'oil-company'] as const;
+  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport-company', 'construction-company', 'oil-company'] as const;
   return {
     card: { category: 'asset', id: 'laborStrike', effect: { k: 'assetCash', kinds, amount: -v } },
     run: async (reason) => { for (const o of g.owners(kinds)) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
@@ -135,7 +135,7 @@ const destination = withMeta({ k: 'jumpPlace' }, (g, pi) => {
 });
 
 // ---- Action: everyone who owns something ----
-const homecomingEffect = { k: 'homecoming', kinds: ['transport'], fee: 1000 } as const;
+const homecomingEffect = { k: 'homecoming', kinds: ['transport-company'], fee: 1000 } as const;
 const homecoming = withMeta({ k: homecomingEffect.k }, (g) => ({
   card: { category: 'action', id: 'homecoming', effect: homecomingEffect },
   run: async (reason) => {
@@ -247,7 +247,7 @@ export const NEWS: Def[] = [
   lose('hushMoney', [50, 100, 150]),
   repairs,
   boom(['oil-company'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
-  boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
+  boom(['transport-company'], 'touristSeason', 'offSeason', [50, 70, 90]),
   boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
   boom(['construction-company'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
   boom(['military-base'], 'armsRace', 'tensions', [150, 250, 350]),

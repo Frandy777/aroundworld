@@ -128,7 +128,7 @@ class CashLedger {
     this.pending.length = 0;
 
     switch (meta.source) {
-      case 'cityRent': case 'transportRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'jerusalem': case 'news':
+      case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'jerusalem': case 'news':
         this.balances[payer] -= cashPaid;
         this.post(meta.source === 'news' ? 'newsTransfer' : meta.source, cashPaid ? 'playerTransfers' : 'estateLiquidationIn', amount, recipient, amount);
         if (meta.tile !== undefined && TILES[meta.tile].type !== 'public') this.tiles[meta.tile].revenue += amount;
@@ -479,7 +479,7 @@ export class Collector {
         this.ledger.transfer(entry);
         const { meta, recipient, amount } = entry;
         const { source } = meta;
-        if (this.bailProtectsCollections(recipient) && (source === 'cityRent' || source === 'transportRent'
+        if (this.bailProtectsCollections(recipient) && (source === 'cityRent' || source === 'transportCompanyRent'
           || source === 'chokepointToll' || source === 'hongKongLevy' || source === 'lasVegas'
           || (source === 'news' && meta.tile !== undefined))) {
           this.tiles[devilsIslandTile].indirectValue += amount;

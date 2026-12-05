@@ -29,7 +29,7 @@ function landingOutcomes() {
       case 'news': return [
         { tile: tile.i, chance: 1 - (jumpPlaceCount + homecomingCount) * newsCardChance },
         ...places.map(({ i }) => ({ tile: tile.i, chance: jumpPlaceCount * newsCardChance / places.length, jump: i })),
-        // Approximate Homecoming as the active player making the Transport-owner jump.
+        // Approximate Homecoming as the active player making the transport company owner jump.
         { tile: tile.i, chance: homecomingCount * newsCardChance, jump: startTile },
       ];
       default: return [{ tile: tile.i, chance: 1 }];
