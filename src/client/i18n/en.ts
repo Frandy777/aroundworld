@@ -1,8 +1,8 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
-  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
   TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -78,7 +78,7 @@ const casinoEffects: LocaleCatalog['casinoEffects'] = {
   stakes: `Bet at least ${dollars(CASINO_MIN_BET.stakes)} in multiples of ${dollars(CASINO_BET_STEP)}. Each roll costs its bet and pays (total − ${stakes.basePips}) ÷ ${stakes.divisor} × (bet − ${dollars(stakes.fee)}), rounded to the nearest dollar. Up to 2 rolls. If both rolls show the same pair with a total above 7, you go to jail.`,
 };
 
-const specials: LocaleCatalog['specials'] = {
+const specialCities: LocaleCatalog['specialCities'] = {
   'hong-kong': 'Charges players passing or stopping here X of their cash.',
   pyongyang: 'Owner pays X less rent on regular cities.',
   zurich: 'Whenever anyone gets money from the bank, owner earns X.',
@@ -95,8 +95,8 @@ const publicEffects: LocaleCatalog['publicEffects'] = {
     : `Collect ${dollars(START_PASS_BONUS)} when passing here, or ${dollars(START_LAND_BONUS)} when stopping here.`,
   jail: 'Jailed players are sent here and skip their next turn. Stopping here does not jail you. Jailed players collect no fees.',
   'go-to-jail': 'Stop here and you are sent to Jail.',
-  'stock-exchange': `Stop here to collect (investments owned) × ${dollars(EXCHANGE_DIVIDEND)} from the bank.`,
-  'tax-bureau': `Pay the bank a tax. The first bureau charges (properties owned × ${dollars(TAX_FLAT_CITY_RATE)}) + (investments owned × ${dollars(TAX_FLAT_INVEST_RATE)}); the second takes ${percent(TAX_PERCENTAGE_CASH_RATE)} of cash + ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)} of any fixed deposit.`,
+  'stock-exchange': `Stop here to collect (investments owned) × ${dollars(STOCK_EXCHANGE_DIVIDEND)} from the bank.`,
+  'tax-bureau': `Pay the bank a tax. The first bureau charges (properties owned × ${dollars(TAX_FLAT_CITY_RATE)}) + (investments owned × ${dollars(TAX_FLAT_INVESTMENT_RATE)}); the second takes ${percent(TAX_PERCENTAGE_CASH_RATE)} of cash + ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)} of any fixed deposit.`,
   casino: 'Try your luck with the dice. Beware of jail!',
   nightclub: `Pay ${dollars(NIGHTCLUB_FEE)} and stay here for one turn (effect does not repeat).`,
   bank: `Stop here to mortgage properties for ${VOLUNTARY_MORTGAGE_RATE === 1 ? 'their full lot value' : `${percent(VOLUNTARY_MORTGAGE_RATE)} of their lot value`}, or to place a fixed deposit.`,
@@ -155,8 +155,8 @@ const rules: LocaleCatalog['rules'] = {
       [B('START:'), START_PASS_BONUS === START_LAND_BONUS
         ? ` collect ${money(START_LAND_BONUS)} passing or stopping.`
         : ` collect ${money(START_PASS_BONUS)} passing or ${money(START_LAND_BONUS)} stopping.`],
-      [B('Exchanges:'), ` investments owned × ${money(EXCHANGE_DIVIDEND)}.`],
-      [B('Tax Bureau:'), ` properties × ${money(TAX_FLAT_CITY_RATE)} + investments × ${money(TAX_FLAT_INVEST_RATE)} (1st); ${percent(TAX_PERCENTAGE_CASH_RATE)} of cash + ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)} of deposit (2nd).`],
+      [B('Exchanges:'), ` investments owned × ${money(STOCK_EXCHANGE_DIVIDEND)}.`],
+      [B('Tax Bureau:'), ` properties × ${money(TAX_FLAT_CITY_RATE)} + investments × ${money(TAX_FLAT_INVESTMENT_RATE)} (1st); ${percent(TAX_PERCENTAGE_CASH_RATE)} of cash + ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)} of deposit (2nd).`],
       [B('Casino:'), ' gamble on the dice — certain rolls can send you to jail.'],
       [B('Nightclub:'), ` pay ${money(NIGHTCLUB_FEE)}, stay one turn.`],
       [B('Bank:'), ` mortgage at ${percent(VOLUNTARY_MORTGAGE_RATE)} of lot value, or place a fixed deposit.`],
@@ -194,7 +194,7 @@ const nobodyPassed = 'Nobody was in your way this turn.';
 const news: LocaleCatalog['news'] = {
   lostWallet: { title: 'Lost Wallet', text: 'You found an unclaimed wallet on the street.' },
   scratchCard: { title: 'Scratch Card Win', text: 'Your scratch card just hit the jackpot!' },
-  investIncentive: { title: 'Investment Incentive', text: 'New policy: gain $50 × investments owned.' },
+  investmentIncentive: { title: 'Investment Incentive', text: 'New policy: gain $50 × investments owned.' },
   distantWill: { title: "Distant Relative's Will", text: 'A long-lost relative left you an inheritance.' },
   insuranceAdjustment: { title: 'Insurance Adjustment', text: 'Insurance premiums went up this year.' },
   luxuryScam: { title: 'Luxury Scam', text: 'That designer bag was a fake. Ouch.' },
@@ -264,14 +264,14 @@ function cashReason(r: CashReason): RichText {
     case 'cityRent': case 'transportCompanyRent': return m`rent at ${T(r.tile, true)}`;
     case 'militaryStrikeFee': return m`strike on ${T(r.tile, true)}`;
     case 'bail': return m`bail at ${T(r.tile, true)}`;
-    case 'exchangeDividend': return [`${tileName(r.tile)} dividend`];
+    case 'stockExchangeDividend': return [`${tileName(r.tile)} dividend`];
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} bet`];
-    case 'upgrade': return m`upgraded ${T(r.tile, true)} to ${level(r.level)}`;
+    case 'propertyUpgrade': return m`upgraded ${T(r.tile, true)} to ${level(r.level)}`;
     case 'jerusalem': case 'lasVegas': return m`${T(r.tile, true)}: rolled ${String(r.diceSum)}`;
     case 'mortgage': return m`mortgaged ${tileList(r.tiles)}`;
     case 'redeem': return m`redeemed ${tileList(r.tiles)}`;
-    case 'depositPlace': return [`placed a ${r.termRounds}-round fixed deposit`];
+    case 'depositPlacement': return [`placed a ${r.termRounds}-round fixed deposit`];
     case 'depositEarly': return [`withdrew a ${r.termRounds}-round deposit early: no interest`];
     case 'depositMature': return [`${r.termRounds}-round deposit matured (${money(r.principal)} + ${money(r.interest)} interest)`];
     case 'bonus': return m`${T(r.tile, true)}: ${bonusTrigger(r.trigger)}`;
@@ -313,7 +313,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'bonus': return toast(m`${T(e.tile)}: ${name(e.player)} earns ${money(e.amount)}`, 'good');
     case 'depositEarly': return toast(m`${name(e.player)} withdrew a deposit early (no interest)`, 'bad');
     case 'forcedMortgage': return toast(m`${name(e.player)} must mortgage every property to pay ${money(e.amount)}`, 'bad');
-    case 'depositPlace': return toast(m`${P(e.player)} deposited ${money(e.principal)} for ${String(e.termRounds)} rounds`, 'good');
+    case 'depositPlacement': return toast(m`${P(e.player)} deposited ${money(e.principal)} for ${String(e.termRounds)} rounds`, 'good');
     case 'forfeited': return toast(m`${name(e.player)} left the game`, 'bad');
     case 'depositMature': return toast(m`${P(e.player)}'s deposit matured: +${money(e.amount)}`, 'good');
     case 'skip': return toast(m`${name(e.player)} ${skipped[e.reason]}: turn skipped`, 'bad');
@@ -335,7 +335,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'bail': return toast(m`${name(e.player)} paid bail`);
     case 'sentToJail': return toast(m`${name(e.player)} goes to JAIL!`, 'bad');
     case 'startLand': return toast([`Landed on START: +${money(e.amount)}`], 'good');
-    case 'exchangeDividend': return toast([`${tileName(e.tile)}: +${money(e.amount)}`], 'good');
+    case 'stockExchangeDividend': return toast([`${tileName(e.tile)}: +${money(e.amount)}`], 'good');
     case 'taxFlat': case 'taxPercentage': return toast([`${tileName(e.tile)}: -${money(e.amount)}`], 'bad');
     case 'nightclub': return toast([`${tileName(e.tile)}: -${money(e.amount)} & party`], 'bad');
     case 'teleport': return toast(m`${tileName(e.tile)}: teleported to ${T(e.to)}`);
@@ -510,7 +510,7 @@ const ui: LocaleCatalog['ui'] = {
 };
 
 export const en: LocaleCatalog = {
-  ui, tiles, regions, investments, specials, publicEffects, casinoEffects, levels: ['Empty', 'Lv 1', 'Lv 2', 'Lv 3'], level,
+  ui, tiles, regions, investments, specialCities, publicEffects, casinoEffects, levels: ['Empty', 'Lv 1', 'Lv 2', 'Lv 3'], level,
   news, newsCategories: { money: 'MONEY', asset: 'ASSET', players: 'PLAYERS', position: 'POSITION', action: 'ACTION', weather: 'WEATHER' },
   newsText(card) {
     const { text } = news[card.id];

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { SPECIAL_SPEC, TILES, cityRent, maxLevel, type Tile } from '../../shared/data';
+import { SPECIAL_CITY_SPEC, TILES, cityRent, maxLevel, type Tile } from '../../shared/data';
 import { hasMonopoly, lotValue } from '../../shared/state';
 import { useGame } from '../store';
 import { money, specialValue, tileEffect, useLocale } from '../i18n';
@@ -28,7 +28,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
           <div className="note">{tileEffect(t, locale)}</div>
           <table className="tbl"><tbody>
             <tr><th>{copy.levelHeading}</th><th>{copy.specialValue}</th></tr>
-            {SPECIAL_SPEC[t.id].values.map((_, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{levels[i]}</td><td>{specialValue(t.id, i)}</td></tr>)}
+            {SPECIAL_CITY_SPEC[t.id].values.map((_, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{levels[i]}</td><td>{specialValue(t.id, i)}</td></tr>)}
           </tbody></table>
         </>
       )}

@@ -52,7 +52,7 @@ const Field = ({ label, note, children }: { label: string; note?: ReactNode; chi
 const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => void; children?: ReactNode }) => {
   const locale = useLocale();
   return <div className="pl-row">
-    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.variant)}</option>)}</select>
+    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.casinoVariant)}</option>)}</select>
     {children}
   </div>;
 };

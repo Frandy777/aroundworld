@@ -1,5 +1,5 @@
 import {
-  EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
+  STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_BAIL_FEE, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
   SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
@@ -65,7 +65,7 @@ class CashLedger {
         category = meta.source;
         this.tiles[meta.tile].revenue += delta;
         break;
-      case 'propertyBuy': case 'upgrade':
+      case 'propertyBuy': case 'propertyUpgrade':
         category = meta.source;
         this.tiles[meta.tile].capitalInvested -= delta;
         break;
@@ -238,8 +238,8 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
       if (tile.id === 'las-vegas') return -7 * LAS_VEGAS_PER_PIP[owned.level];
       return 0;
     }
-    case 'backward': case 'extraStepsOwners': case 'shiftOwners': case 'swap':
-    case 'meet': case 'blindDate': case 'runningMan': case 'weather': return 0;
+    case 'backward': case 'extraStepsOwners': case 'shiftOwners': case 'bodySwap':
+    case 'waitForMe': case 'blindDate': case 'runningMan': case 'weather': return 0;
   }
 }
 
@@ -450,7 +450,7 @@ export class Collector {
             this.rentByPayer.set(player, { tileIndex: tile, fullRent, singaporeBonus, pendingPyongyangSavings: pyongyangSavings, strikeCredits });
           }
         }
-        if (landedTile.kind === 'casino') this.subsystemsByPlayer[player].casino[landedTile.variant ?? 'lucky'].visits++;
+        if (landedTile.kind === 'casino') this.subsystemsByPlayer[player].casino[landedTile.casinoVariant ?? 'lucky'].visits++;
         this.tiles[tile].lands++;
         break;
       }
@@ -467,10 +467,10 @@ export class Collector {
           || source === 'newYorkBonus' || source === 'mediaOrganizationBonus' || source === 'prisonIslandBonus' || source === 'news')) {
           this.tiles[devilsIslandTile].indirectValue += delta;
         }
-        if (source === 'exchangeDividend') {
+        if (source === 'stockExchangeDividend') {
           for (const [index, owned] of Object.entries(state.ownedByTile)) {
             const tile = Number(index);
-            if (owned.owner === player && TILES[tile].type === 'investment') this.tiles[tile].indirectValue += EXCHANGE_DIVIDEND;
+            if (owned.owner === player && TILES[tile].type === 'investment') this.tiles[tile].indirectValue += STOCK_EXCHANGE_DIVIDEND;
           }
         }
         break;

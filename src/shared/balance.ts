@@ -22,7 +22,7 @@ type FourLevels = readonly [number, number, number, number];
 
 export const DEFAULT_BALANCE = {
   economy: {
-    startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, exchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestRate: 80,
+    startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, stockExchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestmentRate: 80,
     taxPercentageCashRate: 0.05, taxPercentageDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
@@ -52,7 +52,7 @@ export const DEFAULT_BALANCE = {
 };
 
 export type BalanceConfig = typeof DEFAULT_BALANCE;
-export type SpecialTileId = keyof BalanceConfig['specialCity']['prices'];
+export type SpecialCityTileId = keyof BalanceConfig['specialCity']['prices'];
 export type InvestmentTileKind = keyof BalanceConfig['investment']['prices'];
 export type CasinoVariant = keyof BalanceConfig['casino']['minBet'];
 

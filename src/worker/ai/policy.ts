@@ -35,7 +35,7 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
       return region !== null && effect.regions.includes(region);
     }
     case 'collectAll': case 'extraTurn': case 'jumpPlace': case 'extraStepsOwners': case 'shiftOwners':
-    case 'swap': case 'meet': case 'blindDate': case 'runningMan': return false;
+    case 'bodySwap': case 'waitForMe': case 'blindDate': case 'runningMan': return false;
   }
 }
 

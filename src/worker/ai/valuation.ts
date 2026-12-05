@@ -1,8 +1,8 @@
 import {
-  CHOKEPOINT_TOLLS, EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
+  CHOKEPOINT_TOLLS, STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
   PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
-  TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES,
+  TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES,
   TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicTileKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
@@ -13,7 +13,7 @@ import { getVisits, type VisitProbabilities } from './visits';
 const DISCOUNT = 0.985;
 const CASH_CUSHION = Math.round(START_CASH * 0.075);
 const bankGainCardCount = NEWS_META.filter((card) => card.k === 'bankGain').length;
-const investIncentiveCardCount = NEWS_META.filter((card) => card.k === 'investIncentive').length;
+const investmentIncentiveCardCount = NEWS_META.filter((card) => card.k === 'investmentIncentive').length;
 const boomCards = NEWS_META.filter((card) => card.k === 'boom');
 const militaryBaseJailCardCount = NEWS_META.filter((card) => card.k === 'jailOwners' && card.kinds.includes('military-base')).length;
 const singapore = tileAt('singapore'), pyongyang = tileAt('pyongyang'), zurich = tileAt('zurich');
@@ -49,7 +49,7 @@ function aggregatesFor(visits: VisitProbabilities): VisitAggregates {
     flatTaxVisits: TILES.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'flat' ? landProb[tile.i] : 0), 0),
     percentageTaxVisits: TILES.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'percentage' ? landProb[tile.i] : 0), 0),
     casinoPayouts: TILES.reduce((total, tile) => total + (tile.kind === 'casino'
-      ? landProb[tile.i] * (tile.variant === 'stakes' ? 35 / 36 : 11 / 36) : 0), 0),
+      ? landProb[tile.i] * (tile.casinoVariant === 'stakes' ? 35 / 36 : 11 / 36) : 0), 0),
   };
   return cachedAggregates;
 }
@@ -272,7 +272,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     }
 
     if (tile.type === 'special-city' && freeUpgrade && optionRate > 0) owner.netFlowPerRound += optionRate * tile.upgradeCost;
-    if (tile.type === 'investment') owner.netFlowPerRound += exchangeVisits * EXCHANGE_DIVIDEND;
+    if (tile.type === 'investment') owner.netFlowPerRound += exchangeVisits * STOCK_EXCHANGE_DIVIDEND;
     switch (tile.id) {
       case 'hong-kong': {
         const rate = HONG_KONG_RATES[level];
@@ -342,7 +342,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   for (const playerIndex of alive) {
     const forecast = forecasts[playerIndex];
     forecast.netFlowPerRound += startPassVisits * START_PASS_BONUS + startLandVisits * START_LAND_BONUS
-      - flatTaxVisits * (TAX_FLAT_CITY_RATE * forecast.cities + TAX_FLAT_INVEST_RATE * forecast.investments)
+      - flatTaxVisits * (TAX_FLAT_CITY_RATE * forecast.cities + TAX_FLAT_INVESTMENT_RATE * forecast.investments)
       - percentageTaxVisits * TAX_PERCENTAGE_CASH_RATE * forecast.effectiveCash;
     const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - 6) / 24));
     forecast.netFlowPerRound += growthHorizon * (
@@ -351,7 +351,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     );
     const expectedBoomGains = boomCards.reduce((total, card) =>
       card.kinds.some((kind) => forecast.activeInvestmentKinds.has(kind)) ? total + card.gainChance : total, 0);
-    const positiveNews = bankGainCardCount + investIncentiveCardCount * Number(forecast.investments > 0)
+    const positiveNews = bankGainCardCount + investmentIncentiveCardCount * Number(forecast.investments > 0)
       + expectedBoomGains * forecast.activeFactor;
     bankPayoutsPerRound += newsVisits * positiveNews / NEWS_META.length;
     if (forecast.investments) bankPayoutsPerRound += exchangeVisits;

@@ -6,7 +6,7 @@ import type { Game } from './game';
 // `reason` is what the log gives as the reason of any money a story moves.
 export interface Story { card: NewsCard; run(reason: CashReason): Promise<void> }
 type NewsMeta =
-  | { k: 'bankGain' | 'investIncentive' | 'jumpPlace' | 'homecoming' | 'other' }
+  | { k: 'bankGain' | 'investmentIncentive' | 'jumpPlace' | 'homecoming' | 'other' }
   | { k: 'boom'; kinds: readonly InvestmentTileKind[]; gainChance: number }
   | { k: 'jailOwners'; kinds: readonly InvestmentTileKind[] };
 type Def = ((g: Game, pi: number) => Story) & { readonly meta?: NewsMeta };
@@ -26,9 +26,9 @@ const lose = (id: NewsId, vals: number[]): Def => (g, pi) => {
   const v = g.pick(vals);
   return { card: { category: 'money', id, amount: -v, effect: { k: 'cash', amount: -v } }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
-const incentive = withMeta({ k: 'investIncentive' }, (g, pi) => {
+const incentive = withMeta({ k: 'investmentIncentive' }, (g, pi) => {
   const v = 50 * g.owned(pi, 'investment');
-  return { card: { category: 'money', id: 'investIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
+  return { card: { category: 'money', id: 'investmentIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
 });
 const repairs: Def = (g, pi) => {
   const v = 10 * stats(g.S, pi).levels;
@@ -190,7 +190,7 @@ const winds: Def = (g) => ({
 
 // ---- Action: two players ----
 const swap: Def = (g, pi) => ({
-  card: { category: 'action', id: 'bodySwap', effect: { k: 'swap' } },
+  card: { category: 'action', id: 'bodySwap', effect: { k: 'bodySwap' } },
   run: async () => {
     const others = g.alive().filter((o) => o !== pi);
     if (!others.length) return;
@@ -204,7 +204,7 @@ const swap: Def = (g, pi) => ({
   },
 });
 const meet: Def = (g, pi) => ({
-  card: { category: 'action', id: 'waitForMe', effect: { k: 'meet' } },
+  card: { category: 'action', id: 'waitForMe', effect: { k: 'waitForMe' } },
   run: async () => {
     const at = (x: number) => g.S.players[x].tile, me = at(pi);
     const near = (x: number) => Math.min(forwardDistance(me, at(x)), forwardDistance(at(x), me));

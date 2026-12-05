@@ -1,9 +1,9 @@
 import {
   CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
+  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS,
   RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
-  TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
+  TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type InvestmentTileKind, type Tile, type TileId, type TileType,
 } from '../shared/data';
@@ -29,8 +29,8 @@ type BonusSource = (typeof BONUS_SOURCES)[BonusTile];
 type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
-  | { source: 'startPass' | 'startLand' | 'exchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'militaryStrikeFee'; tile: number }
+  | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -478,8 +478,8 @@ export class Game {
     const d = (await this.ask(player, { k: 'deposit', maxPrincipal, step })) as { principal: number; termRounds: number } | null;
     if (!d) return;
     this.emit({ t: 'deposit', player, deposit: { principal: d.principal, termRounds: d.termRounds, placedRound: S.round } });
-    this.cash(player, -d.principal, { k: 'depositPlace', termRounds: d.termRounds }, { source: 'depositPlacement' });
-    if (!this.silent) this.toast({ k: 'depositPlace', player, principal: d.principal, termRounds: d.termRounds });
+    this.cash(player, -d.principal, { k: 'depositPlacement', termRounds: d.termRounds }, { source: 'depositPlacement' });
+    if (!this.silent) this.toast({ k: 'depositPlacement', player, principal: d.principal, termRounds: d.termRounds });
   }
   private goBankrupt(player: number) {
     for (const k of Object.keys(this.S.ownedByTile).map(Number)) if (this.S.ownedByTile[k].owner === player) this.own(k, null);
@@ -717,7 +717,7 @@ export class Game {
       const price = o.level === 0 && this.count(player, 'construction-company') ? 0 : t.upgradeCost;
       if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
       const level = o.level + 1;
-      if (!(await this.pay(player, price, { k: 'upgrade', tile: i, level }, { source: 'upgrade', tile: i }))) return;
+      if (!(await this.pay(player, price, { k: 'propertyUpgrade', tile: i, level }, { source: 'propertyUpgrade', tile: i }))) return;
       if (!price && !this.silent) this.log({ k: 'freeUpgrade', player, tile: i, level }); // a free one has no payment to say it — and adds nothing to the lot value
       if (!price) this.earnFreeUpgrade(player, t.upgradeCost);
       this.own(i, { ...o, level, upgradePaid: (o.upgradePaid ?? o.level * t.upgradeCost) + price });
@@ -822,16 +822,16 @@ export class Game {
       case 'stock-exchange': {
         const investments = this.owned(player, 'investment');
         if (!investments) break;
-        if (!this.silent) this.toast({ k: 'exchangeDividend', tile: t.i, amount: investments * EXCHANGE_DIVIDEND });
-        this.give(player, investments * EXCHANGE_DIVIDEND, { k: 'exchangeDividend', tile: t.i }, { source: 'exchangeDividend' });
-        if (EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'investment') this.emit({ t: 'earn', tile: +k, amount: EXCHANGE_DIVIDEND });
+        if (!this.silent) this.toast({ k: 'stockExchangeDividend', tile: t.i, amount: investments * STOCK_EXCHANGE_DIVIDEND });
+        this.give(player, investments * STOCK_EXCHANGE_DIVIDEND, { k: 'stockExchangeDividend', tile: t.i }, { source: 'stockExchangeDividend' });
+        if (STOCK_EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'investment') this.emit({ t: 'earn', tile: +k, amount: STOCK_EXCHANGE_DIVIDEND });
         break;
       }
       case 'tax-bureau': {
         const percentage = t.taxVariant === 'percentage';
         const amount = percentage
           ? Math.round((p.cash * TAX_PERCENTAGE_CASH_RATE + (p.deposit?.principal ?? 0) * TAX_PERCENTAGE_DEPOSIT_RATE) / 10) * 10
-          : this.owned(player, 'city', 'special-city') * TAX_FLAT_CITY_RATE + this.owned(player, 'investment') * TAX_FLAT_INVEST_RATE;
+          : this.owned(player, 'city', 'special-city') * TAX_FLAT_CITY_RATE + this.owned(player, 'investment') * TAX_FLAT_INVESTMENT_RATE;
         if (!amount) break;
         const source = percentage ? 'taxPercentage' : 'taxFlat';
         if (!this.silent) this.toast({ k: source, tile: t.i, amount });
@@ -876,7 +876,7 @@ export class Game {
   }
 
   private async casino(player: number, t: Tile) {
-    const p = this.S.players[player], variant = t.variant ?? 'lucky', visitId = this.nextAskId++;
+    const p = this.S.players[player], variant = t.casinoVariant ?? 'lucky', visitId = this.nextAskId++;
     const minimumBet = CASINO_MIN_BET[variant];
     const stake = { source: 'casinoStake', variant } as const, payout = { source: 'casinoPayout', variant } as const;
     const view = { visitId, variant, bet: 0, maxBet: 0, rolls: [] as CasinoRoll[], won: 0, jailed: false };

@@ -24,7 +24,7 @@ import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, an
 
 const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
-const CARD = { incentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, swap: 31, meet: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
+const CARD = { investmentIncentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, bodySwap: 31, waitForMe: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
 const places = TILES.filter((t) => t.type === 'city' || t.type === 'special-city').map((t) => t.i);
 const placeN = (i) => places.indexOf(i) + 1;
 const invests = TILES.filter((t) => t.type === 'investment').map((t) => t.i);
@@ -47,7 +47,7 @@ test('Money: Investment Incentive pays $50 per investment', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, CR, A); give(g, MAE, A);
-  await draw(g, h, [CARD.incentive]);
+  await draw(g, h, [CARD.investmentIncentive]);
   await goto(g, h, A, NEWS_T);
   assert.equal(lastNews(h).card.amount, 100);
   assert.equal(cash(g, A), START_CASH + 100);
@@ -321,7 +321,7 @@ test('Players: Body Swap trades places with no landing', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 30); // Moscow
-  await draw(g, h, [CARD.swap]);
+  await draw(g, h, [CARD.bodySwap]);
   await goto(g, h, A, NEWS_T);
   const a = asked(h, 'pick');
   assert.equal(a.prompt.of, 'player');
@@ -334,7 +334,7 @@ test('Players: Wait for Me walks both toward each other', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 22); // five ahead of the Agency
-  await draw(g, h, [CARD.meet]);
+  await draw(g, h, [CARD.waitForMe]);
   await goto(g, h, A, NEWS_T);
   assert.equal(g.S.players[A].tile, 20, 'three steps forward');
   assert.equal(g.S.players[B].tile, 20, 'two back — they met');

@@ -17,8 +17,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND, NIGHTCLUB_FEE,
-  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
+  BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, STOCK_EXCHANGE_DIVIDEND, NIGHTCLUB_FEE,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   VOLUNTARY_MORTGAGE_RATE, answer, asked, cash, draw, give, goto, idle, idler, kindAt, playUntil, putAt, roll, seize, setCash,
   setDep, start, tileAt,
 } from './harness.ts';
@@ -27,8 +27,8 @@ const START = kindAt('start'), JAIL = kindAt('jail'), GOJAIL = kindAt('go-to-jai
   CLUB = kindAt('nightclub'), AREA51 = kindAt('area-51'), EXCH = kindAt('stock-exchange'), NEWS_T = kindAt('news-agency');
 const FLAT_TAX = TILES.findIndex((t) => t.kind === 'tax-bureau' && t.taxVariant === 'flat');
 const PERCENTAGE_TAX = TILES.findIndex((t) => t.kind === 'tax-bureau' && t.taxVariant === 'percentage');
-const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
-const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'stakes');
+const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.casinoVariant === 'lucky');
+const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.casinoVariant === 'stakes');
 const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), CR = tileAt('china-railway'), BBC = tileAt('bbc');
 
 test('START pays its pass bonus on pass and its land bonus on stop', async () => {
@@ -67,12 +67,12 @@ test('Exchange pays a dividend per investment — nothing without any', async ()
   const [A] = g.S.turnOrder;
   give(g, CR, A); give(g, BBC, A);
   await goto(g, h, A, EXCH);
-  assert.equal(cash(g, A), START_CASH + 2 * EXCHANGE_DIVIDEND);
+  assert.equal(cash(g, A), START_CASH + 2 * STOCK_EXCHANGE_DIVIDEND);
 
   await idle(g, h);
   seize(g, CR); seize(g, BBC);
   await goto(g, h, A, EXCH);
-  assert.equal(cash(g, A), START_CASH + 2 * EXCHANGE_DIVIDEND, 'no investments, no dividend');
+  assert.equal(cash(g, A), START_CASH + 2 * STOCK_EXCHANGE_DIVIDEND, 'no investments, no dividend');
 });
 
 test('Tax Bureau: the first charges holdings, the second taxes wealth', async () => {
@@ -80,7 +80,7 @@ test('Tax Bureau: the first charges holdings, the second taxes wealth', async ()
   const [A] = g.S.turnOrder;
   give(g, WEL, A, 0); give(g, CAN, A, 0); give(g, CR, A); // 2 cities + 1 investment
   await goto(g, h, A, FLAT_TAX);
-  assert.equal(cash(g, A), START_CASH - (2 * TAX_FLAT_CITY_RATE + TAX_FLAT_INVEST_RATE));
+  assert.equal(cash(g, A), START_CASH - (2 * TAX_FLAT_CITY_RATE + TAX_FLAT_INVESTMENT_RATE));
 
   await idle(g, h);
   const principal = 4 * DEPOSIT_STEP;

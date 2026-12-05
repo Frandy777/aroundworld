@@ -27,7 +27,7 @@ export interface GameState {
 export type Notice = { k: 'bankrupt'; player: number; owed: number; raised: number; creditor: number | null };
 export type NewsCategory = 'money' | 'asset' | 'players' | 'position' | 'action' | 'weather';
 export type NewsId =
-  | 'lostWallet' | 'scratchCard' | 'investIncentive' | 'distantWill' | 'insuranceAdjustment' | 'luxuryScam' | 'hushMoney' | 'homeRepairs'
+  | 'lostWallet' | 'scratchCard' | 'investmentIncentive' | 'distantWill' | 'insuranceAdjustment' | 'luxuryScam' | 'hushMoney' | 'homeRepairs'
   | 'oilDiscovery' | 'greenEnergy' | 'touristSeason' | 'offSeason' | 'cargoPeak' | 'piracy' | 'buildingBoom' | 'housingBubble' | 'armsRace' | 'tensions' | 'laborStrike'
   | 'weddingBells' | 'grandBanquet' | 'pickpocket' | 'hustler' | 'findersKeepers'
   | 'olympicFever' | 'visaCrackdown' | 'studyTour'
@@ -52,8 +52,8 @@ export type NewsEffect =
   | { k: 'stayOwners'; kinds: readonly InvestmentTileKind[] }
   | { k: 'extraStepsOwners'; kinds: readonly InvestmentTileKind[] }
   | { k: 'shiftOwners'; kinds: readonly InvestmentTileKind[] }
-  | { k: 'swap' }
-  | { k: 'meet' }
+  | { k: 'bodySwap' }
+  | { k: 'waitForMe' }
   | { k: 'blindDate' }
   | { k: 'runningMan' }
   | { k: 'weather'; regions: readonly RegionKey[] };
@@ -66,12 +66,12 @@ export type BonusTrigger =
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
   | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
-  | { k: 'propertyBuy' | 'militaryStrikeFee' | 'bail' | 'exchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
-  | { k: 'upgrade'; tile: number; level: number }
+  | { k: 'propertyBuy' | 'militaryStrikeFee' | 'bail' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
+  | { k: 'propertyUpgrade'; tile: number; level: number }
   | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
   | { k: 'mortgage' | 'redeem'; tiles: readonly number[] }
-  | { k: 'depositPlace' | 'depositEarly'; termRounds: number }
+  | { k: 'depositPlacement' | 'depositEarly'; termRounds: number }
   | { k: 'depositMature'; termRounds: number; principal: number; interest: number }
   | { k: 'bonus'; tile: number; trigger: BonusTrigger }
   | { k: 'news'; id: NewsId };
@@ -93,10 +93,10 @@ export type ToastData =
   | { k: 'conceded' | 'depositEarly' | 'forfeited' | 'tripleDoubles' | 'doubles' | 'jailedOwner' | 'bail' | 'sentToJail'; player: number }
   | { k: 'bonus'; player: number; tile: number; amount: number }
   | { k: 'forcedMortgage' | 'depositMature' | 'startPass'; player: number; amount: number }
-  | { k: 'depositPlace'; player: number; principal: number; termRounds: number }
+  | { k: 'depositPlacement'; player: number; principal: number; termRounds: number }
   | { k: 'devDraw'; draws: readonly number[] }
   | { k: 'blindDate'; player: number; other: number }
-  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'exchangeDividend' | 'taxFlat' | 'taxPercentage' | 'nightclub'; tile: number; amount: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage' | 'nightclub'; tile: number; amount: number }
   | { k: 'buy'; player: number; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'mortgagedLot'; tile: number }

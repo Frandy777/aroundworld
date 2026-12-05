@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { TILE_COUNT, type RegionKey, type TileType } from '../src/shared/data.ts';
-import { balanceErrorMessage, normalizeInvestmentKeys, normalizeKeys, resolveRunParameters } from './balance-params.ts';
+import { TILE_COUNT } from '../src/shared/data.ts';
+import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
-import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerCategory, type LedgerFlow, type PlayerExperience, type PromptKind, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
+import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
 export const DECISION_METRICS = [
   ['No-brainer rate', 'noBrainerRate', 'noBrainer'],
@@ -16,7 +16,7 @@ export const SUBSYSTEM_METRICS = [
   ['Early deposit break (per deposit placed)', 'depositEarlyWithdrawalRate', 'deposits'],
   ['Redeem', 'redeemRate', 'redeem'],
   ['Military strike', 'militaryStrikeRate', 'militaryStrike'],
-  ['BBC redraw', 'redrawRate', 'redraw'],
+  ['Media redraw', 'redrawRate', 'redraw'],
   ['Bail', 'bailRate', 'bail'],
 ] as const;
 export const TILE_METRICS = [
@@ -53,15 +53,13 @@ type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankr
   tiles: TileRow[];
   byTileType: Record<string, TileStats | undefined>;
   byRegion: Record<string, TileStats | undefined>;
-  byInvestKind: Record<string, TileStats | undefined>;
+  byInvestmentKind: Record<string, TileStats | undefined>;
 };
 
 const CASH_FIELDS = ['bankIn', 'bankOut', 'estateLiquidationIn'] as const;
 const TILE_FIELDS = ['revenue', 'indirectValue', 'capitalInvested'] as const;
 const DECISION_FIELDS = ['nontrivial', 'probed', ...DECISION_METRICS.map(([, , field]) => field)] as const;
 const ACTIONS = [...new Set(SUBSYSTEM_METRICS.map(([, , action]) => action))];
-const legacyActions = new Map([['military', 'militaryStrike']]);
-const legacyPromptKinds: ReadonlyMap<string, PromptKind> = new Map([['dep', 'deposit']]);
 const CASINO_FIELDS = ['totalWagered', 'bets', 'totalPayouts', 'totalStakes'] as const;
 
 export type DiffGame = Pick<GameTelemetry, 'gameIndex' | 'seed' | 'agentsBySeat' | 'turnOrder' | 'outcome'
@@ -207,12 +205,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
   const schemaVersion = report.schemaVersion;
   const playerCount = config.agents.length;
-  const invalidGame = games.findIndex((game) => {
-    if (isRecord(game) && isRecord(game.subsystems) && Object.hasOwn(game.subsystems, 'military')) {
-      game.subsystems = normalizeKeys(game.subsystems, legacyActions, 'subsystem action');
-    }
-    return !validGame(game, playerCount, schemaVersion);
-  });
+  const invalidGame = games.findIndex((game) => !validGame(game, playerCount, schemaVersion));
   if (invalidGame >= 0) throw new Error(`invalid game telemetry at games[${invalidGame}]`);
   const { fun, fairness, ledger, subsystemRates } = summary;
   if (!hasNumbers(fun, ['leadChangesPerGame', 'bigSwingsPerGame'])
@@ -234,7 +227,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     throw new Error('invalid cash ledger');
   }
   if (ledgerMacro !== undefined && (!hasNumbers(ledgerMacro, ['recurringSinkPerGame', 'capexPerGame', 'financingNetPerGame', 'netNonCapexPerGame'])
-    || !hasNumbers(ledgerMacro.bankPrintPerGame, ['total', 'start', 'exchange', 'specialAndInvest', 'other'])
+    || !hasNumbers(ledgerMacro.bankPrintPerGame, ['total', 'start', 'stockExchange', 'specialCityAndInvestment', 'other'])
     || !isNullableNumber(ledgerMacro.postExpansionCashDriftPerRound))) throw new Error('invalid macro cash ledger');
   if (!isRecord(subsystemRates) || !hasNullableNumbers(subsystemRates, SUBSYSTEM_METRICS.map(([, key]) => key))
     || !isRecord(subsystemRates.casino)) {
@@ -248,28 +241,8 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   if (!Array.isArray(summary.tiles) || !summary.tiles.every((tile) => isTileStats(tile)
     && isNumber(tile.tileIndex) && Number.isSafeInteger(tile.tileIndex) && tile.tileIndex >= 0 && tile.tileIndex < TILE_COUNT
     && typeof tile.name === 'string')
-    || ![summary.byTileType, summary.byRegion, summary.byInvestKind].every((group) => valuesMatch(group, isTileStats))) {
+    || ![summary.byTileType, summary.byRegion, summary.byInvestmentKind].every((group) => valuesMatch(group, isTileStats))) {
     throw new Error('invalid tile summary');
-  }
-}
-
-const legacyRegions: ReadonlyMap<string, RegionKey> = new Map([
-  ['oce', 'oceania'], ['sea', 'southeast-asia'], ['chn', 'china'], ['jpk', 'japan-korea'],
-  ['rus', 'russia'], ['eeu', 'eastern-europe'], ['weu', 'western-europe'], ['nat', 'north-atlantic'],
-  ['usa', 'united-states'], ['cam', 'central-america'], ['sam', 'south-america'], ['afr', 'africa'],
-  ['mea', 'middle-east'], ['cas', 'south-asia'],
-]);
-const legacyTileTypes: ReadonlyMap<string, TileType> = new Map([
-  ['special', 'special-city'], ['invest', 'investment'],
-]);
-const legacyLedgerCategories = { bbcBonus: 'mediaOrganizationBonus', devilsIslandBonus: 'prisonIslandBonus' } as const satisfies Record<string, LedgerCategory>;
-
-function normalizeLedgerCategories(categories: DiffSummary['ledger']['categories']): void {
-  for (const [legacy, category] of Object.entries(legacyLedgerCategories)) {
-    if (!Object.hasOwn(categories, legacy)) continue;
-    if (Object.hasOwn(categories, category)) throw new Error(`Duplicate ledger category: ${category}`);
-    categories[category] = categories[legacy];
-    delete categories[legacy];
   }
 }
 
@@ -277,16 +250,6 @@ export async function readBalanceReport(path: string): Promise<SavedBalanceDiffI
   try {
     const report: unknown = JSON.parse(await readFile(path, 'utf8'));
     validateReport(report);
-    report.summary.byRegion = normalizeKeys(report.summary.byRegion, legacyRegions, 'region');
-    report.summary.byTileType = normalizeKeys(report.summary.byTileType, legacyTileTypes, 'tile type');
-    report.summary.byInvestKind = normalizeInvestmentKeys(report.summary.byInvestKind);
-    normalizeLedgerCategories(report.summary.ledger.categories);
-    const { fun } = report.summary;
-    if (fun.byPrompt) fun.byPrompt = normalizeKeys(fun.byPrompt, legacyPromptKinds, 'summary.fun.byPrompt key');
-    for (const [index, game] of report.games.entries()) {
-      normalizeLedgerCategories(game.ledger.categories);
-      game.decisions = normalizeKeys(game.decisions, legacyPromptKinds, `games[${index}].decisions key`);
-    }
     return report;
   } catch (error) {
     throw new Error(`Cannot read balance report ${path}: ${error instanceof Error ? error.message : String(error)}`);

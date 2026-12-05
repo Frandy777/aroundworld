@@ -56,10 +56,10 @@ export interface DecisionTotals extends Record<DecisionProbe['tension'], number>
 }
 
 export const LEDGER_CATEGORIES = [
-  'startPass', 'startLand', 'oilCompanyPass', 'exchangeDividend', 'zurichBonus', 'rioBonus',
+  'startPass', 'startLand', 'oilCompanyPass', 'stockExchangeDividend', 'zurichBonus', 'rioBonus',
   'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus', 'depositInterest', 'depositPlacement',
   'depositMaturityPrincipal', 'depositEarlyPrincipal', 'casino', 'newsGain', 'newsLoss',
-  'propertyBuy', 'upgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail',
+  'propertyBuy', 'propertyUpgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail',
   'cityRent', 'chokepointToll', 'hongKongLevy', 'lasVegas', 'jerusalem', 'transportCompanyRent',
   'newsTransfer', 'voluntaryMortgage', 'forcedMortgage', 'redeem', 'bankruptcyCashReset',
 ] as const;
@@ -264,17 +264,17 @@ export interface BatchTelemetry {
   };
   ledger: Ledger;
   ledgerMacro: {
-    bankPrintPerGame: { total: number; start: number; exchange: number; specialAndInvest: number; other: number };
+    bankPrintPerGame: { total: number; start: number; stockExchange: number; specialCityAndInvestment: number; other: number };
     recurringSinkPerGame: number;
     capexPerGame: number;
     financingNetPerGame: number;
     netNonCapexPerGame: number;
     postExpansionCashDriftPerRound: number | null;
   };
-  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investKind: InvestmentTileKind | null })[];
+  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investmentKind: InvestmentTileKind | null })[];
   byTileType: Record<TileType, TileBalance>;
   byRegion: Record<RegionKey, TileBalance>;
-  byInvestKind: Record<InvestmentTileKind, TileBalance>;
+  byInvestmentKind: Record<InvestmentTileKind, TileBalance>;
   subsystems: Subsystems;
   subsystemRates: SubsystemRates;
   subsystemsByAgent: Partial<Record<AgentSpec, Subsystems>>;
