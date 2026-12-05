@@ -190,7 +190,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const bankOut = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankOut));
   const start = bankIn('startPass', 'startLand');
   const exchange = bankIn('exchangeDividend');
-  const specialAndInvest = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
+  const specialAndInvest = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus');
   const other = bankIn('depositInterest', 'newsGain', 'casino');
   const bankPrint = start + exchange + specialAndInvest + other;
   const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
@@ -318,7 +318,8 @@ const percentagePoints = (value: number | null) => value === null ? '—' : `${(
 const interval = (value: ConfidenceInterval | null, format: (bound: number) => string) =>
   value ? `${format(value.low)} to ${format(value.high)}` : '—';
 const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
-const ledgerLabel = { startPass: 'START pass', startLand: 'START land', bbcBonus: 'BBC bonus', devilsIslandBonus: "Devil's Island bonus",
+const ledgerLabel = { startPass: 'START pass', startLand: 'START land',
+  mediaOrganizationBonus: 'Media organization bonus', prisonIslandBonus: 'Prison island bonus',
   taxFlat: 'Tax 1 (flat)', taxPercentage: 'Tax 2 (percentage)' } as Partial<Record<typeof LEDGER_CATEGORIES[number], string>>;
 const section = (title: string, body: string) => `## ${title}\n\n${body}`;
 const fairnessRow = (label: Cell, value: Fairness) => [label, value.games, value.completedGames, percent(value.winRate),

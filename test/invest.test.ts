@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS,
+  CHOKEPOINT_TOLLS, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS,
   START_CASH, TILES, TRANSPORT_COMPANY_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
 } from './harness.ts';
 
@@ -151,7 +151,7 @@ test('Media: owner earns a bonus whenever anyone triggers News', async () => {
   give(g, BBC, B);
   await draw(g, h, [1, 1]); // first NEWS card (Lost Wallet), first amount ($20)
   await goto(g, h, A, NEWS_T);
-  assert.equal(cash(g, B), START_CASH + BBC_NEWS_BONUS);
+  assert.equal(cash(g, B), START_CASH + MEDIA_ORGANIZATION_NEWS_BONUS);
   assert.equal(cash(g, A), START_CASH + 20, 'the drawn story still runs');
 });
 
@@ -163,7 +163,7 @@ test('Media: the owner may discard their own News and draw again', async () => {
   await goto(g, h, A, NEWS_T);
   asked(h, 'news');
   await answer(g, h, true); // discard and draw again
-  assert.equal(cash(g, A), START_CASH + BBC_NEWS_BONUS - 30, 'own Media bonus minus the redrawn premium');
+  assert.equal(cash(g, A), START_CASH + MEDIA_ORGANIZATION_NEWS_BONUS - 30, 'own Media bonus minus the redrawn premium');
 });
 
 test("Devil's Island: owner earns a bonus whenever anyone is jailed", async () => {
@@ -173,7 +173,7 @@ test("Devil's Island: owner earns a bonus whenever anyone is jailed", async () =
   await goto(g, h, A, GOJAIL);
   assert.equal(g.S.players[A].jail, true);
   assert.equal(g.S.players[A].tile, JAIL);
-  assert.equal(cash(g, B), START_CASH + DEVILS_ISLAND_JAIL_BONUS);
+  assert.equal(cash(g, B), START_CASH + PRISON_ISLAND_JAIL_BONUS);
 });
 
 test("Devil's Island: a jailed owner may pay bail and skip the stay", async () => {
@@ -183,7 +183,7 @@ test("Devil's Island: a jailed owner may pay bail and skip the stay", async () =
   await goto(g, h, A, GOJAIL);
   asked(h, 'confirm');
   await answer(g, h, true); // pay bail
-  assert.equal(cash(g, A), START_CASH - DEVILS_ISLAND_BAIL_FEE);
+  assert.equal(cash(g, A), START_CASH - PRISON_ISLAND_BAIL_FEE);
   assert.equal(g.S.players[A].tile, JAIL, 'still visits the Jail tile');
   assert.equal(g.S.players[A].jail, false, 'but is not jailed');
 });

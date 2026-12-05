@@ -1,7 +1,8 @@
 import {
-  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
-  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
+  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -68,8 +69,8 @@ const investments: LocaleCatalog['investments'] = {
   'military-base': { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} whenever they pass this tile.` },
-  'media-organization': { label: 'Media Organization', effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
-  'prison-island': { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(DEVILS_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(DEVILS_ISLAND_BAIL_FEE)} bail and skip the stay.` },
+  'media-organization': { label: 'Media Organization', effect: `Whenever anyone triggers News, owner earns ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
+  'prison-island': { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(PRISON_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(PRISON_ISLAND_BAIL_FEE)} bail and skip the stay.` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {

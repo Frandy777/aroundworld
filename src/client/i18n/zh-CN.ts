@@ -1,7 +1,8 @@
 import {
-  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
-  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
+  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -69,8 +70,8 @@ const investments: LocaleCatalog['investments'] = {
   'military-base': { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
-  'media-organization': { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
-  'prison-island': { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
+  'media-organization': { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
+  'prison-island': { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(PRISON_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(PRISON_ISLAND_BAIL_FEE)} 保释免于停赛。` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {

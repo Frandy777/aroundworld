@@ -1,8 +1,8 @@
 import {
-  BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS,
-  DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS,
-  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
-  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
+  CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
+  EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
+  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS,
+  RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type InvestmentTileKind, type Tile, type TileId, type TileType,
@@ -21,7 +21,8 @@ const BOT_REPLY_DELAY_MS = 300;
 const MAX_CONSECUTIVE_TIMEOUTS = 20; // nobody is playing (an open tab alone keeps the room up), so the game ends
 
 const BONUS_SOURCES = {
-  zurich: 'zurichBonus', rio: 'rioBonus', 'new-york': 'newYorkBonus', bbc: 'bbcBonus', 'devils-island': 'devilsIslandBonus',
+  zurich: 'zurichBonus', rio: 'rioBonus', 'new-york': 'newYorkBonus',
+  bbc: 'mediaOrganizationBonus', 'devils-island': 'prisonIslandBonus',
 } as const satisfies Partial<Record<TileId, string>>;
 type BonusTile = keyof typeof BONUS_SOURCES;
 type BonusSource = (typeof BONUS_SOURCES)[BonusTile];
@@ -787,12 +788,12 @@ export class Game {
   async sendToJail(player: number) {
     const p = this.S.players[player];
     if (p.jail || p.bankruptRound) return;
-    if (this.activeLotOwnedBy(player, 'devils-island') && p.cash >= DEVILS_ISLAND_BAIL_FEE) {
+    if (this.activeLotOwnedBy(player, 'devils-island') && p.cash >= PRISON_ISLAND_BAIL_FEE) {
       const tile = tileAt('devils-island');
-      const accepted = (await this.ask(player, { k: 'confirm', context: { reason: 'bail', tile, fee: DEVILS_ISLAND_BAIL_FEE } })) === true;
+      const accepted = (await this.ask(player, { k: 'confirm', context: { reason: 'bail', tile, fee: PRISON_ISLAND_BAIL_FEE } })) === true;
       if (!this.replayTape) this.host.onTelemetry?.({ t: 'bail', player, accepted });
       if (accepted) {
-        await this.pay(player, DEVILS_ISLAND_BAIL_FEE, { k: 'bail', tile }, { source: 'bail' });
+        await this.pay(player, PRISON_ISLAND_BAIL_FEE, { k: 'bail', tile }, { source: 'bail' });
         if (!this.silent) this.toast({ k: 'bail', player });
         this.move(player, JAIL, 'jump');
         return;
@@ -804,7 +805,7 @@ export class Game {
       this.log({ k: 'sentToJail', player });
     }
     this.move(player, JAIL, 'jump');
-    this.bonus('devils-island', [DEVILS_ISLAND_JAIL_BONUS], { k: 'jail', player });
+    this.bonus('devils-island', [PRISON_ISLAND_JAIL_BONUS], { k: 'jail', player });
   }
 
   // ---- Public tiles ----
@@ -865,7 +866,7 @@ export class Game {
   }
 
   private async news(player: number) {
-    this.bonus('bbc', [BBC_NEWS_BONUS], { k: 'news', player });
+    this.bonus('bbc', [MEDIA_ORGANIZATION_NEWS_BONUS], { k: 'news', player });
     let story = this.pick(NEWS)(this, player);
     if (this.activeLotOwnedBy(player, 'bbc') && (await this.ask(player, { k: 'news', card: story.card })) === true) story = this.pick(NEWS)(this, player);
     this.emit({ t: 'news', card: story.card }); // kept or drawn again, the story is read by everyone (the ask only decided which)

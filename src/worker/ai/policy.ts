@@ -1,4 +1,4 @@
-import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
+import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, PRISON_ISLAND_BAIL_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
 import type { BotStrategy } from '../../shared/protocol';
 import { lotValue, maxRounds } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
@@ -43,7 +43,7 @@ function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'new
   const { cash } = state.players[playerIndex];
   switch (prompt.k) {
     case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
-    case 'confirm': return cash >= reserveCash + DEVILS_ISLAND_BAIL_FEE;
+    case 'confirm': return cash >= reserveCash + PRISON_ISLAND_BAIL_FEE;
     case 'news': return shouldRedrawNews(prompt.card, state, playerIndex);
   }
 }

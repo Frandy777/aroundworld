@@ -31,8 +31,9 @@ export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
 export const {
-  transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
-  devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
+  transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS,
+  oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, mediaOrganizationNewsBonus: MEDIA_ORGANIZATION_NEWS_BONUS,
+  prisonIslandJailBonus: PRISON_ISLAND_JAIL_BONUS, prisonIslandBailFee: PRISON_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.invest;
 
 export const INVEST_PRICES: Record<InvestmentTileKind, number> = BALANCE.invest.prices;

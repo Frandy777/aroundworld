@@ -33,7 +33,8 @@ export const DEFAULT_BALANCE = {
   invest: {
     prices: { 'transport-company': 2000, 'construction-company': 4000, 'military-base': 3000, chokepoint: 2000, 'oil-company': 2000, 'media-organization': 3000, 'prison-island': 3000 },
     transportCompanyRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
-    oilCompanyPassBonus: 400, bbcNewsBonus: 200, devilsIslandJailBonus: 700, devilsIslandBailFee: 700, militaryStrikeFee: 500,
+    oilCompanyPassBonus: 400, mediaOrganizationNewsBonus: 200,
+    prisonIslandJailBonus: 700, prisonIslandBailFee: 700, militaryStrikeFee: 500,
   },
   special: {
     prices: { singapore: 5000, 'hong-kong': 5000, pyongyang: 4000, zurich: 4000, 'new-york': 5000, 'las-vegas': 3000, rio: 4000, jerusalem: 3000 },

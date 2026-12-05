@@ -1,4 +1,4 @@
-import { BASE_CITY_PRICES, DEFAULT_BALANCE, BalanceError, resolveBalance, type BalanceOverride } from '../src/shared/balance.ts';
+import { BASE_CITY_PRICES, DEFAULT_BALANCE, BalanceError, resolveBalance, type BalanceConfig, type BalanceOverride } from '../src/shared/balance.ts';
 
 const messages = {
   finiteNumber: 'expected a finite number',
@@ -37,14 +37,24 @@ const legacyInvestmentKinds = new Map([
   ['bbc', 'media-organization'], ['devil', 'prison-island'],
 ]);
 
-export function normalizeInvestmentKeys<T>(values: Record<string, T>): Record<string, T> {
+const legacyInvestmentFields: ReadonlyMap<string, keyof BalanceConfig['invest']> = new Map([
+  ['bbcNewsBonus', 'mediaOrganizationNewsBonus'],
+  ['devilsIslandJailBonus', 'prisonIslandJailBonus'],
+  ['devilsIslandBailFee', 'prisonIslandBailFee'],
+]);
+
+function normalizeKeys<T>(values: Record<string, T>, aliases: ReadonlyMap<string, string>, label: string): Record<string, T> {
   const entries = new Map<string, T>();
   for (const [key, value] of Object.entries(values)) {
-    const kind = legacyInvestmentKinds.get(key) ?? key;
-    if (entries.has(kind)) throw new Error(`Duplicate investment tile kind: ${kind}`);
-    entries.set(kind, value);
+    const canonicalKey = aliases.get(key) ?? key;
+    if (entries.has(canonicalKey)) throw new Error(`Duplicate ${label}: ${canonicalKey}`);
+    entries.set(canonicalKey, value);
   }
   return Object.fromEntries(entries);
+}
+
+export function normalizeInvestmentKeys<T>(values: Record<string, T>): Record<string, T> {
+  return normalizeKeys(values, legacyInvestmentKinds, 'investment tile kind');
 }
 
 function tileKeys(value: unknown, allowed: object, path: string): unknown {
@@ -61,7 +71,7 @@ function tileKeys(value: unknown, allowed: object, path: string): unknown {
 
 export function resolveRunParameters(input: unknown) {
   let value = input;
-  // Normalize legacy START bonuses and tile keys before validating overlays and saved reports.
+  // Overlays and saved reports can contain keys from before balance field and tile renames.
   if (isRecord(input)) {
     value = Object.fromEntries(Object.entries(input).map(([group, fields]) => {
       if (group === 'economy' && isRecord(fields) && Object.hasOwn(fields, 'startBonus')) {
@@ -71,8 +81,10 @@ export function resolveRunParameters(input: unknown) {
         }
         return [group, economy];
       }
-      if (group === 'invest' && isRecord(fields) && isRecord(fields.prices)) {
-        return [group, { ...fields, prices: normalizeInvestmentKeys(fields.prices) }];
+      if (group === 'invest' && isRecord(fields)) {
+        const invest = normalizeKeys(fields, legacyInvestmentFields, 'investment balance field');
+        if (isRecord(invest.prices)) invest.prices = normalizeInvestmentKeys(invest.prices);
+        return [group, invest];
       }
       if (group === 'city' && isRecord(fields) && Object.hasOwn(fields, 'priceOverrides')) {
         return [group, { ...fields, priceOverrides: tileKeys(fields.priceOverrides, BASE_CITY_PRICES, 'city.priceOverrides') }];

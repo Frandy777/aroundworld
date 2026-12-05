@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { TILE_COUNT } from '../src/shared/data.ts';
 import { balanceErrorMessage, normalizeInvestmentKeys, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
-import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
+import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerCategory, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
 export const DECISION_METRICS = [
   ['No-brainer rate', 'noBrainerRate', 'noBrainer'],
@@ -245,11 +245,24 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
 }
 
+const legacyLedgerCategories = { bbcBonus: 'mediaOrganizationBonus', devilsIslandBonus: 'prisonIslandBonus' } as const satisfies Record<string, LedgerCategory>;
+
+function normalizeLedgerCategories(categories: DiffSummary['ledger']['categories']): void {
+  for (const [legacy, category] of Object.entries(legacyLedgerCategories)) {
+    if (!Object.hasOwn(categories, legacy)) continue;
+    if (Object.hasOwn(categories, category)) throw new Error(`Duplicate ledger category: ${category}`);
+    categories[category] = categories[legacy];
+    delete categories[legacy];
+  }
+}
+
 export async function readBalanceReport(path: string): Promise<SavedBalanceDiffInput> {
   try {
     const report: unknown = JSON.parse(await readFile(path, 'utf8'));
     validateReport(report);
     report.summary.byInvestKind = normalizeInvestmentKeys(report.summary.byInvestKind);
+    normalizeLedgerCategories(report.summary.ledger.categories);
+    for (const game of report.games) normalizeLedgerCategories(game.ledger.categories);
     return report;
   } catch (error) {
     throw new Error(`Cannot read balance report ${path}: ${error instanceof Error ? error.message : String(error)}`);

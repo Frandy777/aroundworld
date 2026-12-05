@@ -1,7 +1,7 @@
 import {
-  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
-  JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
-  OIL_COMPANY_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
+  CHOKEPOINT_TOLLS, EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
+  MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
+  PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
   TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
@@ -322,12 +322,12 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             break;
           case 'media-organization': {
             const triggers = alive.length * newsVisits * owner.activeFactor;
-            owner.netFlowPerRound += BBC_NEWS_BONUS * triggers + 0.375 * BBC_NEWS_BONUS * newsVisits * owner.activeFactor;
+            owner.netFlowPerRound += MEDIA_ORGANIZATION_NEWS_BONUS * triggers + 0.375 * MEDIA_ORGANIZATION_NEWS_BONUS * newsVisits * owner.activeFactor;
             bankPayoutsPerRound += triggers;
             break;
           }
           case 'prison-island':
-            owner.netFlowPerRound += expectedJails * DEVILS_ISLAND_JAIL_BONUS * owner.activeFactor;
+            owner.netFlowPerRound += expectedJails * PRISON_ISLAND_JAIL_BONUS * owner.activeFactor;
             bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;
           case 'military-base':

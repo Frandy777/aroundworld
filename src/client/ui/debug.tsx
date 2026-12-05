@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
+import { PRISON_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
 import { hold } from '../asks';
@@ -23,7 +23,7 @@ const SAMPLES = {
     k: 'pick', of: 'tile', context: { reason: 'forcedMortgage' },
     items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 },
   },
-  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), fee: DEVILS_ISLAND_BAIL_FEE } },
+  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), fee: PRISON_ISLAND_BAIL_FEE } },
   dep: { k: 'dep', maxPrincipal: 12000 },
 } satisfies Record<string, Notice | NewsCard | Prompt>;
 type Sample = keyof typeof SAMPLES;
