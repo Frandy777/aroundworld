@@ -18,7 +18,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BALANCE, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, EXCHANGE_DIVIDEND, NIGHTCLUB_FEE,
-  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
+  START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   VOLUNTARY_MORTGAGE_RATE, answer, asked, cash, draw, give, goto, idle, idler, kindAt, playUntil, putAt, roll, seize, setCash,
   setDep, start, tileAt,
 } from './harness.ts';
@@ -87,7 +87,7 @@ test('Tax Bureau: the first charges holdings, the second taxes wealth', async ()
   setCash(g, A, START_CASH);
   setDep(g, A, principal, DEPOSIT_MAX_ROUNDS);
   await goto(g, h, A, PERCENTAGE_TAX);
-  const tax = Math.round((START_CASH * TAX_PERCENT_CASH_RATE + principal * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10;
+  const tax = Math.round((START_CASH * TAX_PERCENTAGE_CASH_RATE + principal * TAX_PERCENTAGE_DEPOSIT_RATE) / 10) * 10;
   assert.equal(cash(g, A), START_CASH - tax);
 });
 
@@ -126,7 +126,7 @@ test('Bank: with nothing to mortgage it offers a fixed deposit', async () => {
   const principal = 5 * DEPOSIT_STEP, termRounds = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
   setCash(g, A, availableCash);
   await goto(g, h, A, BANK);
-  const a = asked(h, 'dep');
+  const a = asked(h, 'deposit');
   assert.equal(a.prompt.maxPrincipal, maxPrincipal, 'cash rounded down to a whole deposit increment');
   await answer(g, h, { principal, termRounds });
   assert.deepEqual(g.S.players[A].deposit, { principal, termRounds, placedRound: 1 });

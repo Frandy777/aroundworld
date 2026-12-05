@@ -23,7 +23,7 @@ type FourLevels = readonly [number, number, number, number];
 export const DEFAULT_BALANCE = {
   economy: {
     startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, exchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestRate: 80,
-    taxPercentCashRate: 0.05, taxPercentDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
+    taxPercentageCashRate: 0.05, taxPercentageDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
   city: {
@@ -60,7 +60,7 @@ type DeepPartial<T> = T extends readonly number[] ? T : T extends object ? { [K 
 export type BalanceOverride = DeepPartial<BalanceConfig>;
 
 const rates = new Set([
-  'economy.taxPercentCashRate', 'economy.taxPercentDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
+  'economy.taxPercentageCashRate', 'economy.taxPercentageDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
   'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts',
 ]);
 const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);

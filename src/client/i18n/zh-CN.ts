@@ -3,7 +3,7 @@ import {
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
-  TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
+  TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
 import { money, percent } from './format';
@@ -97,7 +97,7 @@ const publicEffects: LocaleCatalog['publicEffects'] = {
   jail: '入狱玩家被送至此格并跳过下一回合。正常停留不会入狱；入狱期间无法收取费用。',
   'go-to-jail': '停留于此将立即被送进监狱。',
   'stock-exchange': `停留于此从银行领取（持有投资数量 × ${dollars(EXCHANGE_DIVIDEND)}）股息。`,
-  'tax-bureau': `向银行缴税：第一税务局按（城市数 × ${dollars(TAX_FLAT_CITY_RATE)}）+（投资数 × ${dollars(TAX_FLAT_INVEST_RATE)}）；第二税务局收取现金的 ${percent(TAX_PERCENT_CASH_RATE)} + 定期存款的 ${percent(TAX_PERCENT_DEPOSIT_RATE)}。`,
+  'tax-bureau': `向银行缴税：第一税务局按（城市数 × ${dollars(TAX_FLAT_CITY_RATE)}）+（投资数 × ${dollars(TAX_FLAT_INVEST_RATE)}）；第二税务局收取现金的 ${percent(TAX_PERCENTAGE_CASH_RATE)} + 定期存款的 ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)}。`,
   casino: '掷骰子试试手气，小心进监狱！',
   nightclub: `支付 ${dollars(NIGHTCLUB_FEE)} 并在此停留一回合（效果不重复触发）。`,
   bank: `停留于此可按${VOLUNTARY_MORTGAGE_RATE === 1 ? '全额地产估值' : `地产估值的 ${percent(VOLUNTARY_MORTGAGE_RATE)}`}抵押房产，或办理定期存款。`,
@@ -157,7 +157,7 @@ const rules: LocaleCatalog['rules'] = {
         ? `经过或停留领取 ${money(START_LAND_BONUS)}。`
         : `经过领取 ${money(START_PASS_BONUS)}，停留领取 ${money(START_LAND_BONUS)}。`],
       [B('交易所：'), `领取持有投资数 × ${money(EXCHANGE_DIVIDEND)} 股息。`],
-      [B('税务局：'), `第一处收 城市数 × ${money(TAX_FLAT_CITY_RATE)} + 投资数 × ${money(TAX_FLAT_INVEST_RATE)}；第二处收 现金 ${percent(TAX_PERCENT_CASH_RATE)} + 定期存款 ${percent(TAX_PERCENT_DEPOSIT_RATE)}。`],
+      [B('税务局：'), `第一处收 城市数 × ${money(TAX_FLAT_CITY_RATE)} + 投资数 × ${money(TAX_FLAT_INVEST_RATE)}；第二处收 现金 ${percent(TAX_PERCENTAGE_CASH_RATE)} + 定期存款 ${percent(TAX_PERCENTAGE_DEPOSIT_RATE)}。`],
       [B('赌场：'), '下注掷骰博取高额回报，触发特定条件可能进监狱。'],
       [B('夜总会：'), `支付 ${money(NIGHTCLUB_FEE)} 并停留一回合。`],
       [B('银行：'), `按地产估值的 ${percent(VOLUNTARY_MORTGAGE_RATE)} 抵押房产，或办理定期存款。`],
@@ -261,12 +261,12 @@ function cashReason(r: CashReason): RichText {
     case 'oilCompanyPass': return m`经过 ${T(r.tile, true)}`;
     case 'chokepointToll': return m`${T(r.tile, true)} 过路费`;
     case 'hongKongLevy': return m`${T(r.tile, true)} 征费`;
-    case 'buy': return m`购买 ${T(r.tile, true)}`;
-    case 'rent': return m`${T(r.tile, true)} 租金`;
-    case 'militaryStrike': return m`空袭 ${T(r.tile, true)}`;
+    case 'propertyBuy': return m`购买 ${T(r.tile, true)}`;
+    case 'cityRent': case 'transportCompanyRent': return m`${T(r.tile, true)} 租金`;
+    case 'militaryStrikeFee': return m`空袭 ${T(r.tile, true)}`;
     case 'bail': return m`${T(r.tile, true)} 保释`;
-    case 'exchange': return [`${tileName(r.tile)} 股息`];
-    case 'tax': case 'nightclub': return [tileName(r.tile)];
+    case 'exchangeDividend': return [`${tileName(r.tile)} 股息`];
+    case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} 下注`];
     case 'upgrade': return m`升级 ${T(r.tile, true)} 至 ${level(r.level)}`;
     case 'jerusalem': case 'lasVegas': return m`${T(r.tile, true)}：掷出 ${String(r.diceSum)} 点`;
@@ -295,7 +295,7 @@ const log: LocaleCatalog['log'] = (e) => {
     case 'tripleDoubles': return m`${P(e.player)} 连续 3 次掷出对子`;
     case 'stopAt': return m`${P(e.player)} 停留在 ${T(e.tile, true)}`;
     case 'freeUpgrade': return m`${P(e.player)} 免费升级 ${T(e.tile, true)} 至 ${level(e.level)}`;
-    case 'jerusalemRoll': case 'vegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
+    case 'jerusalemRoll': case 'lasVegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
     case 'sentToJail': return m`${P(e.player)} 被送进监狱`;
     case 'newsDrawn': return newsDrawn(e.id);
     case 'straitStandoff': return m`${P(e.player)} 在海峡受阻`;
@@ -332,12 +332,12 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'jailedOwner': return toast(m`${name(e.player)} 正在服刑：免收费用`);
     case 'militaryStrike': return toast(m`${name(e.player)} 支付 ${money(e.fee)}：${T(e.tile)} 被降级`, 'bad');
     case 'jerusalemRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，其余玩家各付 ${money(e.fee)}`, 'good');
-    case 'vegasRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，支付 ${money(e.fee)}`, 'bad');
+    case 'lasVegasRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，支付 ${money(e.fee)}`, 'bad');
     case 'bail': return toast(m`${name(e.player)} 支付了保释金`);
     case 'sentToJail': return toast(m`${name(e.player)} 被送进监狱！`, 'bad');
     case 'startLand': return toast([`停留起点：+${money(e.amount)}`], 'good');
-    case 'exchange': return toast([`${tileName(e.tile)}：+${money(e.amount)}`], 'good');
-    case 'tax': return toast([`${tileName(e.tile)}：-${money(e.amount)}`], 'bad');
+    case 'exchangeDividend': return toast([`${tileName(e.tile)}：+${money(e.amount)}`], 'good');
+    case 'taxFlat': case 'taxPercentage': return toast([`${tileName(e.tile)}：-${money(e.amount)}`], 'bad');
     case 'nightclub': return toast([`${tileName(e.tile)}：-${money(e.amount)} 并停留一回合`], 'bad');
     case 'teleport': return toast(m`${tileName(e.tile)}：传送至 ${T(e.to)}`);
   }
@@ -498,7 +498,7 @@ const ui: LocaleCatalog['ui'] = {
     REDEEM: '赎回', GAIN: '入账', LOSS: '扣款', TURN: '轮次', WARN: '警告', IMPACT: '打击',
     NEWS: '新闻', JACKPOT: '头奖', JAIL: '入狱', OUT: '出局', WIN: '胜利', END: '结束',
   },
-  debugSamples: { notice: '公告', news: '新闻', deed: '地契', pick: '选择', confirm: '确认', dep: '定期' },
+  debugSamples: { notice: '公告', news: '新闻', deed: '地契', pick: '选择', confirm: '确认', deposit: '定期' },
   debugLods: ['远', '中', '近'],
   debugCasino: { lucky: '幸运', stakes: '豪赌' },
   stepDuration: (seconds) => `+${seconds}s`,

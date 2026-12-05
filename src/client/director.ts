@@ -228,7 +228,7 @@ async function play(ev: Ev) {
       bumpAssets();
       return;
     }
-    case 'dep': apply(S, ev); bumpAssets(); return;
+    case 'deposit': apply(S, ev); bumpAssets(); return;
     case 'earn': apply(S, ev); bump(); return;
     case 'flag': {
       apply(S, ev);
@@ -242,7 +242,7 @@ async function play(ev: Ev) {
       bump();
       return;
     }
-    case 'out': {
+    case 'bankrupt': {
       apply(S, ev);
       if (!isTabHidden()) {
         playBankruptOut(tokens[ev.player]?.g.position);
@@ -254,7 +254,7 @@ async function play(ev: Ev) {
       return;
     }
     case 'toast': if (!isTabHidden()) toast(ev.toast); return;
-    case 'sel': if (ev.player === G.myPlayer) selectTile(ev.tile); return;
+    case 'selectTile': if (ev.player === G.myPlayer) selectTile(ev.tile); return;
     case 'skip': if (!isTabHidden()) toast({ k: 'skip', player: ev.player, reason: ev.reason }); await pause(1.6); return;
     case 'notice': if (!isTabHidden()) await show(openNotice(ev.notice)); return;
     case 'news': {

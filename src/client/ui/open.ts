@@ -2,7 +2,7 @@ import { createElement as h } from 'react';
 import type { Answer, CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
 import { reply } from '../asks';
 import { cell, openCard, type Open } from '../store';
-import { AlertCard, CasinoCard, ConfirmCard, DeedCard, DepCard, MenuCard, NewsCard, NoticeCard, OrderCard, PickCard, ResultsCard, RulesCard } from './dialogs';
+import { AlertCard, CasinoCard, ConfirmCard, DeedCard, DepositCard, MenuCard, NewsCard, NoticeCard, OrderCard, PickCard, ResultsCard, RulesCard } from './dialogs';
 
 export const openRules = () => openCard<string>((close) => h(RulesCard, { close })).done;
 export const openAlert = (title: string, text: string) => openCard((close) => h(AlertCard, { title, text, close })).done;
@@ -14,7 +14,7 @@ export function openAsk(id: number, player: number, p: Prompt, onAnswer?: (v: An
     case 'deed': return openCard(() => h(DeedCard, { id, p }));
     case 'pick': return openCard(() => h(PickCard, { id, player, p }));
     case 'confirm': return openCard(() => h(ConfirmCard, { id, player, p }));
-    case 'dep': return openCard(() => h(DepCard, { id, p }));
+    case 'deposit': return openCard(() => h(DepositCard, { id, p }));
     case 'news': return openCard((close) => h(NewsCard, { c: p.card, close, redraw: (again) => { onAnswer?.(again); reply(id, again); } }));
     default: return null;
   }

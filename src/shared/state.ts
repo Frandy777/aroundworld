@@ -11,11 +11,11 @@ export function apply(s: GameState, e: Ev) {
     case 'step': s.step = e.step; break;
     case 'move': s.players[e.player].tile = e.to; break;
     case 'cash': s.players[e.player].cash += e.delta; break;
-    case 'dep': s.players[e.player].deposit = e.deposit; break;
+    case 'deposit': s.players[e.player].deposit = e.deposit; break;
     case 'own': if (e.owned) s.ownedByTile[e.tile] = e.owned; else delete s.ownedByTile[e.tile]; break;
     case 'earn': { const o = s.ownedByTile[e.tile]; if (o) s.ownedByTile[e.tile] = { ...o, earnedCash: (o.earnedCash ?? 0) + e.amount }; break; } // a copy: `o` may still sit in the `own` event that put it here
     case 'flag': s.players[e.player][e.flag] = e.active; break;
-    case 'out': { const p = s.players[e.player]; p.bankruptRound = s.round; p.cash = 0; s.bankruptOrder.push(e.player); break; }
+    case 'bankrupt': { const p = s.players[e.player]; p.bankruptRound = s.round; p.cash = 0; s.bankruptOrder.push(e.player); break; }
     case 'log': s.log.unshift({ id: (s.log[0]?.id ?? 0) + 1, round: s.round, entry: e.entry }); if (s.log.length > LOG_MAX) s.log.length = LOG_MAX; break; // trimming drops the oldest, so the head always holds the highest id
     case 'over': s.over = true; break;
   }

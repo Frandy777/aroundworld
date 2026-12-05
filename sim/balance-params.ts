@@ -35,6 +35,10 @@ const legacyBalanceGroups: ReadonlyMap<string, keyof BalanceConfig> = new Map([
   ['invest', 'investment'], ['special', 'specialCity'],
 ]);
 
+const legacyEconomyFields: ReadonlyMap<string, keyof BalanceConfig['economy']> = new Map([
+  ['taxPercentCashRate', 'taxPercentageCashRate'], ['taxPercentDepositRate', 'taxPercentageDepositRate'],
+]);
+
 const legacyInvestmentKinds = new Map([
   ['transport', 'transport-company'], ['build', 'construction-company'], ['military', 'military-base'],
   ['choke', 'chokepoint'], ['oil', 'oil-company'], ['oilCompany', 'oil-company'],
@@ -82,9 +86,10 @@ export function resolveRunParameters(input: unknown) {
   if (isRecord(input)) {
     const groups = normalizeKeys(input, legacyBalanceGroups, 'balance group');
     value = Object.fromEntries(Object.entries(groups).map(([group, fields]) => {
-      if (group === 'economy' && isRecord(fields) && Object.hasOwn(fields, 'startBonus')) {
-        const { startBonus, ...economy } = fields;
-        if (!Object.hasOwn(economy, 'startPassBonus') && !Object.hasOwn(economy, 'startLandBonus')) {
+      if (group === 'economy' && isRecord(fields)) {
+        const normalized = normalizeKeys(fields, legacyEconomyFields, 'economy balance field');
+        const { startBonus, ...economy } = normalized;
+        if (Object.hasOwn(normalized, 'startBonus') && !Object.hasOwn(economy, 'startPassBonus') && !Object.hasOwn(economy, 'startLandBonus')) {
           return [group, { ...economy, startPassBonus: startBonus, startLandBonus: startBonus }];
         }
         return [group, economy];

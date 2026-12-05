@@ -92,7 +92,7 @@ interface UiMessages extends Record<UiLabel, string> {
   ordinals: readonly [string, string, string, string];
   camera: Record<'in' | 'out' | 'follow' | 'map', string>;
   debugAudio: Record<typeof AUDIO_AUDITIONS[number][0], string>;
-  debugSamples: Record<'notice' | 'news' | 'deed' | 'pick' | 'confirm' | 'dep', string>;
+  debugSamples: Record<'notice' | 'news' | 'deed' | 'pick' | 'confirm' | 'deposit', string>;
   debugLods: readonly [string, string, string];
   debugCasino: Record<CasinoVariant, string>;
   stepDuration(seconds: number): string;

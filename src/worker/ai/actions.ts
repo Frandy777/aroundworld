@@ -128,7 +128,7 @@ function pickCandidates(
   }
 }
 
-export function depositCandidates(prompt: Extract<Prompt, { k: 'dep' }>, state: GameState, cash: number) {
+export function depositCandidates(prompt: Extract<Prompt, { k: 'deposit' }>, state: GameState, cash: number) {
   const maxTerm = Math.min(DEPOSIT_MAX_ROUNDS, maxRounds(state) - state.round);
   if (maxTerm < DEPOSIT_MIN_ROUNDS) return [];
   const maxUnits = Math.floor(prompt.maxPrincipal / DEPOSIT_STEP);
@@ -146,7 +146,7 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
     case 'roll': return [];
     case 'deed': case 'confirm': case 'news': return [true];
     case 'pick': return pickCandidates(prompt, state, playerIndex, random);
-    case 'dep': return depositCandidates(prompt, state, state.players[playerIndex].cash);
+    case 'deposit': return depositCandidates(prompt, state, state.players[playerIndex].cash);
     case 'casino': {
       const { variant, maxBet } = prompt.view;
       const minimumBet = CASINO_MIN_BET[variant];

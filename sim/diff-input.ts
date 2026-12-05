@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { TILE_COUNT, type RegionKey, type TileType } from '../src/shared/data.ts';
 import { balanceErrorMessage, normalizeInvestmentKeys, normalizeKeys, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
-import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerCategory, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
+import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerCategory, type LedgerFlow, type PlayerExperience, type PromptKind, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
 export const DECISION_METRICS = [
   ['No-brainer rate', 'noBrainerRate', 'noBrainer'],
@@ -42,7 +42,7 @@ type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankr
   roundDistribution: RoundStats;
   firstBankruptcyRound: Pick<RoundStats, 'median'> | null;
   fun: Pick<BatchTelemetry['fun'], 'leadChangesPerGame' | 'bigSwingsPerGame' | 'garbageTimeRatio' | 'passiveTurnRate'> &
-    Partial<Pick<BatchTelemetry['fun'], 'activePassiveTurnRate' | 'skippedTurnRate' | 'nontrivialDecisionsPerGame'>> & {
+    Partial<Pick<BatchTelemetry['fun'], 'activePassiveTurnRate' | 'skippedTurnRate' | 'nontrivialDecisionsPerGame' | 'byPrompt'>> & {
       decisions: Pick<BatchTelemetry['fun']['decisions'], typeof DECISION_METRICS[number][1]>;
     };
   fairness: { byAgent: Record<string, AgentStats | undefined>; byTurnOrderSlot: Pick<Fairness, 'winRate'>[] };
@@ -61,6 +61,7 @@ const TILE_FIELDS = ['revenue', 'indirectValue', 'capitalInvested'] as const;
 const DECISION_FIELDS = ['nontrivial', 'probed', ...DECISION_METRICS.map(([, , field]) => field)] as const;
 const ACTIONS = [...new Set(SUBSYSTEM_METRICS.map(([, , action]) => action))];
 const legacyActions = new Map([['military', 'militaryStrike']]);
+const legacyPromptKinds: ReadonlyMap<string, PromptKind> = new Map([['dep', 'deposit']]);
 const CASINO_FIELDS = ['totalWagered', 'bets', 'totalPayouts', 'totalStakes'] as const;
 
 export type DiffGame = Pick<GameTelemetry, 'gameIndex' | 'seed' | 'agentsBySeat' | 'turnOrder' | 'outcome'
@@ -219,6 +220,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     || !['activePassiveTurnRate', 'skippedTurnRate'].every((key) =>
       (report.schemaVersion === 3 && !Object.hasOwn(fun, key)) || isNullableNumber(fun[key]))
     || (Object.hasOwn(fun, 'nontrivialDecisionsPerGame') && !isNumber(fun.nontrivialDecisionsPerGame))
+    || (fun.byPrompt !== undefined && !isRecord(fun.byPrompt))
     || !isRecord(fun.decisions) || !hasNullableNumbers(fun.decisions, DECISION_METRICS.map(([, key]) => key))) {
     throw new Error('invalid drama or decision summary');
   }
@@ -279,7 +281,12 @@ export async function readBalanceReport(path: string): Promise<SavedBalanceDiffI
     report.summary.byTileType = normalizeKeys(report.summary.byTileType, legacyTileTypes, 'tile type');
     report.summary.byInvestKind = normalizeInvestmentKeys(report.summary.byInvestKind);
     normalizeLedgerCategories(report.summary.ledger.categories);
-    for (const game of report.games) normalizeLedgerCategories(game.ledger.categories);
+    const { fun } = report.summary;
+    if (fun.byPrompt) fun.byPrompt = normalizeKeys(fun.byPrompt, legacyPromptKinds, 'summary.fun.byPrompt key');
+    for (const [index, game] of report.games.entries()) {
+      normalizeLedgerCategories(game.ledger.categories);
+      game.decisions = normalizeKeys(game.decisions, legacyPromptKinds, `games[${index}].decisions key`);
+    }
     return report;
   } catch (error) {
     throw new Error(`Cannot read balance report ${path}: ${error instanceof Error ? error.message : String(error)}`);

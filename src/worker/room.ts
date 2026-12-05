@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { MAX_PLAYERS, PLAYER_DEFS } from '../shared/data';
+import { MAX_PLAYERS, PLAYER_DEFS, TILES } from '../shared/data';
 import { BOT_STRATEGIES, DEFAULT_SETTINGS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
-import type { Ev, Settings } from '../shared/types';
+import type { Ev, GameState, LogEntry, LogLine, Settings } from '../shared/types';
 import { decideBotAction } from './ai/bot';
 import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
 
@@ -26,6 +26,29 @@ interface PendingSync { id: number; waiting: Set<string>; deadlineAt: number; re
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
 const ROOM_SCHEMA_VERSION = 2;
 interface Stored { schemaVersion: number; code: string; hostPlayerId: string; dev: boolean; settings: Settings; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
+
+type LegacyCashReason = { k: 'buy' | 'rent' | 'exchange' | 'tax' | 'militaryStrike'; tile: number };
+type StoredLogEntry = LogEntry
+  | (Omit<Extract<LogEntry, { k: 'cash' }>, 'reason'> & { reason: LegacyCashReason })
+  | (Omit<Extract<LogEntry, { k: 'transfer' }>, 'reason'> & { reason: LegacyCashReason })
+  | { k: 'vegasRoll'; player: number; tile: number; diceSum: number };
+type StoredCheckpoint = Omit<TurnCheckpoint, 'S'> & {
+  S: Omit<GameState, 'log'> & { log: (Omit<LogLine, 'entry'> & { entry: StoredLogEntry })[] };
+};
+
+function restoreLogEntry(entry: StoredLogEntry): LogEntry {
+  if (entry.k === 'vegasRoll') return { ...entry, k: 'lasVegasRoll' };
+  if (entry.k !== 'cash' && entry.k !== 'transfer') return entry;
+  const { reason } = entry;
+  switch (reason.k) {
+    case 'buy': return { ...entry, reason: { ...reason, k: 'propertyBuy' } };
+    case 'rent': return { ...entry, reason: { ...reason, k: TILES[reason.tile]?.kind === 'transport-company' ? 'transportCompanyRent' : 'cityRent' } };
+    case 'exchange': return { ...entry, reason: { ...reason, k: 'exchangeDividend' } };
+    case 'tax': return { ...entry, reason: { ...reason, k: TILES[reason.tile]?.taxVariant === 'percentage' ? 'taxPercentage' : 'taxFlat' } };
+    case 'militaryStrike': return { ...entry, reason: { ...reason, k: 'militaryStrikeFee' } };
+    default: return { ...entry, reason };
+  }
+}
 
 const cleanName = (raw: string, seat: number) => Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, NAME_MAX).join('').trim() || PLAYER_DEFS[seat].name;
 // A taken name gets ' 2', ' 3', ... — the smallest free number, compared case-insensitively; the base is cut so the suffix still fits NAME_MAX.
@@ -85,9 +108,13 @@ export class Room extends DurableObject<Env> implements Host {
       if (this.expired(now)) return this.dissolve(); // reclaim a stale code even when a create RPC, rather than its alarm, wakes it
       if (game) {
         if (pendingSync) this.pendingSync = { ...pendingSync, waiting: new Set(pendingSync.waiting) };
-        const checkpoint: TurnCheckpoint = JSON.parse(this.ctx.storage.kv.get<string>('ckpt')!);
+        const storedCheckpoint: StoredCheckpoint = JSON.parse(this.ctx.storage.kv.get<string>('ckpt')!);
+        // Old logs go into the next snapshot, and tape kinds must match the prompts replay opens.
+        const log = storedCheckpoint.S.log.map((line) => ({ ...line, entry: restoreLogEntry(line.entry) }));
+        const checkpoint: TurnCheckpoint = { ...storedCheckpoint, S: { ...storedCheckpoint.S, log } };
+        const tape = game.tape.map((entry) => entry.kind === 'dep' ? { ...entry, kind: 'deposit' } : entry);
         let g = (this.game = new Game(this, (this.lastSavedCheckpoint = checkpoint)));
-        try { await g.resume(game); } catch (err) { // the code plays the turn differently than it was played (game.ts was edited under it): the room is not lost for that, the turn starts over from its checkpoint
+        try { await g.resume({ ...game, tape }); } catch (err) { // the code plays the turn differently than it was played (game.ts was edited under it): the room is not lost for that, the turn starts over from its checkpoint
           console.warn('replay-restart-turn', err);
           g.dispose();
           this.clearSync();

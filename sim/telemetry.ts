@@ -203,7 +203,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     }
     case 'regionFee': return tileRegion(player.tile) === effect.region ? -effect.amount : 0;
     case 'homecoming': return ownsActive(effect.kinds) ? START_LAND_BONUS - effect.fee : 0;
-    case 'shoddy': {
+    case 'shoddyConstruction': {
       if (!ownsActive(effect.kinds)) return 0;
       const yieldRounds = Math.min(13, remainingRounds(state));
       let cheapestLoss = Infinity;
@@ -353,12 +353,12 @@ export class Collector {
         }
         break;
       case 'cash': this.ledger.observe(event); break;
-      case 'dep': {
+      case 'deposit': {
         const previous = state.players[event.player].deposit;
         if (!event.deposit && previous) this.removedDeposits.set(event.player, previous);
         break;
       }
-      case 'out': {
+      case 'bankrupt': {
         const bail = this.pendingBail.get(event.player);
         if (bail?.phase === 'inRescuedTurn') this.tiles[devilsIslandTile].indirectValue -= bail.turnStartNetWorth;
         this.pendingBail.delete(event.player);
@@ -561,7 +561,7 @@ export class Collector {
           }
         }
         break;
-      case 'dep': {
+      case 'deposit': {
         const placed = !!answer && typeof answer === 'object' && 'principal' in answer;
         pickRate(subsystems.deposits, placed);
         if (placed) {

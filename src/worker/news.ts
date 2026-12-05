@@ -147,11 +147,11 @@ const homecoming = withMeta({ k: homecomingEffect.k }, (g) => ({
     }
   },
 }));
-const shoddyEffect = { k: 'shoddy', kinds: ['construction-company'] } as const;
-const shoddy: Def = (g) => ({
-  card: { category: 'action', id: 'shoddyConstruction', effect: shoddyEffect },
+const shoddyConstructionEffect = { k: 'shoddyConstruction', kinds: ['construction-company'] } as const;
+const shoddyConstruction: Def = (g) => ({
+  card: { category: 'action', id: 'shoddyConstruction', effect: shoddyConstructionEffect },
   run: async () => {
-    for (const o of g.owners(shoddyEffect.kinds)) {
+    for (const o of g.owners(shoddyConstructionEffect.kinds)) {
       const mine = Object.keys(g.S.ownedByTile).map(Number).filter((i) => g.S.ownedByTile[i].owner === o && TILES[i].type === 'city' && g.S.ownedByTile[i].level > 0);
       if (!mine.length) continue;
       const [i] = (await g.ask(o, {
@@ -255,7 +255,7 @@ export const NEWS: Def[] = [
   wedding, banquet, pickpocket, finders,
   olympics, visas, tour,
   another, worldTour, destination,
-  homecoming, shoddy, martial, standoff, fuel, winds,
+  homecoming, shoddyConstruction, martial, standoff, fuel, winds,
   swap, meet, blindDate, runningMan,
   weather('severeCold', ['japan-korea', 'russia', 'eastern-europe', 'north-atlantic']),
   weather('heatWave', ['oceania', 'africa', 'middle-east', 'south-asia']),

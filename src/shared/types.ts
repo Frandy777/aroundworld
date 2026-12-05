@@ -47,7 +47,7 @@ export type NewsEffect =
   | { k: 'backward' }
   | { k: 'jumpPlace'; tile: number }
   | { k: 'homecoming'; kinds: readonly InvestmentTileKind[]; fee: number }
-  | { k: 'shoddy'; kinds: readonly InvestmentTileKind[] }
+  | { k: 'shoddyConstruction'; kinds: readonly InvestmentTileKind[] }
   | { k: 'jailOwners'; kinds: readonly InvestmentTileKind[] }
   | { k: 'stayOwners'; kinds: readonly InvestmentTileKind[] }
   | { k: 'extraStepsOwners'; kinds: readonly InvestmentTileKind[] }
@@ -65,7 +65,8 @@ export type BonusTrigger =
 
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
-  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'buy' | 'rent' | 'militaryStrike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
+  | { k: 'propertyBuy' | 'militaryStrikeFee' | 'bail' | 'exchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
@@ -83,7 +84,7 @@ export type LogEntry =
   | { k: 'lowered'; tile: number; level: number }
   | { k: 'stopAt'; player: number; tile: number }
   | { k: 'freeUpgrade'; player: number; tile: number; level: number }
-  | { k: 'jerusalemRoll' | 'vegasRoll'; player: number; tile: number; diceSum: number }
+  | { k: 'jerusalemRoll' | 'lasVegasRoll'; player: number; tile: number; diceSum: number }
   | { k: 'newsDrawn'; id: NewsId }
   | { k: 'bodySwap'; player: number; other: number }
   | { k: 'waitForMe'; player: number; other: number; met: boolean };
@@ -95,12 +96,12 @@ export type ToastData =
   | { k: 'depositPlace'; player: number; principal: number; termRounds: number }
   | { k: 'devDraw'; draws: readonly number[] }
   | { k: 'blindDate'; player: number; other: number }
-  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'exchange' | 'tax' | 'nightclub'; tile: number; amount: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'exchangeDividend' | 'taxFlat' | 'taxPercentage' | 'nightclub'; tile: number; amount: number }
   | { k: 'buy'; player: number; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'mortgagedLot'; tile: number }
   | { k: 'militaryStrike'; player: number; tile: number; fee: number }
-  | { k: 'jerusalemRoll' | 'vegasRoll'; tile: number; diceSum: number; fee: number }
+  | { k: 'jerusalemRoll' | 'lasVegasRoll'; tile: number; diceSum: number; fee: number }
   | { k: 'startLand'; amount: number }
   | { k: 'teleport'; tile: number; to: number }
   | { k: 'skip'; player: number; reason: Flag };
@@ -138,7 +139,7 @@ export type Prompt =
   | { k: 'pick'; of: 'tile' | 'player'; context: PickContext; items: PickItem[]; rule: PickRule; optional?: boolean }
   | { k: 'confirm'; context: ConfirmContext }
   | { k: 'news'; card: NewsCard }
-  | { k: 'dep'; maxPrincipal: number; step?: [current: number, total: number] }
+  | { k: 'deposit'; maxPrincipal: number; step?: [current: number, total: number] }
   | { k: 'casino'; view: CasinoView };
 // What the roll question of a dev room takes besides the roll (see `Game.debug`).
 export type Cmd =
@@ -158,14 +159,14 @@ export type Ev =
   | { t: 'move'; player: number; to: number; how: 'hop' | 'jump' }
   | { t: 'militaryStrike'; from: number; to: number } // a military launch: the impact precedes the target's `own` downgrade
   | { t: 'cash'; player: number; delta: number }
-  | { t: 'dep'; player: number; deposit: Deposit | null } // a fixed deposit placed or gone (matured, withdrawn early, lost to bankruptcy): the money side is told by `cash`
+  | { t: 'deposit'; player: number; deposit: Deposit | null } // a fixed deposit placed or gone (matured, withdrawn early, lost to bankruptcy): the money side is told by `cash`
   | { t: 'own'; tile: number; owned: Owned | null }
   | { t: 'earn'; tile: number; amount: number } // the tile paid its owner `amount` (the money side is told by `cash`)
   | { t: 'flag'; player: number; flag: Flag; active: boolean }
-  | { t: 'out'; player: number }
+  | { t: 'bankrupt'; player: number }
   | { t: 'toast'; toast: ToastData }
   | { t: 'log'; entry: LogEntry }
-  | { t: 'sel'; player: number; tile: number } // show the tile in the player's side panel
+  | { t: 'selectTile'; player: number; tile: number } // show the tile in the player's side panel
   | { t: 'skip'; player: number; reason: Flag } // a skipped turn
   | { t: 'notice'; notice: Notice }
   | { t: 'news'; card: NewsCard }
