@@ -316,7 +316,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             if (isChokepoint && owner.activeFactor > 0) passTolls.push({ tile: tileIndex, owner: owned.owner, fee });
             break;
           }
-          case 'oilCompany':
+          case 'oil-company':
             owner.netFlowPerRound += passes * OIL_COMPANY_PASS_BONUS;
             bankPayoutsPerRound += passes;
             break;

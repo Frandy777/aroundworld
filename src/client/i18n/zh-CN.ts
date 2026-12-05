@@ -68,7 +68,7 @@ const investments: LocaleCatalog['investments'] = {
   build: { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
   military: { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
-  oilCompany: { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
+  'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
   bbc: { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
   devil: { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
 };

@@ -40,7 +40,7 @@ const investNames: Record<InvestKind, string> = {
   build: 'Construction Co.',
   military: 'Military Base',
   chokepoint: 'Chokepoint',
-  oilCompany: 'Oil Co.',
+  'oil-company': 'Oil Co.',
   bbc: 'Media',
   devil: 'Prison Island',
 };

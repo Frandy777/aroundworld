@@ -675,7 +675,7 @@ export class Game {
     }
     if (!o || o.mortgaged) return;
     if (o.owner === player) {
-      if (t.kind === 'oilCompany') {
+      if (t.kind === 'oil-company') {
         this.give(player, OIL_COMPANY_PASS_BONUS, { k: 'oilCompanyPass', tile: i }, { source: 'oilCompanyPass', tile: i });
         if (!this.silent) this.toast({ k: 'oilCompanyPass', tile: i, amount: OIL_COMPANY_PASS_BONUS });
       }

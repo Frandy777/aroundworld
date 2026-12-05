@@ -135,10 +135,10 @@ export const TILES: Tile[] = [
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
   city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
-  invest('oilCompany', 'pdvsa'), city('sam', 'buenos-aires'), special('sam', 'rio'),
+  invest('oil-company', 'pdvsa'), city('sam', 'buenos-aires'), special('sam', 'rio'),
   city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
   city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
-  invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oilCompany', 'saudi-aramco'),
+  invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oil-company', 'saudi-aramco'),
   city('mea', 'dubai'), invest('chokepoint', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
   city('cas', 'islamabad'), pub('news'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
 ].map((t, i) => ({ ...t, i }));
