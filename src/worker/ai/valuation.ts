@@ -3,7 +3,7 @@ import {
   MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
   PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
-  TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
+  TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicTileKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { GameState } from '../../shared/types';
@@ -26,7 +26,8 @@ interface VisitAggregates {
   startPayoutVisits: number;
   newsVisits: number;
   exchangeVisits: number;
-  taxVisits: number[];
+  flatTaxVisits: number;
+  percentageTaxVisits: number;
   casinoPayouts: number;
 }
 
@@ -35,7 +36,7 @@ let cachedAggregates: VisitAggregates | null = null;
 function aggregatesFor(visits: VisitProbabilities): VisitAggregates {
   if (cachedAggregates?.visits === visits) return cachedAggregates;
   const { landProb, passProb } = visits;
-  const totalLand = (kind: PublicKind) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
+  const totalLand = (kind: PublicTileKind) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
   const startPassVisits = TILES.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] : 0), 0);
   const startLandVisits = totalLand('start');
   cachedAggregates = {
@@ -43,9 +44,10 @@ function aggregatesFor(visits: VisitProbabilities): VisitAggregates {
     startPassVisits,
     startLandVisits,
     startPayoutVisits: (START_PASS_BONUS > 0 ? startPassVisits : 0) + (START_LAND_BONUS > 0 ? startLandVisits : 0),
-    newsVisits: totalLand('news'),
-    exchangeVisits: totalLand('exchange'),
-    taxVisits: TILES.filter((tile) => tile.kind === 'tax').map((tile) => landProb[tile.i]),
+    newsVisits: totalLand('news-agency'),
+    exchangeVisits: totalLand('stock-exchange'),
+    flatTaxVisits: TILES.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'flat' ? landProb[tile.i] : 0), 0),
+    percentageTaxVisits: TILES.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'percentage' ? landProb[tile.i] : 0), 0),
     casinoPayouts: TILES.reduce((total, tile) => total + (tile.kind === 'casino'
       ? landProb[tile.i] * (tile.variant === 'stakes' ? 35 / 36 : 11 / 36) : 0), 0),
   };
@@ -140,7 +142,7 @@ interface PlayerForecast {
   levyRate: number;
 }
 
-function forecastDeposit(state: GameState, playerIndex: number, forecast: PlayerForecast, roundsLeft: number, taxVisits: number[]) {
+function forecastDeposit(state: GameState, playerIndex: number, forecast: PlayerForecast, roundsLeft: number, percentageTaxVisits: number) {
   const { cash, deposit } = state.players[playerIndex];
   if (!deposit) return { interest: 0, tax: 0, survival: 0 };
   const { principal, termRounds, placedRound } = deposit;
@@ -153,14 +155,14 @@ function forecastDeposit(state: GameState, playerIndex: number, forecast: Player
   const shockExposure = worstTurnBill / (cashBuffer + worstTurnBill);
   const survival = Math.exp(-activeRounds * forecast.outgoingRentHazard * (1 + shockExposure) / cashBuffer);
   const depositEffectiveRounds = (1 - DISCOUNT ** activeRounds) / (1 - DISCOUNT);
-  const tax = (taxVisits[1] ?? 0) * TAX_PERCENT_DEPOSIT_RATE * principal * depositEffectiveRounds * (0.5 + 0.5 * survival);
+  const tax = percentageTaxVisits * TAX_PERCENT_DEPOSIT_RATE * principal * depositEffectiveRounds * (0.5 + 0.5 * survival);
   if (maturityRound > maxRounds(state)) return { interest: 0, tax, survival: 0 };
   return { interest: DISCOUNT ** roundsToMaturity * survival * depositInterest(principal, termRounds), tax, survival };
 }
 
 export function valueBoard(state: GameState, visits = getVisits()) {
   const { landProb, passProb, jailRate } = visits;
-  const { startPassVisits, startLandVisits, startPayoutVisits, newsVisits, exchangeVisits, taxVisits, casinoPayouts } = aggregatesFor(visits);
+  const { startPassVisits, startLandVisits, startPayoutVisits, newsVisits, exchangeVisits, flatTaxVisits, percentageTaxVisits, casinoPayouts } = aggregatesFor(visits);
   const roundsLeft = remainingRounds(state);
   const effectiveRounds = (1 - DISCOUNT ** roundsLeft) / (1 - DISCOUNT);
   const riskWeight = Math.min(1, roundsLeft / 10);
@@ -340,8 +342,8 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   for (const playerIndex of alive) {
     const forecast = forecasts[playerIndex];
     forecast.netFlowPerRound += startPassVisits * START_PASS_BONUS + startLandVisits * START_LAND_BONUS
-      - (taxVisits[0] ?? 0) * (TAX_FLAT_CITY_RATE * forecast.cities + TAX_FLAT_INVEST_RATE * forecast.investments)
-      - (taxVisits[1] ?? 0) * TAX_PERCENT_CASH_RATE * forecast.effectiveCash;
+      - flatTaxVisits * (TAX_FLAT_CITY_RATE * forecast.cities + TAX_FLAT_INVEST_RATE * forecast.investments)
+      - percentageTaxVisits * TAX_PERCENT_CASH_RATE * forecast.effectiveCash;
     const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - 6) / 24));
     forecast.netFlowPerRound += growthHorizon * (
       forecast.ownCityGrowth * increases[playerIndex] * forecast.activeFactor
@@ -361,7 +363,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
       }
       forecast.worstPassToll = Math.max(forecast.worstPassToll, tolls);
     }
-    const deposit = forecastDeposit(state, playerIndex, forecast, roundsLeft, taxVisits);
+    const deposit = forecastDeposit(state, playerIndex, forecast, roundsLeft, percentageTaxVisits);
     forecast.depositExpectedInterest = deposit.interest;
     forecast.depositExpectedTax = deposit.tax;
     bankPayoutsPerRound += deposit.survival / Math.max(1, effectiveRounds);

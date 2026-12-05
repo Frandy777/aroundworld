@@ -7,13 +7,13 @@ type Scale = (n: number, min?: number) => number;
 export const CARD_SIZE: [number, number][] = [[12, 9], [24, 18], [48, 36]];
 
 const CODE: Record<TileId, string> = {
-  'start': 'GO', 'casino': 'CAS', 'club': 'CLB', 'hkex': 'HKX', 'news': 'NWS', 'jail': 'JAL', 'tax': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'gojail': 'GTJ', 'nasdaq': 'NAS',
+  'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
   'wellington': 'WLG', 'canberra': 'CBR', 'sydney': 'SYD', 'jakarta': 'JKT', 'singapore': 'SIN', 'strait-of-malacca': 'MAL', 'kuala-lumpur': 'KUL', 'bangkok': 'BKK', 'hanoi': 'HAN',
   'hong-kong': 'HKG', 'shenzhen': 'SZX', 'cscec': 'CSC', 'taipei': 'TPE', 'shanghai': 'SHA', 'china-railway': 'CRH', 'beijing': 'BJS', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL',
   'west-sea-base': 'WSB', 'pyongyang': 'FNJ', 'vladivostok': 'VVO', 'yekaterinburg': 'SVX', 'moscow': 'MOW', 'saint-petersburg': 'LED', 'warsaw': 'WAW', 'prague': 'PRG', 'vienna': 'VIE',
   'budapest': 'BUD', 'berlin': 'BER', 'zurich': 'ZRH', 'vinci': 'VIN', 'paris': 'PAR', 'madrid': 'MAD', 'bbc': 'BBC', 'london': 'LON', 'maersk': 'MSK', 'copenhagen': 'CPH', 'oslo': 'OSL',
   'bering-strait': 'BRG', 'ottawa': 'YOW', 'new-york': 'NYC', 'washington': 'WAS', 'united-airlines': 'UAL', 'chicago': 'CHI', 'devils-island': 'DEV', 'san-francisco': 'SFO',
-  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', pdvsa: 'PDV',
+  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area-51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', pdvsa: 'PDV',
   'buenos-aires': 'BUE', 'rio': 'RIO', 'brasilia': 'BSB', 'pretoria': 'PRY', 'tunis': 'TUN', 'djibouti': 'JIB', 'cairo': 'CAI', 'jerusalem': 'JRS', 'damascus-base': 'DAM', 'abu-dhabi': 'AUH',
   'saudi-aramco': 'ARA', 'dubai': 'DXB', 'strait-of-hormuz': 'HRZ', 'tehran': 'THR', 'islamabad': 'ISB', 'new-delhi': 'DEL', 'mumbai': 'BOM',
 };
@@ -65,14 +65,14 @@ const FLOOR: Record<string, (f: Fill, c: number, x: number, y: number, w: number
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) f((i + j) & 1 ? PAL.o : '#fff', x + o + i * q, y + h - (2 - j) * q, q, q);
   },
   jail: (f, c, x, y, w, h, s) => { const p = s(6, 3); for (let i = Math.round(p / 2); i < w; i += p) { f(shade(c, 0.5), x + i, y, s(2), h); f(shade(c, 1.25), x + i - 1, y, 1, h); } },
-  gojail: (f, _c, x, y, w, h, s) => { const r = s(6, 2), p = s(8, 2); for (let j = 0; j < r; j++) for (let i = -j; i < w; i += p) f('#fff', x + i, y + h - r + j, s(4), 1); },
-  exchange: (f, c, x, y, w, h, s) => { const p = s(8, 3); for (let i = 0; i < w; i += p) f(shade(c, 1.3), x + i, y, 1, h); for (let j = 0; j < h; j += p) f(shade(c, 1.3), x, y + j, w, 1); },
-  tax: (f, c, x, y, w, h, s) => { for (let j = s(3); j < h; j += s(5, 3)) f(shade(c, 1.3), x, y + j, w, 1); f(shade(c, 0.6), x + s(6), y, 1, h); },
+  'go-to-jail': (f, _c, x, y, w, h, s) => { const r = s(6, 2), p = s(8, 2); for (let j = 0; j < r; j++) for (let i = -j; i < w; i += p) f('#fff', x + i, y + h - r + j, s(4), 1); },
+  'stock-exchange': (f, c, x, y, w, h, s) => { const p = s(8, 3); for (let i = 0; i < w; i += p) f(shade(c, 1.3), x + i, y, 1, h); for (let j = 0; j < h; j += p) f(shade(c, 1.3), x, y + j, w, 1); },
+  'tax-bureau': (f, c, x, y, w, h, s) => { for (let j = s(3); j < h; j += s(5, 3)) f(shade(c, 1.3), x, y + j, w, 1); f(shade(c, 0.6), x + s(6), y, 1, h); },
   casino: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.7) : shade(c, 1.15), x + i * q, y + j * q, q, q); },
-  club: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.65) : shade(c, 1.3), x + i * q, y + j * q, q, q); },
+  nightclub: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.65) : shade(c, 1.3), x + i * q, y + j * q, q, q); },
   bank: (f, c, x, y, w, h, s) => { const p = s(14, 4); f(hex(c), x, y, w, h); for (let i = 0; i < w; i += p) for (let j = 0; j < h; j += p) { f(shade(c, 1.35), x + i, y + j, p - 1, p - 1); f(shade(c, 1.55), x + i, y + j, p - 1, 1); } },
-  news: (f, c, x, y, w, h, s) => { for (let j = s(2), k = 0; j < h; j += s(4, 2), k++) f(shade(c, 0.6), x + s(4), y + j, w - 2 * s(4) - (k & 1) * s(7), s(2)); },
-  area51: (f, c, x, y, w, h, s) => {
+  'news-agency': (f, c, x, y, w, h, s) => { for (let j = s(2), k = 0; j < h; j += s(4, 2), k++) f(shade(c, 0.6), x + s(4), y + j, w - 2 * s(4) - (k & 1) * s(7), s(2)); },
+  'area-51': (f, c, x, y, w, h, s) => {
     const lit = shade(c, 1.4);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const r = Math.hypot(i + 0.5 - w / 2, j + 0.5 - h / 2);

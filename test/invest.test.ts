@@ -23,7 +23,7 @@ const WSB = tileAt('west-sea-base'); // military-base
 const PDVSA = tileAt('pdvsa'); // oil
 const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
 const WEL = tileAt('wellington'), SYD = tileAt('sydney');
-const JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), NEWS_T = kindAt('news');
+const JAIL = kindAt('jail'), GOJAIL = kindAt('go-to-jail'), NEWS_T = kindAt('news-agency');
 
 test('Transport Co.: rent scales with companies held', async () => {
   const { g, h } = await start(2);

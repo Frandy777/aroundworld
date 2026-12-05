@@ -12,7 +12,6 @@ import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, 
 import { NEWS } from './news';
 
 const JAIL = kindAt('jail');
-const TAXES = tilesOfKind('tax');
 const JERU = tileAt('jerusalem');
 const VEGAS = tileAt('las-vegas');
 const PROMPT_TIMEOUT_MS = 60_000;
@@ -816,10 +815,10 @@ export class Game {
         this.give(player, START_LAND_BONUS, { k: 'startLand' }, { source: 'startLand' });
         if (!this.silent) this.toast({ k: 'startLand', amount: START_LAND_BONUS });
         break;
-      case 'gojail':
+      case 'go-to-jail':
         await this.sendToJail(player);
         break;
-      case 'exchange': {
+      case 'stock-exchange': {
         const investments = this.owned(player, 'invest');
         if (!investments) break;
         if (!this.silent) this.toast({ k: 'exchange', tile: t.i, amount: investments * EXCHANGE_DIVIDEND });
@@ -827,8 +826,8 @@ export class Game {
         if (EXCHANGE_DIVIDEND > 0) for (const k in this.S.ownedByTile) if (this.S.ownedByTile[k].owner === player && TILES[+k].type === 'invest') this.emit({ t: 'earn', tile: +k, amount: EXCHANGE_DIVIDEND });
         break;
       }
-      case 'tax': {
-        const percentage = t.i === TAXES[1];
+      case 'tax-bureau': {
+        const percentage = t.taxVariant === 'percentage';
         const amount = percentage
           ? Math.round((p.cash * TAX_PERCENT_CASH_RATE + (p.deposit?.principal ?? 0) * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10
           : this.owned(player, 'city', 'special') * TAX_FLAT_CITY_RATE + this.owned(player, 'invest') * TAX_FLAT_INVEST_RATE;
@@ -838,7 +837,7 @@ export class Game {
         break;
       }
       case 'casino': await this.casino(player, t); break;
-      case 'club':
+      case 'nightclub':
         if (!this.silent) this.toast({ k: 'nightclub', tile: t.i, amount: NIGHTCLUB_FEE });
         if (await this.pay(player, NIGHTCLUB_FEE, { k: 'nightclub', tile: t.i }, { source: 'nightclub' })) this.emit({ t: 'flag', player, flag: 'party', active: true });
         break;
@@ -854,8 +853,8 @@ export class Game {
         await this.deposit(player, canDep ? [2, 2] : undefined);
         break;
       }
-      case 'news': await this.news(player); break;
-      case 'area51': {
+      case 'news-agency': await this.news(player); break;
+      case 'area-51': {
         const draw = this.rnd(TILE_COUNT - 1) - 1, to = draw < t.i ? draw : draw + 1;
         if (!this.silent) this.toast({ k: 'teleport', tile: t.i, to });
         this.move(player, to, 'jump');

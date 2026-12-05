@@ -22,7 +22,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, START_LAND_BONUS } from './harness.ts';
 
-const NEWS_T = kindAt('news'), JAIL = kindAt('jail');
+const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
 const CARD = { incentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, swap: 31, meet: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
 const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);

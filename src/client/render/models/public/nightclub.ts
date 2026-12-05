@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'club',
-  glb: '/models/public/club.glb',
+  key: 'nightclub',
+  glb: '/models/public/nightclub.glb',
 } satisfies ModelDef;

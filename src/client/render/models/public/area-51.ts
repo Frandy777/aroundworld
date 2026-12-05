@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'gojail',
-  glb: '/models/public/gojail.glb',
+  key: 'area-51',
+  glb: '/models/public/area-51.glb',
 } satisfies ModelDef;

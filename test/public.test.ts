@@ -23,9 +23,10 @@ import {
   setDep, start, tileAt,
 } from './harness.ts';
 
-const START = kindAt('start'), JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), BANK = kindAt('bank'),
-  CLUB = kindAt('club'), AREA51 = kindAt('area51'), EXCH = kindAt('exchange'), NEWS_T = kindAt('news');
-const TAX1 = TILES.findIndex((t) => t.kind === 'tax'), TAX2 = TILES.findLastIndex((t) => t.kind === 'tax');
+const START = kindAt('start'), JAIL = kindAt('jail'), GOJAIL = kindAt('go-to-jail'), BANK = kindAt('bank'),
+  CLUB = kindAt('nightclub'), AREA51 = kindAt('area-51'), EXCH = kindAt('stock-exchange'), NEWS_T = kindAt('news-agency');
+const FLAT_TAX = TILES.findIndex((t) => t.kind === 'tax-bureau' && t.taxVariant === 'flat');
+const PERCENTAGE_TAX = TILES.findIndex((t) => t.kind === 'tax-bureau' && t.taxVariant === 'percentage');
 const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
 const STAKES = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'stakes');
 const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), CR = tileAt('china-railway'), BBC = tileAt('bbc');
@@ -78,14 +79,14 @@ test('Tax Bureau: the first charges holdings, the second taxes wealth', async ()
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, WEL, A, 0); give(g, CAN, A, 0); give(g, CR, A); // 2 cities + 1 investment
-  await goto(g, h, A, TAX1);
+  await goto(g, h, A, FLAT_TAX);
   assert.equal(cash(g, A), START_CASH - (2 * TAX_FLAT_CITY_RATE + TAX_FLAT_INVEST_RATE));
 
   await idle(g, h);
   const principal = 4 * DEPOSIT_STEP;
   setCash(g, A, START_CASH);
   setDep(g, A, principal, DEPOSIT_MAX_ROUNDS);
-  await goto(g, h, A, TAX2);
+  await goto(g, h, A, PERCENTAGE_TAX);
   const tax = Math.round((START_CASH * TAX_PERCENT_CASH_RATE + principal * TAX_PERCENT_DEPOSIT_RATE) / 10) * 10;
   assert.equal(cash(g, A), START_CASH - tax);
 });

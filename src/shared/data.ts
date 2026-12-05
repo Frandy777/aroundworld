@@ -67,10 +67,10 @@ export const COUNTRY: Partial<Record<TileId, string>> = {
   jerusalem: 'il', 'abu-dhabi': 'ae', dubai: 'ae', tehran: 'ir', islamabad: 'pk', 'new-delhi': 'in', mumbai: 'in',
 };
 
-export type PublicKind = 'start' | 'jail' | 'gojail' | 'exchange' | 'tax' | 'casino' | 'club' | 'bank' | 'news' | 'area51';
-export const PUBLIC_COLORS: Record<PublicKind, number> = {
-  start: 0x38b764, jail: 0x8a8fa3, gojail: 0xd9423e, exchange: 0x2d7d6f, tax: 0x7a5c3e,
-  casino: 0xb02a6b, club: 0x6a3fb5, bank: 0x3b7bd9, news: 0xe8b53a, area51: 0x2bb5c8,
+export type PublicTileKind = 'start' | 'jail' | 'go-to-jail' | 'stock-exchange' | 'tax-bureau' | 'casino' | 'nightclub' | 'bank' | 'news-agency' | 'area-51';
+export const PUBLIC_COLORS: Record<PublicTileKind, number> = {
+  start: 0x38b764, jail: 0x8a8fa3, 'go-to-jail': 0xd9423e, 'stock-exchange': 0x2d7d6f, 'tax-bureau': 0x7a5c3e,
+  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, 'area-51': 0x2bb5c8,
 };
 
 export type InvestmentTileId =
@@ -78,10 +78,11 @@ export type InvestmentTileId =
   | 'bbc' | 'maersk' | 'bering-strait' | 'united-airlines' | 'devils-island'
   | 'white-sands-base' | 'panama-canal' | 'pdvsa' | 'damascus-base' | 'saudi-aramco'
   | 'strait-of-hormuz';
-export type PublicTileId = 'start' | 'casino' | 'club' | 'hkex' | 'news' | 'jail' | 'bank' | 'tax' | 'lse' | 'gojail' | 'nasdaq' | 'area51';
+export type PublicTileId = Exclude<PublicTileKind, 'stock-exchange'> | 'hkex' | 'lse' | 'nasdaq';
 export type TileId = CityTileId | SpecialTileId | InvestmentTileId | PublicTileId;
 
 export type TileType = 'city' | 'special' | 'invest' | 'public';
+export type TaxVariant = 'flat' | 'percentage';
 export const { betStep: CASINO_BET_STEP, defaultBet: CASINO_DEFAULT_BET, minBet: CASINO_MIN_BET } = BALANCE.casino;
 const { lucky, stakes } = BALANCE.casino;
 export const luckyCasinoPayout = (bet: number, hits: number): number =>
@@ -90,14 +91,14 @@ export const stakesCasinoPayout = (bet: number, diceSum: number): number =>
   Math.round(((diceSum - stakes.basePips) / stakes.divisor) * (bet - stakes.fee));
 
 interface TileBase {
-  i: number; price: number; upgradeCost: number; variant?: CasinoVariant; color: number;
+  i: number; price: number; upgradeCost: number; variant?: CasinoVariant; taxVariant?: TaxVariant; color: number;
 }
 
 export type Tile = TileBase & (
   | { type: 'city'; kind: 'city'; region: RegionKey; id: CityTileId }
   | { type: 'special'; kind: 'special'; region: RegionKey; id: SpecialTileId }
   | { type: 'invest'; kind: InvestmentTileKind; region: null; id: InvestmentTileId }
-  | { type: 'public'; kind: PublicKind; region: null; id: PublicTileId }
+  | { type: 'public'; kind: PublicTileKind; region: null; id: PublicTileId }
 );
 
 const city = (region: RegionKey, id: CityTileId) => {
@@ -109,39 +110,39 @@ const special = (region: RegionKey, id: SpecialTileId) =>
   ({ type: 'special', kind: 'special', region, id, price: BALANCE.special.prices[id], upgradeCost: BALANCE.special.upgradeCosts[id], color: REGION_COLORS[region] } as const);
 const invest = (kind: InvestmentTileKind, id: InvestmentTileId) =>
   ({ type: 'invest', kind, region: null, id, price: INVEST_PRICES[kind], upgradeCost: 0, color: 0x7d8aa6 } as const);
-const pub = (id: PublicTileId, variant?: CasinoVariant) => {
-  const kind = id === 'hkex' || id === 'lse' || id === 'nasdaq' ? 'exchange' : id;
-  return { type: 'public', kind, region: null, id, variant, price: 0, upgradeCost: 0, color: PUBLIC_COLORS[kind] } as const;
+const pub = (id: PublicTileId, variants?: Pick<TileBase, 'variant' | 'taxVariant'>) => {
+  const kind = id === 'hkex' || id === 'lse' || id === 'nasdaq' ? 'stock-exchange' : id;
+  return { type: 'public', kind, region: null, id, ...variants, price: 0, upgradeCost: 0, color: PUBLIC_COLORS[kind] } as const;
 };
 
 // The loop, clockwise from START (see the map in the rules).
 export const TILES: Tile[] = [
   pub('start'), city('oce', 'wellington'), city('oce', 'canberra'), city('oce', 'sydney'),
   city('sea', 'jakarta'), special('sea', 'singapore'), invest('chokepoint', 'strait-of-malacca'),
-  city('sea', 'kuala-lumpur'), pub('casino', 'lucky'), city('sea', 'bangkok'),
-  pub('club'), city('sea', 'hanoi'), pub('hkex'), special('chn', 'hong-kong'),
-  city('chn', 'shenzhen'), invest('construction-company', 'cscec'), city('chn', 'taipei'), pub('news'),
+  city('sea', 'kuala-lumpur'), pub('casino', { variant: 'lucky' }), city('sea', 'bangkok'),
+  pub('nightclub'), city('sea', 'hanoi'), pub('hkex'), special('chn', 'hong-kong'),
+  city('chn', 'shenzhen'), invest('construction-company', 'cscec'), city('chn', 'taipei'), pub('news-agency'),
   city('chn', 'shanghai'), invest('transport-company', 'china-railway'), city('chn', 'beijing'),
   city('jpk', 'tokyo'), city('jpk', 'osaka'), city('jpk', 'seoul'),
   invest('military-base', 'west-sea-base'), special('jpk', 'pyongyang'), pub('jail'),
-  city('rus', 'vladivostok'), city('rus', 'yekaterinburg'), pub('news'), city('rus', 'moscow'),
+  city('rus', 'vladivostok'), city('rus', 'yekaterinburg'), pub('news-agency'), city('rus', 'moscow'),
   city('rus', 'saint-petersburg'), city('eeu', 'warsaw'), city('eeu', 'prague'),
   city('eeu', 'vienna'), city('eeu', 'budapest'), pub('bank'), city('weu', 'berlin'),
-  special('weu', 'zurich'), invest('construction-company', 'vinci'), city('weu', 'paris'), pub('tax'),
+  special('weu', 'zurich'), invest('construction-company', 'vinci'), city('weu', 'paris'), pub('tax-bureau', { taxVariant: 'flat' }),
   city('weu', 'madrid'), invest('media-organization', 'bbc'), city('weu', 'london'), pub('lse'),
-  invest('transport-company', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
-  pub('gojail'), invest('chokepoint', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
+  invest('transport-company', 'maersk'), city('nat', 'copenhagen'), pub('news-agency'), city('nat', 'oslo'),
+  pub('go-to-jail'), invest('chokepoint', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
   special('usa', 'new-york'), city('usa', 'washington'), invest('transport-company', 'united-airlines'),
   city('usa', 'chicago'), invest('prison-island', 'devils-island'), city('usa', 'san-francisco'),
-  pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
-  invest('military-base', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
+  pub('casino', { variant: 'stakes' }), special('usa', 'las-vegas'), pub('nightclub'),
+  invest('military-base', 'white-sands-base'), pub('area-51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news-agency'),
   city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
   invest('oil-company', 'pdvsa'), city('sam', 'buenos-aires'), special('sam', 'rio'),
-  city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
+  city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news-agency'), city('afr', 'tunis'),
   city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
   invest('military-base', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oil-company', 'saudi-aramco'),
-  city('mea', 'dubai'), invest('chokepoint', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
-  city('cas', 'islamabad'), pub('news'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
+  city('mea', 'dubai'), invest('chokepoint', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax-bureau', { taxVariant: 'percentage' }),
+  city('cas', 'islamabad'), pub('news-agency'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
 ].map((t, i) => ({ ...t, i }));
 
 export const TILE_COUNT = TILES.length;
