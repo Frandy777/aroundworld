@@ -1,6 +1,6 @@
 import {
   STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
-  MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_BAIL_FEE, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
+  MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
   SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
 } from '../src/shared/data.ts';
@@ -219,8 +219,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'jailOwners': {
       if (!ownsActive(effect.kinds)) return 0;
       const { netFlowPerRound } = valueBoard(state).forecasts[playerIndex];
-      return ownsActive(['prison-island']) && player.cash >= PRISON_ISLAND_BAIL_FEE
-        ? -Math.min(PRISON_ISLAND_BAIL_FEE, netFlowPerRound) : -netFlowPerRound;
+      return ownsActive(['prison-island']) ? Math.max(0, PRISON_ISLAND_JAIL_BONUS - netFlowPerRound) : -netFlowPerRound;
     }
     case 'stayOwners':
     case 'extraTurn': {
@@ -507,7 +506,6 @@ export class Collector {
         if (entry.accepted) {
           if (this.casinoJail?.playerIndex === entry.player) this.casinoJail = undefined;
           this.settleRescuedTurn(entry.player);
-          this.tiles[devilsIslandTile].indirectValue -= PRISON_ISLAND_BAIL_FEE;
           this.pendingBail.set(entry.player, { phase: 'waitingTurn', turnStartNetWorth: 0 });
         }
         break;

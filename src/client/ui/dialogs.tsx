@@ -189,7 +189,7 @@ export function ConfirmCard({ id, player, p }: { id: number; player: number; p: 
   return (
     <Card title={view.title} sub={<RichParts parts={view.sub} />} tone={view.tone} foot={<>
       <Btn id="no" onClick={() => reply(id, false)}>{view.no}</Btn>
-      <Btn id="yes" cls="primary spend" onClick={() => reply(id, true)}>{view.yes}</Btn>
+      <Btn id="yes" cls="primary" onClick={() => reply(id, true)}>{view.yes}</Btn>
     </>}><div className="note"><RichParts parts={view.body} /></div></Card>
   );
 }

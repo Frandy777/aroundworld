@@ -1,7 +1,7 @@
 import {
   CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
-  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS,
+  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
   RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
@@ -29,7 +29,7 @@ type BonusSource = (typeof BONUS_SOURCES)[BonusTile];
 type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
-  | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
+  | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'devCash' }
   | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
@@ -421,9 +421,9 @@ export class Game {
     if (bank) this.bonus('zurich', ZURICH_BONUSES, { k: 'bankMoney', player }, false);
   }
   /** A special tile pays its owner by level, for what somebody did. */
-  private bonus(id: BonusTile, vals: readonly number[], trigger: BonusTrigger, bank = true) {
+  private bonus(id: BonusTile, vals: readonly number[], trigger: BonusTrigger, bank = true, ignoreJail = false) {
     const o = this.activeLot(id);
-    if (!o || !this.collects(o.owner)) return;
+    if (!o || (!ignoreJail && !this.collects(o.owner))) return;
     const tile = tileAt(id), amount = vals[o.level];
     if (!this.silent) this.toast({ k: 'bonus', tile, player: o.owner, amount });
     this.give(o.owner, amount, { k: 'bonus', tile, trigger }, { source: BONUS_SOURCES[id], tile }, bank);
@@ -788,14 +788,14 @@ export class Game {
   async sendToJail(player: number) {
     const p = this.S.players[player];
     if (p.jail || p.bankruptRound) return;
-    if (this.activeLotOwnedBy(player, 'devils-island') && p.cash >= PRISON_ISLAND_BAIL_FEE) {
+    const isOwner = !!this.activeLotOwnedBy(player, 'devils-island');
+    if (isOwner) {
       const tile = tileAt('devils-island');
-      const accepted = (await this.ask(player, { k: 'confirm', context: { reason: 'bail', tile, fee: PRISON_ISLAND_BAIL_FEE } })) === true;
+      const accepted = (await this.ask(player, { k: 'confirm', context: { reason: 'bail', tile, bonus: PRISON_ISLAND_JAIL_BONUS } })) === true;
+      if (p.bankruptRound) return;
       if (!this.replayTape) this.host.onTelemetry?.({ t: 'bail', player, accepted });
       if (accepted) {
-        await this.pay(player, PRISON_ISLAND_BAIL_FEE, { k: 'bail', tile }, { source: 'bail' });
         if (!this.silent) this.toast({ k: 'bail', player });
-        this.move(player, JAIL, 'jump');
         return;
       }
     }
@@ -805,7 +805,7 @@ export class Game {
       this.log({ k: 'sentToJail', player });
     }
     this.move(player, JAIL, 'jump');
-    this.bonus('devils-island', [PRISON_ISLAND_JAIL_BONUS], { k: 'jail', player });
+    this.bonus('devils-island', [PRISON_ISLAND_JAIL_BONUS], { k: 'jail', player }, true, isOwner);
   }
 
   // ---- Public tiles ----

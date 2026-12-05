@@ -7,13 +7,13 @@
 //   Chokepoint     — players passing or stopping pay a toll based on how many chokepoints the owner holds.
 //   Oil Co.        — the owner earns a bonus whenever they pass their own oil tile; stopping there pays nothing.
 //   Media          — whenever anyone triggers News the owner earns a bonus; the owner triggering News may discard it and draw again.
-//   Prison Island  — whenever anyone goes to jail the owner earns a bonus; a jailed owner may pay bail and skip the stay.
+//   Prison Island  — when another player is jailed the owner earns a bonus; when the owner would be jailed they may choose normal jail + bonus, or skip jail without moving there.
 // Shared rules: a jailed owner collects nothing; landing on your own investment is uneventful.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHOKEPOINT_TOLLS, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS,
-  START_CASH, TILES, TRANSPORT_COMPANY_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
+  CHOKEPOINT_TOLLS, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
+  START_CASH, TILES, TRANSPORT_COMPANY_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, setCash, start, tileAt,
 } from './harness.ts';
 
 const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport-company
@@ -176,26 +176,29 @@ test("Devil's Island: owner earns a bonus whenever anyone is jailed", async () =
   assert.equal(cash(g, B), START_CASH + PRISON_ISLAND_JAIL_BONUS);
 });
 
-test("Devil's Island: a jailed owner may pay bail and skip the stay", async () => {
+test("Devil's Island: owner may waive jail without paying or moving to Jail", async () => {
+  const { g, h } = await start(2);
+  const [A] = g.S.turnOrder;
+  give(g, DEVIL, A);
+  setCash(g, A, 0);
+  await goto(g, h, A, GOJAIL);
+  asked(h, 'confirm');
+  await answer(g, h, true); // waive jail
+  assert.equal(cash(g, A), 0, 'no fee paid and no jail bonus earned');
+  assert.equal(g.S.players[A].tile, GOJAIL, 'stays put instead of moving to Jail');
+  assert.equal(g.S.players[A].jail, false, 'is not jailed');
+});
+
+test("Devil's Island: owner choosing to go to jail is jailed and earns the bonus", async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, DEVIL, A);
   await goto(g, h, A, GOJAIL);
   asked(h, 'confirm');
-  await answer(g, h, true); // pay bail
-  assert.equal(cash(g, A), START_CASH - PRISON_ISLAND_BAIL_FEE);
-  assert.equal(g.S.players[A].tile, JAIL, 'still visits the Jail tile');
-  assert.equal(g.S.players[A].jail, false, 'but is not jailed');
-});
-
-test("Devil's Island: declining bail jails the owner — and pays them nothing", async () => {
-  const { g, h } = await start(2);
-  const [A] = g.S.turnOrder;
-  give(g, DEVIL, A);
-  await goto(g, h, A, GOJAIL);
-  await answer(g, h, false); // GO TO JAIL
+  await answer(g, h, false); // go to jail and earn bonus
   assert.equal(g.S.players[A].jail, true);
-  assert.equal(cash(g, A), START_CASH, 'a jailed owner collects nothing — even their own bonus');
+  assert.equal(g.S.players[A].tile, JAIL);
+  assert.equal(cash(g, A), START_CASH + PRISON_ISLAND_JAIL_BONUS);
 });
 
 test('investments cannot be mortgaged — cities and specials can', () => {

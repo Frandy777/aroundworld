@@ -66,7 +66,7 @@ export type BonusTrigger =
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
   | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
-  | { k: 'propertyBuy' | 'militaryStrikeFee' | 'bail' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
+  | { k: 'propertyBuy' | 'militaryStrikeFee' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
   | { k: 'propertyUpgrade'; tile: number; level: number }
   | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
@@ -132,7 +132,7 @@ export type PickContext =
   | { reason: 'militaryStrike'; tile: number; fee: number }
   | { reason: 'shoddyConstruction' }
   | { reason: 'bodySwap' };
-export type ConfirmContext = { reason: 'bail'; tile: number; fee: number };
+export type ConfirmContext = { reason: 'bail'; tile: number; bonus: number };
 export type Prompt =
   | { k: 'roll' }
   | { k: 'deed'; tile: number; mode: 'buy' | 'upgrade'; price: number }

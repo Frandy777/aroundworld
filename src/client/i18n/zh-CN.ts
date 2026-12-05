@@ -1,7 +1,7 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
-  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
+  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
   TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
@@ -71,7 +71,7 @@ const investments: LocaleCatalog['investments'] = {
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
   'media-organization': { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
-  'prison-island': { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(PRISON_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(PRISON_ISLAND_BAIL_FEE)} 保释免于停赛。` },
+  'prison-island': { label: '监狱岛', effect: `其他玩家入狱时拥有者获 ${dollars(PRISON_ISLAND_JAIL_BONUS)}；拥有者即将入狱时可选：正常入狱并获 ${dollars(PRISON_ISLAND_JAIL_BONUS)}，或免除入狱且不移动至监狱。` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {
@@ -264,7 +264,6 @@ function cashReason(r: CashReason): RichText {
     case 'propertyBuy': return m`购买 ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`${T(r.tile, true)} 租金`;
     case 'militaryStrikeFee': return m`空袭 ${T(r.tile, true)}`;
-    case 'bail': return m`${T(r.tile, true)} 保释`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} 股息`];
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} 下注`];
@@ -333,7 +332,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'militaryStrike': return toast(m`${name(e.player)} 支付 ${money(e.fee)}：${T(e.tile)} 被降级`, 'bad');
     case 'jerusalemRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，其余玩家各付 ${money(e.fee)}`, 'good');
     case 'lasVegasRoll': return toast(m`${T(e.tile)}：掷出 ${String(e.diceSum)} 点，支付 ${money(e.fee)}`, 'bad');
-    case 'bail': return toast(m`${name(e.player)} 支付了保释金`);
+    case 'bail': return toast(m`${name(e.player)} 免除了入狱效果`);
     case 'sentToJail': return toast(m`${name(e.player)} 被送进监狱！`, 'bad');
     case 'startLand': return toast([`停留起点：+${money(e.amount)}`], 'good');
     case 'stockExchangeDividend': return toast([`${tileName(e.tile)}：+${money(e.amount)}`], 'good');
@@ -376,9 +375,9 @@ const pick: LocaleCatalog['pick'] = (player, { context, rule }) => {
 };
 
 const confirm: LocaleCatalog['confirm'] = (player, { context }) => ({
-  title: '魔鬼岛保释', sub: [name(player)], tone: TILES[context.tile].color,
-  body: [`你拥有魔鬼岛，是否支付 ${money(context.fee)} 保释金免于停赛，仅探访监狱？`],
-  yes: `支付 ${money(context.fee)}`, no: '进监狱',
+  title: '魔鬼岛', sub: [name(player)], tone: TILES[context.tile].color,
+  body: [`你拥有魔鬼岛，即将入狱时可选择：正常入狱并获得 ${money(context.bonus)}，或免除入狱效果且不移动至监狱。`],
+  yes: '免除入狱', no: `入狱并领 ${money(context.bonus)}`,
 });
 
 const notice: LocaleCatalog['notice'] = ({ player, owed, raised, creditor }) => ({

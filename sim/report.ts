@@ -193,7 +193,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const specialCityAndInvestment = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus');
   const other = bankIn('depositInterest', 'newsGain', 'casino');
   const bankPrint = start + stockExchange + specialCityAndInvestment + other;
-  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
+  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'newsLoss', 'casino', 'bankruptcyCashReset');
   const capex = bankOut('propertyBuy', 'propertyUpgrade');
   const financingNet = bankIn('voluntaryMortgage', 'forcedMortgage', 'depositMaturityPrincipal', 'depositEarlyPrincipal')
     - bankOut('redeem', 'depositPlacement');
@@ -528,7 +528,7 @@ function tileSections(summary: BatchTelemetry): string[] {
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
       'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded.',
-      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, and Pyongyang city rent savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. Media redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change, minus bail fees. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
+      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, and Pyongyang city rent savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. Media redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
     ].join('\n\n')),
   ];
 }

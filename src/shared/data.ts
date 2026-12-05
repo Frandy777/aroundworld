@@ -33,7 +33,7 @@ export const depositInterest = (principal: number, termRounds: number) => Math.c
 export const {
   transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS,
   oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, mediaOrganizationNewsBonus: MEDIA_ORGANIZATION_NEWS_BONUS,
-  prisonIslandJailBonus: PRISON_ISLAND_JAIL_BONUS, prisonIslandBailFee: PRISON_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
+  prisonIslandJailBonus: PRISON_ISLAND_JAIL_BONUS, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.investment;
 
 export const INVESTMENT_PRICES: Record<InvestmentTileKind, number> = BALANCE.investment.prices;

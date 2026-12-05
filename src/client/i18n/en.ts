@@ -1,7 +1,7 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
-  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_BAIL_FEE, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
+  NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
   TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
@@ -70,7 +70,7 @@ const investments: LocaleCatalog['investments'] = {
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} whenever they pass this tile.` },
   'media-organization': { label: 'Media Organization', effect: `Whenever anyone triggers News, owner earns ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
-  'prison-island': { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(PRISON_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(PRISON_ISLAND_BAIL_FEE)} bail and skip the stay.` },
+  'prison-island': { label: 'Prison Island', effect: `When another player is jailed, owner earns ${dollars(PRISON_ISLAND_JAIL_BONUS)}. When the owner would be jailed, they may go to jail and earn ${dollars(PRISON_ISLAND_JAIL_BONUS)}, or waive jail without moving there.` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {
@@ -263,7 +263,6 @@ function cashReason(r: CashReason): RichText {
     case 'propertyBuy': return m`bought ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`rent at ${T(r.tile, true)}`;
     case 'militaryStrikeFee': return m`strike on ${T(r.tile, true)}`;
-    case 'bail': return m`bail at ${T(r.tile, true)}`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} dividend`];
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} bet`];
@@ -332,7 +331,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'militaryStrike': return toast(m`${name(e.player)} paid ${money(e.fee)}: ${T(e.tile)} is lowered`, 'bad');
     case 'jerusalemRoll': return toast(m`${T(e.tile)}: rolled ${String(e.diceSum)}, every other player pays ${money(e.fee)}`, 'good');
     case 'lasVegasRoll': return toast(m`${T(e.tile)}: rolled ${String(e.diceSum)}, pays ${money(e.fee)}`, 'bad');
-    case 'bail': return toast(m`${name(e.player)} paid bail`);
+    case 'bail': return toast(m`${name(e.player)} waived jail`);
     case 'sentToJail': return toast(m`${name(e.player)} goes to JAIL!`, 'bad');
     case 'startLand': return toast([`Landed on START: +${money(e.amount)}`], 'good');
     case 'stockExchangeDividend': return toast([`${tileName(e.tile)}: +${money(e.amount)}`], 'good');
@@ -376,8 +375,8 @@ const pick: LocaleCatalog['pick'] = (player, { context, rule }) => {
 
 const confirm: LocaleCatalog['confirm'] = (player, { context }) => ({
   title: "DEVIL'S ISLAND", sub: [name(player)], tone: TILES[context.tile].color,
-  body: [`You own Devil's Island. Pay ${money(context.fee)} bail and only visit the Jail tile, with no stay?`],
-  yes: `PAY ${money(context.fee)}`, no: 'GO TO JAIL',
+  body: [`You own Devil's Island. Go to jail and earn ${money(context.bonus)}, or waive jail without moving to the Jail tile?`],
+  yes: 'WAIVE JAIL', no: `JAIL (+${money(context.bonus)})`,
 });
 
 const notice: LocaleCatalog['notice'] = ({ player, owed, raised, creditor }) => ({
