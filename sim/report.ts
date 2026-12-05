@@ -40,7 +40,7 @@ const investNames: Record<InvestKind, string> = {
   build: 'Construction Co.',
   military: 'Military Base',
   chokepoint: 'Chokepoint',
-  oil: 'Oil Co.',
+  oilCompany: 'Oil Co.',
   bbc: 'Media',
   devil: 'Prison Island',
 };
@@ -190,7 +190,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const bankOut = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankOut));
   const start = bankIn('startPass', 'startLand');
   const exchange = bankIn('exchangeDividend');
-  const specialAndInvest = bankIn('oilPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
+  const specialAndInvest = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
   const other = bankIn('depositInterest', 'newsGain', 'casino');
   const bankPrint = start + exchange + specialAndInvest + other;
   const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');

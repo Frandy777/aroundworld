@@ -61,7 +61,7 @@ class CashLedger {
     let category: LedgerCategory;
     switch (meta.source) {
       case 'news': category = delta > 0 ? 'newsGain' : 'newsLoss'; break;
-      case 'oilPass': case 'zurichBonus': case 'rioBonus': case 'newYorkBonus': case 'bbcBonus': case 'devilsIslandBonus':
+      case 'oilCompanyPass': case 'zurichBonus': case 'rioBonus': case 'newYorkBonus': case 'bbcBonus': case 'devilsIslandBonus':
         category = meta.source;
         this.tiles[meta.tile].revenue += delta;
         break;

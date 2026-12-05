@@ -65,7 +65,7 @@ export type BonusTrigger =
 
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
-  | { k: 'oilPass' | 'chokepointToll' | 'hongKongLevy' | 'buy' | 'rent' | 'strike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'buy' | 'rent' | 'strike' | 'bail' | 'exchange' | 'tax' | 'nightclub' | 'casinoBet'; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
@@ -95,7 +95,7 @@ export type ToastData =
   | { k: 'depositPlace'; player: number; principal: number; termRounds: number }
   | { k: 'devDraw'; draws: readonly number[] }
   | { k: 'blindDate'; player: number; other: number }
-  | { k: 'oilPass' | 'chokepointToll' | 'hongKongLevy' | 'exchange' | 'tax' | 'nightclub'; tile: number; amount: number }
+  | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'exchange' | 'tax' | 'nightclub'; tile: number; amount: number }
   | { k: 'buy'; player: number; tile: number }
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'mortgagedLot'; tile: number }

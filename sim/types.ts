@@ -56,7 +56,7 @@ export interface DecisionTotals extends Record<DecisionProbe['tension'], number>
 }
 
 export const LEDGER_CATEGORIES = [
-  'startPass', 'startLand', 'oilPass', 'exchangeDividend', 'zurichBonus', 'rioBonus',
+  'startPass', 'startLand', 'oilCompanyPass', 'exchangeDividend', 'zurichBonus', 'rioBonus',
   'newYorkBonus', 'bbcBonus', 'devilsIslandBonus', 'depositInterest', 'depositPlacement',
   'depositMaturityPrincipal', 'depositEarlyPrincipal', 'casino', 'newsGain', 'newsLoss',
   'propertyBuy', 'upgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail',

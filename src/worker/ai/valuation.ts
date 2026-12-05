@@ -1,7 +1,7 @@
 import {
   BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
-  OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
+  OIL_COMPANY_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
   TRANSPORT_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
@@ -316,8 +316,8 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             if (isChokepoint && owner.activeFactor > 0) passTolls.push({ tile: tileIndex, owner: owned.owner, fee });
             break;
           }
-          case 'oil':
-            owner.netFlowPerRound += passes * OIL_PASS_BONUS;
+          case 'oilCompany':
+            owner.netFlowPerRound += passes * OIL_COMPANY_PASS_BONUS;
             bankPayoutsPerRound += passes;
             break;
           case 'bbc': {

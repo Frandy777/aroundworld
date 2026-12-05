@@ -2,7 +2,7 @@ import {
   BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS,
   DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS,
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
-  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
+  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type Tile, type TileId, type TileType,
@@ -30,7 +30,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'exchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'bail' | 'devCash' }
-  | { source: BonusSource | 'oilPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'strikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'upgrade' | 'strikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -675,9 +675,9 @@ export class Game {
     }
     if (!o || o.mortgaged) return;
     if (o.owner === player) {
-      if (t.kind === 'oil') {
-        this.give(player, OIL_PASS_BONUS, { k: 'oilPass', tile: i }, { source: 'oilPass', tile: i });
-        if (!this.silent) this.toast({ k: 'oilPass', tile: i, amount: OIL_PASS_BONUS });
+      if (t.kind === 'oilCompany') {
+        this.give(player, OIL_COMPANY_PASS_BONUS, { k: 'oilCompanyPass', tile: i }, { source: 'oilCompanyPass', tile: i });
+        if (!this.silent) this.toast({ k: 'oilCompanyPass', tile: i, amount: OIL_COMPANY_PASS_BONUS });
       }
       return;
     }

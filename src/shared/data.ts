@@ -31,7 +31,7 @@ export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
 export const {
-  transportRents: TRANSPORT_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilPassBonus: OIL_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
+  transportRents: TRANSPORT_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
   devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.invest;
 
@@ -135,10 +135,10 @@ export const TILES: Tile[] = [
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
   city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
-  invest('oil', 'venezuela-oil'), city('sam', 'buenos-aires'), special('sam', 'rio'),
+  invest('oilCompany', 'venezuela-oil'), city('sam', 'buenos-aires'), special('sam', 'rio'),
   city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
   city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
-  invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oil', 'saudi-aramco'),
+  invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oilCompany', 'saudi-aramco'),
   city('mea', 'dubai'), invest('chokepoint', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
   city('cas', 'islamabad'), pub('news'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
 ].map((t, i) => ({ ...t, i }));

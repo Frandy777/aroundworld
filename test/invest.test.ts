@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_PASS_BONUS,
+  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS,
   START_CASH, TILES, TRANSPORT_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
 } from './harness.ts';
 
@@ -77,18 +77,18 @@ test('Oil: owner earns a bonus passing their own tile — not stopping, not othe
   give(g, VENO, A);
   putAt(g, A, VENO - 2); // on Panama Canal
   await roll(g, h, [1, 2]); // A passes its own oil, lands on Buenos Aires
-  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
+  assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
   await answer(g, h, false); // Buenos Aires deed
 
   await idle(g, h);
   await goto(g, h, A, VENO); // stopping on own oil: uneventful
-  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
+  assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
 
   await idle(g, h);
   putAt(g, B, VENO - 2);
   await roll(g, h, [1, 2]); // B walks past A's oil
   assert.equal(cash(g, B), START_CASH);
-  assert.equal(cash(g, A), START_CASH + OIL_PASS_BONUS);
+  assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
   await answer(g, h, false); // B declines Buenos Aires
 });
 

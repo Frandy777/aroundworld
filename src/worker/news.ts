@@ -49,7 +49,7 @@ const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: numb
   };
 });
 const strike: Def = (g) => {
-  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'build', 'oil'] as const;
+  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'build', 'oilCompany'] as const;
   return {
     card: { category: 'asset', id: 'laborStrike', effect: { k: 'assetCash', kinds, amount: -v } },
     run: async (reason) => { for (const o of g.owners(kinds)) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
@@ -172,7 +172,7 @@ const standoff: Def = (g) => ({
   card: { category: 'action', id: 'straitStandoff', effect: standoffEffect },
   run: async () => { for (const o of g.owners(standoffEffect.kinds)) { g.emit({ t: 'flag', player: o, flag: 'stay', active: true }); if (!g.silent) g.log({ k: 'straitStandoff', player: o }); } },
 });
-const fuelEffect = { k: 'extraStepsOwners', kinds: ['oil'] } as const;
+const fuelEffect = { k: 'extraStepsOwners', kinds: ['oilCompany'] } as const;
 const fuel: Def = (g) => ({
   card: { category: 'action', id: 'fuelSurplus', effect: fuelEffect },
   run: async () => { for (const o of g.owners(fuelEffect.kinds)) { g.moveMods[o].extraSteps = true; if (!g.silent) g.log({ k: 'fuelSurplus', player: o }); } },
@@ -246,7 +246,7 @@ export const NEWS: Def[] = [
   lose('luxuryScam', [100, 200, 300]),
   lose('hushMoney', [50, 100, 150]),
   repairs,
-  boom(['oil'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
+  boom(['oilCompany'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
   boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
   boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
   boom(['build'], 'buildingBoom', 'housingBubble', [100, 150, 200]),

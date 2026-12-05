@@ -1,7 +1,7 @@
 import {
   BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
-  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
+  MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
 } from '../../shared/data';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
@@ -68,7 +68,7 @@ const investments: LocaleCatalog['investments'] = {
   build: { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
   military: { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
-  oil: { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_PASS_BONUS)}。` },
+  oilCompany: { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
   bbc: { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
   devil: { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
 };
@@ -257,7 +257,7 @@ function cashReason(r: CashReason): RichText {
     case 'startPass': return ['经过起点'];
     case 'startLand': return ['停留起点'];
     case 'devCash': return ['DEV：调整现金'];
-    case 'oilPass': return m`经过 ${T(r.tile, true)}`;
+    case 'oilCompanyPass': return m`经过 ${T(r.tile, true)}`;
     case 'chokepointToll': return m`${T(r.tile, true)} 过路费`;
     case 'hongKongLevy': return m`${T(r.tile, true)} 征费`;
     case 'buy': return m`购买 ${T(r.tile, true)}`;
@@ -322,7 +322,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'devDraw': return toast([`DEV：后续抽牌 ${e.draws.join(', ') || '随机'}`]);
     case 'blindDate': return toast(m`${name(e.player)} 停下与 ${name(e.other)} 相遇`);
     case 'startPass': return toast(m`${name(e.player)} 经过起点：+${money(e.amount)}`, 'good');
-    case 'oilPass': return toast(m`${T(e.tile)}：+${money(e.amount)}`, 'good');
+    case 'oilCompanyPass': return toast(m`${T(e.tile)}：+${money(e.amount)}`, 'good');
     case 'chokepointToll': return toast(m`${T(e.tile)} 过路费：-${money(e.amount)}`, 'bad');
     case 'hongKongLevy': return toast(m`${T(e.tile)} 征费：-${money(e.amount)}`, 'bad');
     case 'buy': return toast(m`${name(e.player)} 买下了 ${T(e.tile)}`, 'good');
