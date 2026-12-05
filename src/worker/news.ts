@@ -1,4 +1,4 @@
-import { REGION_KEYS, TILES, TILE_COUNT, tileRegion, type InvestKind, type RegionKey } from '../shared/data';
+import { REGION_KEYS, TILES, TILE_COUNT, tileRegion, type InvestmentTileKind, type RegionKey } from '../shared/data';
 import { stats } from '../shared/state';
 import type { CashReason, NewsCard, NewsId } from '../shared/types';
 import type { Game } from './game';
@@ -6,14 +6,14 @@ import type { Game } from './game';
 // `reason` is what the log gives as the reason of any money a story moves.
 export interface Story { card: NewsCard; run(reason: CashReason): Promise<void> }
 type NewsMeta =
-  | { k: 'bankGain' | 'investIncentive' | 'jumpPlace' | 'homecoming' | 'other' }
-  | { k: 'boom'; kinds: readonly InvestKind[]; gainChance: number }
-  | { k: 'jailOwners'; kinds: readonly InvestKind[] };
+  | { k: 'bankGain' | 'investmentIncentive' | 'jumpPlace' | 'homecoming' | 'other' }
+  | { k: 'boom'; kinds: readonly InvestmentTileKind[]; gainChance: number }
+  | { k: 'jailOwners'; kinds: readonly InvestmentTileKind[] };
 type Def = ((g: Game, pi: number) => Story) & { readonly meta?: NewsMeta };
 const withMeta = (meta: NewsMeta, draw: Def): Def => Object.assign(draw, { meta });
 
-const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);
-const investments = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
+const places = TILES.filter((t) => t.type === 'city' || t.type === 'special-city').map((t) => t.i);
+const investments = TILES.filter((t) => t.type === 'investment').map((t) => t.i);
 const forwardDistance = (fromTile: number, toTile: number) => (((toTile - fromTile) % TILE_COUNT) + TILE_COUNT) % TILE_COUNT;
 const newsCash = { source: 'news' } as const;
 
@@ -26,9 +26,9 @@ const lose = (id: NewsId, vals: number[]): Def => (g, pi) => {
   const v = g.pick(vals);
   return { card: { category: 'money', id, amount: -v, effect: { k: 'cash', amount: -v } }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
-const incentive = withMeta({ k: 'investIncentive' }, (g, pi) => {
-  const v = 50 * g.owned(pi, 'invest');
-  return { card: { category: 'money', id: 'investIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
+const incentive = withMeta({ k: 'investmentIncentive' }, (g, pi) => {
+  const v = 50 * g.owned(pi, 'investment');
+  return { card: { category: 'money', id: 'investmentIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
 });
 const repairs: Def = (g, pi) => {
   const v = 10 * stats(g.S, pi).levels;
@@ -36,7 +36,7 @@ const repairs: Def = (g, pi) => {
 };
 
 // ---- Asset: everyone who owns a kind of investment, gaining or losing the same sum ----
-const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: number[]): Def => withMeta({ k: 'boom', kinds, gainChance: 1 / 2 }, (g) => {
+const boom = (kinds: readonly InvestmentTileKind[], up: NewsId, down: NewsId, vals: number[]): Def => withMeta({ k: 'boom', kinds, gainChance: 1 / 2 }, (g) => {
   const gain = g.coin(), v = g.pick(vals);
   return {
     card: { category: 'asset', id: gain ? up : down, effect: { k: 'assetCash', kinds, amount: gain ? v : -v } },
@@ -49,7 +49,7 @@ const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: numb
   };
 });
 const strike: Def = (g) => {
-  const v = g.pick([100, 200, 300]), kinds = ['choke', 'transport', 'build', 'oil'] as const;
+  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport-company', 'construction-company', 'oil-company'] as const;
   return {
     card: { category: 'asset', id: 'laborStrike', effect: { k: 'assetCash', kinds, amount: -v } },
     run: async (reason) => { for (const o of g.owners(kinds)) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
@@ -135,7 +135,7 @@ const destination = withMeta({ k: 'jumpPlace' }, (g, pi) => {
 });
 
 // ---- Action: everyone who owns something ----
-const homecomingEffect = { k: 'homecoming', kinds: ['transport'], fee: 1000 } as const;
+const homecomingEffect = { k: 'homecoming', kinds: ['transport-company'], fee: 1000 } as const;
 const homecoming = withMeta({ k: homecomingEffect.k }, (g) => ({
   card: { category: 'action', id: 'homecoming', effect: homecomingEffect },
   run: async (reason) => {
@@ -147,11 +147,11 @@ const homecoming = withMeta({ k: homecomingEffect.k }, (g) => ({
     }
   },
 }));
-const shoddyEffect = { k: 'shoddy', kinds: ['build'] } as const;
-const shoddy: Def = (g) => ({
-  card: { category: 'action', id: 'shoddyConstruction', effect: shoddyEffect },
+const shoddyConstructionEffect = { k: 'shoddyConstruction', kinds: ['construction-company'] } as const;
+const shoddyConstruction: Def = (g) => ({
+  card: { category: 'action', id: 'shoddyConstruction', effect: shoddyConstructionEffect },
   run: async () => {
-    for (const o of g.owners(shoddyEffect.kinds)) {
+    for (const o of g.owners(shoddyConstructionEffect.kinds)) {
       const mine = Object.keys(g.S.ownedByTile).map(Number).filter((i) => g.S.ownedByTile[i].owner === o && TILES[i].type === 'city' && g.S.ownedByTile[i].level > 0);
       if (!mine.length) continue;
       const [i] = (await g.ask(o, {
@@ -162,22 +162,22 @@ const shoddy: Def = (g) => ({
     }
   },
 });
-const martialEffect = { k: 'jailOwners', kinds: ['military'] } as const;
+const martialEffect = { k: 'jailOwners', kinds: ['military-base'] } as const;
 const martial = withMeta(martialEffect, (g) => ({
   card: { category: 'action', id: 'courtMartial', effect: martialEffect },
   run: async () => { for (const o of g.owners(martialEffect.kinds)) { await g.sendToJail(o); if (g.over()) return; } },
 }));
-const standoffEffect = { k: 'stayOwners', kinds: ['choke'] } as const;
+const standoffEffect = { k: 'stayOwners', kinds: ['chokepoint'] } as const;
 const standoff: Def = (g) => ({
   card: { category: 'action', id: 'straitStandoff', effect: standoffEffect },
   run: async () => { for (const o of g.owners(standoffEffect.kinds)) { g.emit({ t: 'flag', player: o, flag: 'stay', active: true }); if (!g.silent) g.log({ k: 'straitStandoff', player: o }); } },
 });
-const fuelEffect = { k: 'extraStepsOwners', kinds: ['oil'] } as const;
+const fuelEffect = { k: 'extraStepsOwners', kinds: ['oil-company'] } as const;
 const fuel: Def = (g) => ({
   card: { category: 'action', id: 'fuelSurplus', effect: fuelEffect },
   run: async () => { for (const o of g.owners(fuelEffect.kinds)) { g.moveMods[o].extraSteps = true; if (!g.silent) g.log({ k: 'fuelSurplus', player: o }); } },
 });
-const windsEffect = { k: 'shiftOwners', kinds: ['bbc', 'devil'] } as const;
+const windsEffect = { k: 'shiftOwners', kinds: ['media-organization', 'prison-island'] } as const;
 const winds: Def = (g) => ({
   card: { category: 'action', id: 'windsOfChange', effect: windsEffect },
   run: async () => {
@@ -190,7 +190,7 @@ const winds: Def = (g) => ({
 
 // ---- Action: two players ----
 const swap: Def = (g, pi) => ({
-  card: { category: 'action', id: 'bodySwap', effect: { k: 'swap' } },
+  card: { category: 'action', id: 'bodySwap', effect: { k: 'bodySwap' } },
   run: async () => {
     const others = g.alive().filter((o) => o !== pi);
     if (!others.length) return;
@@ -204,7 +204,7 @@ const swap: Def = (g, pi) => ({
   },
 });
 const meet: Def = (g, pi) => ({
-  card: { category: 'action', id: 'waitForMe', effect: { k: 'meet' } },
+  card: { category: 'action', id: 'waitForMe', effect: { k: 'waitForMe' } },
   run: async () => {
     const at = (x: number) => g.S.players[x].tile, me = at(pi);
     const near = (x: number) => Math.min(forwardDistance(me, at(x)), forwardDistance(at(x), me));
@@ -246,21 +246,21 @@ export const NEWS: Def[] = [
   lose('luxuryScam', [100, 200, 300]),
   lose('hushMoney', [50, 100, 150]),
   repairs,
-  boom(['oil'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
-  boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
-  boom(['choke'], 'cargoPeak', 'piracy', [60, 90, 120]),
-  boom(['build'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
-  boom(['military'], 'armsRace', 'tensions', [150, 250, 350]),
+  boom(['oil-company'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
+  boom(['transport-company'], 'touristSeason', 'offSeason', [50, 70, 90]),
+  boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
+  boom(['construction-company'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
+  boom(['military-base'], 'armsRace', 'tensions', [150, 250, 350]),
   strike,
   wedding, banquet, pickpocket, finders,
   olympics, visas, tour,
   another, worldTour, destination,
-  homecoming, shoddy, martial, standoff, fuel, winds,
+  homecoming, shoddyConstruction, martial, standoff, fuel, winds,
   swap, meet, blindDate, runningMan,
-  weather('severeCold', ['jpk', 'rus', 'eeu', 'nat']),
-  weather('heatWave', ['oce', 'afr', 'mea', 'cas']),
-  weather('gale', ['sea', 'chn', 'usa', 'cam']),
-  weather('heavyRain', ['weu', 'sam']),
+  weather('severeCold', ['japan-korea', 'russia', 'eastern-europe', 'north-atlantic']),
+  weather('heatWave', ['oceania', 'africa', 'middle-east', 'south-asia']),
+  weather('gale', ['southeast-asia', 'china', 'united-states', 'central-america']),
+  weather('heavyRain', ['western-europe', 'south-america']),
 ];
 
 export const NEWS_META: readonly NewsMeta[] = NEWS.map((draw) => draw.meta ?? { k: 'other' });

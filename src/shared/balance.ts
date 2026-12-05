@@ -22,20 +22,21 @@ type FourLevels = readonly [number, number, number, number];
 
 export const DEFAULT_BALANCE = {
   economy: {
-    startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, exchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestRate: 80,
-    taxPercentCashRate: 0.05, taxPercentDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
+    startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, stockExchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestmentRate: 80,
+    taxPercentageCashRate: 0.05, taxPercentageDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
   city: {
     upgradeCostRatio: 0.25, rentRatios: [0.2, 0.5, 1, 2] as FourLevels, monopolyRentBonus: 0.5,
     priceScale: 1, priceOverrides: {} as Partial<Record<CityTileId, number>>,
   },
-  invest: {
-    prices: { transport: 2000, build: 4000, military: 3000, choke: 2000, oil: 2000, bbc: 3000, devil: 3000 },
-    transportRents: [500, 1000, 2000] as ThreeLevels, chokeTolls: [100, 150, 200, 250] as FourLevels,
-    oilPassBonus: 400, bbcNewsBonus: 200, devilsIslandJailBonus: 700, devilsIslandBailFee: 700, militaryStrikeFee: 500,
+  investment: {
+    prices: { 'transport-company': 2000, 'construction-company': 4000, 'military-base': 3000, chokepoint: 2000, 'oil-company': 2000, 'media-organization': 3000, 'prison-island': 3000 },
+    transportCompanyRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
+    oilCompanyPassBonus: 400, mediaOrganizationNewsBonus: 200,
+    prisonIslandJailBonus: 700, prisonIslandBailFee: 700, militaryStrikeFee: 500,
   },
-  special: {
+  specialCity: {
     prices: { singapore: 5000, 'hong-kong': 5000, pyongyang: 4000, zurich: 4000, 'new-york': 5000, 'las-vegas': 3000, rio: 4000, jerusalem: 3000 },
     upgradeCosts: { singapore: 4000, 'hong-kong': 3000, pyongyang: 2000, zurich: 3000, 'new-york': 4000, 'las-vegas': 2000, rio: 3000, jerusalem: 2000 },
     hongKongRates: [0.03, 0.05, 0.07] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
@@ -51,23 +52,23 @@ export const DEFAULT_BALANCE = {
 };
 
 export type BalanceConfig = typeof DEFAULT_BALANCE;
-export type SpecialTileId = keyof BalanceConfig['special']['prices'];
-export type InvestKind = keyof BalanceConfig['invest']['prices'];
+export type SpecialCityTileId = keyof BalanceConfig['specialCity']['prices'];
+export type InvestmentTileKind = keyof BalanceConfig['investment']['prices'];
 export type CasinoVariant = keyof BalanceConfig['casino']['minBet'];
 
 type DeepPartial<T> = T extends readonly number[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 export type BalanceOverride = DeepPartial<BalanceConfig>;
 
 const rates = new Set([
-  'economy.taxPercentCashRate', 'economy.taxPercentDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
-  'special.hongKongRates', 'special.pyongyangRentDiscounts',
+  'economy.taxPercentageCashRate', 'economy.taxPercentageDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
+  'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts',
 ]);
-const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'special.singaporeRentBonuses']);
+const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
 const positiveIntegers = new Set([
   'economy.startCash', 'deposit.step', 'deposit.minRounds', 'deposit.maxRounds',
   'casino.betStep', 'casino.defaultBet', 'casino.lucky.singleHitMultiplier', 'casino.lucky.doubleHitMultiplier',
 ]);
-const positiveIntegerMaps = new Set(['city.priceOverrides', 'invest.prices', 'special.prices', 'casino.minBet']);
+const positiveIntegerMaps = new Set(['city.priceOverrides', 'investment.prices', 'specialCity.prices', 'casino.minBet']);
 
 type BalanceIssue =
   | [code: 'finiteNumber' | 'unitRate' | 'nonNegativeMultiplier' | 'positiveNumber' | 'positiveInteger' | 'nonNegativeInteger']

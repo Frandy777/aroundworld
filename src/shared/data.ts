@@ -1,16 +1,16 @@
-import { BALANCE, BASE_CITY_PRICES, type CasinoVariant, type InvestKind, type CityTileId, type SpecialTileId } from './balance.ts';
+import { BALANCE, BASE_CITY_PRICES, type CasinoVariant, type InvestmentTileKind, type CityTileId, type SpecialCityTileId } from './balance.ts';
 
-export { BALANCE, DEFAULT_BALANCE, resolveBalance, type BalanceConfig, type BalanceOverride, type CasinoVariant, type CityTileId, type InvestKind, type SpecialTileId } from './balance.ts';
+export { BALANCE, DEFAULT_BALANCE, resolveBalance, type BalanceConfig, type BalanceOverride, type CasinoVariant, type CityTileId, type InvestmentTileKind, type SpecialCityTileId } from './balance.ts';
 
-export type RegionKey = 'oce' | 'sea' | 'chn' | 'jpk' | 'rus' | 'eeu' | 'weu' | 'nat' | 'usa' | 'cam' | 'sam' | 'afr' | 'mea' | 'cas';
-export const REGION_COLORS: Record<RegionKey, number> = {
-  oce: 0x41a6f6, sea: 0xa7f070, chn: 0xe43b44,
-  jpk: 0xff9ec4, rus: 0x3b5dc9, eeu: 0x2fa8a0,
-  weu: 0x9c5fd0, nat: 0xb8c7d6, usa: 0xef7d57,
-  cam: 0xf4d35e, sam: 0x38b764, afr: 0xa8683a,
-  mea: 0xe0a458, cas: 0xd44fa0,
+export const REGION_COLORS = {
+  oceania: 0x41a6f6, 'southeast-asia': 0xa7f070, china: 0xe43b44,
+  'japan-korea': 0xff9ec4, russia: 0x3b5dc9, 'eastern-europe': 0x2fa8a0,
+  'western-europe': 0x9c5fd0, 'north-atlantic': 0xb8c7d6, 'united-states': 0xef7d57,
+  'central-america': 0xf4d35e, 'south-america': 0x38b764, africa: 0xa8683a,
+  'middle-east': 0xe0a458, 'south-asia': 0xd44fa0,
 };
 
+export type RegionKey = keyof typeof REGION_COLORS;
 export const REGION_KEYS: readonly RegionKey[] = Object.keys(REGION_COLORS) as RegionKey[];
 
 // One entry per seat: its name and colour (the colour also picks the player's hat and hair).
@@ -20,9 +20,9 @@ export const PLAYER_DEFS = [
 ];
 export const MAX_PLAYERS = PLAYER_DEFS.length;
 export const {
-  startCash: START_CASH, startPassBonus: START_PASS_BONUS, startLandBonus: START_LAND_BONUS, exchangeDividend: EXCHANGE_DIVIDEND,
-  taxFlatCityRate: TAX_FLAT_CITY_RATE, taxFlatInvestRate: TAX_FLAT_INVEST_RATE,
-  taxPercentCashRate: TAX_PERCENT_CASH_RATE, taxPercentDepositRate: TAX_PERCENT_DEPOSIT_RATE, nightclubFee: NIGHTCLUB_FEE,
+  startCash: START_CASH, startPassBonus: START_PASS_BONUS, startLandBonus: START_LAND_BONUS, stockExchangeDividend: STOCK_EXCHANGE_DIVIDEND,
+  taxFlatCityRate: TAX_FLAT_CITY_RATE, taxFlatInvestmentRate: TAX_FLAT_INVESTMENT_RATE,
+  taxPercentageCashRate: TAX_PERCENTAGE_CASH_RATE, taxPercentageDepositRate: TAX_PERCENTAGE_DEPOSIT_RATE, nightclubFee: NIGHTCLUB_FEE,
   forcedMortgageRate: FORCED_MORTGAGE_RATE, voluntaryMortgageRate: VOLUNTARY_MORTGAGE_RATE,
 } = BALANCE.economy;
 export const { step: DEPOSIT_STEP, minRounds: DEPOSIT_MIN_ROUNDS, maxRounds: DEPOSIT_MAX_ROUNDS } = BALANCE.deposit;
@@ -31,20 +31,21 @@ export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
 export const {
-  transportRents: TRANSPORT_RENTS, chokeTolls: CHOKE_TOLLS, oilPassBonus: OIL_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
-  devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
-} = BALANCE.invest;
+  transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS,
+  oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, mediaOrganizationNewsBonus: MEDIA_ORGANIZATION_NEWS_BONUS,
+  prisonIslandJailBonus: PRISON_ISLAND_JAIL_BONUS, prisonIslandBailFee: PRISON_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
+} = BALANCE.investment;
 
-export const INVEST_PRICES: Record<InvestKind, number> = BALANCE.invest.prices;
+export const INVESTMENT_PRICES: Record<InvestmentTileKind, number> = BALANCE.investment.prices;
 
 export const MONOPOLY_RENT_BONUS = BALANCE.city.monopolyRentBonus;
 export const {
   hongKongRates: HONG_KONG_RATES, singaporeRentBonuses: SINGAPORE_RENT_BONUSES, pyongyangRentDiscounts: PYONGYANG_RENT_DISCOUNTS,
   zurichBonuses: ZURICH_BONUSES, newYorkBonuses: NEW_YORK_BONUSES, rioBonuses: RIO_BONUSES,
   lasVegasPerPip: LAS_VEGAS_PER_PIP, jerusalemPerPip: JERUSALEM_PER_PIP,
-} = BALANCE.special;
+} = BALANCE.specialCity;
 
-export const SPECIAL_SPEC: Record<SpecialTileId, { unit: 'percent' | 'money'; values: readonly [number, number, number] }> = {
+export const SPECIAL_CITY_SPEC: Record<SpecialCityTileId, { unit: 'percent' | 'money'; values: readonly [number, number, number] }> = {
   'hong-kong': { unit: 'percent', values: HONG_KONG_RATES },
   pyongyang: { unit: 'percent', values: PYONGYANG_RENT_DISCOUNTS },
   zurich: { unit: 'money', values: ZURICH_BONUSES },
@@ -66,21 +67,22 @@ export const COUNTRY: Partial<Record<TileId, string>> = {
   jerusalem: 'il', 'abu-dhabi': 'ae', dubai: 'ae', tehran: 'ir', islamabad: 'pk', 'new-delhi': 'in', mumbai: 'in',
 };
 
-export type PublicKind = 'start' | 'jail' | 'gojail' | 'exchange' | 'tax' | 'casino' | 'club' | 'bank' | 'news' | 'area51';
-export const PUBLIC_COLORS: Record<PublicKind, number> = {
-  start: 0x38b764, jail: 0x8a8fa3, gojail: 0xd9423e, exchange: 0x2d7d6f, tax: 0x7a5c3e,
-  casino: 0xb02a6b, club: 0x6a3fb5, bank: 0x3b7bd9, news: 0xe8b53a, area51: 0x2bb5c8,
+export type PublicTileKind = 'start' | 'jail' | 'go-to-jail' | 'stock-exchange' | 'tax-bureau' | 'casino' | 'nightclub' | 'bank' | 'news-agency' | 'area-51';
+export const PUBLIC_COLORS: Record<PublicTileKind, number> = {
+  start: 0x38b764, jail: 0x8a8fa3, 'go-to-jail': 0xd9423e, 'stock-exchange': 0x2d7d6f, 'tax-bureau': 0x7a5c3e,
+  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, 'area-51': 0x2bb5c8,
 };
 
-export type InvestTileId =
+export type InvestmentTileId =
   | 'strait-of-malacca' | 'cscec' | 'china-railway' | 'west-sea-base' | 'vinci'
   | 'bbc' | 'maersk' | 'bering-strait' | 'united-airlines' | 'devils-island'
-  | 'white-sands-base' | 'panama-canal' | 'venezuela-oil' | 'damascus-base' | 'saudi-aramco'
+  | 'white-sands-base' | 'panama-canal' | 'pdvsa' | 'damascus-base' | 'saudi-aramco'
   | 'strait-of-hormuz';
-export type PublicTileId = 'start' | 'casino' | 'club' | 'hkex' | 'news' | 'jail' | 'bank' | 'tax' | 'lse' | 'gojail' | 'nasdaq' | 'area51';
-export type TileId = CityTileId | SpecialTileId | InvestTileId | PublicTileId;
+export type PublicTileId = Exclude<PublicTileKind, 'stock-exchange'> | 'hkex' | 'lse' | 'nasdaq';
+export type TileId = CityTileId | SpecialCityTileId | InvestmentTileId | PublicTileId;
 
-export type TileType = 'city' | 'special' | 'invest' | 'public';
+export type TileType = 'city' | 'special-city' | 'investment' | 'public';
+export type TaxVariant = 'flat' | 'percentage';
 export const { betStep: CASINO_BET_STEP, defaultBet: CASINO_DEFAULT_BET, minBet: CASINO_MIN_BET } = BALANCE.casino;
 const { lucky, stakes } = BALANCE.casino;
 export const luckyCasinoPayout = (bet: number, hits: number): number =>
@@ -89,58 +91,58 @@ export const stakesCasinoPayout = (bet: number, diceSum: number): number =>
   Math.round(((diceSum - stakes.basePips) / stakes.divisor) * (bet - stakes.fee));
 
 interface TileBase {
-  i: number; price: number; upgradeCost: number; variant?: CasinoVariant; color: number;
+  i: number; price: number; upgradeCost: number; casinoVariant?: CasinoVariant; taxVariant?: TaxVariant; color: number;
 }
 
 export type Tile = TileBase & (
-  | { type: 'city'; kind: RegionKey; region: RegionKey; id: CityTileId }
-  | { type: 'special'; kind: RegionKey; region: RegionKey; id: SpecialTileId }
-  | { type: 'invest'; kind: InvestKind; region: null; id: InvestTileId }
-  | { type: 'public'; kind: PublicKind; region: null; id: PublicTileId }
+  | { type: 'city'; kind: 'city'; region: RegionKey; id: CityTileId }
+  | { type: 'special-city'; kind: 'special-city'; region: RegionKey; id: SpecialCityTileId }
+  | { type: 'investment'; kind: InvestmentTileKind; region: null; id: InvestmentTileId }
+  | { type: 'public'; kind: PublicTileKind; region: null; id: PublicTileId }
 );
 
 const city = (region: RegionKey, id: CityTileId) => {
   const basePrice = BASE_CITY_PRICES[id];
   const price = BALANCE.city.priceOverrides[id] ?? Math.round((basePrice * BALANCE.city.priceScale) / 10) * 10;
-  return { type: 'city', kind: region, region, id, price, upgradeCost: Math.round(price * BALANCE.city.upgradeCostRatio), color: REGION_COLORS[region] } as const;
+  return { type: 'city', kind: 'city', region, id, price, upgradeCost: Math.round(price * BALANCE.city.upgradeCostRatio), color: REGION_COLORS[region] } as const;
 };
-const special = (region: RegionKey, id: SpecialTileId) =>
-  ({ type: 'special', kind: region, region, id, price: BALANCE.special.prices[id], upgradeCost: BALANCE.special.upgradeCosts[id], color: REGION_COLORS[region] } as const);
-const invest = (kind: InvestKind, id: InvestTileId) =>
-  ({ type: 'invest', kind, region: null, id, price: INVEST_PRICES[kind], upgradeCost: 0, color: 0x7d8aa6 } as const);
-const pub = (id: PublicTileId, variant?: CasinoVariant) => {
-  const kind = id === 'hkex' || id === 'lse' || id === 'nasdaq' ? 'exchange' : id;
-  return { type: 'public', kind, region: null, id, variant, price: 0, upgradeCost: 0, color: PUBLIC_COLORS[kind] } as const;
+const specialCity = (region: RegionKey, id: SpecialCityTileId) =>
+  ({ type: 'special-city', kind: 'special-city', region, id, price: BALANCE.specialCity.prices[id], upgradeCost: BALANCE.specialCity.upgradeCosts[id], color: REGION_COLORS[region] } as const);
+const investment = (kind: InvestmentTileKind, id: InvestmentTileId) =>
+  ({ type: 'investment', kind, region: null, id, price: INVESTMENT_PRICES[kind], upgradeCost: 0, color: 0x7d8aa6 } as const);
+const pub = (id: PublicTileId, variants?: Pick<TileBase, 'casinoVariant' | 'taxVariant'>) => {
+  const kind = id === 'hkex' || id === 'lse' || id === 'nasdaq' ? 'stock-exchange' : id;
+  return { type: 'public', kind, region: null, id, ...variants, price: 0, upgradeCost: 0, color: PUBLIC_COLORS[kind] } as const;
 };
 
 // The loop, clockwise from START (see the map in the rules).
 export const TILES: Tile[] = [
-  pub('start'), city('oce', 'wellington'), city('oce', 'canberra'), city('oce', 'sydney'),
-  city('sea', 'jakarta'), special('sea', 'singapore'), invest('choke', 'strait-of-malacca'),
-  city('sea', 'kuala-lumpur'), pub('casino', 'lucky'), city('sea', 'bangkok'),
-  pub('club'), city('sea', 'hanoi'), pub('hkex'), special('chn', 'hong-kong'),
-  city('chn', 'shenzhen'), invest('build', 'cscec'), city('chn', 'taipei'), pub('news'),
-  city('chn', 'shanghai'), invest('transport', 'china-railway'), city('chn', 'beijing'),
-  city('jpk', 'tokyo'), city('jpk', 'osaka'), city('jpk', 'seoul'),
-  invest('military', 'west-sea-base'), special('jpk', 'pyongyang'), pub('jail'),
-  city('rus', 'vladivostok'), city('rus', 'yekaterinburg'), pub('news'), city('rus', 'moscow'),
-  city('rus', 'saint-petersburg'), city('eeu', 'warsaw'), city('eeu', 'prague'),
-  city('eeu', 'vienna'), city('eeu', 'budapest'), pub('bank'), city('weu', 'berlin'),
-  special('weu', 'zurich'), invest('build', 'vinci'), city('weu', 'paris'), pub('tax'),
-  city('weu', 'madrid'), invest('bbc', 'bbc'), city('weu', 'london'), pub('lse'),
-  invest('transport', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
-  pub('gojail'), invest('choke', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
-  special('usa', 'new-york'), city('usa', 'washington'), invest('transport', 'united-airlines'),
-  city('usa', 'chicago'), invest('devil', 'devils-island'), city('usa', 'san-francisco'),
-  pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
-  invest('military', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
-  city('cam', 'san-jose'), invest('choke', 'panama-canal'), city('sam', 'bogota'),
-  invest('oil', 'venezuela-oil'), city('sam', 'buenos-aires'), special('sam', 'rio'),
-  city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
-  city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
-  invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oil', 'saudi-aramco'),
-  city('mea', 'dubai'), invest('choke', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
-  city('cas', 'islamabad'), pub('news'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
+  pub('start'), city('oceania', 'wellington'), city('oceania', 'canberra'), city('oceania', 'sydney'),
+  city('southeast-asia', 'jakarta'), specialCity('southeast-asia', 'singapore'), investment('chokepoint', 'strait-of-malacca'),
+  city('southeast-asia', 'kuala-lumpur'), pub('casino', { casinoVariant: 'lucky' }), city('southeast-asia', 'bangkok'),
+  pub('nightclub'), city('southeast-asia', 'hanoi'), pub('hkex'), specialCity('china', 'hong-kong'),
+  city('china', 'shenzhen'), investment('construction-company', 'cscec'), city('china', 'taipei'), pub('news-agency'),
+  city('china', 'shanghai'), investment('transport-company', 'china-railway'), city('china', 'beijing'),
+  city('japan-korea', 'tokyo'), city('japan-korea', 'osaka'), city('japan-korea', 'seoul'),
+  investment('military-base', 'west-sea-base'), specialCity('japan-korea', 'pyongyang'), pub('jail'),
+  city('russia', 'vladivostok'), city('russia', 'yekaterinburg'), pub('news-agency'), city('russia', 'moscow'),
+  city('russia', 'saint-petersburg'), city('eastern-europe', 'warsaw'), city('eastern-europe', 'prague'),
+  city('eastern-europe', 'vienna'), city('eastern-europe', 'budapest'), pub('bank'), city('western-europe', 'berlin'),
+  specialCity('western-europe', 'zurich'), investment('construction-company', 'vinci'), city('western-europe', 'paris'), pub('tax-bureau', { taxVariant: 'flat' }),
+  city('western-europe', 'madrid'), investment('media-organization', 'bbc'), city('western-europe', 'london'), pub('lse'),
+  investment('transport-company', 'maersk'), city('north-atlantic', 'copenhagen'), pub('news-agency'), city('north-atlantic', 'oslo'),
+  pub('go-to-jail'), investment('chokepoint', 'bering-strait'), city('north-atlantic', 'ottawa'), pub('nasdaq'),
+  specialCity('united-states', 'new-york'), city('united-states', 'washington'), investment('transport-company', 'united-airlines'),
+  city('united-states', 'chicago'), investment('prison-island', 'devils-island'), city('united-states', 'san-francisco'),
+  pub('casino', { casinoVariant: 'stakes' }), specialCity('united-states', 'las-vegas'), pub('nightclub'),
+  investment('military-base', 'white-sands-base'), pub('area-51'), city('central-america', 'mexico-city'), city('central-america', 'havana'), pub('news-agency'),
+  city('central-america', 'san-jose'), investment('chokepoint', 'panama-canal'), city('south-america', 'bogota'),
+  investment('oil-company', 'pdvsa'), city('south-america', 'buenos-aires'), specialCity('south-america', 'rio'),
+  city('south-america', 'brasilia'), city('africa', 'pretoria'), pub('news-agency'), city('africa', 'tunis'),
+  city('africa', 'djibouti'), city('africa', 'cairo'), specialCity('middle-east', 'jerusalem'),
+  investment('military-base', 'damascus-base'), city('middle-east', 'abu-dhabi'), investment('oil-company', 'saudi-aramco'),
+  city('middle-east', 'dubai'), investment('chokepoint', 'strait-of-hormuz'), city('middle-east', 'tehran'), pub('tax-bureau', { taxVariant: 'percentage' }),
+  city('south-asia', 'islamabad'), pub('news-agency'), city('south-asia', 'new-delhi'), city('south-asia', 'mumbai'),
 ].map((t, i) => ({ ...t, i }));
 
 export const TILE_COUNT = TILES.length;
@@ -155,7 +157,7 @@ const regionByTile = TILES.map((_, tileIndex) => {
 export const tileRegion = (tileIndex: number): RegionKey | null => regionByTile[tileIndex] ?? null;
 
 const tileIndexById = new Map<TileId, number>();
-const tileIndicesByKind = new Map<string, number[]>();
+const tileIndicesByKind = new Map<Tile['kind'], number[]>();
 const cityIndicesByRegion = new Map<RegionKey, number[]>();
 const emptyTileIndices: readonly number[] = [];
 for (const tile of TILES) {
@@ -172,10 +174,10 @@ for (const tile of TILES) {
 }
 
 export const tileAt = (id: TileId): number => tileIndexById.get(id) ?? -1;
-export const tilesOfKind = (kind: string): readonly number[] => tileIndicesByKind.get(kind) ?? emptyTileIndices;
-export const kindAt = (kind: string) => tilesOfKind(kind)[0] ?? -1;
+export const tilesOfKind = (kind: Tile['kind']): readonly number[] => tileIndicesByKind.get(kind) ?? emptyTileIndices;
+export const kindAt = (kind: Tile['kind']) => tilesOfKind(kind)[0] ?? -1;
 export const citiesInRegion = (region: RegionKey | null): readonly number[] => (region && cityIndicesByRegion.get(region)) || emptyTileIndices;
 
 // Regular-city numbers follow one formula in the rules table.
 export const cityRent = (t: Tile) => BALANCE.city.rentRatios.map((ratio) => Math.round(t.price * ratio));
-export const maxLevel = (t: Tile) => (t.type === 'city' ? 3 : t.type === 'special' ? (t.upgradeCost ? 2 : 0) : 0);
+export const maxLevel = (t: Tile) => (t.type === 'city' ? 3 : t.type === 'special-city' ? (t.upgradeCost ? 2 : 0) : 0);

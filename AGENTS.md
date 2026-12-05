@@ -92,6 +92,7 @@ node scripts/shot-matrix.mjs --tile="Hong Kong" --lv=3 --hours=0,12,18 --vs --ex
 ## Style & Conventions
 
 - Keep code compact and direct; match local naming/helpers and `strict` / `noUnusedLocals` / `noUnusedParameters` / `verbatimModuleSyntax`.
+- **Board terminology**: `type` is the broad tile category, `kind` groups tiles by gameplay rules, and `region` groups cities geographically. Use `id` for a named tile (e.g. `maersk`), `kind` for its shared rules (e.g. `transport-company`), and `i` for its position on the board.
 - **Naming**:
   - Name fields, state cells, constants, and module/class variables so their role, domain type, and unit are clear without a decoder comment (`bankruptRound`, `principal`/`termRounds`/`placedRound`, `remainingMs`/`totalMs`, `dropSeatAt`, `idleDissolveAt`, `pongTimeout`, `activeAutoCard` — never `out`, `amt`/`n`/`made`, `ms`/`of`, `drop`, `idle`, `dead`, `shown` explained by `//`). When renaming an opaque identifier, delete the comment that only explained its name.
   - Keep distinct index spaces unambiguous on shared, wire, and stored shapes: lobby seat (`seat`, `mySeat`) vs in-game player (`player`, `playerIndex`, `myPlayer`) vs turn cursor (`turnIndex` into `turnOrder`) vs board tile (`tile`). Never overload `me`, `turn`, `p`, or `i` across them.

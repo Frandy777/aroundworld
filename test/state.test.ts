@@ -30,7 +30,7 @@ test('stats: net counts cash, deposit and unmortgaged lot value only', () => {
   apply(s, { t: 'own', tile: WEL, owned: { owner: 0, level: 1, mortgaged: false, upgradePaid: 400 } });
   apply(s, { t: 'own', tile: CAN, owned: { owner: 0, level: 0, mortgaged: true } }); // mortgaged: off the books
   apply(s, { t: 'own', tile: CR, owned: { owner: 0, level: 0, mortgaged: false } });
-  apply(s, { t: 'dep', player: 0, deposit: { principal: 2000, termRounds: 10, placedRound: 1 } });
+  apply(s, { t: 'deposit', player: 0, deposit: { principal: 2000, termRounds: 10, placedRound: 1 } });
   const st = stats(s, 0);
   assert.equal(st.cities, 2);
   assert.equal(st.investments, 1);
@@ -44,7 +44,7 @@ test('stats: net counts cash, deposit and unmortgaged lot value only', () => {
 test('ranking: the living by net, then the bankrupt last-out-first', () => {
   const s = S();
   apply(s, { t: 'own', tile: WEL, owned: { owner: 1, level: 0, mortgaged: false } }); // player 1 richer
-  apply(s, { t: 'out', player: 0 });
+  apply(s, { t: 'bankrupt', player: 0 });
   assert.deepEqual(ranking(s).map((r) => r.player), [1, 0]);
 });
 

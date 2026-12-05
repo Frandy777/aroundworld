@@ -3,7 +3,7 @@
 //   Money    — Insurance Adjustment pays out of pocket; Investment Incentive counts investments;
 //              Home Repairs counts building levels.
 //   Asset    — a boom card pays or charges every owner of a kind (a jailed owner is still charged but
-//              never paid); Labor Strike charges choke/transport/construction/oil owners.
+//              never paid); Labor Strike charges chokepoint/transport/construction/oil owners.
 //   Players  — Wedding Bells collects from all; Grand Banquet pays each until broke; Pickpocket /
 //              Hustler settle with whoever was passed this turn; Finders Keepers pays the nearest behind.
 //   Position — Olympic Fever charges whoever stands there; Visa Crackdown charges a region (a tile
@@ -11,8 +11,8 @@
 //              investment's owner — or the bank.
 //   Action   — World Tour walks backward passing nothing; Fuel Surplus adds 3 steps; weather halves
 //              movement; Blind Date stops passers-by; Hot Destination jumps and lands; Homecoming sends
-//              transport owners to START and charges them; Shoddy Construction lowers an own city;
-//              Court Martial jails base owners; Strait Standoff holds choke owners; Winds of Change
+//              transport company owners to START and charges them; Shoddy Construction lowers an own city;
+//              Court Martial jails base owners; Strait Standoff holds chokepoint owners; Winds of Change
 //              shifts media/prison owners.
 //   Two-side — Body Swap trades places; Wait for Me walks both toward each other; Running Man jumps
 //              ahead of the next player.
@@ -22,17 +22,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, START_LAND_BONUS } from './harness.ts';
 
-const NEWS_T = kindAt('news'), JAIL = kindAt('jail');
+const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
-const CARD = { incentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, swap: 31, meet: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
-const places = TILES.filter((t) => t.type === 'city' || t.type === 'special').map((t) => t.i);
+const CARD = { investmentIncentive: 3, insurance: 5, repairs: 8, oilBoom: 9, strike: 14, wedding: 15, banquet: 16, pickpocket: 17, finders: 18, olympics: 19, visas: 20, tour: 21, worldTour: 23, destination: 24, homecoming: 25, shoddy: 26, martial: 27, standoff: 28, fuel: 29, winds: 30, bodySwap: 31, waitForMe: 32, blindDate: 33, runningMan: 34, heavyRain: 38 };
+const places = TILES.filter((t) => t.type === 'city' || t.type === 'special-city').map((t) => t.i);
 const placeN = (i) => places.indexOf(i) + 1;
-const invests = TILES.filter((t) => t.type === 'invest').map((t) => t.i);
+const invests = TILES.filter((t) => t.type === 'investment').map((t) => t.i);
 const investN = (i) => invests.indexOf(i) + 1;
 const lastNews = (h) => h.evs.findLast((e) => e.t === 'news');
 
 const MAL = tileAt('strait-of-malacca'), CR = tileAt('china-railway'), MAE = tileAt('maersk'),
-  CSCEC = tileAt('cscec'), VENO = tileAt('venezuela-oil'), BBC = tileAt('bbc'), WSB = tileAt('west-sea-base');
+  CSCEC = tileAt('cscec'), PDVSA = tileAt('pdvsa'), BBC = tileAt('bbc'), WSB = tileAt('west-sea-base');
 const CAN = tileAt('canberra'), SYD = tileAt('sydney');
 
 test('Money: Insurance Adjustment is paid from pocket', async () => {
@@ -47,7 +47,7 @@ test('Money: Investment Incentive pays $50 per investment', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, CR, A); give(g, MAE, A);
-  await draw(g, h, [CARD.incentive]);
+  await draw(g, h, [CARD.investmentIncentive]);
   await goto(g, h, A, NEWS_T);
   assert.equal(lastNews(h).card.amount, 100);
   assert.equal(cash(g, A), START_CASH + 100);
@@ -66,7 +66,7 @@ test('Money: Home Repairs charges $10 per building level', async () => {
 test('Asset: a boom card pays or charges every owner — a jailed owner is charged but never paid', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, VENO, B);
+  give(g, PDVSA, B);
   await draw(g, h, [CARD.oilBoom, 1, 3]); // coin up, $200
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH + 200);
@@ -83,10 +83,10 @@ test('Asset: a boom card pays or charges every owner — a jailed owner is charg
   assert.equal(cash(g, B), START_CASH + 100);
 });
 
-test('Asset: Labor Strike charges choke, transport, construction and oil owners', async () => {
+test('Asset: Labor Strike charges chokepoint, transport, construction and oil owners', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  for (const i of [MAL, CR, CSCEC, VENO]) give(g, i, B);
+  for (const i of [MAL, CR, CSCEC, PDVSA]) give(g, i, B);
   await draw(g, h, [CARD.strike, 2]); // $200
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH - 200, 'one charge per owner, not per tile');
@@ -160,7 +160,7 @@ test('Position: Visa Crackdown charges everyone standing in a region', async () 
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 41); // the first Tax Bureau: no city of its own — counts as Western Europe (Paris)
-  await draw(g, h, [CARD.visas, 7]); // 'weu' is the 7th region key
+  await draw(g, h, [CARD.visas, 7]); // 'western-europe' is the 7th region key
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH - 300);
 });
@@ -203,7 +203,7 @@ test('Action: World Tour turns the next move around — nothing is passed', asyn
 test('Action: Fuel Surplus gives oil owners 3 extra steps', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, VENO, B);
+  give(g, PDVSA, B);
   await draw(g, h, [CARD.fuel]);
   await goto(g, h, A, NEWS_T); // A draws it — B is the oil owner
   assert(g.moveMods[B].extraSteps);
@@ -220,7 +220,7 @@ test('Weather: players in the named regions move half steps', async () => {
   const [A, B] = g.S.turnOrder;
   await idle(g, h); // A idles; B will draw the card
   putAt(g, A, 40); // Paris — Western Europe
-  await draw(g, h, [CARD.heavyRain]); // weu + sam
+  await draw(g, h, [CARD.heavyRain]); // Western Europe and South America
   await goto(g, h, B, NEWS_T);
   assert(g.moveMods[A].halfSteps, 'A stood in Western Europe');
   assert(!g.moveMods[B].halfSteps, 'the drawer stood in China');
@@ -254,7 +254,7 @@ test('Action: Hot Destination jumps there and lands', async () => {
   assert(h.evs.some((e) => e.t === 'move' && e.player === A && e.to === SYD && e.how === 'jump'));
 });
 
-test('Action: Homecoming sends transport owners to START and charges $1,000', async () => {
+test('Action: Homecoming sends transport company owners to START and charges $1,000', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CR, B);
@@ -265,7 +265,7 @@ test('Action: Homecoming sends transport owners to START and charges $1,000', as
   assert.equal(cash(g, B), START_CASH + START_LAND_BONUS - 1000, 'collects START, pays the fare');
 });
 
-test('Action: Shoddy Construction — a builder lowers one of their built cities', async () => {
+test('Action: Shoddy Construction — a construction company owner lowers one of their cities', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CSCEC, B);
@@ -321,7 +321,7 @@ test('Players: Body Swap trades places with no landing', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 30); // Moscow
-  await draw(g, h, [CARD.swap]);
+  await draw(g, h, [CARD.bodySwap]);
   await goto(g, h, A, NEWS_T);
   const a = asked(h, 'pick');
   assert.equal(a.prompt.of, 'player');
@@ -334,7 +334,7 @@ test('Players: Wait for Me walks both toward each other', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   putAt(g, B, 22); // five ahead of the Agency
-  await draw(g, h, [CARD.meet]);
+  await draw(g, h, [CARD.waitForMe]);
   await goto(g, h, A, NEWS_T);
   assert.equal(g.S.players[A].tile, 20, 'three steps forward');
   assert.equal(g.S.players[B].tile, 20, 'two back — they met');

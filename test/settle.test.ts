@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { start, give, setCash, draw, goto, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, BALANCE, FORCED_MORTGAGE_RATE } from './harness.ts';
 
 const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'), BANK = kindAt('bank');
-const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.variant === 'lucky');
+const LUCKY = TILES.findIndex((t) => t.kind === 'casino' && t.casinoVariant === 'lucky');
 const welRaise = Math.floor(TILES[WEL].price * FORCED_MORTGAGE_RATE);
 const canRaise = Math.floor(TILES[CAN].price * FORCED_MORTGAGE_RATE);
 
@@ -111,16 +111,16 @@ test('pick: only a valid selection settles', async () => {
   await answer(g, h, null); // the deposit offer that follows: declined
 });
 
-test('dep: whole thousands, within the offer, term 5–15', async () => {
+test('deposit: whole thousands, within the offer, term 5–15', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   setCash(g, A, 20500);
   await goto(g, h, A, BANK);
-  const dep = asked(h, 'dep');
-  assert.equal(dep.prompt.maxPrincipal, 20000);
+  const depositAsk = asked(h, 'deposit');
+  assert.equal(depositAsk.prompt.maxPrincipal, 20000);
   for (const bad of [{ principal: 1500, termRounds: 5 }, { principal: 21000, termRounds: 5 }, { principal: 5000, termRounds: 3 }, { principal: 5000, termRounds: 20 }, { principal: 5000.5, termRounds: 5 }])
-    g.answer(A, dep.id, bad);
-  assert.equal(h.pending.id, dep.id);
+    g.answer(A, depositAsk.id, bad);
+  assert.equal(h.pending.id, depositAsk.id);
   await answer(g, h, null);
   assert.equal(g.S.players[A].deposit, null);
 });

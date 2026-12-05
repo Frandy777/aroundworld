@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { DEVILS_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
+import { PRISON_ISLAND_BAIL_FEE, TILES, maxLevel, tileAt } from '../../shared/data';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
 import { hold } from '../asks';
@@ -23,8 +23,8 @@ const SAMPLES = {
     k: 'pick', of: 'tile', context: { reason: 'forcedMortgage' },
     items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 },
   },
-  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), fee: DEVILS_ISLAND_BAIL_FEE } },
-  dep: { k: 'dep', maxPrincipal: 12000 },
+  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), fee: PRISON_ISLAND_BAIL_FEE } },
+  deposit: { k: 'deposit', maxPrincipal: 12000 },
 } satisfies Record<string, Notice | NewsCard | Prompt>;
 type Sample = keyof typeof SAMPLES;
 const sample = (key: Sample) => JSON.stringify(SAMPLES[key], null, 1);
@@ -37,7 +37,7 @@ function preview(text: string) {
     if (!value || typeof value !== 'object') return void openAlert(copy.preview, copy.previewInvalid);
     if ('k' in value && value.k === 'bankrupt') openNotice(value as Notice);
     else if ('category' in value && 'id' in value && typeof value.id === 'string' && Object.hasOwn(news, value.id) && 'effect' in value) openNews(value as NewsCard);
-    else if ('k' in value && (value.k === 'deed' || value.k === 'pick' || value.k === 'confirm' || value.k === 'dep' || value.k === 'news')) {
+    else if ('k' in value && (value.k === 'deed' || value.k === 'pick' || value.k === 'confirm' || value.k === 'deposit' || value.k === 'news')) {
       const id = --fake, card = openAsk(id, Math.max(0, G.myPlayer), value as Prompt);
       if (card) hold(id, () => card.close());
     } else void openAlert(copy.preview, copy.previewInvalid);
@@ -52,7 +52,7 @@ const Field = ({ label, note, children }: { label: string; note?: ReactNode; chi
 const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => void; children?: ReactNode }) => {
   const locale = useLocale();
   return <div className="pl-row">
-    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.variant)}</option>)}</select>
+    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.casinoVariant)}</option>)}</select>
     {children}
   </div>;
 };

@@ -71,7 +71,7 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
     async run(d) {
       await open(d);
       await dev(d, { c: 'draw', draws: [1, 3] });
-      await dev(d, { c: 'goto', player: myPlayer(), tile: kindAt('news'), resolveLanding: true });
+      await dev(d, { c: 'goto', player: myPlayer(), tile: kindAt('news-agency'), resolveLanding: true });
       return card(d);
     },
   },

@@ -194,7 +194,7 @@ export function ConfirmCard({ id, player, p }: { id: number; player: number; p: 
   );
 }
 
-export function DepCard({ id, p }: { id: number; p: Of<'dep'> }) {
+export function DepositCard({ id, p }: { id: number; p: Of<'deposit'> }) {
   const { ui: copy } = useLocale();
   const [principal, setPrincipal] = useState(Math.min(5 * DEPOSIT_STEP, p.maxPrincipal));
   const [termRounds, setTermRounds] = useState(Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2));

@@ -1,5 +1,5 @@
 import type { BalanceConfig, BalanceOverride } from '../src/shared/balance.ts';
-import type { CasinoVariant, InvestKind, RegionKey, TileType } from '../src/shared/data.ts';
+import type { CasinoVariant, InvestmentTileKind, RegionKey, TileType } from '../src/shared/data.ts';
 import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
 import type { VisitProbabilities } from './visits.ts';
 
@@ -56,11 +56,11 @@ export interface DecisionTotals extends Record<DecisionProbe['tension'], number>
 }
 
 export const LEDGER_CATEGORIES = [
-  'startPass', 'startLand', 'oilPass', 'exchangeDividend', 'zurichBonus', 'rioBonus',
-  'newYorkBonus', 'bbcBonus', 'devilsIslandBonus', 'depositInterest', 'depositPlacement',
+  'startPass', 'startLand', 'oilCompanyPass', 'stockExchangeDividend', 'zurichBonus', 'rioBonus',
+  'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus', 'depositInterest', 'depositPlacement',
   'depositMaturityPrincipal', 'depositEarlyPrincipal', 'casino', 'newsGain', 'newsLoss',
-  'propertyBuy', 'upgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail',
-  'cityRent', 'chokepointToll', 'hongKongLevy', 'lasVegas', 'jerusalem', 'transportRent',
+  'propertyBuy', 'propertyUpgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail',
+  'cityRent', 'chokepointToll', 'hongKongLevy', 'lasVegas', 'jerusalem', 'transportCompanyRent',
   'newsTransfer', 'voluntaryMortgage', 'forcedMortgage', 'redeem', 'bankruptcyCashReset',
 ] as const;
 export type LedgerCategory = typeof LEDGER_CATEGORIES[number];
@@ -126,7 +126,7 @@ export interface Subsystems {
   deposits: RateCounts & { totalPrincipal: number; totalTermRounds: number; earlyWithdrawals: number; matured: number; forfeited: number; outstanding: number };
   redeem: RateCounts;
   redeemedLots: number;
-  military: RateCounts & { leaderTargets: number; selfTargets: number };
+  militaryStrike: RateCounts & { leaderTargets: number; selfTargets: number };
   redraw: RateCounts;
   bail: RateCounts;
   casino: Record<CasinoVariant, CasinoTotals>;
@@ -231,8 +231,8 @@ export interface SubsystemRates {
   depositEarlyWithdrawalRate: number | null;
   redeemRate: number | null;
   militaryStrikeRate: number | null;
-  militaryLeaderTargetRate: number | null;
-  militarySelfTargetRate: number | null;
+  militaryStrikeLeaderTargetRate: number | null;
+  militaryStrikeSelfTargetRate: number | null;
   redrawRate: number | null;
   bailRate: number | null;
   casino: Record<CasinoVariant, {
@@ -264,17 +264,17 @@ export interface BatchTelemetry {
   };
   ledger: Ledger;
   ledgerMacro: {
-    bankPrintPerGame: { total: number; start: number; exchange: number; specialAndInvest: number; other: number };
+    bankPrintPerGame: { total: number; start: number; stockExchange: number; specialCityAndInvestment: number; other: number };
     recurringSinkPerGame: number;
     capexPerGame: number;
     financingNetPerGame: number;
     netNonCapexPerGame: number;
     postExpansionCashDriftPerRound: number | null;
   };
-  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investKind: InvestKind | null })[];
+  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investmentKind: InvestmentTileKind | null })[];
   byTileType: Record<TileType, TileBalance>;
   byRegion: Record<RegionKey, TileBalance>;
-  byInvestKind: Record<InvestKind, TileBalance>;
+  byInvestmentKind: Record<InvestmentTileKind, TileBalance>;
   subsystems: Subsystems;
   subsystemRates: SubsystemRates;
   subsystemsByAgent: Partial<Record<AgentSpec, Subsystems>>;
@@ -331,7 +331,7 @@ export const emptyLedger = (): Ledger => ({
 export const emptySubsystems = (): Subsystems => ({
   voluntaryMortgage: counts(), voluntaryMortgagedLots: 0, forcedMortgagedLots: 0,
   deposits: { ...counts(), totalPrincipal: 0, totalTermRounds: 0, earlyWithdrawals: 0, matured: 0, forfeited: 0, outstanding: 0 },
-  redeem: counts(), redeemedLots: 0, military: { ...counts(), leaderTargets: 0, selfTargets: 0 },
+  redeem: counts(), redeemedLots: 0, militaryStrike: { ...counts(), leaderTargets: 0, selfTargets: 0 },
   redraw: counts(), bail: counts(), casino: { lucky: casino(), stakes: casino() },
 });
 export const addSubsystems = (target: Subsystems, source: Subsystems): void => {
@@ -346,7 +346,7 @@ export const addSubsystems = (target: Subsystems, source: Subsystems): void => {
     target.deposits[key] += source.deposits[key];
   }
   for (const key of ['opportunities', 'picks', 'leaderTargets', 'selfTargets'] as const) {
-    target.military[key] += source.military[key];
+    target.militaryStrike[key] += source.militaryStrike[key];
   }
   for (const variant of ['lucky', 'stakes'] as const) {
     const targetCasino = target.casino[variant], sourceCasino = source.casino[variant];

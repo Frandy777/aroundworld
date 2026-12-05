@@ -333,7 +333,7 @@ function attributionMetric(compare: Comparisons, [name, field, unit]: Attributio
   }, name === 'Early-buyer win rate added' ? offset : undefined);
 }
 
-const GROUPS = [['Tile type', 'byTileType'], ['Region', 'byRegion'], ['Investment kind', 'byInvestKind']] as const;
+const GROUPS = [['Tile type', 'byTileType'], ['Region', 'byRegion'], ['Investment kind', 'byInvestmentKind']] as const;
 
 function attributionFamilies(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
   const offset = baseline.config.agents.length === candidate.config.agents.length ? 1 / baseline.config.agents.length : undefined;

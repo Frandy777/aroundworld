@@ -1,4 +1,4 @@
-import { SPECIAL_SPEC, TILES, type SpecialTileId, type Tile, type TileId } from '../../shared/data';
+import { SPECIAL_CITY_SPEC, TILES, type SpecialCityTileId, type Tile, type TileId } from '../../shared/data';
 import { useSyncExternalStore } from 'react';
 import { cell } from '../cell';
 import { en } from './en';
@@ -59,14 +59,14 @@ export function tileName(id: TileId | number, copy = catalog()): string {
 export function tileEffect(tile: Tile, copy = catalog()): string {
   switch (tile.type) {
     case 'city': return '';
-    case 'special': return copy.specials[tile.id];
-    case 'invest': return copy.investments[tile.kind].effect;
-    case 'public': return tile.variant ? copy.casinoEffects[tile.variant] : copy.publicEffects[tile.kind];
+    case 'special-city': return copy.specialCities[tile.id];
+    case 'investment': return copy.investments[tile.kind].effect;
+    case 'public': return tile.casinoVariant ? copy.casinoEffects[tile.casinoVariant] : copy.publicEffects[tile.kind];
   }
 }
 
-export function specialValue(id: SpecialTileId, level: number): string {
-  const { unit, values } = SPECIAL_SPEC[id];
+export function specialValue(id: SpecialCityTileId, level: number): string {
+  const { unit, values } = SPECIAL_CITY_SPEC[id];
   return (unit === 'percent' ? percent : money)(values[level]);
 }
 

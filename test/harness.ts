@@ -23,9 +23,10 @@ const out = await build({
 const W = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
 
 export const { Game, fresh, NEWS, TILES, TILE_COUNT, PLAYER_DEFS, MAX_PLAYERS, START_CASH,
-  BALANCE, START_PASS_BONUS, START_LAND_BONUS, EXCHANGE_DIVIDEND, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE,
-  TAX_PERCENT_DEPOSIT_RATE, NIGHTCLUB_FEE, FORCED_MORTGAGE_RATE, VOLUNTARY_MORTGAGE_RATE, TRANSPORT_RENTS,
-  CHOKE_TOLLS, OIL_PASS_BONUS, BBC_NEWS_BONUS, DEVILS_ISLAND_JAIL_BONUS, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE,
+  BALANCE, START_PASS_BONUS, START_LAND_BONUS, STOCK_EXCHANGE_DIVIDEND, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE,
+  TAX_PERCENTAGE_DEPOSIT_RATE, NIGHTCLUB_FEE, FORCED_MORTGAGE_RATE, VOLUNTARY_MORTGAGE_RATE, TRANSPORT_COMPANY_RENTS,
+  CHOKEPOINT_TOLLS, OIL_COMPANY_PASS_BONUS, MEDIA_ORGANIZATION_NEWS_BONUS, PRISON_ISLAND_JAIL_BONUS, PRISON_ISLAND_BAIL_FEE,
+  MILITARY_STRIKE_FEE,
   MONOPOLY_RENT_BONUS, HONG_KONG_RATES, SINGAPORE_RENT_BONUSES, PYONGYANG_RENT_DISCOUNTS, ZURICH_BONUSES,
   NEW_YORK_BONUSES, RIO_BONUSES, LAS_VEGAS_PER_PIP, JERUSALEM_PER_PIP, CASINO_MIN_BET, CASINO_BET_STEP,
   luckyCasinoPayout, stakesCasinoPayout,
@@ -74,7 +75,7 @@ export const give = (g, tile, owner, level = 0, mortgaged = false, upgradePaid) 
 export const seize = (g, tile) => g.emit({ t: 'own', tile, owned: null });
 export const setCash = (g, player, cash) => g.emit({ t: 'cash', player, delta: cash - g.S.players[player].cash });
 export const putAt = (g, player, tile) => g.emit({ t: 'move', player, to: tile, how: 'jump' });
-export const setDep = (g, player, principal, termRounds, placedRound = 1) => g.emit({ t: 'dep', player, deposit: { principal, termRounds, placedRound } });
+export const setDep = (g, player, principal, termRounds, placedRound = 1) => g.emit({ t: 'deposit', player, deposit: { principal, termRounds, placedRound } });
 export const setFlag = (g, player, flag, active = true) => g.emit({ t: 'flag', player, flag, active });
 export const cash = (g, player) => g.S.players[player].cash;
 export const cur = (g) => g.S.turnOrder[g.S.turnIndex];
@@ -121,7 +122,7 @@ export function benign(p) {
   switch (p.k) {
     case 'roll': return true;
     case 'deed': case 'confirm': case 'news': return false;
-    case 'dep': return null;
+    case 'deposit': return null;
     case 'pick': {
       if (p.optional) return null;
       if (p.rule.k === 'raise') {

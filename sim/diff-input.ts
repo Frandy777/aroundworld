@@ -15,8 +15,8 @@ export const SUBSYSTEM_METRICS = [
   ['Deposit placement', 'depositPlacementRate', 'deposits'],
   ['Early deposit break (per deposit placed)', 'depositEarlyWithdrawalRate', 'deposits'],
   ['Redeem', 'redeemRate', 'redeem'],
-  ['Military strike', 'militaryStrikeRate', 'military'],
-  ['BBC redraw', 'redrawRate', 'redraw'],
+  ['Military strike', 'militaryStrikeRate', 'militaryStrike'],
+  ['Media redraw', 'redrawRate', 'redraw'],
   ['Bail', 'bailRate', 'bail'],
 ] as const;
 export const TILE_METRICS = [
@@ -42,7 +42,7 @@ type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankr
   roundDistribution: RoundStats;
   firstBankruptcyRound: Pick<RoundStats, 'median'> | null;
   fun: Pick<BatchTelemetry['fun'], 'leadChangesPerGame' | 'bigSwingsPerGame' | 'garbageTimeRatio' | 'passiveTurnRate'> &
-    Partial<Pick<BatchTelemetry['fun'], 'activePassiveTurnRate' | 'skippedTurnRate' | 'nontrivialDecisionsPerGame'>> & {
+    Partial<Pick<BatchTelemetry['fun'], 'activePassiveTurnRate' | 'skippedTurnRate' | 'nontrivialDecisionsPerGame' | 'byPrompt'>> & {
       decisions: Pick<BatchTelemetry['fun']['decisions'], typeof DECISION_METRICS[number][1]>;
     };
   fairness: { byAgent: Record<string, AgentStats | undefined>; byTurnOrderSlot: Pick<Fairness, 'winRate'>[] };
@@ -53,7 +53,7 @@ type DiffSummary = Pick<BatchTelemetry, 'games' | 'completionRate' | 'firstBankr
   tiles: TileRow[];
   byTileType: Record<string, TileStats | undefined>;
   byRegion: Record<string, TileStats | undefined>;
-  byInvestKind: Record<string, TileStats | undefined>;
+  byInvestmentKind: Record<string, TileStats | undefined>;
 };
 
 const CASH_FIELDS = ['bankIn', 'bankOut', 'estateLiquidationIn'] as const;
@@ -213,6 +213,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     || !['activePassiveTurnRate', 'skippedTurnRate'].every((key) =>
       (report.schemaVersion === 3 && !Object.hasOwn(fun, key)) || isNullableNumber(fun[key]))
     || (Object.hasOwn(fun, 'nontrivialDecisionsPerGame') && !isNumber(fun.nontrivialDecisionsPerGame))
+    || (fun.byPrompt !== undefined && !isRecord(fun.byPrompt))
     || !isRecord(fun.decisions) || !hasNullableNumbers(fun.decisions, DECISION_METRICS.map(([, key]) => key))) {
     throw new Error('invalid drama or decision summary');
   }
@@ -226,7 +227,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     throw new Error('invalid cash ledger');
   }
   if (ledgerMacro !== undefined && (!hasNumbers(ledgerMacro, ['recurringSinkPerGame', 'capexPerGame', 'financingNetPerGame', 'netNonCapexPerGame'])
-    || !hasNumbers(ledgerMacro.bankPrintPerGame, ['total', 'start', 'exchange', 'specialAndInvest', 'other'])
+    || !hasNumbers(ledgerMacro.bankPrintPerGame, ['total', 'start', 'stockExchange', 'specialCityAndInvestment', 'other'])
     || !isNullableNumber(ledgerMacro.postExpansionCashDriftPerRound))) throw new Error('invalid macro cash ledger');
   if (!isRecord(subsystemRates) || !hasNullableNumbers(subsystemRates, SUBSYSTEM_METRICS.map(([, key]) => key))
     || !isRecord(subsystemRates.casino)) {
@@ -240,7 +241,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   if (!Array.isArray(summary.tiles) || !summary.tiles.every((tile) => isTileStats(tile)
     && isNumber(tile.tileIndex) && Number.isSafeInteger(tile.tileIndex) && tile.tileIndex >= 0 && tile.tileIndex < TILE_COUNT
     && typeof tile.name === 'string')
-    || ![summary.byTileType, summary.byRegion, summary.byInvestKind].every((group) => valuesMatch(group, isTileStats))) {
+    || ![summary.byTileType, summary.byRegion, summary.byInvestmentKind].every((group) => valuesMatch(group, isTileStats))) {
     throw new Error('invalid tile summary');
   }
 }

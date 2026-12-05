@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'military',
-  glb: '/models/invest/military.glb',
+  key: 'area-51',
+  glb: '/models/public/area-51.glb',
 } satisfies ModelDef;

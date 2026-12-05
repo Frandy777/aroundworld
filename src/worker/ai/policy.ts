@@ -1,4 +1,4 @@
-import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestKind } from '../../shared/data';
+import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, PRISON_ISLAND_BAIL_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
 import type { BotStrategy } from '../../shared/protocol';
 import { lotValue, maxRounds } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
@@ -12,7 +12,7 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
   if (player.bankruptRound) return false;
   const { effect } = card;
   if (!effect) return (card.amount ?? 0) < 0;
-  const ownsActive = (kinds: readonly InvestKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
+  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
   }));
@@ -23,7 +23,7 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
     case 'passedPlayers': return effect.amount < 0 && effect.count > 0;
     case 'payNearestBehind': return effect.hasTarget;
     case 'jailOwners': case 'homecoming': case 'stayOwners': return ownsActive(effect.kinds);
-    case 'shoddy': return ownsActive(effect.kinds) && TILES.some((tile) => {
+    case 'shoddyConstruction': return ownsActive(effect.kinds) && TILES.some((tile) => {
       const owned = state.ownedByTile[tile.i];
       return tile.type === 'city' && owned?.owner === playerIndex && owned.level > 0;
     });
@@ -35,7 +35,7 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
       return region !== null && effect.regions.includes(region);
     }
     case 'collectAll': case 'extraTurn': case 'jumpPlace': case 'extraStepsOwners': case 'shiftOwners':
-    case 'swap': case 'meet': case 'blindDate': case 'runningMan': return false;
+    case 'bodySwap': case 'waitForMe': case 'blindDate': case 'runningMan': return false;
   }
 }
 
@@ -43,7 +43,7 @@ function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'new
   const { cash } = state.players[playerIndex];
   switch (prompt.k) {
     case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
-    case 'confirm': return cash >= reserveCash + DEVILS_ISLAND_BAIL_FEE;
+    case 'confirm': return cash >= reserveCash + PRISON_ISLAND_BAIL_FEE;
     case 'news': return shouldRedrawNews(prompt.card, state, playerIndex);
   }
 }
@@ -101,7 +101,7 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
   switch (prompt.k) {
     case 'roll': return true;
     case 'deed': case 'confirm': case 'news': return preferredBoolean(prompt, state, playerIndex, reserveCash);
-    case 'dep': return preferredDeposit(state, cash, actions, reserveCash);
+    case 'deposit': return preferredDeposit(state, cash, actions, reserveCash);
     case 'casino': {
       if (prompt.view.stage === 'again') return actions[0];
       return actions.find((answer) => answer && typeof answer === 'object' && 'bet' in answer
@@ -184,7 +184,7 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       }
       return playoutRaise(prompt, state, prompt.rule.need - prompt.rule.cash);
     }
-    case 'dep': {
+    case 'deposit': {
       const cash = state.players[playerIndex].cash;
       const deposits = depositCandidates(prompt, state, cash);
       return deposits.length ? preferredDeposit(state, cash, deposits, playoutReserve(random)) : null;

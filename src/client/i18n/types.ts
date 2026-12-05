@@ -1,4 +1,4 @@
-import type { CasinoVariant, InvestKind, PublicKind, RegionKey, SpecialTileId, TileId } from '../../shared/data';
+import type { CasinoVariant, InvestmentTileKind, PublicTileKind, RegionKey, SpecialCityTileId, TileId } from '../../shared/data';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
@@ -92,7 +92,7 @@ interface UiMessages extends Record<UiLabel, string> {
   ordinals: readonly [string, string, string, string];
   camera: Record<'in' | 'out' | 'follow' | 'map', string>;
   debugAudio: Record<typeof AUDIO_AUDITIONS[number][0], string>;
-  debugSamples: Record<'notice' | 'news' | 'deed' | 'pick' | 'confirm' | 'dep', string>;
+  debugSamples: Record<'notice' | 'news' | 'deed' | 'pick' | 'confirm' | 'deposit', string>;
   debugLods: readonly [string, string, string];
   debugCasino: Record<CasinoVariant, string>;
   stepDuration(seconds: number): string;
@@ -104,9 +104,9 @@ export interface LocaleCatalog {
   ui: UiMessages;
   tiles: Record<TileId, string>;
   regions: Record<RegionKey, string>;
-  investments: Record<InvestKind, { label: string; effect: string }>;
-  specials: Record<SpecialTileId, string>;
-  publicEffects: Record<PublicKind, string>;
+  investments: Record<InvestmentTileKind, { label: string; effect: string }>;
+  specialCities: Record<SpecialCityTileId, string>;
+  publicEffects: Record<PublicTileKind, string>;
   casinoEffects: Record<CasinoVariant, string>;
   levels: readonly [string, string, string, string];
   level(level: number): string;

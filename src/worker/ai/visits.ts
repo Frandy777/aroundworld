@@ -3,7 +3,7 @@ import { NEWS_META } from '../news';
 
 const startTile = kindAt('start');
 const jailTile = kindAt('jail');
-const places = TILES.filter((tile) => tile.type === 'city' || tile.type === 'special');
+const places = TILES.filter((tile) => tile.type === 'city' || tile.type === 'special-city');
 const newsCardChance = 1 / NEWS_META.length;
 const jumpPlaceCount = NEWS_META.filter((card) => card.k === 'jumpPlace').length;
 const homecomingCount = NEWS_META.filter((card) => card.k === 'homecoming').length;
@@ -24,28 +24,28 @@ interface Landing {
 function landingOutcomes() {
   const ordinaryLandings: Landing[][] = TILES.map((tile) => {
     switch (tile.kind) {
-      case 'gojail': return [{ tile: tile.i, chance: 1, jump: jailTile, jailed: true }];
-      case 'club': return [{ tile: tile.i, chance: 1, stops: true }];
-      case 'news': return [
+      case 'go-to-jail': return [{ tile: tile.i, chance: 1, jump: jailTile, jailed: true }];
+      case 'nightclub': return [{ tile: tile.i, chance: 1, stops: true }];
+      case 'news-agency': return [
         { tile: tile.i, chance: 1 - (jumpPlaceCount + homecomingCount) * newsCardChance },
         ...places.map(({ i }) => ({ tile: tile.i, chance: jumpPlaceCount * newsCardChance / places.length, jump: i })),
-        // Approximate Homecoming as the active player making the Transport-owner jump.
+        // Approximate Homecoming as the active player making the transport company owner jump.
         { tile: tile.i, chance: homecomingCount * newsCardChance, jump: startTile },
       ];
       default: return [{ tile: tile.i, chance: 1 }];
     }
   });
-  const destinations = TILES.filter((tile) => tile.kind !== 'area51');
-  const teleporters = TILES.filter((tile) => tile.kind === 'area51');
+  const destinations = TILES.filter((tile) => tile.kind !== 'area-51');
+  const teleporters = TILES.filter((tile) => tile.kind === 'area-51');
   const exits = destinations.flatMap(({ i }) => ordinaryLandings[i].map((outcome) => ({ ...outcome, chance: outcome.chance / destinations.length })));
   return TILES.map(({ i, kind }) => {
-    if (kind !== 'gojail' && kind !== 'club' && kind !== 'news' && kind !== 'area51') return null;
+    if (kind !== 'go-to-jail' && kind !== 'nightclub' && kind !== 'news-agency' && kind !== 'area-51') return null;
     return {
-      outcomes: (kind === 'area51' ? exits : ordinaryLandings[i]).map(({ tile, chance, jump, jailed, stops }) => ({
+      outcomes: (kind === 'area-51' ? exits : ordinaryLandings[i]).map(({ tile, chance, jump, jailed, stops }) => ({
         tile, chance, end: jump ?? tile, landsAgain: jump !== undefined && !jailed, jailed: !!jailed, stops: !!(jailed || stops),
       })),
       // Each jump excludes the current Area 51. Conditional on exiting, all other kinds are equally likely.
-      teleportVisits: kind === 'area51' ? teleporters.map((tile) => ({
+      teleportVisits: kind === 'area-51' ? teleporters.map((tile) => ({
         tile: tile.i, chance: (Number(tile.i === i) + 1 / destinations.length) * (TILE_COUNT - 1) / TILE_COUNT,
       })) : null,
     };

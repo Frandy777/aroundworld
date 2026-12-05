@@ -1,27 +1,27 @@
-import { INVEST_PRICES, REGION_KEYS, TILES, type InvestKind, type RegionKey, type TileId } from '../src/shared/data.ts';
+import { INVESTMENT_PRICES, REGION_KEYS, TILES, type InvestmentTileKind, type RegionKey, type TileId } from '../src/shared/data.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
-import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
 
 const tileNames: Record<TileId, string> = {
   start: 'START', wellington: 'Wellington', canberra: 'Canberra', sydney: 'Sydney',
   jakarta: 'Jakarta', singapore: 'Singapore', 'strait-of-malacca': 'Strait of Malacca', 'kuala-lumpur': 'Kuala Lumpur',
-  casino: 'Casino', bangkok: 'Bangkok', club: 'Nightclub', hanoi: 'Hanoi',
+  casino: 'Casino', bangkok: 'Bangkok', nightclub: 'Nightclub', hanoi: 'Hanoi',
   hkex: 'HKEX', 'hong-kong': 'Hong Kong', shenzhen: 'Shenzhen', cscec: 'CSCEC',
-  taipei: 'Taipei', news: 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
+  taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
   beijing: 'Beijing', tokyo: 'Tokyo', osaka: 'Osaka', seoul: 'Seoul',
   'west-sea-base': 'West Sea Base', pyongyang: 'Pyongyang', jail: 'Jail', vladivostok: 'Vladivostok',
   yekaterinburg: 'Yekaterinburg', moscow: 'Moscow', 'saint-petersburg': 'Saint Petersburg', warsaw: 'Warsaw',
   prague: 'Prague', vienna: 'Vienna', budapest: 'Budapest', bank: 'Bank',
   berlin: 'Berlin', zurich: 'Zurich', vinci: 'VINCI', paris: 'Paris',
-  tax: 'Tax Bureau', madrid: 'Madrid', bbc: 'BBC', london: 'London',
+  'tax-bureau': 'Tax Bureau', madrid: 'Madrid', bbc: 'BBC', london: 'London',
   lse: 'LSE', maersk: 'Maersk', copenhagen: 'Copenhagen', oslo: 'Oslo',
-  gojail: 'Go To Jail', 'bering-strait': 'Bering Strait', ottawa: 'Ottawa', nasdaq: 'NASDAQ',
+  'go-to-jail': 'Go To Jail', 'bering-strait': 'Bering Strait', ottawa: 'Ottawa', nasdaq: 'NASDAQ',
   'new-york': 'New York', washington: 'Washington', 'united-airlines': 'United Airlines', chicago: 'Chicago',
   'devils-island': "Devil's Island", 'san-francisco': 'San Francisco', 'las-vegas': 'Las Vegas', 'white-sands-base': 'White Sands Base',
-  area51: 'Area 51', 'mexico-city': 'Mexico City', havana: 'Havana', 'san-jose': 'San José',
-  'panama-canal': 'Panama Canal', bogota: 'Bogotá', 'venezuela-oil': 'Venezuela Oil', 'buenos-aires': 'Buenos Aires',
+  'area-51': 'Area 51', 'mexico-city': 'Mexico City', havana: 'Havana', 'san-jose': 'San José',
+  'panama-canal': 'Panama Canal', bogota: 'Bogotá', pdvsa: 'PDVSA', 'buenos-aires': 'Buenos Aires',
   rio: 'Rio', brasilia: 'Brasília', pretoria: 'Pretoria', tunis: 'Tunis',
   djibouti: 'Djibouti', cairo: 'Cairo', jerusalem: 'Jerusalem', 'damascus-base': 'Damascus Base',
   'abu-dhabi': 'Abu Dhabi', 'saudi-aramco': 'Saudi Aramco', dubai: 'Dubai', 'strait-of-hormuz': 'Strait of Hormuz',
@@ -29,25 +29,25 @@ const tileNames: Record<TileId, string> = {
 };
 
 const regionNames: Record<RegionKey, string> = {
-  oce: 'Oceania', sea: 'Southeast Asia', chn: 'China',
-  jpk: 'Japan & Korea', rus: 'Russia', eeu: 'Eastern Europe',
-  weu: 'Western Europe', nat: 'North Atlantic', usa: 'United States',
-  cam: 'Central America', sam: 'South America', afr: 'Africa',
-  mea: 'Middle East', cas: 'Central Asia',
+  oceania: 'Oceania', 'southeast-asia': 'Southeast Asia', china: 'China',
+  'japan-korea': 'Japan & Korea', russia: 'Russia', 'eastern-europe': 'Eastern Europe',
+  'western-europe': 'Western Europe', 'north-atlantic': 'North Atlantic', 'united-states': 'United States',
+  'central-america': 'Central America', 'south-america': 'South America', africa: 'Africa',
+  'middle-east': 'Middle East', 'south-asia': 'South Asia',
 };
-const investNames: Record<InvestKind, string> = {
-  transport: 'Transport Co.',
-  build: 'Construction Co.',
-  military: 'Military Base',
-  choke: 'Chokepoint',
-  oil: 'Oil Co.',
-  bbc: 'Media',
-  devil: 'Prison Island',
+const investmentNames: Record<InvestmentTileKind, string> = {
+  'transport-company': 'Transport Co.',
+  'construction-company': 'Construction Co.',
+  'military-base': 'Military Base',
+  chokepoint: 'Chokepoint',
+  'oil-company': 'Oil Co.',
+  'media-organization': 'Media Organization',
+  'prison-island': 'Prison Island',
 };
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
 const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
-const TILE_TYPES = ['city', 'special', 'invest', 'public'] as const;
+const TILE_TYPES = ['city', 'special-city', 'investment', 'public'] as const;
 const MIN_EARLY_BUYER_OBSERVATIONS = 20;
 const ratio = (numerator: number, denominator: number) => denominator ? numerator / denominator : null;
 const rate = ({ picks, opportunities }: RateCounts) => ratio(picks, opportunities);
@@ -117,13 +117,13 @@ function decisionBalance(totals: DecisionTotals): DecisionBalance {
 }
 
 function subsystemRates(subsystems: Subsystems): SubsystemRates {
-  const { deposits, military } = subsystems;
+  const { deposits, militaryStrike } = subsystems;
   return {
     voluntaryMortgageRate: rate(subsystems.voluntaryMortgage), depositPlacementRate: rate(deposits),
     meanDepositPrincipal: ratio(deposits.totalPrincipal, deposits.picks), meanDepositTermRounds: ratio(deposits.totalTermRounds, deposits.picks),
     depositEarlyWithdrawalRate: ratio(deposits.earlyWithdrawals, deposits.picks),
-    redeemRate: rate(subsystems.redeem), militaryStrikeRate: rate(military),
-    militaryLeaderTargetRate: ratio(military.leaderTargets, military.picks), militarySelfTargetRate: ratio(military.selfTargets, military.picks),
+    redeemRate: rate(subsystems.redeem), militaryStrikeRate: rate(militaryStrike),
+    militaryStrikeLeaderTargetRate: ratio(militaryStrike.leaderTargets, militaryStrike.picks), militaryStrikeSelfTargetRate: ratio(militaryStrike.selfTargets, militaryStrike.picks),
     redrawRate: rate(subsystems.redraw), bailRate: rate(subsystems.bail),
     casino: keyed(CASINO_VARIANTS, (variant) => {
       const stats = subsystems.casino[variant];
@@ -178,10 +178,10 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
     };
   };
   return {
-    tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investKind: investKind(tile), ...measure([tile.i]) })),
+    tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investmentKind: investmentKind(tile), ...measure([tile.i]) })),
     byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
     byRegion: keyed(REGION_KEYS, (region) => measure(tileGroupIndices.byRegion(region))),
-    byInvestKind: keyed(Object.keys(INVEST_PRICES) as InvestKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
+    byInvestmentKind: keyed(Object.keys(INVESTMENT_PRICES) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestmentKind(kind))),
   };
 }
 
@@ -189,12 +189,12 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const bankIn = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankIn));
   const bankOut = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankOut));
   const start = bankIn('startPass', 'startLand');
-  const exchange = bankIn('exchangeDividend');
-  const specialAndInvest = bankIn('oilPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'bbcBonus', 'devilsIslandBonus');
+  const stockExchange = bankIn('stockExchangeDividend');
+  const specialCityAndInvestment = bankIn('oilCompanyPass', 'zurichBonus', 'rioBonus', 'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus');
   const other = bankIn('depositInterest', 'newsGain', 'casino');
-  const bankPrint = start + exchange + specialAndInvest + other;
-  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'strikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
-  const capex = bankOut('propertyBuy', 'upgrade');
+  const bankPrint = start + stockExchange + specialCityAndInvestment + other;
+  const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'bail', 'newsLoss', 'casino', 'bankruptcyCashReset');
+  const capex = bankOut('propertyBuy', 'propertyUpgrade');
   const financingNet = bankIn('voluntaryMortgage', 'forcedMortgage', 'depositMaturityPrincipal', 'depositEarlyPrincipal')
     - bankOut('redeem', 'depositPlacement');
   // Reconcile the totals before division can introduce floating-point rounding.
@@ -207,8 +207,8 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
     return [(sum(rounds.at(-1)!.cash) - sum(round50.cash)) / (finalRound - 50)];
   });
   const gameCount = games.length;
-  const bankPrintPerGame = { total: bankPrint / gameCount, start: start / gameCount, exchange: exchange / gameCount,
-    specialAndInvest: specialAndInvest / gameCount, other: other / gameCount };
+  const bankPrintPerGame = { total: bankPrint / gameCount, start: start / gameCount, stockExchange: stockExchange / gameCount,
+    specialCityAndInvestment: specialCityAndInvestment / gameCount, other: other / gameCount };
   const recurringSinkPerGame = recurringSink / gameCount;
   return {
     bankPrintPerGame, recurringSinkPerGame, capexPerGame: capex / gameCount, financingNetPerGame: financingNet / gameCount,
@@ -317,8 +317,9 @@ const percent = (value: number | null) => value === null ? '—' : `${(value * 1
 const percentagePoints = (value: number | null) => value === null ? '—' : `${(value * 100).toFixed(1)} pp`;
 const interval = (value: ConfidenceInterval | null, format: (bound: number) => string) =>
   value ? `${format(value.low)} to ${format(value.high)}` : '—';
-const heading = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
-const ledgerLabel = { startPass: 'START pass', startLand: 'START land', bbcBonus: 'BBC bonus', devilsIslandBonus: "Devil's Island bonus",
+const heading = (key: string) => key.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (letter) => letter.toUpperCase());
+const ledgerLabel = { startPass: 'START pass', startLand: 'START land',
+  mediaOrganizationBonus: 'Media organization bonus', prisonIslandBonus: 'Prison island bonus',
   taxFlat: 'Tax 1 (flat)', taxPercentage: 'Tax 2 (percentage)' } as Partial<Record<typeof LEDGER_CATEGORIES[number], string>>;
 const section = (title: string, body: string) => `## ${title}\n\n${body}`;
 const fairnessRow = (label: Cell, value: Fairness) => [label, value.games, value.completedGames, percent(value.winRate),
@@ -414,8 +415,8 @@ function ledgerSection(summary: BatchTelemetry): string {
     table(['Cash flow', 'Amount'], [
       ['Bank printing', number(bankPrintPerGame.total)],
       ['↳ START', number(bankPrintPerGame.start)],
-      ['↳ Exchange dividends', number(bankPrintPerGame.exchange)],
-      ['↳ Special and investment payouts', number(bankPrintPerGame.specialAndInvest)],
+      ['↳ Exchange dividends', number(bankPrintPerGame.stockExchange)],
+      ['↳ Special and investment payouts', number(bankPrintPerGame.specialCityAndInvestment)],
       ['↳ Other printing', number(bankPrintPerGame.other)],
       ['Recurring bank sinks', number(ledgerMacro.recurringSinkPerGame)],
       ['Net non-CapEx flow', number(ledgerMacro.netNonCapexPerGame)],
@@ -437,14 +438,14 @@ function tableSubsystemsSection(summary: BatchTelemetry): string {
   return section('Subsystems', [
     table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
       ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
-      ['Military strike', subsystems.military], ['BBC redraw', subsystems.redraw], ['Bail', subsystems.bail],
+      ['Military strike', subsystems.militaryStrike], ['Media redraw', subsystems.redraw], ['Bail', subsystems.bail],
     ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
     `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
     subsystems.deposits.picks
       ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
       : 'No fixed deposits were placed.',
-    subsystems.military.picks
-      ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militarySelfTargetRate)} of the time.`
+    subsystems.militaryStrike.picks
+      ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryStrikeLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militaryStrikeSelfTargetRate)} of the time.`
       : 'No military strikes were made.',
     table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
       CASINO_VARIANTS.map((variant) => {
@@ -460,7 +461,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
     const rates = summary.subsystemRatesByAgent[agent]!;
     return [agent, percent(rates.voluntaryMortgageRate), percent(rates.depositPlacementRate), number(rates.meanDepositTermRounds),
       percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.militaryStrikeRate),
-      percent(rates.militaryLeaderTargetRate), percent(rates.militarySelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
+      percent(rates.militaryStrikeLeaderTargetRate), percent(rates.militaryStrikeSelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
   });
   const volumeRows = agents.map((agent) => {
     const stats = summary.subsystemsByAgent[agent]!, rates = summary.subsystemRatesByAgent[agent]!;
@@ -473,7 +474,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
       percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
   }));
   return section(title, [
-    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Military', 'Leader target', 'Self target', 'BBC redraw', 'Bail'], pickRows),
+    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Military', 'Leader target', 'Self target', 'Media redraw', 'Bail'], pickRows),
     table(['Agent', 'Vol. lots', 'Forced lots', 'Redeemed', 'Deposits', 'Avg principal', 'Matured', 'Early', 'Forfeited', 'Active'], volumeRows),
     table(['Agent', 'Casino', 'Visits', 'Betting visits', 'Bets', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'], casinoRows),
   ].join('\n\n'));
@@ -519,7 +520,7 @@ function tileSections(summary: BatchTelemetry): string[] {
       table(['Group', 'Tiles', ...TILE_HEADERS], [
         ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
         ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([regionNames[key as RegionKey], tile.tileCount], tile)),
-        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([investNames[key as InvestKind], tile.tileCount], tile)),
+        ...Object.entries(summary.byInvestmentKind).map(([key, tile]) => tileRow([investmentNames[key as InvestmentTileKind], tile.tileCount], tile)),
       ]),
       `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),
@@ -527,7 +528,7 @@ function tileSections(summary: BatchTelemetry): string[] {
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
       'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded.',
-      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, and Pyongyang city rent savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. BBC redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change, minus bail fees. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
+      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, and Pyongyang city rent savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. Media redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change, minus bail fees. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
     ].join('\n\n')),
   ];
 }

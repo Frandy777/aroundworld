@@ -1,5 +1,5 @@
 import { PAL, filler, hex, lum, outline, shade, type Fill } from './art';
-import type { Tile, TileId } from '../../shared/data';
+import type { InvestmentTileKind, Tile, TileId } from '../../shared/data';
 
 type Ctx = CanvasRenderingContext2D;
 type Scale = (n: number, min?: number) => number;
@@ -7,19 +7,19 @@ type Scale = (n: number, min?: number) => number;
 export const CARD_SIZE: [number, number][] = [[12, 9], [24, 18], [48, 36]];
 
 const CODE: Record<TileId, string> = {
-  'start': 'GO', 'casino': 'CAS', 'club': 'CLB', 'hkex': 'HKX', 'news': 'NWS', 'jail': 'JAL', 'tax': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'gojail': 'GTJ', 'nasdaq': 'NAS',
+  'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
   'wellington': 'WLG', 'canberra': 'CBR', 'sydney': 'SYD', 'jakarta': 'JKT', 'singapore': 'SIN', 'strait-of-malacca': 'MAL', 'kuala-lumpur': 'KUL', 'bangkok': 'BKK', 'hanoi': 'HAN',
   'hong-kong': 'HKG', 'shenzhen': 'SZX', 'cscec': 'CSC', 'taipei': 'TPE', 'shanghai': 'SHA', 'china-railway': 'CRH', 'beijing': 'BJS', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL',
   'west-sea-base': 'WSB', 'pyongyang': 'FNJ', 'vladivostok': 'VVO', 'yekaterinburg': 'SVX', 'moscow': 'MOW', 'saint-petersburg': 'LED', 'warsaw': 'WAW', 'prague': 'PRG', 'vienna': 'VIE',
   'budapest': 'BUD', 'berlin': 'BER', 'zurich': 'ZRH', 'vinci': 'VIN', 'paris': 'PAR', 'madrid': 'MAD', 'bbc': 'BBC', 'london': 'LON', 'maersk': 'MSK', 'copenhagen': 'CPH', 'oslo': 'OSL',
   'bering-strait': 'BRG', 'ottawa': 'YOW', 'new-york': 'NYC', 'washington': 'WAS', 'united-airlines': 'UAL', 'chicago': 'CHI', 'devils-island': 'DEV', 'san-francisco': 'SFO',
-  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', 'venezuela-oil': 'VEN',
+  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area-51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', pdvsa: 'PDV',
   'buenos-aires': 'BUE', 'rio': 'RIO', 'brasilia': 'BSB', 'pretoria': 'PRY', 'tunis': 'TUN', 'djibouti': 'JIB', 'cairo': 'CAI', 'jerusalem': 'JRS', 'damascus-base': 'DAM', 'abu-dhabi': 'AUH',
   'saudi-aramco': 'ARA', 'dubai': 'DXB', 'strait-of-hormuz': 'HRZ', 'tehran': 'THR', 'islamabad': 'ISB', 'new-delhi': 'DEL', 'mumbai': 'BOM',
 };
-const ACCENT: Record<string, number> = { transport: 0x4da3ff, build: 0xf0a020, military: 0x6a8a4a, choke: 0xe0524e, oil: 0x4a4f6e, bbc: 0xd9423e, devil: 0x2fa84f };
+const ACCENT: Record<InvestmentTileKind, number> = { 'transport-company': 0x4da3ff, 'construction-company': 0xf0a020, 'military-base': 0x6a8a4a, chokepoint: 0xe0524e, 'oil-company': 0x4a4f6e, 'media-organization': 0xd9423e, 'prison-island': 0x2fa84f };
 const GOLD = ['#fff6b0', '#ffd23f', '#b36a14'];
-const cardColor = (t: Tile) => (t.type === 'invest' ? ACCENT[t.kind] : t.color);
+const cardColor = (t: Tile) => (t.type === 'investment' ? ACCENT[t.kind] : t.color);
 const rgbScale = (c: number, k: number) => [16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k)) << s), 0);
 const toHsv = (c: number): [number, number, number] => {
   const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
@@ -65,14 +65,14 @@ const FLOOR: Record<string, (f: Fill, c: number, x: number, y: number, w: number
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) f((i + j) & 1 ? PAL.o : '#fff', x + o + i * q, y + h - (2 - j) * q, q, q);
   },
   jail: (f, c, x, y, w, h, s) => { const p = s(6, 3); for (let i = Math.round(p / 2); i < w; i += p) { f(shade(c, 0.5), x + i, y, s(2), h); f(shade(c, 1.25), x + i - 1, y, 1, h); } },
-  gojail: (f, _c, x, y, w, h, s) => { const r = s(6, 2), p = s(8, 2); for (let j = 0; j < r; j++) for (let i = -j; i < w; i += p) f('#fff', x + i, y + h - r + j, s(4), 1); },
-  exchange: (f, c, x, y, w, h, s) => { const p = s(8, 3); for (let i = 0; i < w; i += p) f(shade(c, 1.3), x + i, y, 1, h); for (let j = 0; j < h; j += p) f(shade(c, 1.3), x, y + j, w, 1); },
-  tax: (f, c, x, y, w, h, s) => { for (let j = s(3); j < h; j += s(5, 3)) f(shade(c, 1.3), x, y + j, w, 1); f(shade(c, 0.6), x + s(6), y, 1, h); },
+  'go-to-jail': (f, _c, x, y, w, h, s) => { const r = s(6, 2), p = s(8, 2); for (let j = 0; j < r; j++) for (let i = -j; i < w; i += p) f('#fff', x + i, y + h - r + j, s(4), 1); },
+  'stock-exchange': (f, c, x, y, w, h, s) => { const p = s(8, 3); for (let i = 0; i < w; i += p) f(shade(c, 1.3), x + i, y, 1, h); for (let j = 0; j < h; j += p) f(shade(c, 1.3), x, y + j, w, 1); },
+  'tax-bureau': (f, c, x, y, w, h, s) => { for (let j = s(3); j < h; j += s(5, 3)) f(shade(c, 1.3), x, y + j, w, 1); f(shade(c, 0.6), x + s(6), y, 1, h); },
   casino: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.7) : shade(c, 1.15), x + i * q, y + j * q, q, q); },
-  club: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.65) : shade(c, 1.3), x + i * q, y + j * q, q, q); },
+  nightclub: (f, c, x, y, w, h, s) => { const q = s(8, 2); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) f((i + j) & 1 ? shade(c, 0.65) : shade(c, 1.3), x + i * q, y + j * q, q, q); },
   bank: (f, c, x, y, w, h, s) => { const p = s(14, 4); f(hex(c), x, y, w, h); for (let i = 0; i < w; i += p) for (let j = 0; j < h; j += p) { f(shade(c, 1.35), x + i, y + j, p - 1, p - 1); f(shade(c, 1.55), x + i, y + j, p - 1, 1); } },
-  news: (f, c, x, y, w, h, s) => { for (let j = s(2), k = 0; j < h; j += s(4, 2), k++) f(shade(c, 0.6), x + s(4), y + j, w - 2 * s(4) - (k & 1) * s(7), s(2)); },
-  area51: (f, c, x, y, w, h, s) => {
+  'news-agency': (f, c, x, y, w, h, s) => { for (let j = s(2), k = 0; j < h; j += s(4, 2), k++) f(shade(c, 0.6), x + s(4), y + j, w - 2 * s(4) - (k & 1) * s(7), s(2)); },
+  'area-51': (f, c, x, y, w, h, s) => {
     const lit = shade(c, 1.4);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const r = Math.hypot(i + 0.5 - w / 2, j + 0.5 - h / 2);
@@ -83,7 +83,7 @@ const FLOOR: Record<string, (f: Fill, c: number, x: number, y: number, w: number
 
 export function drawCard(g: Ctx, t: Tile, L: number) {
   const [W, H] = CARD_SIZE[L], fill = filler(g);
-  const pub = t.type === 'public', sp = t.type === 'special', col = cardColor(t), surf = cardSurface(t);
+  const pub = t.type === 'public', sp = t.type === 'special-city', col = cardColor(t), surf = cardSurface(t);
   const [hi, lo] = pub ? [shade(col, 0.9), shade(col, 0.5)] : [shade(surf, 1.3, 14), shade(surf, 0.62)], surface = hex(surf);
 
   fill(surface, 0, 0, W, H);
@@ -111,16 +111,16 @@ export function drawPad(g: Ctx, color: number, w: number, h: number, L: number) 
   edge(fill, w, h, L, rim(border, L));
 }
 
-export function drawGround(g: Ctx, type: string, kind: string, color: number, L: number, size?: number) {
+export function drawGround(g: Ctx, type: Tile['type'], kind: Tile['kind'], color: number, L: number, size?: number) {
   const G = size ?? (32 << L), fill = filler(g), s = (n: number, min = 1) => Math.max(min, Math.round((n * G) / 128)), tint = (t: number) => shade(color, 0.38, t);
-  const ground = type === 'public' ? hex(color) : type === 'invest' ? '#c3cbe0' : tint(130);
+  const ground = type === 'public' ? hex(color) : type === 'investment' ? '#c3cbe0' : tint(130);
   if (type === 'public') { const m = s(4); fill(ground, 0, 0, G, G); FLOOR[kind]?.(fill, color, m, m, G - 2 * m, G - 2 * m, s); }
-  else if (type === 'invest') { fill(ground, 0, 0, G, G); for (let i = -G; i < G; i += s(12, 3)) for (let j = 0; j < G; j++) fill('#b3bdd6', i + j, j, s(4), 1); }
+  else if (type === 'investment') { fill(ground, 0, 0, G, G); for (let i = -G; i < G; i += s(12, 3)) for (let j = 0; j < G; j++) fill('#b3bdd6', i + j, j, s(4), 1); }
   else {
     const S = G / 4, joint = tint(112);
     fill(ground, 0, 0, G, G);
     for (let i = S; i < G; i += S) { fill(joint, i, 1, 1, G - 2); fill(joint, 1, i, G - 2, 1); }
-    if (type === 'special') {
+    if (type === 'special-city') {
       const m = s(7), th = s(3);
       for (const [x, y, w, h] of [[m, m, G - 2 * m, th], [m, G - m - th, G - 2 * m, th], [m, m, th, G - 2 * m], [G - m - th, m, th, G - 2 * m]]) fill(GOLD[1], x, y, w, h);
       fill(GOLD[0], m, m, G - 2 * m, 1); fill(GOLD[2], m, G - m - 1, G - 2 * m, 1);

@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, give, putAt, setFlag, cash, draw, goto, roll, idle, asked, answer, kindAt, START_CASH, TILE_COUNT } from './harness.ts';
 
-const NEWS_T = kindAt('news'), JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), CLUB = kindAt('club');
+const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail'), GOJAIL = kindAt('go-to-jail'), CLUB = kindAt('nightclub');
 
 test('the order roll: lowest total first, ties settled among themselves', async () => {
   const { g, h } = await start(3, { rig: [3, 3, 3, 3, 2, 1, 4, 4, 5, 5] });
