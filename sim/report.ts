@@ -21,7 +21,7 @@ const tileNames: Record<TileId, string> = {
   'new-york': 'New York', washington: 'Washington', 'united-airlines': 'United Airlines', chicago: 'Chicago',
   'devils-island': "Devil's Island", 'san-francisco': 'San Francisco', 'las-vegas': 'Las Vegas', 'white-sands-base': 'White Sands Base',
   area51: 'Area 51', 'mexico-city': 'Mexico City', havana: 'Havana', 'san-jose': 'San José',
-  'panama-canal': 'Panama Canal', bogota: 'Bogotá', 'venezuela-oil': 'Venezuela Oil', 'buenos-aires': 'Buenos Aires',
+  'panama-canal': 'Panama Canal', bogota: 'Bogotá', pdvsa: 'PDVSA', 'buenos-aires': 'Buenos Aires',
   rio: 'Rio', brasilia: 'Brasília', pretoria: 'Pretoria', tunis: 'Tunis',
   djibouti: 'Djibouti', cairo: 'Cairo', jerusalem: 'Jerusalem', 'damascus-base': 'Damascus Base',
   'abu-dhabi': 'Abu Dhabi', 'saudi-aramco': 'Saudi Aramco', dubai: 'Dubai', 'strait-of-hormuz': 'Strait of Hormuz',

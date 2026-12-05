@@ -32,7 +32,7 @@ const investN = (i) => invests.indexOf(i) + 1;
 const lastNews = (h) => h.evs.findLast((e) => e.t === 'news');
 
 const MAL = tileAt('strait-of-malacca'), CR = tileAt('china-railway'), MAE = tileAt('maersk'),
-  CSCEC = tileAt('cscec'), VENO = tileAt('venezuela-oil'), BBC = tileAt('bbc'), WSB = tileAt('west-sea-base');
+  CSCEC = tileAt('cscec'), PDVSA = tileAt('pdvsa'), BBC = tileAt('bbc'), WSB = tileAt('west-sea-base');
 const CAN = tileAt('canberra'), SYD = tileAt('sydney');
 
 test('Money: Insurance Adjustment is paid from pocket', async () => {
@@ -66,7 +66,7 @@ test('Money: Home Repairs charges $10 per building level', async () => {
 test('Asset: a boom card pays or charges every owner — a jailed owner is charged but never paid', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, VENO, B);
+  give(g, PDVSA, B);
   await draw(g, h, [CARD.oilBoom, 1, 3]); // coin up, $200
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH + 200);
@@ -86,7 +86,7 @@ test('Asset: a boom card pays or charges every owner — a jailed owner is charg
 test('Asset: Labor Strike charges chokepoint, transport, construction and oil owners', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  for (const i of [MAL, CR, CSCEC, VENO]) give(g, i, B);
+  for (const i of [MAL, CR, CSCEC, PDVSA]) give(g, i, B);
   await draw(g, h, [CARD.strike, 2]); // $200
   await goto(g, h, A, NEWS_T);
   assert.equal(cash(g, B), START_CASH - 200, 'one charge per owner, not per tile');
@@ -203,7 +203,7 @@ test('Action: World Tour turns the next move around — nothing is passed', asyn
 test('Action: Fuel Surplus gives oil owners 3 extra steps', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, VENO, B);
+  give(g, PDVSA, B);
   await draw(g, h, [CARD.fuel]);
   await goto(g, h, A, NEWS_T); // A draws it — B is the oil owner
   assert(g.moveMods[B].extraSteps);

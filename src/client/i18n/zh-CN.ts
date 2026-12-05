@@ -45,7 +45,7 @@ const tiles: LocaleCatalog['tiles'] = {
   'new-york': '纽约', washington: '华盛顿', 'united-airlines': '美联航', chicago: '芝加哥',
   'devils-island': '魔鬼岛', 'san-francisco': '旧金山', 'las-vegas': '拉斯维加斯', 'white-sands-base': '白沙基地',
   area51: '51区', 'mexico-city': '墨西哥城', havana: '哈瓦那', 'san-jose': '圣何塞',
-  'panama-canal': '巴拿马运河', bogota: '波哥大', 'venezuela-oil': '委内瑞拉石油', 'buenos-aires': '布宜诺斯艾利斯',
+  'panama-canal': '巴拿马运河', bogota: '波哥大', pdvsa: '委内瑞拉石油公司', 'buenos-aires': '布宜诺斯艾利斯',
   rio: '里约', brasilia: '巴西利亚', pretoria: '比勒陀利亚', tunis: '突尼斯',
   djibouti: '吉布提', cairo: '开罗', jerusalem: '耶路撒冷', 'damascus-base': '大马士革基地',
   'abu-dhabi': '阿布扎比', 'saudi-aramco': '沙特阿美', dubai: '迪拜', 'strait-of-hormuz': '霍尔木兹海峡',

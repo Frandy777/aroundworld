@@ -75,7 +75,7 @@ export const PUBLIC_COLORS: Record<PublicKind, number> = {
 export type InvestTileId =
   | 'strait-of-malacca' | 'cscec' | 'china-railway' | 'west-sea-base' | 'vinci'
   | 'bbc' | 'maersk' | 'bering-strait' | 'united-airlines' | 'devils-island'
-  | 'white-sands-base' | 'panama-canal' | 'venezuela-oil' | 'damascus-base' | 'saudi-aramco'
+  | 'white-sands-base' | 'panama-canal' | 'pdvsa' | 'damascus-base' | 'saudi-aramco'
   | 'strait-of-hormuz';
 export type PublicTileId = 'start' | 'casino' | 'club' | 'hkex' | 'news' | 'jail' | 'bank' | 'tax' | 'lse' | 'gojail' | 'nasdaq' | 'area51';
 export type TileId = CityTileId | SpecialTileId | InvestTileId | PublicTileId;
@@ -135,7 +135,7 @@ export const TILES: Tile[] = [
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
   city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
-  invest('oilCompany', 'venezuela-oil'), city('sam', 'buenos-aires'), special('sam', 'rio'),
+  invest('oilCompany', 'pdvsa'), city('sam', 'buenos-aires'), special('sam', 'rio'),
   city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
   city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
   invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oilCompany', 'saudi-aramco'),

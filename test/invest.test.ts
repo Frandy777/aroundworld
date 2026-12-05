@@ -20,7 +20,7 @@ const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt)
 const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
 const [CSCEC] = ['cscec'].map(tileAt); // construction
 const WSB = tileAt('west-sea-base'); // military
-const VENO = tileAt('venezuela-oil'); // oil
+const PDVSA = tileAt('pdvsa'); // oil
 const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
 const WEL = tileAt('wellington'), SYD = tileAt('sydney');
 const JAIL = kindAt('jail'), GOJAIL = kindAt('gojail'), NEWS_T = kindAt('news');
@@ -74,18 +74,18 @@ test('Chokepoint: toll on pass and on stop, scaling with count', async () => {
 test('Oil: owner earns a bonus passing their own tile — not stopping, not others passing', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
-  give(g, VENO, A);
-  putAt(g, A, VENO - 2); // on Panama Canal
+  give(g, PDVSA, A);
+  putAt(g, A, PDVSA - 2); // on Panama Canal
   await roll(g, h, [1, 2]); // A passes its own oil, lands on Buenos Aires
   assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
   await answer(g, h, false); // Buenos Aires deed
 
   await idle(g, h);
-  await goto(g, h, A, VENO); // stopping on own oil: uneventful
+  await goto(g, h, A, PDVSA); // stopping on own oil: uneventful
   assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
 
   await idle(g, h);
-  putAt(g, B, VENO - 2);
+  putAt(g, B, PDVSA - 2);
   await roll(g, h, [1, 2]); // B walks past A's oil
   assert.equal(cash(g, B), START_CASH);
   assert.equal(cash(g, A), START_CASH + OIL_COMPANY_PASS_BONUS);
@@ -201,7 +201,7 @@ test("Devil's Island: declining bail jails the owner — and pays them nothing",
 test('investments cannot be mortgaged — cities and specials can', () => {
   assert.equal(canMortgage(TILES[CR]), false);
   assert.equal(canMortgage(TILES[WSB]), false);
-  assert.equal(canMortgage(TILES[VENO]), false);
+  assert.equal(canMortgage(TILES[PDVSA]), false);
   assert.equal(canMortgage(TILES[SYD]), true);
   assert.equal(canMortgage(TILES[tileAt('zurich')]), true);
 });

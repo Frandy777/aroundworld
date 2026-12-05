@@ -199,8 +199,8 @@ const INVEST_BADGES: Partial<Record<TileId, BadgeSpec>> = {
       '.wwwwwwwwwwww.',
     ],
   },
-  // Venezuela Oil (PDVSA): red rounded square with white four-way chevron circular emblem.
-  'venezuela-oil': {
+  // PDVSA: red rounded square with white four-way chevron circular emblem.
+  pdvsa: {
     bg: 'R',
     shadow: false,
     art: [
