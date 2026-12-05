@@ -49,7 +49,7 @@ const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: numb
   };
 });
 const strike: Def = (g) => {
-  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'build', 'oil-company'] as const;
+  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'construction-company', 'oil-company'] as const;
   return {
     card: { category: 'asset', id: 'laborStrike', effect: { k: 'assetCash', kinds, amount: -v } },
     run: async (reason) => { for (const o of g.owners(kinds)) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
@@ -147,7 +147,7 @@ const homecoming = withMeta({ k: homecomingEffect.k }, (g) => ({
     }
   },
 }));
-const shoddyEffect = { k: 'shoddy', kinds: ['build'] } as const;
+const shoddyEffect = { k: 'shoddy', kinds: ['construction-company'] } as const;
 const shoddy: Def = (g) => ({
   card: { category: 'action', id: 'shoddyConstruction', effect: shoddyEffect },
   run: async () => {
@@ -249,7 +249,7 @@ export const NEWS: Def[] = [
   boom(['oil-company'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
   boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
   boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
-  boom(['build'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
+  boom(['construction-company'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
   boom(['military-base'], 'armsRace', 'tensions', [150, 250, 350]),
   strike,
   wedding, banquet, pickpocket, finders,

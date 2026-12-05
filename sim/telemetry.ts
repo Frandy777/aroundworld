@@ -398,11 +398,11 @@ export class Collector {
         if (!previous && state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
         if ((tile.type === 'city' || tile.type === 'special') && owned.level === 1 && owned.upgradePaid === 0
           && previous?.owner === owned.owner && previous.level === 0 && (previous.upgradePaid ?? 0) === 0) {
-          const buildTiles = tilesOfKind('build').filter((index) => {
-            const build = state.ownedByTile[index];
-            return build?.owner === owned.owner && !build.mortgaged;
+          const constructionCompanyTiles = tilesOfKind('construction-company').filter((index) => {
+            const constructionCompany = state.ownedByTile[index];
+            return constructionCompany?.owner === owned.owner && !constructionCompany.mortgaged;
           });
-          for (const index of buildTiles) this.tiles[index].indirectValue += tile.upgradeCost / buildTiles.length;
+          for (const index of constructionCompanyTiles) this.tiles[index].indirectValue += tile.upgradeCost / constructionCompanyTiles.length;
         }
         break;
       }

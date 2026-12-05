@@ -37,7 +37,7 @@ const regionNames: Record<RegionKey, string> = {
 };
 const investNames: Record<InvestKind, string> = {
   transport: 'Transport Co.',
-  build: 'Construction Co.',
+  'construction-company': 'Construction Co.',
   'military-base': 'Military Base',
   chokepoint: 'Chokepoint',
   'oil-company': 'Oil Co.',

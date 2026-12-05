@@ -233,7 +233,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     const landChance = landProb[tileIndex], passes = passProb[tileIndex];
     const { level } = owned;
     const upgradeable = maxLevel(tile) - level;
-    const freeUpgrade = level === 0 && owner.activeInvestmentKinds.has('build');
+    const freeUpgrade = level === 0 && owner.activeInvestmentKinds.has('construction-company');
     const upgradeChance = landChance * (freeUpgrade ? 0.9 : cash >= tile.upgradeCost + CASH_CUSHION ? 0.65 : 0.25);
     const optionRate = upgradeable > 0 && roundsLeft > 6 ? 0.25 * Math.min(upgradeChance, 1 / effectiveRounds) : 0;
     if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / 4);

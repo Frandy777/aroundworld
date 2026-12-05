@@ -2,7 +2,7 @@
 // They can never be mortgaged, but a mortgaged property elsewhere still counts... except investments
 // can't be mortgaged in the first place: only cities and specials can.
 //   Transport Co.  — a visitor pays rent based on how many transport companies the owner holds.
-//   Construction   — the owner's upgrade of any city from empty land to Lv 1 costs nothing (and adds no lot value).
+//   Construction Co. — the owner's upgrade of any city from empty land to Lv 1 costs nothing (and adds no lot value).
 //   Military Base  — the owner stopping here may pay to bring any built city down by 1 level.
 //   Chokepoint     — players passing or stopping pay a toll based on how many chokepoints the owner holds.
 //   Oil Co.        — the owner earns a bonus whenever they pass their own oil tile; stopping there pays nothing.
@@ -18,7 +18,7 @@ import {
 
 const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport
 const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
-const [CSCEC] = ['cscec'].map(tileAt); // construction
+const [CSCEC] = ['cscec'].map(tileAt); // construction-company
 const WSB = tileAt('west-sea-base'); // military-base
 const PDVSA = tileAt('pdvsa'); // oil
 const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
@@ -92,7 +92,7 @@ test('Oil: owner earns a bonus passing their own tile — not stopping, not othe
   await answer(g, h, false); // B declines Buenos Aires
 });
 
-test('Construction: the upgrade from empty land to Lv 1 is free', async () => {
+test('Construction Co.: the upgrade from empty land to Lv 1 is free', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, CSCEC, A);
@@ -106,7 +106,7 @@ test('Construction: the upgrade from empty land to Lv 1 is free', async () => {
   assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price, 'lot value counts price only');
 });
 
-test('without Construction the same upgrade costs its price', async () => {
+test('without Construction Co. the same upgrade costs its price', async () => {
   const { g, h } = await start(2);
   const [A] = g.S.turnOrder;
   give(g, WEL, A, 0);

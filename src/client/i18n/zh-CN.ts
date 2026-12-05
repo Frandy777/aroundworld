@@ -65,7 +65,7 @@ const { lucky, stakes } = BALANCE.casino;
 
 const investments: LocaleCatalog['investments'] = {
   transport: { label: '交通公司', effect: `停留于此的玩家按拥有 1 / 2 / 3 家交通公司支付 ${TRANSPORT_RENTS.map(dollars).join(' / ')}。` },
-  build: { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
+  'construction-company': { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
   'military-base': { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },

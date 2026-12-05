@@ -64,7 +64,7 @@ const { lucky, stakes } = BALANCE.casino;
 
 const investments: LocaleCatalog['investments'] = {
   transport: { label: 'Transport Co.', effect: `Players landing here pay ${TRANSPORT_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
-  build: { label: 'Construction Co.', effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
+  'construction-company': { label: 'Construction Co.', effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
   'military-base': { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} whenever they pass this tile.` },
@@ -222,7 +222,7 @@ const news: LocaleCatalog['news'] = {
   worldTour: { title: 'World Tour', text: 'Your next move goes backward (no pass effects).' },
   hotDestination: { title: 'Hot Destination', text: storyText('jumpPlace', ({ tile }) => `Move to ${tileName(tile)} and stop there.`) },
   homecoming: { title: 'Homecoming', text: storyText('homecoming', ({ fee }) => `Transport owners move to START and stop, then pay ${money(fee)}.`) },
-  shoddyConstruction: { title: 'Shoddy Construction', text: 'Construction owners lower one regular city by 1 level.' },
+  shoddyConstruction: { title: 'Shoddy Construction', text: 'Construction company owners lower one regular city by 1 level.' },
   courtMartial: { title: 'Court Martial', text: 'Military base owners go to jail.' },
   straitStandoff: { title: 'Strait Standoff', text: 'Chokepoint owners stay put for a turn.' },
   fuelSurplus: { title: 'Fuel Surplus', text: 'Cheap fuel: oil company owners move 3 extra steps next turn.' },

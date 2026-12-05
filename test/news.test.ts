@@ -265,7 +265,7 @@ test('Action: Homecoming sends transport owners to START and charges $1,000', as
   assert.equal(cash(g, B), START_CASH + START_LAND_BONUS - 1000, 'collects START, pays the fare');
 });
 
-test('Action: Shoddy Construction — a builder lowers one of their built cities', async () => {
+test('Action: Shoddy Construction — a construction company owner lowers one of their cities', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CSCEC, B);

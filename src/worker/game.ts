@@ -254,11 +254,11 @@ export class Game {
     const tile = 'tile' in meta ? meta.tile : undefined;
     if (tile !== undefined && this.S.ownedByTile[tile]?.owner === recipient) this.emit({ t: 'earn', tile, amount });
   }
-  /** The upgrade a build company makes free is `saved` to its owner, no cash moves: it counts as the company's earnings, shared among the owner's companies (the first takes the odd rest). */
+  /** The upgrade a construction company makes free is `saved` to its owner, no cash moves: it counts as the company's earnings, shared among the owner's companies (the first takes the odd rest). */
   private earnFreeUpgrade(player: number, saved: number) {
-    const builders = tilesOfKind('build').filter((tile) => { const o = this.S.ownedByTile[tile]; return o?.owner === player && !o.mortgaged; });
-    const share = Math.floor(saved / builders.length);
-    builders.forEach((tile, n) => this.emit({ t: 'earn', tile, amount: share + (n ? 0 : saved - share * builders.length) }));
+    const constructionCompanyTiles = tilesOfKind('construction-company').filter((tile) => { const o = this.S.ownedByTile[tile]; return o?.owner === player && !o.mortgaged; });
+    const share = Math.floor(saved / constructionCompanyTiles.length);
+    constructionCompanyTiles.forEach((tile, n) => this.emit({ t: 'earn', tile, amount: share + (n ? 0 : saved - share * constructionCompanyTiles.length) }));
   }
   /** Estate liquidation credits the recipient directly because the estate value is outside the payer's cash balance. */
   private xfer(payer: number, recipient: number, amount: number, reason: CashReason, meta: CashMeta, cashPaid = amount, mode?: 'partial' | 'bankrupt') {
@@ -714,7 +714,7 @@ export class Game {
       if (o.mortgaged) return;
       if (t.kind === 'military-base') return this.strike(player, i);
       if (i === JERU) { await this.jerusalem(player, o); if (this.over()) return; }
-      const price = o.level === 0 && this.count(player, 'build') ? 0 : t.upgradeCost;
+      const price = o.level === 0 && this.count(player, 'construction-company') ? 0 : t.upgradeCost;
       if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
       const level = o.level + 1;
       if (!(await this.pay(player, price, { k: 'upgrade', tile: i, level }, { source: 'upgrade', tile: i }))) return;
