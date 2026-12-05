@@ -31,7 +31,7 @@ export const depositRate = (termRounds: number) => depositRateBps(termRounds) / 
 export const depositInterest = (principal: number, termRounds: number) => Math.ceil((principal * termRounds * depositRateBps(termRounds)) / 10000);
 
 export const {
-  transportRents: TRANSPORT_RENTS, chokeTolls: CHOKE_TOLLS, oilPassBonus: OIL_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
+  transportRents: TRANSPORT_RENTS, chokepointTolls: CHOKEPOINT_TOLLS, oilPassBonus: OIL_PASS_BONUS, bbcNewsBonus: BBC_NEWS_BONUS,
   devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.invest;
 
@@ -116,7 +116,7 @@ const pub = (id: PublicTileId, variant?: CasinoVariant) => {
 // The loop, clockwise from START (see the map in the rules).
 export const TILES: Tile[] = [
   pub('start'), city('oce', 'wellington'), city('oce', 'canberra'), city('oce', 'sydney'),
-  city('sea', 'jakarta'), special('sea', 'singapore'), invest('choke', 'strait-of-malacca'),
+  city('sea', 'jakarta'), special('sea', 'singapore'), invest('chokepoint', 'strait-of-malacca'),
   city('sea', 'kuala-lumpur'), pub('casino', 'lucky'), city('sea', 'bangkok'),
   pub('club'), city('sea', 'hanoi'), pub('hkex'), special('chn', 'hong-kong'),
   city('chn', 'shenzhen'), invest('build', 'cscec'), city('chn', 'taipei'), pub('news'),
@@ -129,17 +129,17 @@ export const TILES: Tile[] = [
   special('weu', 'zurich'), invest('build', 'vinci'), city('weu', 'paris'), pub('tax'),
   city('weu', 'madrid'), invest('bbc', 'bbc'), city('weu', 'london'), pub('lse'),
   invest('transport', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
-  pub('gojail'), invest('choke', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
+  pub('gojail'), invest('chokepoint', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
   special('usa', 'new-york'), city('usa', 'washington'), invest('transport', 'united-airlines'),
   city('usa', 'chicago'), invest('devil', 'devils-island'), city('usa', 'san-francisco'),
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
-  city('cam', 'san-jose'), invest('choke', 'panama-canal'), city('sam', 'bogota'),
+  city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
   invest('oil', 'venezuela-oil'), city('sam', 'buenos-aires'), special('sam', 'rio'),
   city('sam', 'brasilia'), city('afr', 'pretoria'), pub('news'), city('afr', 'tunis'),
   city('afr', 'djibouti'), city('afr', 'cairo'), special('mea', 'jerusalem'),
   invest('military', 'damascus-base'), city('mea', 'abu-dhabi'), invest('oil', 'saudi-aramco'),
-  city('mea', 'dubai'), invest('choke', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
+  city('mea', 'dubai'), invest('chokepoint', 'strait-of-hormuz'), city('mea', 'tehran'), pub('tax'),
   city('cas', 'islamabad'), pub('news'), city('cas', 'new-delhi'), city('cas', 'mumbai'),
 ].map((t, i) => ({ ...t, i }));
 

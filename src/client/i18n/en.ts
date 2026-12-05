@@ -1,5 +1,5 @@
 import {
-  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKE_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
+  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
   MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
@@ -66,7 +66,7 @@ const investments: LocaleCatalog['investments'] = {
   transport: { label: 'Transport Co.', effect: `Players landing here pay ${TRANSPORT_RENTS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 transport companies.` },
   build: { label: 'Construction Co.', effect: 'Owner may upgrade any city from empty land to Lv1 for free.' },
   military: { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
-  choke: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKE_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
+  chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   oil: { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_PASS_BONUS)} whenever they pass this tile.` },
   bbc: { label: 'Media', effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
   devil: { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(DEVILS_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(DEVILS_ISLAND_BAIL_FEE)} bail and skip the stay.` },
@@ -257,7 +257,7 @@ function cashReason(r: CashReason): RichText {
     case 'startLand': return ['landed on START'];
     case 'devCash': return ['DEV: set cash'];
     case 'oilPass': return m`passed ${T(r.tile, true)}`;
-    case 'chokeToll': return m`toll at ${T(r.tile, true)}`;
+    case 'chokepointToll': return m`toll at ${T(r.tile, true)}`;
     case 'hongKongLevy': return m`${T(r.tile, true)} levy`;
     case 'buy': return m`bought ${T(r.tile, true)}`;
     case 'rent': return m`rent at ${T(r.tile, true)}`;
@@ -322,7 +322,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'blindDate': return toast(m`${name(e.player)} stops to meet ${name(e.other)}`);
     case 'startPass': return toast(m`${name(e.player)} passed START: +${money(e.amount)}`, 'good');
     case 'oilPass': return toast(m`${T(e.tile)}: +${money(e.amount)}`, 'good');
-    case 'chokeToll': return toast(m`Toll at ${T(e.tile)}: -${money(e.amount)}`, 'bad');
+    case 'chokepointToll': return toast(m`Toll at ${T(e.tile)}: -${money(e.amount)}`, 'bad');
     case 'hongKongLevy': return toast(m`${T(e.tile)} levy: -${money(e.amount)}`, 'bad');
     case 'buy': return toast(m`${name(e.player)} bought ${T(e.tile)}`, 'good');
     case 'upgrade': return toast(m`${T(e.tile)} upgraded to ${level(e.level)}`, 'good');

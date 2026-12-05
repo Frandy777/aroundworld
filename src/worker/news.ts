@@ -49,7 +49,7 @@ const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: numb
   };
 });
 const strike: Def = (g) => {
-  const v = g.pick([100, 200, 300]), kinds = ['choke', 'transport', 'build', 'oil'] as const;
+  const v = g.pick([100, 200, 300]), kinds = ['chokepoint', 'transport', 'build', 'oil'] as const;
   return {
     card: { category: 'asset', id: 'laborStrike', effect: { k: 'assetCash', kinds, amount: -v } },
     run: async (reason) => { for (const o of g.owners(kinds)) { await g.pay(o, v, reason, newsCash); if (g.over()) return; } },
@@ -167,7 +167,7 @@ const martial = withMeta(martialEffect, (g) => ({
   card: { category: 'action', id: 'courtMartial', effect: martialEffect },
   run: async () => { for (const o of g.owners(martialEffect.kinds)) { await g.sendToJail(o); if (g.over()) return; } },
 }));
-const standoffEffect = { k: 'stayOwners', kinds: ['choke'] } as const;
+const standoffEffect = { k: 'stayOwners', kinds: ['chokepoint'] } as const;
 const standoff: Def = (g) => ({
   card: { category: 'action', id: 'straitStandoff', effect: standoffEffect },
   run: async () => { for (const o of g.owners(standoffEffect.kinds)) { g.emit({ t: 'flag', player: o, flag: 'stay', active: true }); if (!g.silent) g.log({ k: 'straitStandoff', player: o }); } },
@@ -248,7 +248,7 @@ export const NEWS: Def[] = [
   repairs,
   boom(['oil'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
   boom(['transport'], 'touristSeason', 'offSeason', [50, 70, 90]),
-  boom(['choke'], 'cargoPeak', 'piracy', [60, 90, 120]),
+  boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
   boom(['build'], 'buildingBoom', 'housingBubble', [100, 150, 200]),
   boom(['military'], 'armsRace', 'tensions', [150, 250, 350]),
   strike,

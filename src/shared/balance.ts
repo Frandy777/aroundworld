@@ -31,8 +31,8 @@ export const DEFAULT_BALANCE = {
     priceScale: 1, priceOverrides: {} as Partial<Record<CityTileId, number>>,
   },
   invest: {
-    prices: { transport: 2000, build: 4000, military: 3000, choke: 2000, oil: 2000, bbc: 3000, devil: 3000 },
-    transportRents: [500, 1000, 2000] as ThreeLevels, chokeTolls: [100, 150, 200, 250] as FourLevels,
+    prices: { transport: 2000, build: 4000, military: 3000, chokepoint: 2000, oil: 2000, bbc: 3000, devil: 3000 },
+    transportRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
     oilPassBonus: 400, bbcNewsBonus: 200, devilsIslandJailBonus: 700, devilsIslandBailFee: 700, militaryStrikeFee: 500,
   },
   special: {

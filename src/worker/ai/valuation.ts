@@ -1,5 +1,5 @@
 import {
-  BBC_NEWS_BONUS, CHOKE_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
+  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, HONG_KONG_RATES,
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
   OIL_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
@@ -126,7 +126,7 @@ interface PlayerForecast {
   netFlowPerRound: number;
   cities: number;
   investments: number;
-  chokes: number;
+  chokepoints: number;
   transports: number;
   activeInvestmentKinds: Set<string>;
   leveledLots: number;
@@ -172,7 +172,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   const forecasts = state.players.map((player): PlayerForecast => ({
     bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
     economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
-    cities: 0, investments: 0, chokes: 0, transports: 0, activeInvestmentKinds: new Set(),
+    cities: 0, investments: 0, chokepoints: 0, transports: 0, activeInvestmentKinds: new Set(),
     leveledLots: 0, ownCityGrowth: 0, opponentCityGrowth: 0,
     activeFactor: 0.95 * (player.jail ? Math.max(0, 1 - 1 / effectiveRounds) : 1),
     effectiveCash: Math.max(0, player.cash) * cashWeight + cashAnchor * (1 - cashWeight),
@@ -190,7 +190,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     workingLots.push(tile.i);
     if (owned.level > 0) owner.leveledLots++;
     if (tile.type === 'invest') owner.activeInvestmentKinds.add(tile.kind);
-    if (tile.kind === 'choke') owner.chokes++;
+    if (tile.kind === 'chokepoint') owner.chokepoints++;
     if (tile.kind === 'transport') owner.transports++;
   }
   if (effectiveRounds === 0) {
@@ -307,13 +307,13 @@ export function valueBoard(state: GameState, visits = getVisits()) {
         break;
       default:
         switch (tile.kind) {
-          case 'choke': case 'transport': {
-            const isChoke = tile.kind === 'choke';
-            const fee = isChoke ? CHOKE_TOLLS[owner.chokes - 1] : TRANSPORT_RENTS[owner.transports - 1];
+          case 'chokepoint': case 'transport': {
+            const isChokepoint = tile.kind === 'chokepoint';
+            const fee = isChokepoint ? CHOKEPOINT_TOLLS[owner.chokepoints - 1] : TRANSPORT_RENTS[owner.transports - 1];
             for (const opponent of alive) {
-              if (opponent !== owned.owner) transfer(owner, forecasts[opponent], landChance + (isChoke ? passes : 0), fee, isChoke ? 0 : fee);
+              if (opponent !== owned.owner) transfer(owner, forecasts[opponent], landChance + (isChokepoint ? passes : 0), fee, isChokepoint ? 0 : fee);
             }
-            if (isChoke && owner.activeFactor > 0) passTolls.push({ tile: tileIndex, owner: owned.owner, fee });
+            if (isChokepoint && owner.activeFactor > 0) passTolls.push({ tile: tileIndex, owner: owned.owner, fee });
             break;
           }
           case 'oil':

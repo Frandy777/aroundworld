@@ -3,7 +3,7 @@
 //   Money    — Insurance Adjustment pays out of pocket; Investment Incentive counts investments;
 //              Home Repairs counts building levels.
 //   Asset    — a boom card pays or charges every owner of a kind (a jailed owner is still charged but
-//              never paid); Labor Strike charges choke/transport/construction/oil owners.
+//              never paid); Labor Strike charges chokepoint/transport/construction/oil owners.
 //   Players  — Wedding Bells collects from all; Grand Banquet pays each until broke; Pickpocket /
 //              Hustler settle with whoever was passed this turn; Finders Keepers pays the nearest behind.
 //   Position — Olympic Fever charges whoever stands there; Visa Crackdown charges a region (a tile
@@ -12,7 +12,7 @@
 //   Action   — World Tour walks backward passing nothing; Fuel Surplus adds 3 steps; weather halves
 //              movement; Blind Date stops passers-by; Hot Destination jumps and lands; Homecoming sends
 //              transport owners to START and charges them; Shoddy Construction lowers an own city;
-//              Court Martial jails base owners; Strait Standoff holds choke owners; Winds of Change
+//              Court Martial jails base owners; Strait Standoff holds chokepoint owners; Winds of Change
 //              shifts media/prison owners.
 //   Two-side — Body Swap trades places; Wait for Me walks both toward each other; Running Man jumps
 //              ahead of the next player.
@@ -83,7 +83,7 @@ test('Asset: a boom card pays or charges every owner — a jailed owner is charg
   assert.equal(cash(g, B), START_CASH + 100);
 });
 
-test('Asset: Labor Strike charges choke, transport, construction and oil owners', async () => {
+test('Asset: Labor Strike charges chokepoint, transport, construction and oil owners', async () => {
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   for (const i of [MAL, CR, CSCEC, VENO]) give(g, i, B);

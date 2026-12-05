@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BBC_NEWS_BONUS, CHOKE_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_PASS_BONUS,
+  BBC_NEWS_BONUS, CHOKEPOINT_TOLLS, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, MILITARY_STRIKE_FEE, OIL_PASS_BONUS,
   START_CASH, TILES, TRANSPORT_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, start, tileAt,
 } from './harness.ts';
 
@@ -52,20 +52,20 @@ test('Chokepoint: toll on pass and on stop, scaling with count', async () => {
   give(g, MAL, B);
   putAt(g, A, MAL - 2); // on Jakarta
   await roll(g, h, [1, 2]); // passes Malacca, lands on Kuala Lumpur
-  assert.equal(cash(g, A), START_CASH - CHOKE_TOLLS[0]);
-  assert.equal(cash(g, B), START_CASH + CHOKE_TOLLS[0]);
+  assert.equal(cash(g, A), START_CASH - CHOKEPOINT_TOLLS[0]);
+  assert.equal(cash(g, B), START_CASH + CHOKEPOINT_TOLLS[0]);
   await answer(g, h, false); // Kuala Lumpur deed
 
   await idle(g, h);
   await goto(g, h, A, MAL); // stopping pays the toll too
-  assert.equal(cash(g, A), START_CASH - 2 * CHOKE_TOLLS[0]);
-  assert.equal(cash(g, B), START_CASH + 2 * CHOKE_TOLLS[0]);
+  assert.equal(cash(g, A), START_CASH - 2 * CHOKEPOINT_TOLLS[0]);
+  assert.equal(cash(g, B), START_CASH + 2 * CHOKEPOINT_TOLLS[0]);
 
   await idle(g, h);
   for (const i of [BER, PAN, HOR]) give(g, i, B); // four chokepoints held
   putAt(g, A, MAL - 2);
   await roll(g, h, [1, 2]);
-  const totalToll = 2 * CHOKE_TOLLS[0] + CHOKE_TOLLS[3];
+  const totalToll = 2 * CHOKEPOINT_TOLLS[0] + CHOKEPOINT_TOLLS[3];
   assert.equal(cash(g, A), START_CASH - totalToll);
   assert.equal(cash(g, B), START_CASH + totalToll);
   await answer(g, h, false);

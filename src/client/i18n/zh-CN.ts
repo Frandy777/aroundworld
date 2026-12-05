@@ -1,5 +1,5 @@
 import {
-  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKE_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
+  BALANCE, BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS, EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MILITARY_STRIKE_FEE,
   MONOPOLY_RENT_BONUS, NIGHTCLUB_FEE, OIL_PASS_BONUS, PUBLIC_COLORS, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE,
   TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TRANSPORT_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
@@ -67,7 +67,7 @@ const investments: LocaleCatalog['investments'] = {
   transport: { label: '交通公司', effect: `停留于此的玩家按拥有 1 / 2 / 3 家交通公司支付 ${TRANSPORT_RENTS.map(dollars).join(' / ')}。` },
   build: { label: '建筑公司', effect: '拥有者可免费将任意空地城市升级至 1 级。' },
   military: { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
-  choke: { label: '战略要道', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处战略要道支付 ${CHOKE_TOLLS.map(dollars).join(' / ')}。` },
+  chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   oil: { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_PASS_BONUS)}。` },
   bbc: { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
   devil: { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
@@ -121,7 +121,7 @@ const rules: LocaleCatalog['rules'] = {
     { k: 'list', items: [
       [B('1. 赎回'), '（可选）：按全额地产估值赎回已抵押的房产。'],
       [B('2. 掷骰'), '：掷出两颗骰子。'],
-      [B('3. 移动'), '：逐格前进，经过起点或战略要道等会触发沿途效果。'],
+      [B('3. 移动'), '：逐格前进，经过起点或关口等会触发沿途效果。'],
       [B('4. 停留'), '：在目标格停下并结算该格效果。'],
     ] },
     { k: 'paragraph', parts: [B('对子：'), '两颗骰子点数相同时，结算完当前格后可在同一回合再掷一次；连续三次掷出对子会直接进监狱。'] },
@@ -149,7 +149,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   tiles: { label: '地块', blocks: [
     { k: 'heading', text: '投资项目' },
-    { k: 'paragraph', parts: ['包括交通公司、建筑公司、军事基地、战略要道、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
+    { k: 'paragraph', parts: ['包括交通公司、建筑公司、军事基地、关口、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
     { k: 'heading', text: '公共地块' },
     { k: 'list', items: [
       [B('起点：'), START_PASS_BONUS === START_LAND_BONUS
@@ -204,13 +204,13 @@ const news: LocaleCatalog['news'] = {
   greenEnergy: { title: '新能源冲击', text: assetText('清洁能源转型冲击传统油气，', '石油公司拥有者') },
   touristSeason: { title: '旅游旺季爆满', text: assetText('全球游客蜂拥而至，', '交通公司拥有者') },
   offSeason: { title: '出行淡季遇冷', text: assetText('跨国客流大幅下滑，', '交通公司拥有者') },
-  cargoPeak: { title: '航运货运高峰', text: assetText('国际海运运力供不应求，', '战略要道拥有者') },
-  piracy: { title: '海盗袭扰航道', text: assetText('海盗频频出没咽喉要道，', '战略要道拥有者') },
+  cargoPeak: { title: '航运货运高峰', text: assetText('国际海运运力供不应求，', '关口拥有者') },
+  piracy: { title: '海盗袭扰航道', text: assetText('海盗频频出没关口，', '关口拥有者') },
   buildingBoom: { title: '基建大潮来袭', text: assetText('各地塔吊林立、工程不断，', '建筑公司拥有者') },
   housingBubble: { title: '地产泡沫破裂', text: assetText('楼市泡沫突然破灭，', '建筑公司拥有者') },
   armsRace: { title: '军备竞赛升温', text: assetText('各国防务预算大幅攀升，', '军事基地拥有者') },
   tensions: { title: '局势紧张对峙', text: assetText('一场代价高昂的军事对峙爆发，', '军事基地拥有者') },
-  laborStrike: { title: '行业联合大罢工', text: storyText('assetCash', ({ amount }) => `罢工波及战略要道、交通、建筑与石油行业，相关拥有者各损失 ${money(-amount)}。`) },
+  laborStrike: { title: '行业联合大罢工', text: storyText('assetCash', ({ amount }) => `罢工波及关口、交通、建筑与石油行业，相关拥有者各损失 ${money(-amount)}。`) },
   weddingBells: { title: '喜结良缘收礼', text: storyText('collectAll', ({ amount }) => `向其余每位玩家各收取 ${money(amount)} 份子钱。`) },
   grandBanquet: { title: '大摆宴席请客', text: storyText('payAll', ({ amount }) => `向其余每位玩家各支付 ${money(amount)}。`) },
   pickpocket: { title: '顺手牵羊', text: storyText('passedPlayers', ({ amount, count }) => count ? `沿途与对手擦肩而过，向每位经过的玩家收取 ${money(amount)}。` : nobodyPassed) },
@@ -225,7 +225,7 @@ const news: LocaleCatalog['news'] = {
   homecoming: { title: '荣归故里', text: storyText('homecoming', ({ fee }) => `交通公司拥有者返回起点停留，并支付 ${money(fee)}。`) },
   shoddyConstruction: { title: '豆腐渣工程', text: '建筑公司拥有者需将一座普通城市降级 1 级。' },
   courtMartial: { title: '军事法庭传唤', text: '军事基地拥有者立即入狱。' },
-  straitStandoff: { title: '海峡封锁滞留', text: '战略要道拥有者原地停留一回合。' },
+  straitStandoff: { title: '海峡封锁滞留', text: '关口拥有者原地停留一回合。' },
   fuelSurplus: { title: '燃油过剩降价', text: '廉价燃油助力：石油公司拥有者下回合多走 3 步。' },
   windsOfChange: { title: '风云变幻', text: 'BBC 传媒 / 魔鬼岛拥有者可向前或向后移动 1–12 格。' },
   bodySwap: { title: '移形换位', text: '与另一名玩家互换位置（不触发落点效果）。' },
@@ -258,7 +258,7 @@ function cashReason(r: CashReason): RichText {
     case 'startLand': return ['停留起点'];
     case 'devCash': return ['DEV：调整现金'];
     case 'oilPass': return m`经过 ${T(r.tile, true)}`;
-    case 'chokeToll': return m`${T(r.tile, true)} 过路费`;
+    case 'chokepointToll': return m`${T(r.tile, true)} 过路费`;
     case 'hongKongLevy': return m`${T(r.tile, true)} 征费`;
     case 'buy': return m`购买 ${T(r.tile, true)}`;
     case 'rent': return m`${T(r.tile, true)} 租金`;
@@ -323,7 +323,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'blindDate': return toast(m`${name(e.player)} 停下与 ${name(e.other)} 相遇`);
     case 'startPass': return toast(m`${name(e.player)} 经过起点：+${money(e.amount)}`, 'good');
     case 'oilPass': return toast(m`${T(e.tile)}：+${money(e.amount)}`, 'good');
-    case 'chokeToll': return toast(m`${T(e.tile)} 过路费：-${money(e.amount)}`, 'bad');
+    case 'chokepointToll': return toast(m`${T(e.tile)} 过路费：-${money(e.amount)}`, 'bad');
     case 'hongKongLevy': return toast(m`${T(e.tile)} 征费：-${money(e.amount)}`, 'bad');
     case 'buy': return toast(m`${name(e.player)} 买下了 ${T(e.tile)}`, 'good');
     case 'upgrade': return toast(m`${T(e.tile)} 升级至 ${level(e.level)}`, 'good');

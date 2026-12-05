@@ -1,5 +1,5 @@
 import {
-  BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKE_TOLLS,
+  BBC_NEWS_BONUS, CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS,
   DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, DEVILS_ISLAND_BAIL_FEE, DEVILS_ISLAND_JAIL_BONUS,
   EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
@@ -687,10 +687,10 @@ export class Game {
 
   private async toll(player: number, i: number) {
     const S = this.S, t = TILES[i], o = S.ownedByTile[i], p = S.players[player];
-    if (t.kind === 'choke') {
-      const fee = CHOKE_TOLLS[this.count(o.owner, 'choke') - 1];
-      if (!this.silent) this.toast({ k: 'chokeToll', tile: i, amount: fee });
-      await this.pay(player, fee, { k: 'chokeToll', tile: i }, { source: 'chokepointToll', tile: i }, o.owner);
+    if (t.kind === 'chokepoint') {
+      const fee = CHOKEPOINT_TOLLS[this.count(o.owner, 'chokepoint') - 1];
+      if (!this.silent) this.toast({ k: 'chokepointToll', tile: i, amount: fee });
+      await this.pay(player, fee, { k: 'chokepointToll', tile: i }, { source: 'chokepointToll', tile: i }, o.owner);
     } else if (t.id === 'hong-kong') {
       const fee = Math.round((p.cash * HONG_KONG_RATES[o.level]) / 10) * 10;
       if (!this.silent) this.toast({ k: 'hongKongLevy', tile: i, amount: fee });
@@ -730,7 +730,7 @@ export class Game {
     if (i === VEGAS) return this.vegas(player, o);
     const fee = this.rent(player, t, o);
     if (!fee) {
-      if (t.kind === 'choke' || t.id === 'hong-kong') return this.toll(player, i);
+      if (t.kind === 'chokepoint' || t.id === 'hong-kong') return this.toll(player, i);
       return;
     }
     await this.pay(player, fee, { k: 'rent', tile: i }, { source: t.kind === 'transport' ? 'transportRent' : 'cityRent', tile: i }, o.owner);
