@@ -2,7 +2,7 @@ import {
   DEVILS_ISLAND_BAIL_FEE, EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
   SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
-  cityRent, tileAt, tileRegion, tilesOfKind, type InvestKind, type Tile,
+  cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
 } from '../src/shared/data.ts';
 import { apply, cityRentQuote, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, NewsCard, RankRow } from '../src/shared/types.ts';
@@ -182,7 +182,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
   const effect = card.effect;
   const player = state.players[playerIndex];
   const opponents = state.players.length - state.bankruptOrder.length - 1;
-  const ownsActive = (kinds: readonly InvestKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
+  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
   }));
@@ -219,7 +219,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'jailOwners': {
       if (!ownsActive(effect.kinds)) return 0;
       const { netFlowPerRound } = valueBoard(state).forecasts[playerIndex];
-      return ownsActive(['devil']) && player.cash >= DEVILS_ISLAND_BAIL_FEE
+      return ownsActive(['prison-island']) && player.cash >= DEVILS_ISLAND_BAIL_FEE
         ? -Math.min(DEVILS_ISLAND_BAIL_FEE, netFlowPerRound) : -netFlowPerRound;
     }
     case 'stayOwners':

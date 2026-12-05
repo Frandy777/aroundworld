@@ -5,7 +5,7 @@ import {
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
-  type CasinoVariant, type Tile, type TileId, type TileType,
+  type CasinoVariant, type InvestmentTileKind, type Tile, type TileId, type TileType,
 } from '../shared/data';
 import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, ranking } from '../shared/state';
 import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, LogEntry, Notice, OrderPass, Owned, PickItem, Prompt, Settings, ToastData } from '../shared/types';
@@ -380,7 +380,7 @@ export class Game {
   over() { return this.S.bankruptOrder.length >= this.S.players.length - 1; }
   collects(player: number) { return !this.S.players[player].jail; }
   /** Working (not mortgaged) tiles of a kind that a player owns. */
-  count(player: number, kind: string) {
+  count(player: number, kind: InvestmentTileKind) {
     let count = 0;
     for (const tile of tilesOfKind(kind)) {
       const owned = this.S.ownedByTile[tile];
@@ -398,7 +398,7 @@ export class Game {
     return count;
   }
   /** Players with a working tile of any of these kinds, in turn order. */
-  owners(kinds: readonly string[]) { return this.alive().filter((player) => kinds.some((k) => this.count(player, k))); }
+  owners(kinds: readonly InvestmentTileKind[]) { return this.alive().filter((player) => kinds.some((k) => this.count(player, k))); }
   private activeLot(id: TileId) { const o = this.S.ownedByTile[tileAt(id)]; return o && !o.mortgaged ? o : null; }
   activeLotOwnedBy(player: number, id: TileId) { const o = this.activeLot(id); return o?.owner === player ? o : null; }
   /** The player nearest to `player` ahead (dir 1) or behind (dir -1) on the loop; a shared tile counts as a full lap. -1 for nobody. */

@@ -3,7 +3,7 @@ import {
   JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
   OIL_COMPANY_PASS_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVEST_RATE, TAX_PERCENT_CASH_RATE, TAX_PERCENT_DEPOSIT_RATE, TILES,
-  TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
+  TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { GameState } from '../../shared/types';
@@ -35,7 +35,7 @@ let cachedAggregates: VisitAggregates | null = null;
 function aggregatesFor(visits: VisitProbabilities): VisitAggregates {
   if (cachedAggregates?.visits === visits) return cachedAggregates;
   const { landProb, passProb } = visits;
-  const totalLand = (kind: string) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
+  const totalLand = (kind: PublicKind) => TILES.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
   const startPassVisits = TILES.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] : 0), 0);
   const startLandVisits = totalLand('start');
   cachedAggregates = {
@@ -128,7 +128,7 @@ interface PlayerForecast {
   investments: number;
   chokepoints: number;
   transportCompanies: number;
-  activeInvestmentKinds: Set<string>;
+  activeInvestmentKinds: Set<InvestmentTileKind>;
   leveledLots: number;
   ownCityGrowth: number;
   opponentCityGrowth: number;
@@ -239,7 +239,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / 4);
 
     if (tile.type === 'city') {
-      const region = tile.kind;
+      const region = tile.region;
       let monopoly = regionMonopolies.get(region);
       if (monopoly === undefined) {
         monopoly = hasMonopoly(state, tile);
@@ -320,13 +320,13 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             owner.netFlowPerRound += passes * OIL_COMPANY_PASS_BONUS;
             bankPayoutsPerRound += passes;
             break;
-          case 'bbc': {
+          case 'media-organization': {
             const triggers = alive.length * newsVisits * owner.activeFactor;
             owner.netFlowPerRound += BBC_NEWS_BONUS * triggers + 0.375 * BBC_NEWS_BONUS * newsVisits * owner.activeFactor;
             bankPayoutsPerRound += triggers;
             break;
           }
-          case 'devil':
+          case 'prison-island':
             owner.netFlowPerRound += expectedJails * DEVILS_ISLAND_JAIL_BONUS * owner.activeFactor;
             bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;

@@ -31,6 +31,22 @@ export function balanceErrorMessage(error: unknown): string {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const legacyInvestmentKinds = new Map([
+  ['transport', 'transport-company'], ['build', 'construction-company'], ['military', 'military-base'],
+  ['choke', 'chokepoint'], ['oil', 'oil-company'], ['oilCompany', 'oil-company'],
+  ['bbc', 'media-organization'], ['devil', 'prison-island'],
+]);
+
+export function normalizeInvestmentKeys<T>(values: Record<string, T>): Record<string, T> {
+  const entries = new Map<string, T>();
+  for (const [key, value] of Object.entries(values)) {
+    const kind = legacyInvestmentKinds.get(key) ?? key;
+    if (entries.has(kind)) throw new Error(`Duplicate investment tile kind: ${kind}`);
+    entries.set(kind, value);
+  }
+  return Object.fromEntries(entries);
+}
+
 function tileKeys(value: unknown, allowed: object, path: string): unknown {
   if (!isRecord(value)) return value;
   const entries = new Map<string, unknown>();
@@ -54,6 +70,9 @@ export function resolveRunParameters(input: unknown) {
           return [group, { ...economy, startPassBonus: startBonus, startLandBonus: startBonus }];
         }
         return [group, economy];
+      }
+      if (group === 'invest' && isRecord(fields) && isRecord(fields.prices)) {
+        return [group, { ...fields, prices: normalizeInvestmentKeys(fields.prices) }];
       }
       if (group === 'city' && isRecord(fields) && Object.hasOwn(fields, 'priceOverrides')) {
         return [group, { ...fields, priceOverrides: tileKeys(fields.priceOverrides, BASE_CITY_PRICES, 'city.priceOverrides') }];

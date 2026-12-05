@@ -1,10 +1,10 @@
-import { TILES, type InvestKind } from '../src/shared/data.ts';
+import { TILES, type Tile } from '../src/shared/data.ts';
 import type { RatioSample } from './stats.ts';
 import type { GameTelemetry } from './types.ts';
 
 export const SKIP_CAUSES = ['jail', 'party', 'stay'] as const;
 export const CASINO_VARIANTS = ['lucky', 'stakes'] as const;
-export const investKind = (tile: typeof TILES[number]) => tile.type === 'invest' ? tile.kind as InvestKind : null;
+export const investKind = (tile: Tile) => tile.type === 'invest' ? tile.kind : null;
 export const tileGroupIndices = {
   byTileType: (key: string) => TILES.filter((tile) => tile.type === key).map((tile) => tile.i),
   byRegion: (key: string) => TILES.filter((tile) => tile.region === key).map((tile) => tile.i),

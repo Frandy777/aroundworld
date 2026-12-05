@@ -1,4 +1,4 @@
-import { REGION_KEYS, TILES, TILE_COUNT, tileRegion, type InvestKind, type RegionKey } from '../shared/data';
+import { REGION_KEYS, TILES, TILE_COUNT, tileRegion, type InvestmentTileKind, type RegionKey } from '../shared/data';
 import { stats } from '../shared/state';
 import type { CashReason, NewsCard, NewsId } from '../shared/types';
 import type { Game } from './game';
@@ -7,8 +7,8 @@ import type { Game } from './game';
 export interface Story { card: NewsCard; run(reason: CashReason): Promise<void> }
 type NewsMeta =
   | { k: 'bankGain' | 'investIncentive' | 'jumpPlace' | 'homecoming' | 'other' }
-  | { k: 'boom'; kinds: readonly InvestKind[]; gainChance: number }
-  | { k: 'jailOwners'; kinds: readonly InvestKind[] };
+  | { k: 'boom'; kinds: readonly InvestmentTileKind[]; gainChance: number }
+  | { k: 'jailOwners'; kinds: readonly InvestmentTileKind[] };
 type Def = ((g: Game, pi: number) => Story) & { readonly meta?: NewsMeta };
 const withMeta = (meta: NewsMeta, draw: Def): Def => Object.assign(draw, { meta });
 
@@ -36,7 +36,7 @@ const repairs: Def = (g, pi) => {
 };
 
 // ---- Asset: everyone who owns a kind of investment, gaining or losing the same sum ----
-const boom = (kinds: readonly InvestKind[], up: NewsId, down: NewsId, vals: number[]): Def => withMeta({ k: 'boom', kinds, gainChance: 1 / 2 }, (g) => {
+const boom = (kinds: readonly InvestmentTileKind[], up: NewsId, down: NewsId, vals: number[]): Def => withMeta({ k: 'boom', kinds, gainChance: 1 / 2 }, (g) => {
   const gain = g.coin(), v = g.pick(vals);
   return {
     card: { category: 'asset', id: gain ? up : down, effect: { k: 'assetCash', kinds, amount: gain ? v : -v } },
@@ -177,7 +177,7 @@ const fuel: Def = (g) => ({
   card: { category: 'action', id: 'fuelSurplus', effect: fuelEffect },
   run: async () => { for (const o of g.owners(fuelEffect.kinds)) { g.moveMods[o].extraSteps = true; if (!g.silent) g.log({ k: 'fuelSurplus', player: o }); } },
 });
-const windsEffect = { k: 'shiftOwners', kinds: ['bbc', 'devil'] } as const;
+const windsEffect = { k: 'shiftOwners', kinds: ['media-organization', 'prison-island'] } as const;
 const winds: Def = (g) => ({
   card: { category: 'action', id: 'windsOfChange', effect: windsEffect },
   run: async () => {

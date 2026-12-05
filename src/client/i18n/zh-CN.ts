@@ -69,8 +69,8 @@ const investments: LocaleCatalog['investments'] = {
   'military-base': { label: '军事基地', effect: `拥有者停留于此时，可支付 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降级 1 级。` },
   chokepoint: { label: '关口', effect: `经过或停留的玩家按拥有 1 / 2 / 3 / 4 处关口支付 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者每次经过此格获得 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
-  bbc: { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
-  devil: { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
+  'media-organization': { label: '传媒机构', effect: `任意玩家触发新闻时拥有者获 ${dollars(BBC_NEWS_BONUS)}；拥有者自己触发新闻时可丢弃并重抽一次。` },
+  'prison-island': { label: '监狱岛', effect: `任意玩家入狱时拥有者获 ${dollars(DEVILS_ISLAND_JAIL_BONUS)}；拥有者自己入狱时可付 ${dollars(DEVILS_ISLAND_BAIL_FEE)} 保释免于停赛。` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {
@@ -149,7 +149,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   tiles: { label: '地块', blocks: [
     { k: 'heading', text: '投资项目' },
-    { k: 'paragraph', parts: ['包括运输公司、建筑公司、军事基地、关口、石油公司、传媒机构与监狱岛，同类型持有越多效果越强。'] },
+    { k: 'paragraph', parts: ['包括运输公司、建筑公司、军事基地、关口、石油公司、传媒机构与监狱岛，关口通行费和运输公司租金按收款方持有的同类地块数计算。'] },
     { k: 'heading', text: '公共地块' },
     { k: 'list', items: [
       [B('起点：'), START_PASS_BONUS === START_LAND_BONUS
@@ -392,7 +392,7 @@ const ui: LocaleCatalog['ui'] = {
   skip: '跳过', leave: '离开', cancel: '取消',
   howToPlay: '玩法说明', helpTooltip: '玩法说明', rulesSubtitle: 'AroundWorld 规则手册',
   news: '环球新闻', drawAgain: '重抽新闻', keep: '保留',
-  newsRedraw: '你拥有传媒机构：可保留当前新闻，或丢弃并重抽一次。', selectedRaises: '已选筹款', stillToPay: '仍需支付',
+  newsRedraw: '你持有 BBC 地块：可保留当前新闻，或丢弃并重抽一次。', selectedRaises: '已选筹款', stillToPay: '仍需支付',
   covered: '已凑齐', cost: '费用', cashLeft: '剩余现金',
   fixedDeposit: '定期存款', max: '最大', ratePerRound: '每回合利率',
   interestAtMaturity: '到期利息', orderTitle: '行动顺序', orderSubtitle: '点数最小先手',

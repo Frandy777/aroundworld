@@ -1,4 +1,4 @@
-import type { CasinoVariant, InvestKind, RegionKey } from './data';
+import type { CasinoVariant, InvestmentTileKind, RegionKey } from './data';
 
 // ---- State: what the server decides and every client mirrors (see `apply` in state.ts) ----
 export type Mode = 'limited' | 'endless';
@@ -36,7 +36,7 @@ export type NewsId =
   | 'severeCold' | 'heatWave' | 'gale' | 'heavyRain';
 export type NewsEffect =
   | { k: 'cash'; amount: number }
-  | { k: 'assetCash'; kinds: readonly InvestKind[]; amount: number }
+  | { k: 'assetCash'; kinds: readonly InvestmentTileKind[]; amount: number }
   | { k: 'collectAll'; amount: number }
   | { k: 'payAll'; amount: number }
   | { k: 'passedPlayers'; amount: number; count: number }
@@ -46,12 +46,12 @@ export type NewsEffect =
   | { k: 'extraTurn' }
   | { k: 'backward' }
   | { k: 'jumpPlace'; tile: number }
-  | { k: 'homecoming'; kinds: readonly InvestKind[]; fee: number }
-  | { k: 'shoddy'; kinds: readonly InvestKind[] }
-  | { k: 'jailOwners'; kinds: readonly InvestKind[] }
-  | { k: 'stayOwners'; kinds: readonly InvestKind[] }
-  | { k: 'extraStepsOwners'; kinds: readonly InvestKind[] }
-  | { k: 'shiftOwners'; kinds: readonly InvestKind[] }
+  | { k: 'homecoming'; kinds: readonly InvestmentTileKind[]; fee: number }
+  | { k: 'shoddy'; kinds: readonly InvestmentTileKind[] }
+  | { k: 'jailOwners'; kinds: readonly InvestmentTileKind[] }
+  | { k: 'stayOwners'; kinds: readonly InvestmentTileKind[] }
+  | { k: 'extraStepsOwners'; kinds: readonly InvestmentTileKind[] }
+  | { k: 'shiftOwners'; kinds: readonly InvestmentTileKind[] }
   | { k: 'swap' }
   | { k: 'meet' }
   | { k: 'blindDate' }

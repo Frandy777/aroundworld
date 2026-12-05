@@ -1,4 +1,4 @@
-import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestKind } from '../../shared/data';
+import { CASINO_MIN_BET, DEVILS_ISLAND_BAIL_FEE, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
 import type { BotStrategy } from '../../shared/protocol';
 import { lotValue, maxRounds } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
@@ -12,7 +12,7 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
   if (player.bankruptRound) return false;
   const { effect } = card;
   if (!effect) return (card.amount ?? 0) < 0;
-  const ownsActive = (kinds: readonly InvestKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
+  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
   }));

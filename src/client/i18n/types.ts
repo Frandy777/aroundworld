@@ -1,4 +1,4 @@
-import type { CasinoVariant, InvestKind, PublicKind, RegionKey, SpecialTileId, TileId } from '../../shared/data';
+import type { CasinoVariant, InvestmentTileKind, PublicKind, RegionKey, SpecialTileId, TileId } from '../../shared/data';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
@@ -104,7 +104,7 @@ export interface LocaleCatalog {
   ui: UiMessages;
   tiles: Record<TileId, string>;
   regions: Record<RegionKey, string>;
-  investments: Record<InvestKind, { label: string; effect: string }>;
+  investments: Record<InvestmentTileKind, { label: string; effect: string }>;
   specials: Record<SpecialTileId, string>;
   publicEffects: Record<PublicKind, string>;
   casinoEffects: Record<CasinoVariant, string>;

@@ -1,6 +1,6 @@
-import { BALANCE, BASE_CITY_PRICES, type CasinoVariant, type InvestKind, type CityTileId, type SpecialTileId } from './balance.ts';
+import { BALANCE, BASE_CITY_PRICES, type CasinoVariant, type InvestmentTileKind, type CityTileId, type SpecialTileId } from './balance.ts';
 
-export { BALANCE, DEFAULT_BALANCE, resolveBalance, type BalanceConfig, type BalanceOverride, type CasinoVariant, type CityTileId, type InvestKind, type SpecialTileId } from './balance.ts';
+export { BALANCE, DEFAULT_BALANCE, resolveBalance, type BalanceConfig, type BalanceOverride, type CasinoVariant, type CityTileId, type InvestmentTileKind, type SpecialTileId } from './balance.ts';
 
 export type RegionKey = 'oce' | 'sea' | 'chn' | 'jpk' | 'rus' | 'eeu' | 'weu' | 'nat' | 'usa' | 'cam' | 'sam' | 'afr' | 'mea' | 'cas';
 export const REGION_COLORS: Record<RegionKey, number> = {
@@ -35,7 +35,7 @@ export const {
   devilsIslandJailBonus: DEVILS_ISLAND_JAIL_BONUS, devilsIslandBailFee: DEVILS_ISLAND_BAIL_FEE, militaryStrikeFee: MILITARY_STRIKE_FEE,
 } = BALANCE.invest;
 
-export const INVEST_PRICES: Record<InvestKind, number> = BALANCE.invest.prices;
+export const INVEST_PRICES: Record<InvestmentTileKind, number> = BALANCE.invest.prices;
 
 export const MONOPOLY_RENT_BONUS = BALANCE.city.monopolyRentBonus;
 export const {
@@ -72,13 +72,13 @@ export const PUBLIC_COLORS: Record<PublicKind, number> = {
   casino: 0xb02a6b, club: 0x6a3fb5, bank: 0x3b7bd9, news: 0xe8b53a, area51: 0x2bb5c8,
 };
 
-export type InvestTileId =
+export type InvestmentTileId =
   | 'strait-of-malacca' | 'cscec' | 'china-railway' | 'west-sea-base' | 'vinci'
   | 'bbc' | 'maersk' | 'bering-strait' | 'united-airlines' | 'devils-island'
   | 'white-sands-base' | 'panama-canal' | 'pdvsa' | 'damascus-base' | 'saudi-aramco'
   | 'strait-of-hormuz';
 export type PublicTileId = 'start' | 'casino' | 'club' | 'hkex' | 'news' | 'jail' | 'bank' | 'tax' | 'lse' | 'gojail' | 'nasdaq' | 'area51';
-export type TileId = CityTileId | SpecialTileId | InvestTileId | PublicTileId;
+export type TileId = CityTileId | SpecialTileId | InvestmentTileId | PublicTileId;
 
 export type TileType = 'city' | 'special' | 'invest' | 'public';
 export const { betStep: CASINO_BET_STEP, defaultBet: CASINO_DEFAULT_BET, minBet: CASINO_MIN_BET } = BALANCE.casino;
@@ -93,20 +93,20 @@ interface TileBase {
 }
 
 export type Tile = TileBase & (
-  | { type: 'city'; kind: RegionKey; region: RegionKey; id: CityTileId }
-  | { type: 'special'; kind: RegionKey; region: RegionKey; id: SpecialTileId }
-  | { type: 'invest'; kind: InvestKind; region: null; id: InvestTileId }
+  | { type: 'city'; kind: 'city'; region: RegionKey; id: CityTileId }
+  | { type: 'special'; kind: 'special'; region: RegionKey; id: SpecialTileId }
+  | { type: 'invest'; kind: InvestmentTileKind; region: null; id: InvestmentTileId }
   | { type: 'public'; kind: PublicKind; region: null; id: PublicTileId }
 );
 
 const city = (region: RegionKey, id: CityTileId) => {
   const basePrice = BASE_CITY_PRICES[id];
   const price = BALANCE.city.priceOverrides[id] ?? Math.round((basePrice * BALANCE.city.priceScale) / 10) * 10;
-  return { type: 'city', kind: region, region, id, price, upgradeCost: Math.round(price * BALANCE.city.upgradeCostRatio), color: REGION_COLORS[region] } as const;
+  return { type: 'city', kind: 'city', region, id, price, upgradeCost: Math.round(price * BALANCE.city.upgradeCostRatio), color: REGION_COLORS[region] } as const;
 };
 const special = (region: RegionKey, id: SpecialTileId) =>
-  ({ type: 'special', kind: region, region, id, price: BALANCE.special.prices[id], upgradeCost: BALANCE.special.upgradeCosts[id], color: REGION_COLORS[region] } as const);
-const invest = (kind: InvestKind, id: InvestTileId) =>
+  ({ type: 'special', kind: 'special', region, id, price: BALANCE.special.prices[id], upgradeCost: BALANCE.special.upgradeCosts[id], color: REGION_COLORS[region] } as const);
+const invest = (kind: InvestmentTileKind, id: InvestmentTileId) =>
   ({ type: 'invest', kind, region: null, id, price: INVEST_PRICES[kind], upgradeCost: 0, color: 0x7d8aa6 } as const);
 const pub = (id: PublicTileId, variant?: CasinoVariant) => {
   const kind = id === 'hkex' || id === 'lse' || id === 'nasdaq' ? 'exchange' : id;
@@ -127,11 +127,11 @@ export const TILES: Tile[] = [
   city('rus', 'saint-petersburg'), city('eeu', 'warsaw'), city('eeu', 'prague'),
   city('eeu', 'vienna'), city('eeu', 'budapest'), pub('bank'), city('weu', 'berlin'),
   special('weu', 'zurich'), invest('construction-company', 'vinci'), city('weu', 'paris'), pub('tax'),
-  city('weu', 'madrid'), invest('bbc', 'bbc'), city('weu', 'london'), pub('lse'),
+  city('weu', 'madrid'), invest('media-organization', 'bbc'), city('weu', 'london'), pub('lse'),
   invest('transport-company', 'maersk'), city('nat', 'copenhagen'), pub('news'), city('nat', 'oslo'),
   pub('gojail'), invest('chokepoint', 'bering-strait'), city('nat', 'ottawa'), pub('nasdaq'),
   special('usa', 'new-york'), city('usa', 'washington'), invest('transport-company', 'united-airlines'),
-  city('usa', 'chicago'), invest('devil', 'devils-island'), city('usa', 'san-francisco'),
+  city('usa', 'chicago'), invest('prison-island', 'devils-island'), city('usa', 'san-francisco'),
   pub('casino', 'stakes'), special('usa', 'las-vegas'), pub('club'),
   invest('military-base', 'white-sands-base'), pub('area51'), city('cam', 'mexico-city'), city('cam', 'havana'), pub('news'),
   city('cam', 'san-jose'), invest('chokepoint', 'panama-canal'), city('sam', 'bogota'),
@@ -155,7 +155,7 @@ const regionByTile = TILES.map((_, tileIndex) => {
 export const tileRegion = (tileIndex: number): RegionKey | null => regionByTile[tileIndex] ?? null;
 
 const tileIndexById = new Map<TileId, number>();
-const tileIndicesByKind = new Map<string, number[]>();
+const tileIndicesByKind = new Map<Tile['kind'], number[]>();
 const cityIndicesByRegion = new Map<RegionKey, number[]>();
 const emptyTileIndices: readonly number[] = [];
 for (const tile of TILES) {
@@ -172,8 +172,8 @@ for (const tile of TILES) {
 }
 
 export const tileAt = (id: TileId): number => tileIndexById.get(id) ?? -1;
-export const tilesOfKind = (kind: string): readonly number[] => tileIndicesByKind.get(kind) ?? emptyTileIndices;
-export const kindAt = (kind: string) => tilesOfKind(kind)[0] ?? -1;
+export const tilesOfKind = (kind: Tile['kind']): readonly number[] => tileIndicesByKind.get(kind) ?? emptyTileIndices;
+export const kindAt = (kind: Tile['kind']) => tilesOfKind(kind)[0] ?? -1;
 export const citiesInRegion = (region: RegionKey | null): readonly number[] => (region && cityIndicesByRegion.get(region)) || emptyTileIndices;
 
 // Regular-city numbers follow one formula in the rules table.

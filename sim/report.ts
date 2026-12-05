@@ -1,4 +1,4 @@
-import { INVEST_PRICES, REGION_KEYS, TILES, type InvestKind, type RegionKey, type TileId } from '../src/shared/data.ts';
+import { INVEST_PRICES, REGION_KEYS, TILES, type InvestmentTileKind, type RegionKey, type TileId } from '../src/shared/data.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
@@ -35,14 +35,14 @@ const regionNames: Record<RegionKey, string> = {
   cam: 'Central America', sam: 'South America', afr: 'Africa',
   mea: 'Middle East', cas: 'Central Asia',
 };
-const investNames: Record<InvestKind, string> = {
+const investNames: Record<InvestmentTileKind, string> = {
   'transport-company': 'Transport Co.',
   'construction-company': 'Construction Co.',
   'military-base': 'Military Base',
   chokepoint: 'Chokepoint',
   'oil-company': 'Oil Co.',
-  bbc: 'Media',
-  devil: 'Prison Island',
+  'media-organization': 'Media Organization',
+  'prison-island': 'Prison Island',
 };
 
 const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
@@ -181,7 +181,7 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
     tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investKind: investKind(tile), ...measure([tile.i]) })),
     byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
     byRegion: keyed(REGION_KEYS, (region) => measure(tileGroupIndices.byRegion(region))),
-    byInvestKind: keyed(Object.keys(INVEST_PRICES) as InvestKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
+    byInvestKind: keyed(Object.keys(INVEST_PRICES) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestKind(kind))),
   };
 }
 
@@ -519,7 +519,7 @@ function tileSections(summary: BatchTelemetry): string[] {
       table(['Group', 'Tiles', ...TILE_HEADERS], [
         ...Object.entries(summary.byTileType).map(([key, tile]) => tileRow([heading(key), tile.tileCount], tile)),
         ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([regionNames[key as RegionKey], tile.tileCount], tile)),
-        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([investNames[key as InvestKind], tile.tileCount], tile)),
+        ...Object.entries(summary.byInvestKind).map(([key, tile]) => tileRow([investNames[key as InvestmentTileKind], tile.tileCount], tile)),
       ]),
       `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),

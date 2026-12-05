@@ -1,5 +1,5 @@
 import type { BalanceConfig, BalanceOverride } from '../src/shared/balance.ts';
-import type { CasinoVariant, InvestKind, RegionKey, TileType } from '../src/shared/data.ts';
+import type { CasinoVariant, InvestmentTileKind, RegionKey, TileType } from '../src/shared/data.ts';
 import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
 import type { VisitProbabilities } from './visits.ts';
 
@@ -271,10 +271,10 @@ export interface BatchTelemetry {
     netNonCapexPerGame: number;
     postExpansionCashDriftPerRound: number | null;
   };
-  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investKind: InvestKind | null })[];
+  tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investKind: InvestmentTileKind | null })[];
   byTileType: Record<TileType, TileBalance>;
   byRegion: Record<RegionKey, TileBalance>;
-  byInvestKind: Record<InvestKind, TileBalance>;
+  byInvestKind: Record<InvestmentTileKind, TileBalance>;
   subsystems: Subsystems;
   subsystemRates: SubsystemRates;
   subsystemsByAgent: Partial<Record<AgentSpec, Subsystems>>;

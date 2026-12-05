@@ -31,7 +31,7 @@ export const DEFAULT_BALANCE = {
     priceScale: 1, priceOverrides: {} as Partial<Record<CityTileId, number>>,
   },
   invest: {
-    prices: { 'transport-company': 2000, 'construction-company': 4000, 'military-base': 3000, chokepoint: 2000, 'oil-company': 2000, bbc: 3000, devil: 3000 },
+    prices: { 'transport-company': 2000, 'construction-company': 4000, 'military-base': 3000, chokepoint: 2000, 'oil-company': 2000, 'media-organization': 3000, 'prison-island': 3000 },
     transportCompanyRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
     oilCompanyPassBonus: 400, bbcNewsBonus: 200, devilsIslandJailBonus: 700, devilsIslandBailFee: 700, militaryStrikeFee: 500,
   },
@@ -52,7 +52,7 @@ export const DEFAULT_BALANCE = {
 
 export type BalanceConfig = typeof DEFAULT_BALANCE;
 export type SpecialTileId = keyof BalanceConfig['special']['prices'];
-export type InvestKind = keyof BalanceConfig['invest']['prices'];
+export type InvestmentTileKind = keyof BalanceConfig['invest']['prices'];
 export type CasinoVariant = keyof BalanceConfig['casino']['minBet'];
 
 type DeepPartial<T> = T extends readonly number[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;

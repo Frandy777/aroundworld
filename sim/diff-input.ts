@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { TILE_COUNT } from '../src/shared/data.ts';
-import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
+import { balanceErrorMessage, normalizeInvestmentKeys, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
 import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
 
@@ -249,6 +249,7 @@ export async function readBalanceReport(path: string): Promise<SavedBalanceDiffI
   try {
     const report: unknown = JSON.parse(await readFile(path, 'utf8'));
     validateReport(report);
+    report.summary.byInvestKind = normalizeInvestmentKeys(report.summary.byInvestKind);
     return report;
   } catch (error) {
     throw new Error(`Cannot read balance report ${path}: ${error instanceof Error ? error.message : String(error)}`);

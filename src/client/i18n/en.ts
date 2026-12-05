@@ -68,8 +68,8 @@ const investments: LocaleCatalog['investments'] = {
   'military-base': { label: 'Military Base', effect: `When the owner lands here, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 building level.` },
   chokepoint: { label: 'Chokepoint', effect: `Players passing or stopping here pay ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} when the owner holds 1 / 2 / 3 / 4 chokepoints.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} whenever they pass this tile.` },
-  bbc: { label: 'Media', effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
-  devil: { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(DEVILS_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(DEVILS_ISLAND_BAIL_FEE)} bail and skip the stay.` },
+  'media-organization': { label: 'Media Organization', effect: `Whenever anyone triggers News, owner earns ${dollars(BBC_NEWS_BONUS)}. When the owner triggers News, they may discard it and draw again.` },
+  'prison-island': { label: 'Prison Island', effect: `Whenever anyone goes to jail, owner earns ${dollars(DEVILS_ISLAND_JAIL_BONUS)}. If the owner is jailed, they may pay ${dollars(DEVILS_ISLAND_BAIL_FEE)} bail and skip the stay.` },
 };
 
 const casinoEffects: LocaleCatalog['casinoEffects'] = {
@@ -148,7 +148,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   tiles: { label: 'TILES', blocks: [
     { k: 'heading', text: 'INVESTMENTS' },
-    { k: 'paragraph', parts: ['Transport Co., Construction Co., Military Base, Chokepoints, Oil Co., Media and Prison Island. Own more of a group to make it stronger.'] },
+    { k: 'paragraph', parts: ['Transport Co., Construction Co., Military Base, Chokepoints, Oil Co., Media Organization and Prison Island. Chokepoint tolls and transport company rents scale with the number of tiles of that kind held by the owner.'] },
     { k: 'heading', text: 'PUBLIC TILES' },
     { k: 'list', items: [
       [B('START:'), START_PASS_BONUS === START_LAND_BONUS
@@ -391,7 +391,7 @@ const ui: LocaleCatalog['ui'] = {
   skip: 'SKIP', leave: 'LEAVE', cancel: 'CANCEL',
   howToPlay: 'HOW TO PLAY', helpTooltip: 'How to play', rulesSubtitle: 'AroundWorld rules',
   news: 'NEWS', drawAgain: 'DRAW AGAIN', keep: 'KEEP',
-  newsRedraw: 'You own the Media group: keep this story, or throw it away and draw again.', selectedRaises: 'Selected raises', stillToPay: 'Still to pay',
+  newsRedraw: 'You own the BBC tile: keep this story, or throw it away and draw again.', selectedRaises: 'Selected raises', stillToPay: 'Still to pay',
   covered: 'Covered', cost: 'Cost', cashLeft: 'Cash left',
   fixedDeposit: 'FIXED DEPOSIT', max: 'MAX', ratePerRound: 'Rate per round',
   interestAtMaturity: 'Interest at maturity', orderTitle: 'WHO GOES FIRST?', orderSubtitle: 'Lowest total moves first',

@@ -1,6 +1,6 @@
 import type { ModelDef } from '../../builder';
 
 export default {
-  key: 'devil',
+  key: 'devils-island',
   glb: '/models/invest/devil.glb',
 } satisfies ModelDef;
