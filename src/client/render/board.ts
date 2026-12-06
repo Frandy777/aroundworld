@@ -58,6 +58,7 @@ export function createBoard() {
     slab.position.y = (TOP - 0.8) / 2;
     slab.receiveShadow = slab.castShadow = true;
     const [code, fg] = codeOf(t), letters = new THREE.Mesh(codeGeo(code), inkMat(fg, false));
+    letters.userData.noNormal = true;
     const card = new THREE.Mesh(CARD_GEO, lodMap(backlit(toon(0xffffff), THROUGH.card), (L) => cardTex(t, L)));
     card.receiveShadow = true;
     card.position.set(CARD.x, TOP + 0.03, CARD.z);

@@ -9,12 +9,12 @@ export const memo = <A extends unknown[], R>(fn: (...a: A) => R) => { const c = 
 const tex = (w: number, h: number, draw: (f: Fill, w: number, h: number, g: CanvasRenderingContext2D) => void, repeat?: number) => pixelTexture(canvas(w, h, (g, W, H) => draw(filler(g), W, H, g)), repeat);
 
 export const sideTex = memo((L: number) => {
-  const c = [3, 4, 8][L], rows = [2, 3, 3][L], wl = [1, 2, 5][L], jp = [8, 8, 16][L], top = L === 2 ? 2 : 1;
+  const c = [3, 4, 8][L], rows = [2, 3, 3][L], wl = [1, 2, 5][L], jp = [8, 8, 16][L], top = L === 2 ? 1 : 0;
   const t = tex(texels(SZ / 2, L), texels(SLAB, L), (f, w, h) => {
-    f('#bcbcbc', 0, 0, w, h); f('#f2f2f2', 0, 0, w, 1); if (L === 2) f('#dadada', 0, 1, w, 1);
+    f('#bcbcbc', 0, 0, w, h);
     for (let r = 0; r < rows; r++) {
       const y = top + r * c;
-      f('#d2d2d2', 0, y, w, 1); f('#7c7c7c', 0, y + c - 1, w, 1);
+      f('#cecece', 0, y, w, 1); f('#7c7c7c', 0, y + c - 1, w, 1);
       for (let x = (r & 1) * (jp / 2); x < w; x += jp) f('#7c7c7c', x, y, 1, c - 1);
     }
     f('#6a6a6a', 0, h - wl, w, wl);
