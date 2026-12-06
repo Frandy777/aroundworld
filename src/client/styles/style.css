@@ -96,7 +96,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #round b { color: #fff; font: 700 var(--fs-md) / 28px var(--font); text-shadow: 2px 2px 0 var(--ink); }
 #round .of { color: var(--dim); }
 #round .badge { margin-left: 6px; align-self: center; }
-@keyframes blink { 50% { opacity: 0.5; } }
 
 /* Unified utility dock buttons (camera controls + system tools) */
 #sysbar { flex: none; width: var(--rail-w); display: flex; align-items: center; gap: 6px; padding: 0 6px; }
@@ -115,9 +114,13 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 
 #players { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 8px; }
 .pcard {
+  flex: 1; min-width: 0; container-type: inline-size;
+  display: flex; padding: 0;
+  transition: translate 0.1s steps(2);
+}
+.pcard-in {
   flex: 1; min-width: 0;
   display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
-  transition: translate 0.1s steps(2);
 }
 .pcard::after {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
@@ -160,13 +163,41 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .pcard .tags { display: flex; align-items: center; gap: 4px; flex: none; }
 .tag-dim { font: 700 var(--fs-xs) / 12px var(--font); color: #6878a3; }
 
-.pcard .cash { font: 700 var(--fs-md) / 22px var(--font); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.pcard .cash { font: 700 var(--fs-md) / 22px var(--font); color: #fff; text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .amt-short { display: none; }
 .p-stats { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.pcard .worth { display: inline-flex; align-items: center; gap: 3px; font: 500 var(--fs) / 18px var(--font); color: var(--mist); }
+.pcard .worth { display: inline-flex; align-items: center; gap: 3px; font: 500 var(--fs) / 18px var(--font); color: var(--mist); white-space: nowrap; }
 .pcard .worth .ic { vertical-align: 0; }
-.pcard .sub { display: flex; align-items: center; gap: 6px; font: 500 var(--fs) / 16px var(--font); color: var(--dim); }
+.pcard .sub { display: flex; align-items: center; gap: 6px; font: 500 var(--fs) / 16px var(--font); color: var(--dim); white-space: nowrap; }
 .pcard .sub span { display: inline-flex; align-items: center; gap: 2px; }
 .pcard .sub .ic { vertical-align: 0; opacity: 0.85; }
+
+/* Tighten side rails uniformly on narrower viewports so top utility bars stay aligned with dock panels. */
+@media (width < 1520px) {
+  :root { --rail-w: 212px; }
+  #topbar { padding: 0 8px; }
+  #sysbar { gap: 4px; padding: 0 4px; }
+  #sysbar .btn { width: 22px; height: 22px; }
+  #players { gap: 6px; }
+}
+
+@container (width < 236px) {
+  .pcard-in { gap: 7px; padding: 0 7px 0 10px; }
+  .pcard .amt-full { display: none; }
+  .pcard .amt-short { display: inline; }
+  .pcard .cash { font-size: 16px; line-height: 20px; }
+  .pcard .worth { font-size: 13px; line-height: 17px; }
+  .pcard .sub { gap: 4px; font-size: 12px; line-height: 15px; }
+}
+
+@container (width < 192px) {
+  .pcard-in { gap: 6px; padding: 0 6px 0 9px; }
+  .pcard .sub { display: none; }
+}
+
+@container (width < 168px) {
+  .pcard .p-stats { display: none; }
+}
 
 .badge {
   --ol: var(--wine); font: 700 var(--fs-xs) / 12px var(--font); padding: 1px 4px;
@@ -179,11 +210,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .badge.gold { background: var(--gold); color: var(--brown); --ol: var(--brown); }
 .badge.dim { background: var(--indigo); color: var(--dim); --ol: var(--ink); }
 
-.pcard.on::before {
-  content: ''; position: absolute; left: 50%; bottom: -16px; margin-left: -7px; width: 14px; height: 14px;
-  background: var(--spr-tri) center / contain no-repeat; image-rendering: pixelated;
-  transform: rotate(-90deg); animation: blink 0.8s steps(2) infinite;
-}
 .clock { --warn: 10s; position: absolute; left: 4px; right: 4px; bottom: -5px; height: 6px; padding: 1px; background: var(--ink); pointer-events: none; }
 .clock > i { display: block; width: var(--w); height: 100%; background: var(--cyan); animation: drain var(--t) steps(20) forwards, alarm 0.5s steps(1) calc(var(--t) - var(--warn)) infinite; }
 @keyframes drain { to { width: 0; } }
@@ -394,6 +420,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 #dev { position: fixed; left: 14px; top: 12px; width: 340px; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+:root:has(#top-hud) #dev { left: calc(14px + var(--rail-w) + 8px); top: 72px; }
 #dev .dock { display: flex; gap: 6px; touch-action: none; }
 #dev .dock .btn, #dev .field > .btn, #dev .pl-row .btn { margin: 0; }
 #dev .box { width: 100%; display: flex; flex-direction: column; max-height: calc(100vh - 120px); background: var(--bg-solid) padding-box; }

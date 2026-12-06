@@ -19,6 +19,18 @@ export function money(amount: number): string {
   return prefix + digits.slice(0, decimal + 1) + groupDigits(digits, decimal + 1, exponent) + digits.slice(exponent);
 }
 
+export function shortMoney(amount: number): string {
+  const prefix = amount < 0 ? '-$' : '$';
+  const abs = Math.abs(Math.round(amount));
+  if (abs < 1000) return prefix + abs;
+  if (abs < 1e6) {
+    const scaled = abs < 1e5 ? Math.round(abs / 100) / 10 : Math.round(abs / 1000);
+    return scaled >= 1000 ? `${prefix}1M` : `${prefix}${scaled}k`;
+  }
+  const millions = abs < 1e8 ? Math.round(abs / 1e5) / 10 : Math.round(abs / 1e6);
+  return `${prefix}${millions}M`;
+}
+
 export const signedMoney = (amount: number) => (amount > 0 ? '+' : '') + money(amount);
 export const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 export const fixedPercent = (rate: number, digits: number) => `${(rate * 100).toFixed(digits)}%`;

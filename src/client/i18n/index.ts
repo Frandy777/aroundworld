@@ -6,7 +6,7 @@ import { money, percent } from './format';
 import type { ConnectionError, Locale, LocaleCatalog } from './types';
 import { zhCN } from './zh-CN';
 
-export { fixedPercent, money, percent, signedMoney } from './format';
+export { fixedPercent, money, percent, shortMoney, signedMoney } from './format';
 export type { ConnectionError, DisconnectReason, Locale, RichPart, RichText, RuleSection, Tone } from './types';
 
 export const LOCALES: readonly { id: Locale; label: string; short: string }[] = [

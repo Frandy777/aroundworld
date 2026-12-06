@@ -8,7 +8,7 @@ import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
 import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
-import { money, signedMoney, specialValue, tileName, useLocale } from '../i18n';
+import { money, shortMoney, signedMoney, specialValue, tileName, useLocale } from '../i18n';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, SpBadge, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
@@ -115,28 +115,37 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
           focusTok(i);
         }
       }}>
-      <div className="face-wrap">
-        <Face color={p.color} />
-        {p.jail && <i className="jail-bars" title={copy.inJail} />}
-        {!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}
-      </div>
-      <div className="p-main">
-        <div className="nm">
-          <span className="pl-title">{p.name}</span>
-          <span className="tags">
-            {offline && <span className="badge dim">{copy.off}</span>}
-            {p.party && <span className="badge blue">{copy.party}</span>}
-            {p.stay && <span className="badge blue">{copy.stay}</span>}
-          </span>
+      <div className="pcard-in">
+        <div className="face-wrap">
+          <Face color={p.color} />
+          {p.jail && <i className="jail-bars" title={copy.inJail} />}
+          {!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}
         </div>
-        <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
-      </div>
-      <div className="p-stats">
-        <div className="worth" title={copy.netWorth}><Icon n="worth" />{money(s.netWorth)}</div>
-        <div className="sub">
-          <span title={copy.cities}><Icon n="city" />{s.cities}</span>
-          <span title={copy.investments}><Icon n="invest" />{s.investments}</span>
-          {s.mortgaged > 0 && <span title={copy.mortgagedTooltip}><Icon n="lock" />{s.mortgaged}</span>}
+        <div className="p-main">
+          <div className="nm">
+            <span className="pl-title" title={p.name}>{p.name}</span>
+            <span className="tags">
+              {offline && <span className="badge dim">{copy.off}</span>}
+              {p.party && <span className="badge blue">{copy.party}</span>}
+              {p.stay && <span className="badge blue">{copy.stay}</span>}
+            </span>
+          </div>
+          <div className="cash" ref={(c) => { cashEls[i] = c; }} title={money(p.cash)}>
+            <span className="amt-full">{money(v)}</span>
+            <span className="amt-short">{shortMoney(v)}</span>
+          </div>
+        </div>
+        <div className="p-stats">
+          <div className="worth" title={`${copy.netWorth} ${money(s.netWorth)}`}>
+            <Icon n="worth" />
+            <span className="amt-full">{money(s.netWorth)}</span>
+            <span className="amt-short">{shortMoney(s.netWorth)}</span>
+          </div>
+          <div className="sub">
+            <span title={copy.cities}><Icon n="city" />{s.cities}</span>
+            <span title={copy.investments}><Icon n="invest" />{s.investments}</span>
+            {s.mortgaged > 0 && <span title={copy.mortgagedTooltip}><Icon n="lock" />{s.mortgaged}</span>}
+          </div>
         </div>
       </div>
       <Clock i={i} />
