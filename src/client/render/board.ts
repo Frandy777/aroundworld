@@ -11,6 +11,7 @@ import { buildLevels, buildProps, building, defOf, flag, modelKey, modelOwner, p
 import { MISSILE_NAME } from './models/missile';
 
 const VACANT = 0xb9b2a0;
+const MORTGAGE_MASK = new THREE.Color(0x808080);
 
 const THROUGH = { floor: 0.06, plot: 0.18, card: 0.22, ink: 0.24 };
 
@@ -73,12 +74,18 @@ export function createBoard() {
     if (pad) g.add(pad);
     root.add(g);
     if (pad) { sign(bld); bake(bld); }
-    return { g, slab, card, letters, props, rocket, side, tint: [ground, card.material], pad, bld, key: '', pop: 1, redo: () => {} };
+    return { g, slab, card, letters, props, rocket, side, tint: [ground, card.material], pad, bld, key: '', mortgaged: false, pop: 1, redo: () => {} };
   });
   const liveOf = (g: THREE.Group) => { const l: THREE.Object3D[] = []; g.traverse((c) => c.userData.tick && l.push(c)); return l; };
   const live = tiles.map((o) => liveOf(o.g));
   type Plot = (typeof tiles)[number];
   const squash = (o: Plot) => { const e = 1 + 2.70158 * (o.pop - 1) ** 3 + 1.70158 * (o.pop - 1) ** 2; o.bld.scale.set(1 + (1 - e) * 0.3, Math.max(e, 0.01), 1 + (1 - e) * 0.3); };
+
+  let hov = -1, sel = -1;
+  const walls = (i: number, lit: boolean) => {
+    const c = tiles[i].side.color.set(TILES[i].color).multiplyScalar(lit ? 1.3 : 1);
+    if (tiles[i].mortgaged) c.multiply(MORTGAGE_MASK);
+  };
 
   function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }) {
     const t = TILES[i], o = tiles[i];
@@ -87,9 +94,11 @@ export function createBoard() {
     const key = st ? `${st.color}|${st.level}` : '';
     if (st && key !== o.key) { o.pop = 0; squash(o); }
     o.key = key;
+    o.mortgaged = !!st?.mortgaged;
+    walls(i, sel === i);
     freeBaked(o.bld);
     o.bld.clear();
-    o.tint.forEach((m) => m.color.set(st?.mortgaged ? 0x808080 : 0xffffff));
+    o.tint.forEach((m) => m.color.set(st?.mortgaged ? MORTGAGE_MASK : 0xffffff));
     o.letters.material = inkMat(codeOf(t)[1], !!st?.mortgaged);
     const col = st?.mortgaged ? 0x555555 : st?.color ?? VACANT;
     o.pad!.material = padMats(col);
@@ -149,8 +158,6 @@ export function createBoard() {
     r.position.set(POS[i].x, tiles[i].g.position.y + TOP + BRACKET_Y + hop, POS[i].z);
     r.children.forEach((b, k) => b.position.set((CORNERS[k][0] * S) / 2, 0, (CORNERS[k][1] * S) / 2));
   };
-  const walls = (i: number, lit: boolean) => tiles[i].side.color.set(TILES[i].color).multiplyScalar(lit ? 1.3 : 1);
-  let hov = -1, sel = -1;
   return {
     slabs: tiles.map((o) => o.slab), setOwner, rebuild, isolate,
     launcher(i: number, visible: boolean) {
