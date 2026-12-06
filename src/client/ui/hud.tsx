@@ -127,7 +127,6 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
             {offline && <span className="badge dim">{copy.off}</span>}
             {p.party && <span className="badge blue">{copy.party}</span>}
             {p.stay && <span className="badge blue">{copy.stay}</span>}
-            {p.deposit && <span className="badge green" title={copy.depositTooltip(p.deposit.principal, p.deposit.termRounds)}>{copy.depositBadge}</span>}
           </span>
         </div>
         <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>

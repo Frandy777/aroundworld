@@ -34,7 +34,7 @@ type UiLabel =
   | 'letsGo' | 'youWin' | 'gameOver' | 'mainMenu' | 'playAgain' | 'you' | 'luckyCasino'
   | 'stakesCasino' | 'luckySubtitle' | 'stakesSubtitle' | 'cashOut' | 'goToJail' | 'collect' | 'allIn' | 'pickNumber'
   | 'feelingLucky' | 'jackpotJail' | 'repeatPairJail' | 'round' | 'endlessRound' | 'paused' | 'menuTooltip' | 'inJail'
-  | 'out' | 'off' | 'party' | 'stay' | 'depositBadge' | 'netWorth' | 'cities' | 'investments'
+  | 'out' | 'off' | 'party' | 'stay' | 'netWorth' | 'cities' | 'investments'
   | 'mortgagedTooltip' | 'chooseTile' | 'hoverTile' | 'specialCityTooltip' | 'showTile' | 'tile' | 'collapseTile'
   | 'showLog' | 'log' | 'collapseLog' | 'bot' | 'jail' | 'closePortfolio' | 'cash' | 'deposit'
   | 'lots' | 'earned' | 'noProperties' | 'investmentsHeading' | 'mortgageBadge' | 'mortgageSuffix' | 'space' | 'showCard' | 'scrollLeft'
@@ -75,7 +75,6 @@ interface UiMessages extends Record<UiLabel, string> {
   casinoTotal(total: number, net: number): RichText;
   roundHeading(round: number): string;
   roundLimit(round: number): string;
-  depositTooltip(principal: number, rounds: number): string;
   portfolioDeposit(principal: number, payout: number, remainingRounds: number): string;
   spectating(round: number): string;
   spectatorCount(count: number): string;
