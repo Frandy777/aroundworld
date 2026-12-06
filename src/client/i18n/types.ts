@@ -1,4 +1,4 @@
-import type { CasinoVariant, InvestmentTileKind, PublicTileKind, RegionKey, SpecialCityTileId, TileId } from '../../shared/data';
+import type { CasinoVariant, InvestmentTileKind, PublicTileKind, RegionKey, SpecialCityTileId, TaxVariant, TileId } from '../../shared/data';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
@@ -20,7 +20,7 @@ export type RuleSection = 'goal' | 'turn' | 'cities' | 'debt' | 'tiles' | 'contr
 export type RuleBlock = { k: 'heading'; text: string } | { k: 'paragraph'; parts: RichText } | { k: 'list'; items: RichText[] };
 export interface RulePage { label: string; blocks: RuleBlock[] }
 interface CardHeading { title: string; sub: RichText; tone: number }
-export interface PickPresentation extends CardHeading { hint: string; label: string; skip?: string; summary: string }
+export interface PickPresentation extends CardHeading { hint: string; label: string; skip?: string; summary?: string }
 export interface ConfirmPresentation extends CardHeading { body: RichText; yes: string; no: string }
 export interface NoticePresentation extends CardHeading { body: RichText; label: string }
 export interface ToastPresentation { parts: RichText; tone: Tone }
@@ -31,7 +31,7 @@ type UiLabel =
   | 'viewBoard' | 'gotIt' | 'ok' | 'skip' | 'leave' | 'cancel' | 'howToPlay' | 'helpTooltip'
   | 'rulesSubtitle' | 'news' | 'drawAgain' | 'keep' | 'newsRedraw' | 'selectedRaises' | 'stillToPay' | 'covered'
   | 'cost' | 'cashLeft' | 'fixedDeposit' | 'max' | 'ratePerRound' | 'interestAtMaturity' | 'orderTitle' | 'orderSubtitle'
-  | 'letsGo' | 'orderNote' | 'youWin' | 'gameOver' | 'mainMenu' | 'playAgain' | 'you' | 'luckyCasino'
+  | 'letsGo' | 'youWin' | 'gameOver' | 'mainMenu' | 'playAgain' | 'you' | 'luckyCasino'
   | 'stakesCasino' | 'luckySubtitle' | 'stakesSubtitle' | 'cashOut' | 'goToJail' | 'collect' | 'allIn' | 'pickNumber'
   | 'feelingLucky' | 'jackpotJail' | 'repeatPairJail' | 'round' | 'endlessRound' | 'paused' | 'menuTooltip' | 'inJail'
   | 'out' | 'off' | 'party' | 'stay' | 'depositBadge' | 'netWorth' | 'cities' | 'investments'
@@ -111,6 +111,7 @@ export interface LocaleCatalog {
   specialCities: Record<SpecialCityTileId, string>;
   publicEffects: Record<PublicTileKind, string>;
   casinoEffects: Record<CasinoVariant, string>;
+  taxEffects: Record<TaxVariant, string>;
   levels: readonly [string, string, string, string];
   level(level: number): string;
   news: Record<NewsId, NewsStory>;

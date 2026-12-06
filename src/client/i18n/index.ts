@@ -61,7 +61,11 @@ export function tileEffect(tile: Tile, copy = catalog()): string {
     case 'city': return '';
     case 'special-city': return copy.specialCities[tile.id];
     case 'investment': return copy.investments[tile.kind].effect;
-    case 'public': return tile.casinoVariant ? copy.casinoEffects[tile.casinoVariant] : copy.publicEffects[tile.kind];
+    case 'public': return tile.casinoVariant
+      ? copy.casinoEffects[tile.casinoVariant]
+      : tile.taxVariant
+        ? copy.taxEffects[tile.taxVariant]
+        : copy.publicEffects[tile.kind];
   }
 }
 

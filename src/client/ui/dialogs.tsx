@@ -190,9 +190,9 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
       <div className="row"><span>{copy.cost}</span><b>{money(sum)}</b></div>
       <div className="row sum"><span>{copy.cashLeft}</span><b className={sum > r.cash ? 'bad' : ''}>{money(r.cash - sum)}</b></div>
     </div>
-  ) : (
-    <div className="row sum"><span>{view.summary}</span>{priced && <b>{money(sum)}</b>}</div>
-  );
+  ) : priced ? (
+    <div className="row sum"><span>{view.summary}</span><b>{money(sum)}</b></div>
+  ) : null;
   return (
     <Card title={view.title} sub={<RichParts parts={view.sub} />} tone={view.tone} foot={<>
       {p.optional && <Btn id="skip" onClick={() => reply(id, null)}>{view.skip}</Btn>}
@@ -284,7 +284,7 @@ export function OrderCard({ players, passes, order, close }: { players: Player[]
   }, []);
   const auto = useAuto(ready ? AUTO_CLOSE_MS : 0, close);
   return (
-    <Card title={copy.orderTitle} sub="Lowest total moves first" peek={false} auto={auto} foot={<Btn id="go" cls="primary" disabled={!ready} onClick={close}>{copy.letsGo}</Btn>}>
+    <Card title={copy.orderTitle} sub={copy.orderSubtitle} peek={false} auto={auto} foot={<Btn id="go" cls="primary" disabled={!ready} onClick={close}>{copy.letsGo}</Btn>}>
       <div className="list" id="ord">{players.map((p, i) => (
         <div className={`order-row ${tie.includes(i) ? 'tie' : ''}`} key={i}>
           <Face color={p.color} /><span className="nm" style={{ color: hex(p.color) }}>{p.name}</span>
@@ -292,7 +292,6 @@ export function OrderCard({ players, passes, order, close }: { players: Player[]
           {rank[i] !== undefined && <span className={`pill${rank[i] === 0 ? ' cyan' : ''}`}>{copy.ordinals[rank[i]]}</span>}
         </div>
       ))}</div>
-      <div className="note">{copy.orderNote}</div>
     </Card>
   );
 }
