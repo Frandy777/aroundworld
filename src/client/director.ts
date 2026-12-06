@@ -264,7 +264,7 @@ async function play(ev: Ev) {
       return;
     }
     case 'casino': if (isTabHidden()) openCasinoModal?.card.close(); else await live(showCasino(ev.view, null)); return;
-    case 'sync': send({ t: 'sync', id: ev.id }); return;
+    case 'sync': if (G.myPlayer >= 0) send({ t: 'sync', id: ev.id }); return;
     case 'ask': return ask(ev.id, ev.player, ev.prompt);
     case 'over': {
       apply(S, ev);

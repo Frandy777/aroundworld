@@ -200,6 +200,14 @@ export class Game {
 
   /** The ask a reconnecting client still has to see. */
   get openAskEvent() { return this.pending?.askEvent ?? null; }
+  get openClockEvent(): Extract<Ev, { t: 'clock' }> | null {
+    const pend = this.pending;
+    if (!pend?.deadlineAt || !Number.isFinite(pend.deadlineAt) || this.host.bot(pend.player)) return null;
+    const remainingMs = Math.max(0, pend.deadlineAt - (this.pausedAt || Date.now()));
+    // A restored question keeps its deadline, but its original duration was not stored.
+    const totalMs = pend.durationMs || (this.host.online(pend.player) ? PROMPT_TIMEOUT_MS : OFFLINE_PROMPT_TIMEOUT_MS);
+    return { t: 'clock', remainingMs, totalMs };
+  }
   get deadlineAt() { return this.pending?.deadlineAt ?? 0; }
   /** What a restart needs to bring the game back. */
   get saved(): Saved {

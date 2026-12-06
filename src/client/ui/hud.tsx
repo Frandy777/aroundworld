@@ -18,7 +18,7 @@ const investmentKindRank = new Map(Object.keys(INVESTMENT_PRICES).map((kind, ran
 
 function Topbar() {
   const { ui: copy } = useLocale();
-  const S = useGame(), last = maxRounds(S), p = useCell(paused);
+  const S = useGame(), last = maxRounds(S), p = useCell(paused), room = useCell(session).room;
   return (
     <header id="topbar" className="box">
       <div id="round">
@@ -26,6 +26,7 @@ function Topbar() {
         <b>{S.round}</b>
         <span className="of">{last === Infinity ? copy.endlessRound : copy.roundLimit(last)}</span>
         {p && <span className="badge blue">{copy.paused}</span>}
+        {room && room.spectatorCount > 0 && <span className="badge dim">{copy.spectatorCount(room.spectatorCount)}</span>}
       </div>
     </header>
   );
@@ -33,7 +34,7 @@ function Topbar() {
 
 function Sysbar() {
   const { ui: copy } = useLocale();
-  const S = useGame(), room = useCell(session).room, me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
+  const S = useGame(), me = G.myPlayer >= 0 ? S.players[G.myPlayer] : null;
   return (
     <div id="sysbar" className="box">
       <div id="camctl">
@@ -42,7 +43,7 @@ function Sysbar() {
       <i className="dock-sep" />
       <div className="tools">
         <button className="btn sm ghost" id="btn-help" title={copy.helpTooltip} onClick={() => void openRules()}><Icon n="help" /></button>
-        <button className="btn sm ghost" id="btn-menu" title={copy.menuTooltip} onClick={() => void openMenu(room!.code, leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
+        <button className="btn sm ghost" id="btn-menu" title={copy.menuTooltip} onClick={() => void openMenu(leaveRoom, me && !me.bankruptRound && !S.over ? () => send({ t: 'bankrupt' }) : undefined)}><Icon n="menu" /></button>
         <SoundBtn />
         <FullBtn />
       </div>
@@ -336,15 +337,16 @@ function Actions() {
   const { ui: copy } = useLocale();
   const S = useGame();
   const chip = useCell(lastRoll), btn = useCell(actionBtn), aside = useCell(cardsSetAside), waiting = useCell(waitingFor), who = waiting >= 0 ? S.players[waiting] : null;
-  const me = G.myPlayer, spectating = me >= 0 && !S.over && !!S.players[me].bankruptRound;
+  const me = G.myPlayer, spectating = me < 0 && !S.over, bankrupt = me >= 0 && !S.over && !!S.players[me].bankruptRound;
   return (
     <footer id="actions">
       {chip && <div className="dice-chip box"><Die v={chip[0]} /><Die v={chip[1]} /><span>= {chip[0] + chip[1]}</span></div>}
       {btn && <button className="btn big primary" onClick={btn.click}>{copy[btn.action]}{btn.spaceShortcut && <> <kbd>{copy.space}</kbd></>}</button>}
       {aside && <button className="btn big primary" onClick={() => cardsSetAside.set(false)}>{copy.showCard} <kbd>{copy.space}</kbd></button>}
-      {(spectating || who) && (
+      {(spectating || bankrupt || who) && (
         <div className="status-row">
-          {spectating && <div className="status-chip box">{copy.spectating(S.players[me].bankruptRound)}</div>}
+          {spectating && <div className="status-chip box">{copy.spectatingMode}</div>}
+          {bankrupt && <div className="status-chip box">{copy.spectating(S.players[me].bankruptRound)}</div>}
           {who && <div className="status-chip box"><RichParts parts={copy.waitingFor(waiting)} /></div>}
         </div>
       )}

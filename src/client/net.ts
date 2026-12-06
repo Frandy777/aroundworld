@@ -1,6 +1,6 @@
-import { WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, type C2S, type RoomInfo, type S2C } from '../shared/protocol';
+import { WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type C2S, type RoomInfo, type S2C } from '../shared/protocol';
 import type { Ev } from '../shared/types';
-import type { ConnectionError, DisconnectReason } from './i18n/types';
+import type { ConnectionError } from './i18n/types';
 
 // Who this tab is: kept for the life of the tab, so a reload returns to the same seat.
 const tabPlayerId = sessionStorage.getItem('pid') ?? (sessionStorage.setItem('pid', crypto.randomUUID()), sessionStorage.getItem('pid')!);
@@ -11,14 +11,14 @@ export interface Handlers {
   room(r: RoomInfo): void;
   game(m: Extract<S2C, { t: 'game' }>): void;
   ev(e: Ev[]): void;
-  end(why: DisconnectReason): void; // the connection is over for good
+  end(why: ConnectionError): void; // the connection is over for good
 }
 let on: Handlers;
 export const listen = (h: Handlers) => (on = h);
 
 const MAX_RECONNECT_ATTEMPTS = 6, PING_INTERVAL_MS = 20_000, PONG_TIMEOUT_MS = 10_000;
 let ws: WebSocket | null = null;
-let targetRoom: { code: string; name: string; dev: boolean } | null = null;
+let targetRoom: { code: string; name: string; dev: boolean; spectate: boolean } | null = null;
 let joined = false, reconnectAttempts = 0, reconnectTimer: ReturnType<typeof setTimeout> | undefined, pingInterval: ReturnType<typeof setInterval> | undefined;
 let pongTimeout: ReturnType<typeof setTimeout> | undefined;
 let resolveInitialOpen: ((err: ConnectionError | null) => void) | null = null;
@@ -29,9 +29,9 @@ export const answer = (id: number, value: unknown) => send({ t: 'answer', id, va
 export const socketReadyState = () => (ws ? ws.readyState : -1);
 
 /** Enter a room (an empty code creates one). Resolves null once in, else why not. */
-export function open(code: string, name: string, dev = devUrl): Promise<ConnectionError | null> {
+export function open(code: string, name: string, dev = devUrl, spectate = false): Promise<ConnectionError | null> {
   leave();
-  targetRoom = { code, name, dev }; joined = false; reconnectAttempts = 0;
+  targetRoom = { code, name, dev, spectate }; joined = false; reconnectAttempts = 0;
   return new Promise((res) => { resolveInitialOpen = res; connect(); });
 }
 
@@ -49,16 +49,17 @@ export function leave(code = WS_CLOSE_LEAVE) {
 
 function settle(err: ConnectionError | null) { resolveInitialOpen?.(err); resolveInitialOpen = null; }
 
-function end(why: DisconnectReason) {
-  targetRoom = null;
+function end(why: ConnectionError) {
   settle(why);
-  on.end(why);
+  leave(1000);
+  if (joined) on.end(why);
 }
 
 function connect() {
   const w = targetRoom!, q = new URLSearchParams({ pid: tabPlayerId, name: w.name });
   if (w.code) q.set('code', w.code);
   if (w.dev) q.set('dev', '1');
+  if (w.spectate) q.set('spectate', '1');
   const sock = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws?${q}`));
   sock.onopen = () => {
     clearInterval(pingInterval);
@@ -72,10 +73,10 @@ function connect() {
     if (ws !== sock) return;
     clearTimeout(pongTimeout); // anything the server says shows the link is alive (a ping is answered with an empty batch of events)
     const m = JSON.parse(e.data) as S2C;
-    if (m.t === 'room') { w.code = m.room.code; joined = true; reconnectAttempts = 0; settle(null); on.room(m.room); }
+    if (m.t === 'room') { w.code = m.room.code; w.spectate = m.room.mySeat < 0; joined = true; reconnectAttempts = 0; settle(null); on.room(m.room); }
     else if (m.t === 'game') on.game(m);
     else if (m.t === 'ev') on.ev(m.ev);
-    else { targetRoom = null; settle(m.reason); } // 'fail': the server closes the socket after it
+    else end(m.reason);
   };
   sock.onclose = (e) => lost(sock, e.code);
 }
@@ -89,6 +90,7 @@ function lost(sock: WebSocket, code: number) {
   clearTimeout(pongTimeout);
   if (!targetRoom) return;
   if (code === WS_CLOSE_REPLACED) return end('replaced');
+  if (code === WS_CLOSE_SPECTATORS_DISABLED) return end('spectators-disabled');
   if (code === 1000) return end('closed');
   if (!joined) return end('unreachable');
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return end('lost');

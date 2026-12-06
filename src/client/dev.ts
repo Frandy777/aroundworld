@@ -47,7 +47,10 @@ const hmrData: { booted?: boolean } = import.meta.hot?.data ?? {};
 export function preBoot() {
   if (hmrData.booted) return;
   const q = new URLSearchParams(location.search);
-  if (q.get('fresh') === '1' || q.get('autostart') === '1' || q.has('bots') || q.has('scenario')) sessionStorage.removeItem('room');
+  if (q.get('fresh') === '1' || q.get('autostart') === '1' || q.has('bots') || q.has('scenario')) {
+    sessionStorage.removeItem('room');
+    sessionStorage.removeItem('spectate');
+  }
   const h = num(q.get('hour'));
   if (h !== undefined) clock.stop = mod24(h);
   if (q.get('clean') === '1') stageOnly.set(true);

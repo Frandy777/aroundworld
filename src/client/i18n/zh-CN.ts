@@ -424,7 +424,7 @@ const ui: LocaleCatalog['ui'] = {
   rentHeading: '租金', specialValue: 'X', notUpgradable: '不可升级',
   group: '所属组合', unowned: '无主空地', mortgaged: '已抵押',
   joinRoom: '加入房间', createRoom: '创建房间', enterRoomCode: '输入 6 位房间号',
-  roomCapacity: '最多支持 4 名玩家', back: '返回', join: '加入',
+  roomCapacity: '最多支持 4 名玩家', back: '返回', join: '加入', spectate: '观战',
   create: '创建', roomNumber: '房间号', roomPlaceholder: '000000',
   yourName: '你的昵称', defaultName: '留空使用默认昵称', gameName: 'AroundWorld',
   // Keep English pixel logo unchanged.
@@ -434,6 +434,8 @@ const ui: LocaleCatalog['ui'] = {
   remove: '移除', copied: '已复制！', lobby: '房间大厅',
   extraPlayerNeeded: '至少需要 2 名玩家', startGame: '开始游戏', waitingHost: '等待房主开始',
   copyCode: '复制房间号', copyLink: '复制链接', gameSetup: '对局设置',
+  copySpectateLink: '复制观战链接', spectators: '观战', allow: '允许', spectatorsOff: '关闭',
+  spectatingLobby: '以观众身份加入', spectatingMode: '观战中',
   gameModeLabel: '游戏模式', roundsLabel: '总回合数', startingCash: '初始现金',
   disconnected: '连接已断开', quitTitle: '返回主菜单？', quit: '退出对局',
   quitNote: '你将放弃本局游戏，名下全部资产归还银行且无法再回到本房间。', menu: '菜单', resume: '继续游戏',
@@ -475,6 +477,7 @@ const ui: LocaleCatalog['ui'] = {
   depositTooltip: (principal, rounds) => `定期存款 ${money(principal)} · 剩余 ${rounds} 回合`,
   portfolioDeposit: (principal, payout, remainingRounds) => `定期存款 ${money(principal)}：${remainingRounds} 回合后到期返还 ${money(payout)}。`,
   spectating: (round) => `第 ${round} 回合出局 · 观战中`,
+  spectatorCount: (count) => `${count} 人观战`,
   waitingFor: (player) => m`等待 ${P(player)} 行动`,
   deedValue: (value) => `估值 ${money(value)}`,
   monopolyRent: () => m`已垄断同地区全部城市：${{ k: 'bold', text: `租金 +${percent(MONOPOLY_RENT_BONUS)}`, tone: 'gold' }}。`,
@@ -520,6 +523,7 @@ export const zhCN: LocaleCatalog = {
   log, toast: toastCopy, pick, confirm, notice, rules,
   connection: {
     'no-room': '未找到该房间', full: '房间已满', started: '游戏已经开始', busy: '暂无可用房间',
+    'spectators-disabled': '房主已关闭观战', 'spectators-full': '观战人数已满',
     cancelled: '已取消', replaced: '你已在其他标签页加入了该房间', closed: '房间已关闭',
     unreachable: '无法连接到服务器', lost: '连接已断开',
   },

@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../shared/data';
-import { BOT_STRATEGIES, DEFAULT_SETTINGS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
+import { BOT_STRATEGIES, DEFAULT_SETTINGS, MAX_SPECTATORS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
 import type { Ev, Settings } from '../shared/types';
 import { decideBotAction } from './ai/bot';
 import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
@@ -11,8 +11,10 @@ const SEAT_GRACE_MS = 30_000; // in the lobby, a seat whose player vanished is k
 const SYNC_TIMEOUT_MS = 30_000;
 const IDLE_MS = 5 * 60_000; // nobody connected for this long: the room is dissolved
 const LOBBY_MS = 20 * 60_000, OVER_MS = 10 * 60_000, LIFE_MS = 6 * 60 * 60_000; // hard deadlines, even with open tabs: waiting to start, viewing results, and the room's entire life
-const RATE_MS = 500, BURST_MS = 10_000; // a seat's `name`, `settings` and `bot` (each one is broadcast to the room): one is let through per RATE_MS, with up to BURST_MS worth of them at once; a connection that sends one over that is closed
+const RATE_MS = 500, BURST_MS = 10_000; // room updates that broadcast: one is let through per RATE_MS, with up to BURST_MS worth of them at once; a connection that sends one over that is closed
 const FRAME_MAX = 256; // the longest message a client sends (an `answer` that picks every city) is under 200 bytes: a frame over this is not from our client, and is closed before it is parsed
+const SPECTATOR_TAG = 'spectator';
+const MATCHING_PLAYER_ID_TAG = 'role:spectator';
 const DEV_ROOMS = import.meta.env.DEV; // dev rooms (the dev panel) exist in development builds only: in production `?dev=1` makes a plain room (the panel's commands grow the tape without limit)
 
 interface Seat {
@@ -25,7 +27,7 @@ interface PendingSync { id: number; waiting: Set<string>; deadlineAt: number; re
 // What is written to storage of a room (see `save`), under two keys. 'room': the room, and what the turn in progress has taken so far (it changes at every step). 'ckpt': how that turn began (it changes once a turn, and it
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
 const ROOM_SCHEMA_VERSION = 2;
-interface Stored { schemaVersion: number; code: string; hostPlayerId: string; dev: boolean; settings: Settings; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
+interface Stored { schemaVersion: number; code: string; hostPlayerId: string; dev: boolean; settings: Settings; allowSpectators?: boolean; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
 
 const cleanName = (raw: string, seat: number) => Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, NAME_MAX).join('').trim() || PLAYER_DEFS[seat].name;
 // A taken name gets ' 2', ' 3', ... — the smallest free number, compared case-insensitively; the base is cut so the suffix still fits NAME_MAX.
@@ -48,6 +50,7 @@ export class Room extends DurableObject<Env> implements Host {
   private hostPlayerId = '';
   dev = false; // a dev room (made with ?dev=1, in development only: see DEV_ROOMS): its roll question takes the commands of the dev panel (see `Host`)
   private settings: Settings = { ...DEFAULT_SETTINGS };
+  private allowSpectators = true;
   private game: Game | null = null;
   private nextSyncId = 0;
   private pendingSync: PendingSync | null = null;
@@ -79,6 +82,7 @@ export class Room extends DurableObject<Env> implements Host {
       if (room.dev && !DEV_ROOMS) return this.dissolve(); // a dev room that storage holds from before they were shut off in production: it ends here
       this.lastSavedRoomJson = json;
       Object.assign(this, room);
+      this.allowSpectators = room.allowSpectators ?? true;
       const now = Date.now();
       this.lifetimeExpiresAt ||= now + LIFE_MS; // old rooms have no creation time: grant one bounded lifetime on their first wake
       if (!game) this.stageExpiresAt ||= now + LOBBY_MS;
@@ -92,7 +96,9 @@ export class Room extends DurableObject<Env> implements Host {
           g.dispose();
           this.clearSync();
           g = this.game = new Game(this, checkpoint);
-          this.seats.forEach((s) => this.snapshot(s)); // whoever is still connected saw the turn go on: back to where it began (the events of the new run follow)
+          // Whoever saw the turn go on goes back to its checkpoint before the events of the new run.
+          for (const s of this.seats) for (const ws of this.seatConns(s.playerId)) this.snapshot(ws, s.playerIndex);
+          for (const ws of this.spectatorConns()) this.snapshot(ws, -1);
           g.run(true).catch((e) => console.error('game-crash', e));
         }
         for (const s of this.seats) if (s.left) g.forfeit(s.playerIndex);
@@ -115,11 +121,11 @@ export class Room extends DurableObject<Env> implements Host {
   save() {
     if (!this.code) return; // dissolved: nothing is kept
     if (this.game?.S.over) this.stageExpiresAt ||= Date.now() + OVER_MS;
-    const { code, hostPlayerId, dev, settings, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync } = this, saved = this.game?.saved;
+    const { code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync } = this, saved = this.game?.saved;
     if (pendingSync || this.game?.openAskEvent || this.game?.S.over) this.releasedSync = null;
     const storedSync = pendingSync ? { id: pendingSync.id, waiting: [...pendingSync.waiting], deadlineAt: pendingSync.deadlineAt } : this.releasedSync;
     if (saved && saved.checkpoint !== this.lastSavedCheckpoint) this.ctx.storage.kv.put('ckpt', JSON.stringify((this.lastSavedCheckpoint = saved.checkpoint))); // a checkpoint is never changed, only replaced (see `Game.mark`): it is written when it is a new one
-    const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, code, hostPlayerId, dev, settings, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
+    const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
       game: saved && { tape: saved.tape, deadlineAt: saved.deadlineAt, consecutiveTimeouts: saved.consecutiveTimeouts, pausedAt: saved.pausedAt, concededPlayers: saved.concededPlayers } } satisfies Stored);
     if (json !== this.lastSavedRoomJson) this.ctx.storage.kv.put('room', (this.lastSavedRoomJson = json));
     const at = Math.min(lifetimeExpiresAt, ...[idleDissolveAt, stageExpiresAt, this.game?.pausedAt ? 0 : this.game?.deadlineAt ?? 0,
@@ -133,6 +139,7 @@ export class Room extends DurableObject<Env> implements Host {
     if (this.code) return false;
     this.code = code;
     this.dev = dev && DEV_ROOMS;
+    this.allowSpectators = true;
     const now = Date.now();
     this.idleDissolveAt = now + IDLE_MS; // nobody is connected yet: if nobody comes, the room must not stay for ever
     this.lifetimeExpiresAt = now + LIFE_MS;
@@ -142,16 +149,27 @@ export class Room extends DurableObject<Env> implements Host {
 
   async fetch(req: Request): Promise<Response> {
     const q = new URL(req.url).searchParams, playerId = q.get('pid') ?? '';
-    for (const old of this.conns(playerId)) old.close(WS_CLOSE_REPLACED, 'replaced'); // the new connection of a player replaces their old one
+    const spectating = q.get('spectate') === '1' && !this.seats.some((s) => s.playerId === playerId && !s.left);
+    for (const old of this.conns(playerId)) {
+      // A lookup for the literal player id 'spectator' also finds the room's spectator group.
+      if (playerId === SPECTATOR_TAG && this.isSpectatorWs(old) && !this.ctx.getTags(old).includes(MATCHING_PLAYER_ID_TAG)) continue;
+      old.close(WS_CLOSE_REPLACED, 'replaced');
+    }
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server, [playerId.slice(0, 64)]); // the connection is tagged with its player's id (cut short, so that a bad one is turned away by `join` instead of throwing here)
-    this.join(server, playerId, q.get('name') ?? '');
-    this.save();
+    const tags = [playerId.slice(0, 64)]; // cut short so a bad id is turned away by `join` instead of throwing here
+    if (spectating) tags.push(playerId === SPECTATOR_TAG ? MATCHING_PLAYER_ID_TAG : SPECTATOR_TAG);
+    this.ctx.acceptWebSocket(server, tags);
+    if (spectating) this.joinSpectator(server, playerId);
+    else {
+      this.join(server, playerId, q.get('name') ?? '');
+      this.save();
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   // ---- Events from the runtime ----
   webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    if ((typeof raw === 'string' ? raw.length : raw.byteLength) > FRAME_MAX) return ws.close(1009, 'frame-too-large');
     const s = this.seatOf(ws);
     if (s) this.onMessage(ws, s, raw); // what a message changes is written by what changes it (`changed`, or the game when it waits again): one that changes nothing writes nothing
   }
@@ -209,7 +227,7 @@ export class Room extends DurableObject<Env> implements Host {
   private pruneSyncWaiters() {
     const waiting = this.pendingSync?.waiting;
     if (!waiting) return;
-    for (const playerId of waiting) if (!this.conns(playerId).length) waiting.delete(playerId);
+    for (const playerId of waiting) if (!this.seatConns(playerId).length) waiting.delete(playerId);
     if (!waiting.size) this.releaseSync();
   }
   private clearSync() {
@@ -223,37 +241,70 @@ export class Room extends DurableObject<Env> implements Host {
     return seat.bot === true ? 'rational' : seat.bot;
   }
   private conns(playerId?: string) { return this.ctx.getWebSockets(playerId).filter((w) => w.readyState === WebSocket.OPEN); } // a closing one may still be listed
-  private isSeatOnline(seat: Seat) { return !!seat.bot || this.conns(seat.playerId).length > 0; }
-  private seatOf(ws: WebSocket) { const [playerId] = this.ctx.getTags(ws); return this.seats.find((s) => s.playerId === playerId); }
+  private spectatorConns() { return this.conns(SPECTATOR_TAG).filter((ws) => this.isSpectatorWs(ws)); }
+  private isSpectatorWs(ws: WebSocket) {
+    const tags = this.ctx.getTags(ws);
+    return tags.length > 1 && tags.includes(SPECTATOR_TAG); // a player's id can itself be the spectator tag
+  }
+  private seatConns(playerId: string) { return this.conns(playerId).filter((ws) => !this.isSpectatorWs(ws)); }
+  private isSeatOnline(seat: Seat) { return !!seat.bot || (!seat.left && this.seatConns(seat.playerId).length > 0); }
+  private seatOf(ws: WebSocket) {
+    if (this.isSpectatorWs(ws)) return undefined;
+    const [playerId] = this.ctx.getTags(ws);
+    return this.seats.find((s) => s.playerId === playerId && !s.left);
+  }
+  private sendWs(ws: WebSocket, msg: S2C | string) {
+    const raw = typeof msg === 'string' ? msg : JSON.stringify(msg);
+    try { ws.send(raw); } catch { /* the socket is closing: its close event follows */ }
+  }
   private send(seat: Seat, msg: S2C | string) {
     const raw = typeof msg === 'string' ? msg : JSON.stringify(msg);
-    for (const w of this.conns(seat.playerId)) {
-      try { w.send(raw); } catch { /* the socket is closing: its close event follows */ }
-    }
+    for (const ws of this.seatConns(seat.playerId)) this.sendWs(ws, raw);
   }
-  private flush() {
+  private flush(joiningSpectator?: WebSocket) {
     if (!this.queuedEventJson.length) return;
     const msg = `{"t":"ev","ev":[${this.queuedEventJson.join(',')}]}`;
     this.queuedEventJson = [];
     this.seats.forEach((s) => this.send(s, msg));
+    for (const ws of this.spectatorConns()) if (ws !== joiningSpectator) this.sendWs(ws, msg);
   }
-  private info(seat: Seat): RoomInfo {
+  private info(mySeat: number): RoomInfo {
     return {
-      code: this.code, settings: this.settings, started: !!this.game, mySeat: seat.seat, dev: this.dev,
+      code: this.code, settings: this.settings, started: !!this.game, mySeat, dev: this.dev,
+      allowSpectators: this.allowSpectators, spectatorCount: this.spectatorConns().length,
       seats: [...this.seats].sort((a, b) => a.seat - b.seat).map((x) => {
         const botStrategy = this.botStrategyOf(x);
         return { seat: x.seat, name: x.name, online: this.isSeatOnline(x), host: x.playerId === this.hostPlayerId, bot: !!botStrategy, ...(botStrategy ? { botStrategy } : {}), playerIndex: x.playerIndex };
       }),
     };
   }
-  private broadcastRoom() { this.seats.forEach((s) => this.send(s, { t: 'room', room: this.info(s) })); }
-  /** A seat or the settings changed: tell the room, and write it down. */
+  private broadcastRoom() {
+    const room = this.info(-1);
+    for (const s of this.seats) this.send(s, { t: 'room', room: { ...room, mySeat: s.seat } });
+    const spectatorMessage = JSON.stringify({ t: 'room', room } satisfies S2C);
+    for (const ws of this.spectatorConns()) this.sendWs(ws, spectatorMessage);
+  }
+  /** Tell the room what changed, and write it down. */
   private changed() { this.broadcastRoom(); this.save(); }
   /** Where the game stands, for a client with nothing to go by: one that joined or came back, or one whose turn has just started over (see `restore`). */
-  private snapshot(seat: Seat) { if (this.game) this.send(seat, { t: 'game', myPlayer: seat.playerIndex, state: this.game.S, openAsk: this.game.openAskEvent, paused: !!this.game.pausedAt }); }
-  private fail(ws: WebSocket, reason: Fail) {
-    ws.send(JSON.stringify({ t: 'fail', reason } satisfies S2C));
-    ws.close(1000, reason);
+  private snapshot(ws: WebSocket, myPlayer: number) {
+    if (this.game) this.sendWs(ws, { t: 'game', myPlayer, state: this.game.S, openAsk: this.game.openAskEvent, paused: !!this.game.pausedAt });
+  }
+  private fail(ws: WebSocket, reason: Fail, closeCode = 1000) {
+    this.sendWs(ws, { t: 'fail', reason });
+    ws.close(closeCode, reason);
+  }
+
+  private joinSpectator(ws: WebSocket, playerId: string) {
+    if (!this.code) return this.fail(ws, 'no-room');
+    if (!PLAYER_ID_RE.test(playerId)) return ws.close(1008, 'invalid-player-id');
+    if (!this.allowSpectators) return this.fail(ws, 'spectators-disabled');
+    if (this.spectatorConns().length > MAX_SPECTATORS) return this.fail(ws, 'spectators-full');
+    this.flush(ws); // the snapshot already contains these events
+    this.broadcastRoom();
+    this.snapshot(ws, -1);
+    const clock = this.game?.openClockEvent;
+    if (clock) this.sendWs(ws, { t: 'ev', ev: [clock] });
   }
 
   // ---- Seats ----
@@ -272,12 +323,13 @@ export class Room extends DurableObject<Env> implements Host {
     this.flush(); // what the others have been told is what the snapshot below contains
     this.pendingSync?.waiting.delete(playerId); // the snapshot brings this client straight to the barrier
     this.presence();
-    this.snapshot(s);
+    this.snapshot(ws, s.playerIndex);
   }
 
   private onClose(ws: WebSocket, code: number) {
+    if (this.isSpectatorWs(ws)) return this.broadcastRoom();
     const s = this.seatOf(ws);
-    if (s && !s.left && !this.isSeatOnline(s)) { // not a seat that has left already, nor a connection that a newer one of the same player replaced
+    if (s && !this.isSeatOnline(s)) { // a connection that a newer one of the same player replaced has no change in presence
       if (code === WS_CLOSE_LEAVE) this.leave(s); else this.presence();
     }
     this.save();
@@ -317,6 +369,7 @@ export class Room extends DurableObject<Env> implements Host {
     this.hostPlayerId = '';
     this.dev = false;
     this.settings = { ...DEFAULT_SETTINGS };
+    this.allowSpectators = true;
     this.code = '';
     this.idleDissolveAt = 0;
     this.lifetimeExpiresAt = this.stageExpiresAt = 0;
@@ -327,7 +380,7 @@ export class Room extends DurableObject<Env> implements Host {
   }
 
   // ---- Messages ----
-  /** Is this seat sending `name`, `settings` or `bot` faster than the pace allows? Each message makes the whole room a broadcast. A seat may run BURST_MS ahead of its pace; a message dropped for being over is not charged. */
+  /** A seat may run BURST_MS ahead of its broadcast pace. A message dropped for being over is not charged. */
   private isRateLimited(seat: Seat) {
     const now = Date.now(), due = Math.max(this.nextAllowedMessageAt.get(seat) ?? 0, now);
     if (due - now > BURST_MS) return true;
@@ -336,11 +389,10 @@ export class Room extends DurableObject<Env> implements Host {
   }
 
   private onMessage(ws: WebSocket, seat: Seat, raw: string | ArrayBuffer) {
-    if ((typeof raw === 'string' ? raw.length : raw.byteLength) > FRAME_MAX) return ws.close(1009, 'frame-too-large');
     let msg: C2S;
     try { msg = JSON.parse(String(raw)); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
-    if ((msg.t === 'name' || msg.t === 'settings' || msg.t === 'bot') && this.isRateLimited(seat)) return ws.close(1008, 'rate-limited');
+    if ((msg.t === 'name' || msg.t === 'settings' || msg.t === 'bot' || msg.t === 'allowSpectators') && this.isRateLimited(seat)) return ws.close(1008, 'rate-limited');
     const isHost = seat.playerId === this.hostPlayerId;
     switch (msg.t) {
       case 'name':
@@ -355,6 +407,13 @@ export class Room extends DurableObject<Env> implements Host {
         this.changed();
         break;
       }
+      case 'allowSpectators':
+        if (!isHost || typeof msg.allow !== 'boolean' || this.allowSpectators === msg.allow) return;
+        this.allowSpectators = msg.allow;
+        // Give spectators the reason even when the transport delays the close handshake.
+        if (!msg.allow) for (const ws of this.spectatorConns()) this.fail(ws, 'spectators-disabled', WS_CLOSE_SPECTATORS_DISABLED);
+        this.changed();
+        break;
       case 'bot': {
         const { seat: seatIndex, strategy } = msg, occupant = this.seats.find((x) => x.seat === seatIndex);
         if (this.game || !isHost || !Number.isInteger(seatIndex) || seatIndex < 0 || seatIndex >= MAX_PLAYERS || (occupant && !occupant.bot)) return;

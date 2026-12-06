@@ -21,7 +21,9 @@ export default {
 
     // Joining: the room is its code. Creating: draw codes until a free one is claimed.
     const code = url.searchParams.get('code');
-    if (code) return CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(req) : new Response('invalid-room-code', { status: 400 });
+    if (code || url.searchParams.get('spectate') === '1') {
+      return code && CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(req) : new Response('invalid-room-code', { status: 400 });
+    }
     for (let k = 0; k < 8; k++) {
       const fresh = randomCode(), room = env.ROOM.getByName(fresh);
       if (await room.create(fresh, url.searchParams.get('dev') === '1')) return room.fetch(req);

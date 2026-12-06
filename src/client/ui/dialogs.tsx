@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { CASINO_BET_STEP, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, PLAYER_DEFS, PUBLIC_COLORS, TILES, depositInterest, depositRate, maxLevel, type Tile } from '../../shared/data';
-import { AUTO_CLOSE_MS } from '../../shared/protocol';
+import { AUTO_CLOSE_MS, type RoomInfo } from '../../shared/protocol';
 import { canPick } from '../../shared/state';
 import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
 import { reply } from '../asks';
 import { playCasinoResult, playCasinoTick, playGameOver, playNewsSpin, playOrderReady, playOrderTick, playUiStep } from '../audio';
+import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
-import { G, autoFocus, cardsSetAside, fullscreen, paused, state, useCell, type Cell } from '../store';
+import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCell, type Cell } from '../store';
 import { fixedPercent, money, signedMoney, tileName, useLocale, type RuleSection } from '../i18n';
 import { Die, Face, Flag, Icon, LangRow, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
 import { TileBody } from './tile';
@@ -32,6 +33,36 @@ export function Card({ title, sub = '', tone = 0x333b66, ink = '#fff', cls = '',
 export const Btn = ({ id, cls = '', disabled, onClick, children }: { id: string; cls?: string; disabled?: boolean; onClick(): void; children: ReactNode }) => (
   <button className={`btn ${cls}`} data-id={id} disabled={disabled} onClick={onClick}>{children}</button>
 );
+export function CopyBtn({ id, text, children }: { id: string; text: string; children: string }) {
+  const { ui: copy } = useLocale();
+  const [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copyToClipboard = async () => {
+    await navigator.clipboard.writeText(text);
+    setDone(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setDone(false), 1500);
+  };
+  return <Btn id={id} cls="sm" onClick={() => void copyToClipboard()}>{done ? copy.copied : children}</Btn>;
+}
+export function CopySpectateLink({ code }: { code: string }) {
+  const { ui: copy } = useLocale();
+  return <CopyBtn id="spectate-link" text={`${location.origin}/?room=${code}&spectate=1`}>{copy.copySpectateLink}</CopyBtn>;
+}
+export function SpectatorsRow({ room, host }: { room: RoomInfo; host: boolean }) {
+  const { ui: copy } = useLocale(), { allowSpectators, spectatorCount } = room;
+  return (
+    <div className="row opt">
+      <span>{copy.spectators}{spectatorCount > 0 && <small className="badge dim">{copy.spectatorCount(spectatorCount)}</small>}</span>
+      {host
+        ? <div className="seg" role="group" aria-label={copy.spectators}>
+          <button className={allowSpectators ? 'on' : ''} aria-pressed={allowSpectators} onClick={() => send({ t: 'allowSpectators', allow: true })}>{copy.allow}</button>
+          <button className={allowSpectators ? '' : 'on'} aria-pressed={!allowSpectators} onClick={() => send({ t: 'allowSpectators', allow: false })}>{copy.spectatorsOff}</button>
+        </div>
+        : <b>{allowSpectators ? copy.allow : copy.spectatorsOff}</b>}
+    </div>
+  );
+}
 export function Check({ label, on }: { label: string; on: Cell<boolean> }) {
   const v = useCell(on);
   return <div className={`item ${v ? 'sel' : ''}`} onClick={() => on.set(!v)}><span className="check" /><span className="grow">{label}</span></div>;
@@ -276,7 +307,7 @@ export function ResultsCard({ rank, close }: { rank: RankRow[]; close(v: 'menu' 
   return (
     <Card title={myRank === 0 ? copy.youWin : copy.gameOver} sub={sub} cls="wide" tone={0xb8860b} foot={<>
       <Btn id="menu" onClick={() => close('menu')}>{copy.mainMenu}</Btn>
-      <Btn id="again" cls="primary" onClick={() => close('again')}>{copy.playAgain}</Btn>
+      {G.myPlayer >= 0 && <Btn id="again" cls="primary" onClick={() => close('again')}>{copy.playAgain}</Btn>}
     </>}>
       <div className="podium">{pod.map(({ r, k }) => (
         <div className="pod" key={k}>
@@ -425,13 +456,15 @@ export function AlertCard(props: { title: string; text: string; close(): void } 
   );
 }
 
-export function MenuCard({ room, quit, bankrupt, close, openRules, confirm }: {
-  room: string; quit(): void; bankrupt?(): void; close(): void; openRules(): Promise<string>; confirm(action: MenuAction): Promise<boolean>;
+export function MenuCard({ quit, bankrupt, close, openRules, confirm }: {
+  quit(): void; bankrupt?(): void; close(): void; openRules(): Promise<string>; confirm(action: MenuAction): Promise<boolean>;
 }) {
   const { ui: copy } = useLocale();
+  const room = useCell(session).room;
+  const host = room?.seats.some((s) => s.seat === room.mySeat && s.host) ?? false;
   const onQuit = bankrupt ? () => void confirm('quit').then((yes) => { if (yes) { close(); quit(); } }) : () => { close(); quit(); };
   return (
-    <Card title={copy.menu} sub={copy.room(room)} dismiss="resume" foot={<>
+    <Card title={copy.menu} sub={room && copy.room(room.code)} dismiss="resume" foot={<>
       {!bankrupt && <Btn id="quit" onClick={onQuit}>{copy.quit}</Btn>}
       <Btn id="rules" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
       <Btn id="resume" cls="primary" onClick={close}>{copy.resume}</Btn>
@@ -440,6 +473,11 @@ export function MenuCard({ room, quit, bankrupt, close, openRules, confirm }: {
       <LangRow />
       <Check label={copy.autoFocus} on={autoFocus} />
       {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
+      {room?.allowSpectators && <div className="invite">
+        <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
+        <CopySpectateLink code={room.code} />
+      </div>}
+      {room && host && <SpectatorsRow room={room} host />}
       {bankrupt && <>
         <div className="grp">{copy.forfeit}</div>
         <div className="pl-row">

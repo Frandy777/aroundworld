@@ -8,7 +8,7 @@ import { money, useLocale, type ConnectionError } from '../i18n';
 import { PAL, hex, logo } from '../render/art';
 import { fullscreen, session, useCell } from '../store';
 import { Face, FullBtn, Icon, LangBtn, LangRow, Slider, SoundBtn, VolumeRow } from './bits';
-import { Btn, Card, Check } from './dialogs';
+import { Btn, Card, Check, CopyBtn, CopySpectateLink, SpectatorsRow } from './dialogs';
 import { openRules } from './open';
 
 const P = PAL;
@@ -26,25 +26,26 @@ function Banner({ text, i }: { text: string; i: number }) {
 }
 
 function takeInvite() {
-  const url = new URL(location.href), code = url.searchParams.get('room');
-  if (code === null) return '';
+  const url = new URL(location.href), code = url.searchParams.get('room'), spectate = url.searchParams.get('spectate');
+  if (code === null && spectate === null) return null;
   url.searchParams.delete('room');
+  url.searchParams.delete('spectate');
   history.replaceState(history.state, '', url);
-  return CODE_RE.test(code) ? code : '';
+  return code && CODE_RE.test(code) ? { code, spectate: spectate === '1' } : null;
 }
 
 const NAME_KEY = 'name';
 
-function RoomCard({ join, invite, back }: { join: boolean; invite: string; back(): void }) {
+function RoomCard({ join, invite, initialError, back }: { join: boolean; invite: string; initialError: ConnectionError | null; back(): void }) {
   const { ui: copy, connection } = useLocale();
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState<ConnectionError | null>(null), [busy, setBusy] = useState(false);
+  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState(initialError), [busy, setBusy] = useState(false);
   const ok = !busy && (!join || CODE_RE.test(code));
-  const go = async () => {
+  const go = async (spectate = false) => {
     if (!ok) return;
     setBusy(true);
     setError(null);
-    localStorage.setItem(NAME_KEY, name);
-    const err = await enter(join ? code : '', name);
+    if (!spectate) localStorage.setItem(NAME_KEY, name);
+    const err = await enter(join ? code : '', spectate ? '' : name, undefined, spectate);
     setBusy(false);
     if (err) setError(err);
   };
@@ -52,6 +53,7 @@ function RoomCard({ join, invite, back }: { join: boolean; invite: string; back(
   return (
     <Card title={join ? copy.joinRoom : copy.createRoom} sub={join ? (invite ? copy.joiningRoom(invite) : copy.enterRoomCode) : copy.roomCapacity} dismiss="back" foot={<>
       <Btn id="back" onClick={back}>{copy.back}</Btn>
+      {join && <Btn id="spectate" disabled={!ok} onClick={() => void go(true)}>{copy.spectate}</Btn>}
       <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{join ? copy.join : copy.create}</Btn>
     </>}>
       {join && (
@@ -81,17 +83,29 @@ function SettingsCard({ back }: { back(): void }) {
 export function Title() {
   const { ui: copy } = useLocale();
   const { view } = useCell(session);
-  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | 'settings' | null>(invite ? 'join' : null);
-  const back = () => { setDialog(null); setInvite(''); };
+  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | 'settings' | null>(invite && !invite.spectate ? 'join' : null);
+  const [inviteError, setInviteError] = useState<ConnectionError | null>(null);
+  const joiningSpectator = !!invite?.spectate && !inviteError;
+  const back = () => { setDialog(null); setInvite(null); setInviteError(null); };
   useEffect(() => { if (view !== 'title') back(); }, [view]);
+  useEffect(() => {
+    if (view !== 'title' || !invite?.spectate) return;
+    let active = true;
+    void enter(invite.code, '', undefined, true).then((err) => {
+      if (!active) return;
+      if (err) { setInviteError(err); setDialog('join'); }
+      else setInvite(null);
+    });
+    return () => { active = false; };
+  }, [invite, view]);
   return (
     <>
       <section id="title" className="screen">
         <h1 className="logo" aria-label={copy.gameName}><Banner text={copy.logoAround} i={0} /><Banner text={copy.logoWorld} i={1} /></h1>
         {view === 'title' && (
           <nav className="menu">
-            <button className="btn primary big" onClick={() => setDialog('create')}>{copy.createRoom}</button>
-            <button className="btn big" onClick={() => setDialog('join')}>{copy.joinRoom}</button>
+            <button className="btn primary big" disabled={joiningSpectator} onClick={() => setDialog('create')}>{copy.createRoom}</button>
+            <button className="btn big" disabled={joiningSpectator} onClick={() => setDialog('join')}>{copy.joinRoom}</button>
             <div className="menu-row">
               <button className="btn" onClick={() => void openRules()}>{copy.howToPlay}</button>
               <button className="btn" onClick={() => setDialog('settings')}>{copy.settings}</button>
@@ -103,7 +117,7 @@ export function Title() {
       </section>
       <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
       {view === 'title' && dialog === 'settings' && <SettingsCard back={back} />}
-      {view === 'title' && (dialog === 'create' || dialog === 'join') && <RoomCard join={dialog === 'join'} invite={invite} back={back} />}
+      {view === 'title' && (dialog === 'create' || dialog === 'join') && <RoomCard join={dialog === 'join'} invite={invite?.code ?? ''} initialError={inviteError} back={back} />}
     </>
   );
 }
@@ -146,18 +160,6 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
       {bots && s.bot && toggle(copy.remove)}
     </div>
   );
-}
-
-function CopyBtn({ id, text, children }: { id: string; text: string; children: string }) {
-  const { ui: copy } = useLocale();
-  const [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const copyToClipboard = async () => {
-    await navigator.clipboard.writeText(text);
-    setDone(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setDone(false), 1500);
-  };
-  return <Btn id={id} cls="sm" onClick={() => void copyToClipboard()}>{done ? copy.copied : children}</Btn>;
 }
 
 const GAME_MODES = ['limited', 'endless'] as const;
@@ -207,11 +209,11 @@ export function Lobby() {
   const { ui: copy, modes } = useLocale();
   const room = useCell(session).room, flushRounds = useRef<() => void>(undefined);
   if (!room) return null;
-  const { seats, settings } = room, host = !!seats.find((s) => s.seat === room.mySeat)?.host;
+  const { seats, settings } = room, spectating = room.mySeat < 0, host = !spectating && !!seats.find((s) => s.seat === room.mySeat)?.host;
   const put = (s: Partial<Settings>) => send({ t: 'settings', settings: { ...settings, ...s } });
   const start = () => { flushRounds.current?.(); send({ t: 'start' }); };
   return (
-    <Card title={copy.lobby} cls="wide lobby" peek={false} foot={<>
+    <Card title={copy.lobby} sub={spectating ? copy.spectatingLobby : undefined} cls="wide lobby" peek={false} foot={<>
       <Btn id="rules" cls="peek" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
       <Btn id="leave" onClick={leaveRoom}>{copy.leave}</Btn>
       {host
@@ -223,6 +225,7 @@ export function Lobby() {
         <b className="code">{room.code}</b>
         <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
         <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
+        {room.allowSpectators && <CopySpectateLink code={room.code} />}
       </div>
       <div className="grp">{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</div>
       <div className="rows">
@@ -243,6 +246,7 @@ export function Lobby() {
           </div>
         )}
         <div className="row opt"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
+        <SpectatorsRow room={room} host={host} />
       </div>
     </Card>
   );

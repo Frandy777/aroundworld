@@ -41,10 +41,11 @@ type UiLabel =
   | 'scrollRight' | 'special' | 'widerScreen' | 'widerScreenNote' | 'fullscreenButton' | 'fullscreenKey' | 'rollDice' | 'endTurn'
   | 'exitFullscreenTooltip' | 'fullscreenTooltip' | 'muteSound' | 'unmuteSound' | 'soundVolume' | 'mute' | 'publicTile' | 'price'
   | 'upgrade' | 'lotValue' | 'levelHeading' | 'rentHeading' | 'specialValue' | 'notUpgradable' | 'group' | 'unowned'
-  | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'roomCapacity' | 'back' | 'join' | 'create'
+  | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'roomCapacity' | 'back' | 'join' | 'spectate' | 'create'
   | 'roomNumber' | 'roomPlaceholder' | 'yourName' | 'defaultName' | 'gameName' | 'logoAround' | 'logoWorld'
   | 'titleHint' | 'version' | 'waitingPlayer' | 'addBot' | 'host' | 'offline' | 'remove' | 'copied'
   | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'gameModeLabel'
+  | 'copySpectateLink' | 'spectators' | 'allow' | 'spectatorsOff' | 'spectatingLobby' | 'spectatingMode'
   | 'roundsLabel' | 'startingCash' | 'disconnected' | 'quitTitle' | 'quit' | 'quitNote' | 'menu' | 'resume'
   | 'autoFocus' | 'fullscreen' | 'forfeit' | 'bankruptTitle' | 'bankrupt' | 'bankruptNote' | 'preview' | 'previewInvalid'
   | 'devFocus' | 'devStrike' | 'devLook' | 'devStageOnly' | 'devCamera' | 'devFit' | 'devReset' | 'devOrbit'
@@ -76,6 +77,7 @@ interface UiMessages extends Record<UiLabel, string> {
   depositTooltip(principal: number, rounds: number): string;
   portfolioDeposit(principal: number, payout: number, remainingRounds: number): string;
   spectating(round: number): string;
+  spectatorCount(count: number): string;
   waitingFor(player: number): RichText;
   deedValue(value: number): string;
   monopolyRent(): RichText;

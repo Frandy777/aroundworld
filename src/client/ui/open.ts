@@ -26,8 +26,8 @@ export const openOrder = (players: Player[], passes: OrderPass[], order: number[
 export const openResults = (rank: RankRow[]) =>
   openCard<'menu' | 'again'>((close) => h(ResultsCard, { rank, close })).done;
 
-export const openMenu = (room: string, quit: () => void, bankrupt?: () => void) =>
-  openCard((close) => h(MenuCard, { room, quit, bankrupt, close, openRules, confirm: (action) => openCard<boolean>((close) => h(AlertCard, { action, close })).done }));
+export const openMenu = (quit: () => void, bankrupt?: () => void) =>
+  openCard((close) => h(MenuCard, { quit, bankrupt, close, openRules, confirm: (action) => openCard<boolean>((close) => h(AlertCard, { action, close })).done }));
 
 export function openCasino(view: CasinoView, ask: { id: number; mine: boolean } | null) {
   const ctl = { view: cell(view), ask: cell(ask) };

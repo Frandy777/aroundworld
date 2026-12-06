@@ -1,4 +1,5 @@
 import { MAX_PLAYERS } from '../shared/data';
+import { CODE_RE } from '../shared/protocol';
 import * as director from './director';
 import * as net from './net';
 import { catalog, connectionMessage } from './i18n';
@@ -7,6 +8,12 @@ import { openAlert } from './ui/open';
 
 // Where this tab is: the title, a room's lobby, or a game. The room it is in survives a reload (the same seat comes back).
 const ROOM_STORAGE_KEY = 'room';
+const SPECTATE_STORAGE_KEY = 'spectate';
+
+function forgetRoom() {
+  sessionStorage.removeItem(ROOM_STORAGE_KEY);
+  sessionStorage.removeItem(SPECTATE_STORAGE_KEY);
+}
 
 /** Back to the title's board. */
 function toTitle() {
@@ -15,11 +22,11 @@ function toTitle() {
 }
 
 /** Create a room (no code) or join one. Resolves null once in, else why not. */
-export const enter = (code: string, name: string, dev?: boolean) => net.open(code, name, dev);
+export const enter = (code: string, name: string, dev?: boolean, spectate?: boolean) => net.open(code, name, dev, spectate);
 
 export function leaveRoom() {
   net.leave();
-  sessionStorage.removeItem(ROOM_STORAGE_KEY);
+  forgetRoom();
   toTitle();
 }
 
@@ -45,8 +52,10 @@ export function boot() {
   const stopDirector = director.start(leaveRoom);
   net.listen({
     room(r) {
-      if (net.devUrl && !r.dev && !r.started) return leaveRoom(); // ?dev=1 asked for a dev room, not an old plain lobby from before
+      if (net.devUrl && !r.dev && !r.started && r.mySeat >= 0) return leaveRoom(); // ?dev=1 asked for a dev room, not an old plain lobby from before
       sessionStorage.setItem(ROOM_STORAGE_KEY, r.code);
+      if (r.mySeat < 0) sessionStorage.setItem(SPECTATE_STORAGE_KEY, '1');
+      else sessionStorage.removeItem(SPECTATE_STORAGE_KEY);
       const { view } = session.get();
       if (r.started) return session.set({ view, room: r }); // the game's own messages move the view on
       if (view === 'game') director.exitToDemo(); // the game is over: everyone back to the lobby
@@ -55,12 +64,17 @@ export function boot() {
     game: director.restore,
     ev: director.push,
     end(why) {
-      sessionStorage.removeItem(ROOM_STORAGE_KEY);
+      forgetRoom();
       toTitle();
       void openAlert(catalog().ui.disconnected, connectionMessage(why));
     },
   });
   const code = sessionStorage.getItem(ROOM_STORAGE_KEY);
-  if (code) void net.open(code, '').then((err) => err && sessionStorage.removeItem(ROOM_STORAGE_KEY));
+  const query = new URLSearchParams(location.search);
+  if (query.get('spectate') === '1' && CODE_RE.test(query.get('room') ?? '')) forgetRoom(); // The new invitation takes precedence over the tab's previous room.
+  else if (code) {
+    const spectate = sessionStorage.getItem(SPECTATE_STORAGE_KEY) === '1';
+    void net.open(code, '', net.devUrl, spectate).then((err) => { if (err) forgetRoom(); });
+  }
   return () => { stopDirector(); net.leave(1000); }; // closed as a page is closed, not with WS_CLOSE_LEAVE: the seat (and a game under way) waits for the next boot to take it back
 }
