@@ -445,7 +445,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 @keyframes float { to { transform: translateY(var(--dy, -64px)); opacity: 0; } }
 
 #narrow { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 14px; background: repeating-conic-gradient(rgba(255, 255, 255, 0.03) 0 25%, transparent 0 50%) 0 0 / 4px 4px, var(--ink); }
-@media (width >= 1280px) and (height >= 660px) {
+@media (width >= 1024px) and (height >= 660px) {
   #narrow { display: none; }
 }
 
