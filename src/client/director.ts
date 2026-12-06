@@ -221,7 +221,7 @@ async function play(ev: Ev) {
       apply(S, ev);
       setOwner(ev.tile, ev.owned, S);
       if (!isTabHidden() && ev.owned) {
-        if (!prev) playLotBuy(ev.tile);
+        if (!prev || ev.owned.owner !== prev.owner) playLotBuy(ev.tile);
         else if (ev.owned.level > prev.level) playLotUpgrade(ev.owned.level, ev.tile);
         else if (ev.owned.mortgaged !== prev.mortgaged) playLotMortgage(ev.owned.mortgaged, ev.tile);
       }

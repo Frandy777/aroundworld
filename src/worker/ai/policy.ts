@@ -42,7 +42,14 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
 function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'news' }>, state: GameState, playerIndex: number, reserveCash: number) {
   const { cash } = state.players[playerIndex];
   switch (prompt.k) {
-    case 'deed': return prompt.price === 0 || (remainingRounds(state) >= 4 && cash - prompt.price >= reserveCash);
+    case 'deed': {
+      if (prompt.price === 0) return true;
+      const roundsLeft = remainingRounds(state);
+      if (roundsLeft < 4 || cash - prompt.price < reserveCash) return false;
+      if (prompt.mode !== 'buyout') return true;
+      const value = lotValue(TILES[prompt.tile], state.ownedByTile[prompt.tile]);
+      return value + lotYieldPerRound(state, prompt.tile) * Math.min(25, roundsLeft) >= prompt.price;
+    }
     case 'confirm': return cash >= reserveCash;
     case 'news': return shouldRedrawNews(prompt.card, state, playerIndex);
   }

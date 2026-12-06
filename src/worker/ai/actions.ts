@@ -5,14 +5,15 @@ import { defaultAnswer, validateAnswer } from '../game';
 import { lotYieldPerRound, remainingRounds } from './valuation';
 
 export type OpenAsk = Extract<Ev, { t: 'ask' }>;
-export type PromptKind = Prompt['k'] | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
+export type PromptKind = Prompt['k'] | 'deed:buyout' | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
 export type Random = () => number;
 export type Dice = readonly [number, number];
 // Dice weights count ordered pairs and are normalized over the outcome classes for each seed.
 export interface Outcome { dice?: Dice; weight: number }
 
 export const RESERVE_CASH = Math.round(START_CASH * 0.15);
-export const actionKind = (prompt: Prompt): PromptKind => prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k;
+export const actionKind = (prompt: Prompt): PromptKind =>
+  prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k === 'deed' && prompt.mode === 'buyout' ? 'deed:buyout' : prompt.k;
 
 const pickAmount = (item: PickItem) => item.amount ?? 0;
 

@@ -54,7 +54,8 @@ type UiLabel =
   | 'devSample' | 'devShow' | 'devJson' | 'dev' | 'devQuick';
 
 interface UiMessages extends Record<UiLabel, string> {
-  priceAction(mode: 'buy' | 'upgrade', price: number): string;
+  priceAction(mode: 'buy' | 'upgrade' | 'buyout', price: number): string;
+  buyoutNote(): string;
   depositSubtitle(step?: [current: number, total: number]): string;
   depositAction(principal: number): string;
   depositNote(): string;

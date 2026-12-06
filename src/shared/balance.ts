@@ -24,6 +24,7 @@ export const DEFAULT_BALANCE = {
   economy: {
     startCash: 25000, startPassBonus: 2000, startLandBonus: 3000, stockExchangeDividend: 150, taxFlatCityRate: 50, taxFlatInvestmentRate: 80,
     taxPercentageCashRate: 0.05, taxPercentageDepositRate: 0.08, nightclubFee: 100, forcedMortgageRate: 0.5, voluntaryMortgageRate: 1,
+    mortgagedBuyoutRate: 1.5,
   },
   deposit: { step: 1000, minRounds: 5, maxRounds: 15, rateSlopeBps: 2, rateBaseBps: 20 },
   city: {
@@ -63,7 +64,7 @@ const rates = new Set([
   'economy.taxPercentageCashRate', 'economy.taxPercentageDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
   'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts',
 ]);
-const multipliers = new Set(['city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
+const multipliers = new Set(['economy.mortgagedBuyoutRate', 'city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
 const positiveIntegers = new Set([
   'economy.startCash', 'deposit.step', 'deposit.minRounds', 'deposit.maxRounds',
   'casino.betStep', 'casino.defaultBet', 'casino.lucky.singleHitMultiplier', 'casino.lucky.doubleHitMultiplier',

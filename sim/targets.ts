@@ -45,7 +45,7 @@ function balanceAnomalies({ tiles, subsystemRates }: BalanceDiffInput['summary']
   }
   const subsystemPicks = [
     ['Voluntary mortgage', subsystemRates.voluntaryMortgageRate], ['Deposit placement', subsystemRates.depositPlacementRate],
-    ['Redeem', subsystemRates.redeemRate], ['Military strike', subsystemRates.militaryStrikeRate],
+    ['Redeem', subsystemRates.redeemRate], ['Mortgaged buyout', subsystemRates.mortgagedBuyoutRate], ['Military strike', subsystemRates.militaryStrikeRate],
     ['Media redraw', subsystemRates.redrawRate], ['Bail', subsystemRates.bailRate],
   ] as const;
   for (const [name, pickRate] of subsystemPicks) {

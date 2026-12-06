@@ -11,7 +11,7 @@ export type AgentSpec = Baseline | `rollout:${Persona}`;
 export const STUDIES = ['balance', 'meta', 'ladder'] as const;
 export type Study = typeof STUDIES[number];
 export type OpenAsk = Extract<Ev, { t: 'ask' }>;
-export type PromptKind = Prompt['k'] | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
+export type PromptKind = Prompt['k'] | 'deed:buyout' | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
 
 export interface RolloutConfig {
   rolloutsPerAction: number;
@@ -59,7 +59,7 @@ export const LEDGER_CATEGORIES = [
   'startPass', 'startLand', 'oilCompanyPass', 'stockExchangeDividend', 'zurichBonus', 'rioBonus',
   'newYorkBonus', 'mediaOrganizationBonus', 'prisonIslandBonus', 'depositInterest', 'depositPlacement',
   'depositMaturityPrincipal', 'depositEarlyPrincipal', 'casino', 'newsGain', 'newsLoss',
-  'propertyBuy', 'propertyUpgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee',
+  'propertyBuy', 'propertyBuyout', 'propertyUpgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee',
   'cityRent', 'chokepointToll', 'hongKongLevy', 'lasVegas', 'jerusalem', 'transportCompanyRent',
   'newsTransfer', 'voluntaryMortgage', 'forcedMortgage', 'redeem', 'bankruptcyCashReset',
 ] as const;
@@ -126,6 +126,7 @@ export interface Subsystems {
   deposits: RateCounts & { totalPrincipal: number; totalTermRounds: number; earlyWithdrawals: number; matured: number; forfeited: number; outstanding: number };
   redeem: RateCounts;
   redeemedLots: number;
+  mortgagedBuyout: RateCounts;
   militaryStrike: RateCounts & { leaderTargets: number; selfTargets: number };
   redraw: RateCounts;
   bail: RateCounts;
@@ -230,6 +231,7 @@ export interface SubsystemRates {
   meanDepositTermRounds: number | null;
   depositEarlyWithdrawalRate: number | null;
   redeemRate: number | null;
+  mortgagedBuyoutRate: number | null;
   militaryStrikeRate: number | null;
   militaryStrikeLeaderTargetRate: number | null;
   militaryStrikeSelfTargetRate: number | null;
@@ -331,11 +333,11 @@ export const emptyLedger = (): Ledger => ({
 export const emptySubsystems = (): Subsystems => ({
   voluntaryMortgage: counts(), voluntaryMortgagedLots: 0, forcedMortgagedLots: 0,
   deposits: { ...counts(), totalPrincipal: 0, totalTermRounds: 0, earlyWithdrawals: 0, matured: 0, forfeited: 0, outstanding: 0 },
-  redeem: counts(), redeemedLots: 0, militaryStrike: { ...counts(), leaderTargets: 0, selfTargets: 0 },
+  redeem: counts(), redeemedLots: 0, mortgagedBuyout: counts(), militaryStrike: { ...counts(), leaderTargets: 0, selfTargets: 0 },
   redraw: counts(), bail: counts(), casino: { lucky: casino(), stakes: casino() },
 });
 export const addSubsystems = (target: Subsystems, source: Subsystems): void => {
-  for (const key of ['voluntaryMortgage', 'redeem', 'redraw', 'bail'] as const) {
+  for (const key of ['voluntaryMortgage', 'redeem', 'mortgagedBuyout', 'redraw', 'bail'] as const) {
     target[key].opportunities += source[key].opportunities;
     target[key].picks += source[key].picks;
   }

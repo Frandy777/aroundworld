@@ -65,7 +65,7 @@ class CashLedger {
         category = meta.source;
         this.tiles[meta.tile].revenue += delta;
         break;
-      case 'propertyBuy': case 'propertyUpgrade':
+      case 'propertyBuy': case 'propertyBuyout': case 'propertyUpgrade':
         category = meta.source;
         this.tiles[meta.tile].capitalInvested -= delta;
         break;
@@ -540,9 +540,11 @@ export class Collector {
         if (prompt.mode === 'buy') {
           tile.buyOpportunities++;
           if (answer === true) tile.buys++;
-        } else {
+        } else if (prompt.mode === 'upgrade') {
           tile.upgradeOpportunities++;
           if (answer === true) tile.upgrades++;
+        } else {
+          pickRate(subsystems.mortgagedBuyout, answer === true);
         }
         break;
       }

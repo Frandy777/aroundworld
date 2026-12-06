@@ -1,6 +1,7 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  MORTGAGED_BUYOUT_RATE,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
   TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
@@ -140,7 +141,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   debt: { label: '财务', blocks: [
     { k: 'heading', text: '抵押与赎回' },
-    { k: 'paragraph', parts: [`平时无法随意抵押，仅在无力支付时强制抵押（每处折现地产估值的 ${percent(FORCED_MORTGAGE_RATE)}），或在银行主动抵押（折现 ${percent(VOLUNTARY_MORTGAGE_RATE)}）。抵押中的房产暂停生效：不收租金、不可升级、无被动效果。赎回需支付全额地产估值。`] },
+    { k: 'paragraph', parts: [`平时无法随意抵押，仅在无力支付时强制抵押（每处折现地产估值的 ${percent(FORCED_MORTGAGE_RATE)}），或在银行主动抵押（折现 ${percent(VOLUNTARY_MORTGAGE_RATE)}）。抵押中的房产暂停生效：不收租金、不可升级、无被动效果。赎回需支付全额地产估值。${MORTGAGED_BUYOUT_RATE > 0 ? `其他玩家停留于此可向银行支付地产估值的 ${MORTGAGED_BUYOUT_RATE} 倍强制买下并解除抵押。` : ''}`] },
     { k: 'heading', text: '定期存款' },
     { k: 'paragraph', parts: [`在银行可将现金按 ${money(DEPOSIT_STEP)} 为单位存入 ${DEPOSIT_MIN_ROUNDS}–${DEPOSIT_MAX_ROUNDS} 回合：每回合利率为 存期 × ${percent(BALANCE.deposit.rateSlopeBps / 10000)} + ${percent(depositRate(0))}。同一时间仅限一笔定期，到期不自动续存。仅当无力支付结算时会自动提前支取本金（无利息）。`] },
     { k: 'heading', text: '破产' },
@@ -262,6 +263,7 @@ function cashReason(r: CashReason): RichText {
     case 'chokepointToll': return m`${T(r.tile, true)} 过路费`;
     case 'hongKongLevy': return m`${T(r.tile, true)} 征费`;
     case 'propertyBuy': return m`购买 ${T(r.tile, true)}`;
+    case 'propertyBuyout': return m`强制买下 ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`${T(r.tile, true)} 租金`;
     case 'militaryStrikeFee': return m`空袭 ${T(r.tile, true)}`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} 股息`];
@@ -326,6 +328,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'chokepointToll': return toast(m`${T(e.tile)} 过路费：-${money(e.amount)}`, 'bad');
     case 'hongKongLevy': return toast(m`${T(e.tile)} 征费：-${money(e.amount)}`, 'bad');
     case 'buy': return toast(m`${name(e.player)} 买下了 ${T(e.tile)}`, 'good');
+    case 'buyout': return toast(m`${name(e.player)} 强制买下了 ${name(e.from)} 抵押的 ${T(e.tile)}`, 'good');
     case 'upgrade': return toast(m`${T(e.tile)} 升级至 ${level(e.level)}`, 'good');
     case 'mortgagedLot': return toast(m`${T(e.tile)} 已抵押：免收费用`);
     case 'jailedOwner': return toast(m`${name(e.player)} 正在服刑：免收费用`);
@@ -452,7 +455,8 @@ const ui: LocaleCatalog['ui'] = {
   devPauseGame: '暂停对局', devDraws: '后续抽牌（骰子、新闻编号…）', devSample: '示例',
   devShow: '显示', devJson: 'JSON', dev: 'DEV',
   devQuick: '快速 4 人',
-  priceAction: (mode, price) => `${mode === 'buy' ? '购买' : '升级'} ${money(price)}`,
+  priceAction: (mode, price) => `${mode === 'buy' ? '购买' : mode === 'upgrade' ? '升级' : '强制买下'} ${money(price)}`,
+  buyoutNote: () => `此地产正处于抵押状态（免收租金）。可向银行支付地产估值的 ${MORTGAGED_BUYOUT_RATE} 倍强制买下并立即解除抵押，保留当前等级。`,
   depositSubtitle: (step) => step ? `银行 · ${step.join('/')}` : '银行',
   depositAction: (principal) => `存入 ${money(principal)}`,
   depositNote: () => `将现金锁定 ${DEPOSIT_MIN_ROUNDS}–${DEPOSIT_MAX_ROUNDS} 回合，到期前不可动用。仅当无力支付结算时会自动提前支取本金（无利息）。`,

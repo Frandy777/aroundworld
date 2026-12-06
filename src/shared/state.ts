@@ -1,4 +1,4 @@
-import { MONOPOLY_RENT_BONUS, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
+import { MONOPOLY_RENT_BONUS, MORTGAGED_BUYOUT_RATE, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
 import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types';
 
 const LOG_MAX = 80;
@@ -23,6 +23,7 @@ export function apply(s: GameState, e: Ev) {
 
 export const lotValue = (t: Tile, o?: Owned | null) => t.price + (o ? (o.upgradePaid ?? o.level * t.upgradeCost) : 0);
 export const canMortgage = (t: Tile) => t.type === 'city' || t.type === 'special-city';
+export const mortgagedBuyoutPrice = (t: Tile, o: Owned) => (MORTGAGED_BUYOUT_RATE > 0 ? Math.round(lotValue(t, o) * MORTGAGED_BUYOUT_RATE) : 0);
 
 export function stats(S: GameState, i: number) {
   let cities = 0, investments = 0, mortgaged = 0, propertyValue = 0, levels = 0;

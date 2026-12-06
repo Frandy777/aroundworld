@@ -165,6 +165,7 @@ export function DeedCard({ id, p }: { id: number; p: Of<'deed'> }) {
       <Btn id="skip" onClick={() => reply(id, false)}>{copy.skip}</Btn>
       <Btn id={p.mode} cls="primary spend" onClick={() => reply(id, true)}>{copy.priceAction(p.mode, p.price)}</Btn>
     </>}>
+      {p.mode === 'buyout' && <div className="note">{copy.buyoutNote()}</div>}
       <TileBody t={t} bare={p.mode === 'buy'} />
     </Card>
   );

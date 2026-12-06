@@ -3,13 +3,18 @@
 //   upgrade — an UPGRADE card at `up` per level, to Lv 3; a maxed lot stays silent.
 //   rent    — a share of price by level; owning a whole region adds a monopoly bonus;
 //             a mortgaged tile or a jailed owner collects nothing.
+//   buyout  — landing on another player's mortgaged lot offers a forced buyout paid to the bank
+//             at 1.5× its lot value; accepting takes the lot unmortgaged with its level intact,
+//             declining or lacking cash leaves it mortgaged with no rent, and one's own mortgaged
+//             lot is never offered for buyout.
 //   redeem  — a turn may open by buying mortgaged lots back at their full lot value — offered only
 //             while the cheapest is affordable, and the pick must fit the cash.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALANCE, MONOPOLY_RENT_BONUS, START_CASH, TILES, answer, asked, cash, give, goto, hasMonopoly, idle, maxLevel, setCash, setFlag, start, tileAt } from './harness.ts';
+import { BALANCE, MONOPOLY_RENT_BONUS, START_CASH, TILES, answer, asked, cash, give, goto, hasMonopoly, idle, lotValue, maxLevel, setCash, setFlag, start, tileAt } from './harness.ts';
 
 const WEL = tileAt('wellington'), CAN = tileAt('canberra'), SYD = tileAt('sydney'); // Oceania
+const ZUR = tileAt('zurich');
 
 test('an unowned city offers a BUY card at its price', async () => {
   const { g, h } = await start(2);
@@ -97,6 +102,7 @@ test('a mortgaged city, or a jailed owner, collects nothing', async () => {
   const [A, B] = g.S.turnOrder;
   give(g, WEL, B, 1, true); // mortgaged
   await goto(g, h, A, WEL);
+  await answer(g, h, false); // A declines the forced buyout offer
   assert.equal(cash(g, A), START_CASH);
   assert.equal(cash(g, B), START_CASH);
 
@@ -106,6 +112,52 @@ test('a mortgaged city, or a jailed owner, collects nothing', async () => {
   setFlag(g, B, 'jail');
   await goto(g, h, A, WEL);
   assert.equal(cash(g, A), START_CASH);
+  assert.equal(cash(g, B), START_CASH);
+});
+
+test('landing on another player’s mortgaged lot offers forced buyout paid to the bank', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, WEL, B, 2, true);
+  g.emit({ t: 'earn', tile: WEL, amount: 1200 });
+  const expectedPrice = Math.round(lotValue(TILES[WEL], g.S.ownedByTile[WEL]) * 1.5);
+  await goto(g, h, A, WEL);
+  const a = asked(h, 'deed');
+  assert.equal(a.player, A);
+  assert.equal(a.prompt.mode, 'buyout');
+  assert.equal(a.prompt.tile, WEL);
+  assert.equal(a.prompt.price, expectedPrice);
+  await answer(g, h, true);
+  assert.deepEqual(g.S.ownedByTile[WEL], { owner: A, level: 2, mortgaged: false, upgradePaid: 2 * TILES[WEL].upgradeCost });
+  assert.equal(cash(g, A), START_CASH - expectedPrice);
+  assert.equal(cash(g, B), START_CASH, 'payment goes to the bank, not the former owner');
+  assert.equal(h.pending.player, B);
+  assert.equal(h.pending.prompt.k, 'roll', 'B no longer gets a redeem offer for the bought-out lot');
+});
+
+test('buyout works for mortgaged special cities and is silent when unaffordable or self-owned', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, ZUR, B, 1, true);
+  const zurichPrice = Math.round(lotValue(TILES[ZUR], g.S.ownedByTile[ZUR]) * 1.5);
+  setCash(g, A, zurichPrice - 1);
+  await goto(g, h, A, ZUR);
+  assert.equal(g.S.ownedByTile[ZUR].owner, B);
+  assert.equal(g.S.ownedByTile[ZUR].mortgaged, true);
+  assert(!h.evs.some((e) => e.t === 'ask' && e.prompt.k === 'deed'), 'no card when cash is short');
+
+  await answer(g, h, null); // B skips redeeming Zurich
+  await goto(g, h, B, ZUR); // B lands on its own mortgaged Zurich: no buyout offer
+  assert(!h.evs.some((e) => e.t === 'ask' && e.prompt.k === 'deed'), 'own mortgaged lot is never offered for buyout');
+
+  setCash(g, A, zurichPrice);
+  await goto(g, h, A, ZUR);
+  const a = asked(h, 'deed');
+  assert.equal(a.prompt.mode, 'buyout');
+  assert.equal(a.prompt.price, zurichPrice);
+  await answer(g, h, true);
+  assert.deepEqual(g.S.ownedByTile[ZUR], { owner: A, level: 1, mortgaged: false, upgradePaid: TILES[ZUR].upgradeCost });
+  assert.equal(cash(g, A), 0);
   assert.equal(cash(g, B), START_CASH);
 });
 

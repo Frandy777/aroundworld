@@ -24,6 +24,7 @@ export const {
   taxFlatCityRate: TAX_FLAT_CITY_RATE, taxFlatInvestmentRate: TAX_FLAT_INVESTMENT_RATE,
   taxPercentageCashRate: TAX_PERCENTAGE_CASH_RATE, taxPercentageDepositRate: TAX_PERCENTAGE_DEPOSIT_RATE, nightclubFee: NIGHTCLUB_FEE,
   forcedMortgageRate: FORCED_MORTGAGE_RATE, voluntaryMortgageRate: VOLUNTARY_MORTGAGE_RATE,
+  mortgagedBuyoutRate: MORTGAGED_BUYOUT_RATE,
 } = BALANCE.economy;
 export const { step: DEPOSIT_STEP, minRounds: DEPOSIT_MIN_ROUNDS, maxRounds: DEPOSIT_MAX_ROUNDS } = BALANCE.deposit;
 const depositRateBps = (termRounds: number) => BALANCE.deposit.rateSlopeBps * termRounds + BALANCE.deposit.rateBaseBps;

@@ -122,7 +122,7 @@ function subsystemRates(subsystems: Subsystems): SubsystemRates {
     voluntaryMortgageRate: rate(subsystems.voluntaryMortgage), depositPlacementRate: rate(deposits),
     meanDepositPrincipal: ratio(deposits.totalPrincipal, deposits.picks), meanDepositTermRounds: ratio(deposits.totalTermRounds, deposits.picks),
     depositEarlyWithdrawalRate: ratio(deposits.earlyWithdrawals, deposits.picks),
-    redeemRate: rate(subsystems.redeem), militaryStrikeRate: rate(militaryStrike),
+    redeemRate: rate(subsystems.redeem), mortgagedBuyoutRate: rate(subsystems.mortgagedBuyout), militaryStrikeRate: rate(militaryStrike),
     militaryStrikeLeaderTargetRate: ratio(militaryStrike.leaderTargets, militaryStrike.picks), militaryStrikeSelfTargetRate: ratio(militaryStrike.selfTargets, militaryStrike.picks),
     redrawRate: rate(subsystems.redraw), bailRate: rate(subsystems.bail),
     casino: keyed(CASINO_VARIANTS, (variant) => {
@@ -194,7 +194,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   const other = bankIn('depositInterest', 'newsGain', 'casino');
   const bankPrint = start + stockExchange + specialCityAndInvestment + other;
   const recurringSink = bankOut('taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee', 'newsLoss', 'casino', 'bankruptcyCashReset');
-  const capex = bankOut('propertyBuy', 'propertyUpgrade');
+  const capex = bankOut('propertyBuy', 'propertyBuyout', 'propertyUpgrade');
   const financingNet = bankIn('voluntaryMortgage', 'forcedMortgage', 'depositMaturityPrincipal', 'depositEarlyPrincipal')
     - bankOut('redeem', 'depositPlacement');
   // Reconcile the totals before division can introduce floating-point rounding.
@@ -251,6 +251,7 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
       addNumbers(decisions, totals, decisionKeys);
       addNumbers(byPrompt[kind] ??= emptyDecisions(), totals, decisionKeys);
       if (kind.startsWith('pick:')) addNumbers(byPrompt.pick ??= emptyDecisions(), totals, decisionKeys);
+      if (kind.startsWith('deed:')) addNumbers(byPrompt.deed ??= emptyDecisions(), totals, decisionKeys);
     }
   }
 
@@ -438,7 +439,7 @@ function tableSubsystemsSection(summary: BatchTelemetry): string {
   return section('Subsystems', [
     table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
       ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
-      ['Military strike', subsystems.militaryStrike], ['Media redraw', subsystems.redraw], ['Bail', subsystems.bail],
+      ['Mortgaged buyout', subsystems.mortgagedBuyout], ['Military strike', subsystems.militaryStrike], ['Media redraw', subsystems.redraw], ['Bail', subsystems.bail],
     ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
     `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
     subsystems.deposits.picks
@@ -460,7 +461,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
   const pickRows = agents.map((agent) => {
     const rates = summary.subsystemRatesByAgent[agent]!;
     return [agent, percent(rates.voluntaryMortgageRate), percent(rates.depositPlacementRate), number(rates.meanDepositTermRounds),
-      percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.militaryStrikeRate),
+      percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.mortgagedBuyoutRate), percent(rates.militaryStrikeRate),
       percent(rates.militaryStrikeLeaderTargetRate), percent(rates.militaryStrikeSelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
   });
   const volumeRows = agents.map((agent) => {
@@ -474,7 +475,7 @@ function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, ti
       percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
   }));
   return section(title, [
-    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Military', 'Leader target', 'Self target', 'Media redraw', 'Bail'], pickRows),
+    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Buyout', 'Military', 'Leader target', 'Self target', 'Media redraw', 'Bail'], pickRows),
     table(['Agent', 'Vol. lots', 'Forced lots', 'Redeemed', 'Deposits', 'Avg principal', 'Matured', 'Early', 'Forfeited', 'Active'], volumeRows),
     table(['Agent', 'Casino', 'Visits', 'Betting visits', 'Bets', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'], casinoRows),
   ].join('\n\n'));

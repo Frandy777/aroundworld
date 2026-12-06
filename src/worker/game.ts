@@ -7,7 +7,7 @@ import {
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type InvestmentTileKind, type Tile, type TileId, type TileType,
 } from '../shared/data';
-import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, ranking } from '../shared/state';
+import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, mortgagedBuyoutPrice, ranking } from '../shared/state';
 import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, LogEntry, Notice, OrderPass, Owned, PickItem, Prompt, Settings, ToastData } from '../shared/types';
 import { NEWS } from './news';
 
@@ -30,7 +30,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -733,7 +733,22 @@ export class Game {
       this.bonus('new-york', NEW_YORK_BONUSES, { k: 'upgrade', player, tile: i });
       return;
     }
-    if (o.mortgaged) { if (!this.silent) this.toast({ k: 'mortgagedLot', tile: i }); return; }
+    if (o.mortgaged) {
+      const price = mortgagedBuyoutPrice(t, o);
+      if (price > 0) {
+        if (await this.offer(player, i, 'buyout', price)) {
+          if (await this.pay(player, price, { k: 'propertyBuyout', tile: i }, { source: 'propertyBuyout', tile: i })) {
+            this.own(i, { owner: player, level: o.level, mortgaged: false, upgradePaid: o.upgradePaid ?? o.level * t.upgradeCost });
+            if (!this.silent) this.toast({ k: 'buyout', player, tile: i, from: o.owner });
+          }
+        } else if (S.players[player].cash < price && !this.silent) {
+          this.toast({ k: 'mortgagedLot', tile: i });
+        }
+        return;
+      }
+      if (!this.silent) this.toast({ k: 'mortgagedLot', tile: i });
+      return;
+    }
     if (!this.collects(o.owner)) { if (!this.silent) this.toast({ k: 'jailedOwner', player: o.owner }); return; }
     if (i === VEGAS) return this.vegas(player, o);
     const fee = this.rent(player, t, o);
@@ -779,8 +794,8 @@ export class Game {
     await this.pay(player, fee, { k: 'lasVegas', tile: VEGAS, diceSum: dieA + dieB }, { source: 'lasVegas', tile: VEGAS }, o.owner);
   }
 
-  // BUY / UPGRADE card; `sel` shows the tile in the side panel.
-  private async offer(player: number, i: number, mode: 'buy' | 'upgrade', price: number) {
+  // BUY / UPGRADE / BUYOUT card; `sel` shows the tile in the side panel.
+  private async offer(player: number, i: number, mode: 'buy' | 'upgrade' | 'buyout', price: number) {
     const p = this.S.players[player];
     if (p.cash >= price) return (await this.ask(player, { k: 'deed', tile: i, mode, price })) === true;
     this.emit({ t: 'selectTile', player, tile: i });

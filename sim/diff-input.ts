@@ -15,6 +15,7 @@ export const SUBSYSTEM_METRICS = [
   ['Deposit placement', 'depositPlacementRate', 'deposits'],
   ['Early deposit break (per deposit placed)', 'depositEarlyWithdrawalRate', 'deposits'],
   ['Redeem', 'redeemRate', 'redeem'],
+  ['Mortgaged buyout', 'mortgagedBuyoutRate', 'mortgagedBuyout'],
   ['Military strike', 'militaryStrikeRate', 'militaryStrike'],
   ['Media redraw', 'redrawRate', 'redraw'],
   ['Bail', 'bailRate', 'bail'],

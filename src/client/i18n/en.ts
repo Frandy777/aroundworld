@@ -1,6 +1,7 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  MORTGAGED_BUYOUT_RATE,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
   TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, depositRate, luckyCasinoPayout, stakesCasinoPayout,
@@ -139,7 +140,7 @@ const rules: LocaleCatalog['rules'] = {
   ] },
   debt: { label: 'DEBT', blocks: [
     { k: 'heading', text: 'MORTGAGE' },
-    { k: 'paragraph', parts: [`You cannot mortgage by choice — only when you can't pay (each property pays ${percent(FORCED_MORTGAGE_RATE)} of its lot value), or at the Bank (${percent(VOLUNTARY_MORTGAGE_RATE)} of lot value). Mortgaged properties stop working: no rent, no upgrades, no effects. Redeeming one costs its full lot value.`] },
+    { k: 'paragraph', parts: [`You cannot mortgage by choice — only when you can't pay (each property pays ${percent(FORCED_MORTGAGE_RATE)} of its lot value), or at the Bank (${percent(VOLUNTARY_MORTGAGE_RATE)} of lot value). Mortgaged properties stop working: no rent, no upgrades, no effects. Redeeming one costs its full lot value.${MORTGAGED_BUYOUT_RATE > 0 ? ` Another player landing on it may pay the bank ${MORTGAGED_BUYOUT_RATE}× its lot value to buy it out unmortgaged.` : ''}`] },
     { k: 'heading', text: 'FIXED DEPOSIT' },
     { k: 'paragraph', parts: [`At the Bank, lock cash away in ${money(DEPOSIT_STEP)} increments for ${DEPOSIT_MIN_ROUNDS}–${DEPOSIT_MAX_ROUNDS} rounds: the rate per round is term × ${percent(BALANCE.deposit.rateSlopeBps / 10000)} + ${percent(depositRate(0))}. One deposit at a time, no auto-renew. Only a settlement you can't pay withdraws it early — principal back, no interest.`] },
     { k: 'heading', text: 'BANKRUPTCY' },
@@ -261,6 +262,7 @@ function cashReason(r: CashReason): RichText {
     case 'chokepointToll': return m`toll at ${T(r.tile, true)}`;
     case 'hongKongLevy': return m`${T(r.tile, true)} levy`;
     case 'propertyBuy': return m`bought ${T(r.tile, true)}`;
+    case 'propertyBuyout': return m`bought out ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`rent at ${T(r.tile, true)}`;
     case 'militaryStrikeFee': return m`strike on ${T(r.tile, true)}`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} dividend`];
@@ -325,6 +327,7 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'chokepointToll': return toast(m`Toll at ${T(e.tile)}: -${money(e.amount)}`, 'bad');
     case 'hongKongLevy': return toast(m`${T(e.tile)} levy: -${money(e.amount)}`, 'bad');
     case 'buy': return toast(m`${name(e.player)} bought ${T(e.tile)}`, 'good');
+    case 'buyout': return toast(m`${name(e.player)} bought out ${name(e.from)}'s mortgaged ${T(e.tile)}`, 'good');
     case 'upgrade': return toast(m`${T(e.tile)} upgraded to ${level(e.level)}`, 'good');
     case 'mortgagedLot': return toast(m`${T(e.tile)} is mortgaged: no fee`);
     case 'jailedOwner': return toast(m`${name(e.player)} is in jail: no fee`);
@@ -450,7 +453,8 @@ const ui: LocaleCatalog['ui'] = {
   devPauseGame: 'PAUSE GAME', devDraws: 'NEXT DRAWS (dice, news card #...)', devSample: 'SAMPLE',
   devShow: 'SHOW', devJson: 'JSON', dev: 'DEV',
   devQuick: 'QUICK 4P',
-  priceAction: (mode, price) => `${mode === 'buy' ? 'BUY' : 'UPGRADE'} ${money(price)}`,
+  priceAction: (mode, price) => `${mode === 'buy' ? 'BUY' : mode === 'upgrade' ? 'UPGRADE' : 'BUYOUT'} ${money(price)}`,
+  buyoutNote: () => `This property is mortgaged (no rent). Pay the bank ${MORTGAGED_BUYOUT_RATE}× its lot value to buy it out unmortgaged, keeping its current level.`,
   depositSubtitle: (step) => step ? `Bank · ${step.join('/')}` : 'Bank',
   depositAction: (principal) => `DEPOSIT ${money(principal)}`,
   depositNote: () => `Lock cash away for ${DEPOSIT_MIN_ROUNDS}–${DEPOSIT_MAX_ROUNDS} rounds: it cannot be spent until it matures. A settlement you cannot pay withdraws the principal early, without interest.`,
