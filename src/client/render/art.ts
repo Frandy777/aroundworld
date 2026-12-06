@@ -9,6 +9,7 @@ export const PAL: Pal = {
   s: '#ffe4c8', S: '#f5b88c', t: '#cf8458', k: '#8a5230', K: '#4f2d1c',
   p: '#e0b0ff', P: '#9a62e0', v: '#5e3aa8',
   D: '#080b14', z: '#253152', Z: '#3d4f7d', h: '#5d74ab',
+  f: '#d2d8e2', F: '#96a0b2', E: '#636e82',
 };
 
 export const svgParts = (rows: string[], pal: Pal = PAL) => {
@@ -103,17 +104,23 @@ export const ICONS: Record<string, string[]> = {
     'oYGYYYYGGYYggGgo', 'oYGYYYYGGYgggGgo', 'oYYGYYYGGYgggGgo', '.oYgGYGGGGgGgGo.',
     '.oYgGGYYggGGgGo.', '..oggggggggGGo..', '...ooggggGGoo...', '.....oooooo.....',
   ],
-  city: [
-    '.......oo.......', '......orRo......', '.....orRRRo.....', '....orrRRRRo....',
-    '...orrRRRRRRo...', '..orrRRRRRRRRo..', '.orrRRRRRRRRRRo.', 'orrRRRRRRRRRRqqo',
-    'oooooooooooooooo', '..obbbbbbbbbbo..', '..oxllxxxxllxo..', '..oxLLxxxxLLxo..',
-    '..oxxxkkkkxxbo..', '..oxxxkKKkxxbo..', '..oxxxkKYkxxbo..', '..oooooooooooo..',
+  worth: [
+    '................', '....ooo.ooo.....', '...otkoottKo....', '....otkkkKo.....',
+    '....oyYYYgo.....', '...ootkkkKoo....', '..otttkkkkKKo...', '.ottkkkYkkkKKo..',
+    '.ottkkYYYkkKKo..', '.otkkkYkkkkKKo..', '.otkkkYYYkkKKo..', '.okkkkkkYkkKKo..',
+    '.okkkkYYYkkKKo..', '..okkkkYkKKKKo..', '...oKKKKKKKKo...', '....oooooooo....',
   ],
-  brief: [
-    '................', '....oooooooo....', '....oggggggo....', '....ogoooogo....',
-    '....ogo..ogo....', '.oooooooooooooo.', '.otttttttttttto.', '.otkkkkkkkkkkko.',
-    '.otkkkkYYkkkkko.', '.oKKKKKggKKKKKo.', '.otkkkkYYkkkkko.', '.otkkkkYYkkkkko.',
-    '.otkkkkkkkkkkko.', '.oKKKKKKKKKKKKo.', '.oooooooooooooo.', '................',
+  city: [
+    '................', '................', '................', '....oooooooo....',
+    '...orrrrrRRqo...', '..orrRRRRRRRqo..', '.orRRRRRRRRRRqo.', '.ooaaaaaaaaaboo.',
+    '..oxxxxxxxxxbo..', '..oxuxxxxxxubo..', '..oxLxxkkxxLbo..', '..oxxxxkKxxxbo..',
+    '..oxxxxkKxxxbo..', '..obbbbkKbbbbo..', '..oooooooooooo..', '................',
+  ],
+  invest: [
+    '........oooo....', '.......owffFo...', '........oooo....', '...........oooo.',
+    '...........orRo.', '...oo...oo.oFEo.', '..ofo..ofo.oFEo.', '.offFooffFooFEo.',
+    '.offFFoffFFoFEo.', '.ofFFFFFFFFFFEo.', '.ofFyYFFyYFFEEo.', '.ofFYYFFYYFFEEo.',
+    '.ofFFFFFFFFFFEo.', '.ofFEEEEEEEEEEo.', '.oooooooooooooo.', '................',
   ],
   lock: [
     '................', '...oooooooooo...', '...obbbbbbbbo...', '...obboooobbo...',
@@ -182,10 +189,10 @@ export const ICONS: Record<string, string[]> = {
     '.oooooooooooooo.', '................', '................', '................',
   ],
   star: [
-    '.......oo.......', '......oyyo......', '......oyYo......', '.....oyyYYo.....',
-    'ooooooyyYYoooooo', 'oyyyyyyYYYYYYYYo', '.oyyyyyYYYYYYYo.', '..oyyyyYYYYYYo..',
-    '...oyyyYYYYYo...', '...oyyYYYYYYo...', '..oyyYYYYYYYYo..', '..oyYYYYYYYYYo..',
-    '.oyYYYYoooYYYYo.', '.oyYYYo...oYYYo.', '.oYYoo.....ooYo.', '..ooo.......ooo.',
+    '................', '.......oo.......', '......oyYo......', '......oyYo......',
+    '.....oyYYgo.....', '.oooooyYYgooooo.', '.oyyyyyYYYYYYgo.', '..oyyyYYYYYYgo..',
+    '...oyyYYYYYgo...', '...oyyYYYYYgo...', '...oyYYYYYYgo...', '..oyYYgoogYYgo..',
+    '..oyYgo..ogYgo..', '..oyGo....oGgo..', '..ooo......ooo..', '................',
   ],
   starSm: [
     '...oo...', '..oyYo..', 'ooyYYyoo', 'oyYYYYgo',

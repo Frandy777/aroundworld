@@ -133,10 +133,10 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
         <div className="cash" ref={(c) => { cashEls[i] = c; }}>{money(v)}</div>
       </div>
       <div className="p-stats">
-        <div className="worth" title={copy.netWorth}><Icon n="star" />{money(s.netWorth)}</div>
+        <div className="worth" title={copy.netWorth}><Icon n="worth" />{money(s.netWorth)}</div>
         <div className="sub">
           <span title={copy.cities}><Icon n="city" />{s.cities}</span>
-          <span title={copy.investments}><Icon n="brief" />{s.investments}</span>
+          <span title={copy.investments}><Icon n="invest" />{s.investments}</span>
           {s.mortgaged > 0 && <span title={copy.mortgagedTooltip}><Icon n="lock" />{s.mortgaged}</span>}
         </div>
       </div>
@@ -269,7 +269,7 @@ function AssetsSheet() {
               </span>
             </div>
           </div>
-          <div className="as-worth"><Icon n="star" /><b>{money(st.netWorth)}</b></div>
+          <div className="as-worth"><Icon n="worth" /><b>{money(st.netWorth)}</b></div>
           <button type="button" className="panel-fold" title={copy.closePortfolio} onClick={() => assetsOpen.set(false)}><Icon n="close" /></button>
         </div>
         <div className="as-switch">
