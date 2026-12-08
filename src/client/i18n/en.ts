@@ -91,7 +91,7 @@ const specialCities: LocaleCatalog['specialCities'] = {
   'new-york': 'Whenever anyone upgrades a city, owner earns X.',
   'las-vegas': 'Players stopping here roll the dice and pay the owner the total × X.',
   rio: 'Whenever anyone rolls doubles, owner earns X.',
-  jerusalem: 'When the owner stops here, they roll the dice: every other player pays the total × X.',
+  jerusalem: 'Owner pays X less when buying or redeeming properties (excluding upgrades).',
   singapore: "Owner's rent income from regular cities +X.",
 };
 
@@ -274,7 +274,7 @@ function cashReason(r: CashReason): RichText {
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} bet`];
     case 'propertyUpgrade': return m`upgraded ${T(r.tile, true)} to ${level(r.level)}`;
-    case 'jerusalem': case 'lasVegas': return m`${T(r.tile, true)}: rolled ${String(r.diceSum)}`;
+    case 'lasVegas': return m`${T(r.tile, true)}: rolled ${String(r.diceSum)}`;
     case 'mortgage': return m`mortgaged ${tileList(r.tiles)}`;
     case 'redeem': return m`redeemed ${tileList(r.tiles)}`;
     case 'depositPlacement': return [`placed a ${r.termRounds}-round fixed deposit`];
@@ -300,7 +300,7 @@ const log: LocaleCatalog['log'] = (e) => {
     case 'tripleDoubles': return m`${P(e.player)} rolled doubles 3 times`;
     case 'stopAt': return m`${P(e.player)} stops at ${T(e.tile, true)}`;
     case 'freeUpgrade': return m`${P(e.player)} upgraded ${T(e.tile, true)} to ${level(e.level)}`;
-    case 'jerusalemRoll': case 'lasVegasRoll': return m`${P(e.player)} rolled ${String(e.diceSum)} at ${T(e.tile, true)}`;
+    case 'lasVegasRoll': return m`${P(e.player)} rolled ${String(e.diceSum)} at ${T(e.tile, true)}`;
     case 'sentToJail': return m`${P(e.player)} was sent to jail`;
     case 'newsDrawn': return newsDrawn(e.id);
     case 'straitStandoff': return m`${P(e.player)} is held up at the straits`;
@@ -337,7 +337,6 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'mortgagedLot': return toast(m`${T(e.tile)} is mortgaged: no fee`);
     case 'jailedOwner': return toast(m`${name(e.player)} is in jail: no fee`);
     case 'militaryStrike': return toast(m`${name(e.player)} struck ${T(e.tile)}`, 'bad');
-    case 'jerusalemRoll': return toast(m`${T(e.tile)} rolled ${String(e.diceSum)}: others pay ${money(e.fee)}`, 'good');
     case 'lasVegasRoll': return toast(m`${T(e.tile)} rolled ${String(e.diceSum)}: pays ${money(e.fee)}`, 'bad');
     case 'bail': return toast(m`${name(e.player)} waived jail`);
     case 'sentToJail': return toast(m`${name(e.player)} goes to JAIL!`, 'bad');

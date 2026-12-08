@@ -92,7 +92,7 @@ const specialCities: LocaleCatalog['specialCities'] = {
   'new-york': '任意玩家升级城市时，拥有者获得 X。',
   'las-vegas': '停留于此的玩家掷骰并向拥有者支付点数总和 × X。',
   rio: '任意玩家掷出对子时，拥有者获得 X。',
-  jerusalem: '拥有者停留于此时掷骰，其余所有玩家各支付点数总和 × X。',
+  jerusalem: '拥有者购买或赎回地产的费用减免 X（不包括升级地产）。',
   singapore: '拥有者的普通城市租金收入提高 X。',
 };
 
@@ -275,7 +275,7 @@ function cashReason(r: CashReason): RichText {
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} 下注`];
     case 'propertyUpgrade': return m`升级 ${T(r.tile, true)} 至 ${level(r.level)}`;
-    case 'jerusalem': case 'lasVegas': return m`${T(r.tile, true)}：掷出 ${String(r.diceSum)} 点`;
+    case 'lasVegas': return m`${T(r.tile, true)}：掷出 ${String(r.diceSum)} 点`;
     case 'mortgage': return m`抵押 ${tileList(r.tiles)}`;
     case 'redeem': return m`赎回 ${tileList(r.tiles)}`;
     case 'depositPlacement': return [`存入 ${r.termRounds} 回合定期`];
@@ -301,7 +301,7 @@ const log: LocaleCatalog['log'] = (e) => {
     case 'tripleDoubles': return m`${P(e.player)} 连续 3 次掷出对子`;
     case 'stopAt': return m`${P(e.player)} 停留在 ${T(e.tile, true)}`;
     case 'freeUpgrade': return m`${P(e.player)} 免费升级 ${T(e.tile, true)} 至 ${level(e.level)}`;
-    case 'jerusalemRoll': case 'lasVegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
+    case 'lasVegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
     case 'sentToJail': return m`${P(e.player)} 被送进监狱`;
     case 'newsDrawn': return newsDrawn(e.id);
     case 'straitStandoff': return m`${P(e.player)} 在海峡受阻`;
@@ -338,7 +338,6 @@ const toastCopy: LocaleCatalog['toast'] = (e) => {
     case 'mortgagedLot': return toast(m`${T(e.tile)} 已抵押：免收费用`);
     case 'jailedOwner': return toast(m`${name(e.player)} 正在服刑：免收费用`);
     case 'militaryStrike': return toast(m`${name(e.player)} 空袭了 ${T(e.tile)}`, 'bad');
-    case 'jerusalemRoll': return toast(m`${T(e.tile)} 掷出 ${String(e.diceSum)} 点：其余人各付 ${money(e.fee)}`, 'good');
     case 'lasVegasRoll': return toast(m`${T(e.tile)} 掷出 ${String(e.diceSum)} 点：付 ${money(e.fee)}`, 'bad');
     case 'bail': return toast(m`${name(e.player)} 免除了入狱效果`);
     case 'sentToJail': return toast(m`${name(e.player)} 被送进监狱！`, 'bad');

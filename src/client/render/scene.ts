@@ -85,13 +85,52 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
 rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
-const texel = new THREE.Vector2(), unit = { value: 0.07 }, lim = { value: 0.72 }, ramp = { value: 0 };
+const normRt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, stencilBuffer: false });
+normRt.texture.minFilter = normRt.texture.magFilter = THREE.NearestFilter;
+const normalMat = new THREE.ShaderMaterial({
+  vertexShader: 'varying vec3 vN; void main() { vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec3 vN; void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, 1.); }',
+});
+const hiddenForNormals: THREE.Object3D[] = [];
+const prevClear = new THREE.Color();
+function renderNormals() {
+  hiddenForNormals.length = 0;
+  scene.traverseVisible((o) => {
+    if (o.userData.noNormal || o instanceof THREE.Line || o instanceof THREE.Points || o instanceof THREE.Sprite) {
+      hiddenForNormals.push(o);
+      return;
+    }
+    if (o instanceof THREE.Mesh) {
+      const m = o.material;
+      const skip = Array.isArray(m) ? m.every((x) => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite);
+      if (skip) hiddenForNormals.push(o);
+    }
+  });
+  for (const o of hiddenForNormals) o.visible = false;
+  const prevBg = scene.background;
+  const prevOverride = scene.overrideMaterial;
+  renderer.getClearColor(prevClear);
+  const prevAlpha = renderer.getClearAlpha();
+  scene.background = null;
+  scene.overrideMaterial = normalMat;
+  renderer.setRenderTarget(normRt);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+  scene.overrideMaterial = prevOverride;
+  scene.background = prevBg;
+  renderer.setClearColor(prevClear, prevAlpha);
+  for (const o of hiddenForNormals) o.visible = true;
+  hiddenForNormals.length = 0;
+}
+
+const texel = new THREE.Vector2(), unit = { value: 0.07 }, depthLim = { value: 0.22 };
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, texel: { value: texel }, unit, lim, ramp, span: { value: camera.far - camera.near }, uLamp: U.uLamp },
+  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim, span: { value: camera.far - camera.near }, uLamp: U.uLamp },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tc, td; uniform vec2 texel; uniform float unit, lim, ramp, span, uLamp; varying vec2 v;
+    uniform sampler2D tc, td, tn; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
     ${OUTLINE_GLSL}
+    const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
     vec3 hdrExcess(vec2 uv) {
       vec3 s = texture2D(tc, uv).rgb;
       float m = max(s.r, max(s.g, s.b));
@@ -106,28 +145,72 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     void main() {
       vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
       vec3 base = texture2D(tc, v).rgb;
-      vec3 c = base;
-      float z = texture2D(td, v).x * span, top = lim, sum = 0.;
-      bool rim = false;
+      float z0 = texture2D(td, v).x * span;
+      vec4 n0Raw = texture2D(tn, v);
+      bool has0 = n0Raw.a > 0.5;
+      vec3 n0 = has0 ? normalize(n0Raw.xyz) : vec3(0.0, 0.0, 1.0);
+
+      float bestJump = depthLim;
+      vec3 outlineCol = base;
+      bool isSilhouette = false;
+      float convexAmt = 0.0;
+      float concaveAmt = 0.0;
+
       for (int i = 0; i < 4; i++) {
-        vec2 u = v + n[i] * texel;
-        float d = texture2D(td, u).x * span - z;
-        sum += d;
-        float s = d - n[i].y * ramp;
-        if (-s > top) {
-          top = -s;
+        vec2 o = n[i];
+        vec2 u = v + o * texel;
+        float zi = texture2D(td, u).x * span;
+        vec4 niRaw = texture2D(tn, u);
+        bool hasI = niRaw.a > 0.5;
+        vec3 ni = hasI ? normalize(niRaw.xyz) : vec3(0.0, 0.0, 1.0);
+        float dz = zi - z0;
+
+        float slope0 = has0 ? (dot(n0.xy, o) / max(n0.z, 0.22)) * unit : 0.0;
+        float slopeI = hasI ? (dot(ni.xy, o) / max(ni.z, 0.22)) * unit : slope0;
+        float minExp = has0 && hasI ? min(slope0, slopeI) : slope0;
+        float maxExp = has0 && hasI ? max(slope0, slopeI) : slope0;
+        float stepCloser = minExp - dz;
+
+        if (hasI && stepCloser > bestJump) {
+          bestJump = stepCloser;
           vec3 nc = texture2D(tc, u).rgb;
           float nPeak = max(nc.r, max(nc.g, nc.b));
-          c = mix(nc, outlineOf(nc), smoothstep(1.35, 0.95, nPeak));
+          outlineCol = mix(nc, outlineOf(nc), smoothstep(1.35, 0.95, nPeak));
+          isSilhouette = true;
         }
-        rim = rim || abs(s) > lim;
+
+        if (has0 && hasI) {
+          float gap = max(0.0, max(minExp - dz, dz - maxExp));
+          if (gap < depthLim) {
+            float nDiff = 1.0 - dot(n0, ni);
+            if (nDiff > 0.16) {
+              float div = dot(ni.xy - n0.xy, o);
+              float biasDiff = dot(n0 - ni, CREASE_BIAS);
+              bool mySide = biasDiff > 1e-4 || (abs(biasDiff) <= 1e-4 && (o.x + o.y) > 0.0);
+              if (mySide) {
+                if (div > 0.18) convexAmt = max(convexAmt, smoothstep(0.16, 0.55, nDiff));
+                else if (div < -0.18) concaveAmt = max(concaveAmt, smoothstep(0.16, 0.55, nDiff));
+              }
+            }
+          }
+        }
       }
-      float k = rim ? 0. : sum / unit;
-      float selfPeak = max(base.r, max(base.g, base.b));
-      float bevelMask = smoothstep(1.3, 0.9, selfPeak);
-      float darkMul = mix(0.62, 0.80, uLamp);
-      float hiAdd = mix(0.035, 0.015, uLamp);
-      vec3 shaded = k > 0.9 ? c * mix(1.0, 1.32, bevelMask) + hiAdd * bevelMask : k < -0.9 ? c * mix(1.0, darkMul, bevelMask) : c;
+
+      vec3 shaded = base;
+      if (isSilhouette) {
+        shaded = outlineCol;
+      } else {
+        float selfPeak = max(base.r, max(base.g, base.b));
+        float edgeMask = smoothstep(1.35, 0.95, selfPeak);
+        if (concaveAmt > 0.0) {
+          float aoStrength = mix(0.56, 0.42, uLamp) * concaveAmt * edgeMask;
+          shaded = mix(base, outlineOf(base), aoStrength);
+        } else if (convexAmt > 0.0) {
+          float hiMul = mix(1.18, 1.12, uLamp);
+          float hiAdd = mix(0.020, 0.008, uLamp);
+          shaded = mix(base, base * hiMul + vec3(hiAdd), convexAmt * edgeMask);
+        }
+      }
       // Subtle pixel-grid HDR bloom from >1.0 emissives (zero contribution in LDR daytime).
       vec3 glow = vec3(0.0);
       for (int i = 0; i < 4; i++) {
@@ -168,14 +251,13 @@ function snap() {
   camera.position.add(snapped.set(m[0] * da + m[4] * db, m[1] * da + m[5] * db, m[2] * da + m[6] * db));
   camera.updateMatrixWorld();
   unit.value = u;
-  const t = Math.tan(controls.getPolarAngle());
-  ramp.value = u * t;
-  lim.value = Math.max(0.72, 1.25 * u * (t + 1 / t));
+  depthLim.value = Math.max(0.22, 2.2 * u);
 }
 export function render() {
   snap();
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
+  renderNormals();
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCam);
   camera.position.sub(snapped);
@@ -193,6 +275,7 @@ function resize() {
   renderer.setSize(w, h, false);
   const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
   rt.setSize(buf.x, buf.y);
+  normRt.setSize(buf.x, buf.y);
   texel.set(1 / buf.x, 1 / buf.y);
   const a = buf.x / buf.y;
   Object.assign(camera, { left: -VIEW_H * a / 2, right: VIEW_H * a / 2, top: VIEW_H / 2, bottom: -VIEW_H / 2 });
@@ -409,6 +492,6 @@ export function initScene() {
     later.length = 0;
     disposeTree(scene);
     scene.clear();
-    for (const o of [rt, post.geometry, post.material, sun.shadow]) o.dispose();
+    for (const o of [rt, normRt, normalMat, post.geometry, post.material, sun.shadow]) o.dispose();
   };
 }

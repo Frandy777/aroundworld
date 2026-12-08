@@ -1,5 +1,5 @@
 import { INVESTMENT_PRICES, REGION_KEYS, TILES, type InvestmentTileKind, type RegionKey, type TileId } from '../src/shared/data.ts';
-import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance } from './types.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, TILE_PHASES, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance, type TilePhase, type TilePhaseBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
@@ -137,31 +137,64 @@ function subsystemRates(subsystems: Subsystems): SubsystemRates {
 const TILE_SUM_KEYS = ['passes', 'lands', 'buyOpportunities', 'buys', 'upgradeOpportunities', 'upgrades', 'peakLevel',
   'revenue', 'indirectValue', 'endingAssetValue', 'capitalInvested', 'earlyBuyerObservations', 'earlyBuyerWins'] as const;
 
+const PHASE_SUM_KEYS = ['buyOpportunities', 'buys', 'revenue', 'indirectValue', 'buyerObservations', 'buyerWins'] as const;
+
 function aggregateTiles(games: GameTelemetry[], playerCount: number) {
   const equalChance = 1 / playerCount;
   const tiles = TILES.map((tile) => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
+    const firstBuyRounds: number[] = [];
+    const phaseTotals = keyed(TILE_PHASES, () => keyed(PHASE_SUM_KEYS, () => 0));
     const buyerSamples = games.map((game) => {
-      const { earlyBuyers, ...observed } = game.tiles[tile.i];
+      const { earlyBuyers, firstBuyRound, phase, ...observed } = game.tiles[tile.i];
+      if (firstBuyRound !== null) firstBuyRounds.push(firstBuyRound);
+      for (const phaseKey of TILE_PHASES) {
+        const entry = phase[phaseKey];
+        const phaseSample = earlyBuyerSample(game, entry.buyers);
+        addNumbers(phaseTotals[phaseKey], {
+          buyOpportunities: entry.buyOpportunities, buys: entry.buys, revenue: entry.revenue, indirectValue: entry.indirectValue,
+          buyerObservations: phaseSample.den, buyerWins: phaseSample.num,
+        }, PHASE_SUM_KEYS);
+      }
       const sample = earlyBuyerSample(game, earlyBuyers);
       addNumbers(total, { ...observed, earlyBuyerObservations: sample.den, earlyBuyerWins: sample.num }, TILE_SUM_KEYS);
       return sample;
     });
-    return { total, buyerSamples };
+    return { total, buyerSamples, firstBuyRounds, phaseTotals };
   });
   const measure = (indices: number[]): TileBalance => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
+    const firstBuyRounds: number[] = [];
+    const phaseTotals = keyed(TILE_PHASES, () => keyed(PHASE_SUM_KEYS, () => 0));
     const buyerSamples = games.map(() => ({ num: 0, den: 0 }));
     for (const tileIndex of indices) {
       const tile = tiles[tileIndex];
       addNumbers(total, tile.total, TILE_SUM_KEYS);
+      firstBuyRounds.push(...tile.firstBuyRounds);
+      for (const phaseKey of TILE_PHASES) addNumbers(phaseTotals[phaseKey], tile.phaseTotals[phaseKey], PHASE_SUM_KEYS);
       tile.buyerSamples.forEach(({ num, den }, gameIndex) => {
         buyerSamples[gameIndex].num += num;
         buyerSamples[gameIndex].den += den;
       });
     }
     const { revenue, indirectValue, endingAssetValue, capitalInvested, earlyBuyerObservations, earlyBuyerWins } = total;
+    const totalValue = revenue + indirectValue;
     const earlyBuyerWinRate = ratio(earlyBuyerWins, earlyBuyerObservations);
+    firstBuyRounds.sort((left, right) => left - right);
+    const byPhase = keyed(TILE_PHASES, (phaseKey): TilePhaseBalance => {
+      const entry = phaseTotals[phaseKey];
+      const phaseValue = entry.revenue + entry.indirectValue;
+      const winRate = ratio(entry.buyerWins, entry.buyerObservations);
+      return {
+        buyOpportunities: entry.buyOpportunities,
+        buyPickRate: ratio(entry.buys, entry.buyOpportunities),
+        valuePerGame: phaseValue / games.length,
+        valueShare: totalValue > 0 ? phaseValue / totalValue : null,
+        buyerObservations: entry.buyerObservations,
+        buyerWinRateAdded: winRate === null ? null : winRate - equalChance,
+        lowSampleBuyer: entry.buyerObservations < MIN_EARLY_BUYER_OBSERVATIONS,
+      };
+    });
     return {
       tileCount: indices.length, passesPerGame: total.passes / games.length, landsPerGame: total.lands / games.length,
       buyOpportunities: total.buyOpportunities, buyOpportunitiesPerGame: total.buyOpportunities / games.length,
@@ -170,11 +203,13 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
       meanPeakLevel: total.peakLevel / (games.length * indices.length),
       meanRevenuePerGame: revenue / games.length, meanIndirectValuePerGame: indirectValue / games.length,
       revenue, indirectValue, endingAssetValue, capitalInvested,
-      realizedRoi: ratio(revenue, capitalInvested), attributedRoi: ratio(revenue + indirectValue, capitalInvested),
-      totalReturnRoi: ratio(revenue + indirectValue + endingAssetValue, capitalInvested),
+      realizedRoi: ratio(revenue, capitalInvested), attributedRoi: ratio(totalValue, capitalInvested),
+      totalReturnRoi: ratio(totalValue + endingAssetValue, capitalInvested),
       earlyBuyerObservations, earlyBuyerWinRateAdded: earlyBuyerWinRate === null ? null : earlyBuyerWinRate - equalChance,
       earlyBuyerWinRateAddedCi95: ratioCi95(buyerSamples, { bounds: [0, 1], offset: equalChance }),
       lowSampleEarlyBuyer: earlyBuyerObservations < MIN_EARLY_BUYER_OBSERVATIONS,
+      firstBuyRoundMedian: firstBuyRounds.length ? sortedQuantile(firstBuyRounds, 0.5) : null,
+      byPhase,
     };
   };
   return {
@@ -515,7 +550,26 @@ function dramaSection(summary: BatchTelemetry, startCash: number): string {
   ].join('\n\n'));
 }
 
+function phaseTriple(byPhase: Record<TilePhase, TilePhaseBalance>, format: (phase: TilePhaseBalance) => string): string {
+  return TILE_PHASES.map((phaseKey) => format(byPhase[phaseKey])).join(' / ');
+}
+
+function timingRow(label: string, tile: TileBalance): Cell[] {
+  const { byPhase } = tile;
+  return [
+    label,
+    number(tile.firstBuyRoundMedian),
+    phaseTriple(byPhase, (phase) => percent(phase.buyPickRate)),
+    phaseTriple(byPhase, (phase) => percent(phase.valueShare)),
+    phaseTriple(byPhase, (phase) => phase.buyerWinRateAdded === null
+      ? '—'
+      : `${percentagePoints(phase.buyerWinRateAdded)} (${phase.buyerObservations}${phase.lowSampleBuyer ? '\\*' : ''})`),
+    number(tile.attributedRoi),
+  ];
+}
+
 function tileSections(summary: BatchTelemetry): string[] {
+  const specialTiles = summary.tiles.filter((tile) => tile.type === 'special-city');
   return [
     section('Tile groups', [
       table(['Group', 'Tiles', ...TILE_HEADERS], [
@@ -525,11 +579,21 @@ function tileSections(summary: BatchTelemetry): string[] {
       ]),
       `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),
+    section('Tile timing by phase (Early R1–30 / Mid R31–80 / Late R81+)', [
+      table(['Tile / Group', 'First-buy med', 'Buy pick (E / M / L)', 'Value share (E / M / L)', 'Buyer win lift (E / M / L)', 'Attributed ROI (×)'], [
+        timingRow('All cities', summary.byTileType.city),
+        timingRow('All special cities', summary.byTileType['special-city']),
+        ...specialTiles.map((tile) => timingRow(tile.name, tile)),
+        timingRow('All investments', summary.byTileType.investment),
+        ...Object.entries(summary.byInvestmentKind).map(([key, tile]) => timingRow(investmentNames[key as InvestmentTileKind], tile)),
+      ]),
+      'Phases partition rounds into Early (1–30), Mid (31–80), and Late (81+). Value share splits total direct revenue plus indirect value by the round it occurred. Buyer win lift counts unique buyers who acquired an unowned tile during that phase, with buyer count in parentheses (\\* marks fewer than 20 observations).',
+    ].join('\n\n')),
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
         summary.tiles.map((tile) => tileRow([tile.tileIndex, tile.name, heading(tile.type)], tile))),
       'A pass is a tile traversed forward without a landing. Landings include jumps with a resolved landing effect. Purchase and upgrade rates use affordable deed offers. Mean peak level includes zeroes for properties that never upgraded.',
-      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, and Pyongyang city rent savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. Media redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
+      'Capital is purchase and upgrade cash paid. Cash ROI divides direct posted property revenue by capital. Attributed ROI also counts investment exchange dividends, Construction Co. savings from free Lv0-to-Lv1 upgrades, Singapore city rent bonuses, Pyongyang city rent savings, and Jerusalem buy/buyout/redeem savings. Military Base strikes contribute destroyed lot value and realized revenue prevented while the target stays lowered, minus strike fees. Media redraws contribute the estimated change in card value. Devil’s Island bail contributes protected off-turn collections and the rescued turn’s net-worth change. Total return also counts the ending lot value of unmortgaged properties held by surviving players.',
     ].join('\n\n')),
   ];
 }

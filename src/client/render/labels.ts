@@ -103,12 +103,9 @@ export function drawCard(g: Ctx, t: Tile, L: number) {
 }
 
 export function drawPad(g: Ctx, color: number, w: number, h: number, L: number) {
-  const fill = filler(g), lit = shade(color, 1.35, 30), border = shade(color, 0.7), m = Math.max(1, Math.round(3 / 2 ** (2 - L)));
-  fill(border, 0, 0, w, h);
-  fill(hex(color), m, m, w - 2 * m, h - 2 * m);
-  fill(lit, m, m, w - 2 * m, 1); fill(lit, m, m, 1, h - 2 * m);
-  if (L === 2) for (let y = 5; y < h - 5; y++) for (let x = 5 + (y & 1); x < w - 5; x += 2) fill('rgba(255,255,255,.08)', x, y, 1, 1);
-  edge(fill, w, h, L, rim(border, L));
+  const fill = filler(g);
+  fill(hex(color), 0, 0, w, h);
+  if (L === 2) for (let y = 3; y < h - 3; y++) for (let x = 3 + (y & 1); x < w - 3; x += 2) fill('rgba(255,255,255,.08)', x, y, 1, 1);
 }
 
 export function drawGround(g: Ctx, type: Tile['type'], kind: Tile['kind'], color: number, L: number, size?: number) {
@@ -126,5 +123,4 @@ export function drawGround(g: Ctx, type: Tile['type'], kind: Tile['kind'], color
       fill(GOLD[0], m, m, G - 2 * m, 1); fill(GOLD[2], m, G - m - 1, G - 2 * m, 1);
     }
   }
-  edge(fill, G, G, L, rim(ground, L));
 }

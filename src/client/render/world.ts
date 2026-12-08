@@ -72,7 +72,7 @@ sea.rotation.x = -Math.PI / 2;
 sea.position.y = SEA_Y;
 mat.onBeforeRender = () => (U.uTexel.value = 2 ** (2 - lod.n) / DENSITY);
 const DIM = new THREE.Color(0x0a1a5c);
-const dim = new THREE.Mesh(sea.geometry, new THREE.ShadowMaterial({ color: DIM, opacity: 0.34 }));
+const dim = new THREE.Mesh(sea.geometry, new THREE.ShadowMaterial({ color: DIM, opacity: 0.34, depthWrite: false }));
 dim.rotation.x = sea.rotation.x;
 dim.position.y = sea.position.y + 0.01;
 dim.receiveShadow = true;
