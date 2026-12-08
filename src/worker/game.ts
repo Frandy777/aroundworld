@@ -1,18 +1,17 @@
 import {
   CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
+  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
   MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
   RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
   type CasinoVariant, type InvestmentTileKind, type Tile, type TileId, type TileType,
 } from '../shared/data';
-import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, mortgagedBuyoutPrice, ranking } from '../shared/state';
+import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, maxRounds, propertyBuyPrice, propertyBuyoutPrice, propertyRedeemPrice, ranking } from '../shared/state';
 import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, LogEntry, Notice, OrderPass, Owned, PickItem, Prompt, Settings, ToastData } from '../shared/types';
 import { NEWS } from './news';
 
 const JAIL = kindAt('jail');
-const JERU = tileAt('jerusalem');
 const VEGAS = tileAt('las-vegas');
 const PROMPT_TIMEOUT_MS = 60_000;
 const OFFLINE_PROMPT_TIMEOUT_MS = 8_000; // long enough to reload the page
@@ -30,7 +29,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'jerusalem' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -588,7 +587,7 @@ export class Game {
     for (const key in S.ownedByTile) {
       const owned = S.ownedByTile[key];
       if (owned.owner !== player || !owned.mortgaged) continue;
-      const index = +key, amount = lotValue(TILES[index], owned);
+      const index = +key, amount = propertyRedeemPrice(S, TILES[index], owned, player);
       (redeemItems ??= []).push({ index, amount });
       if (p.cash >= amount) canRedeem = true;
     }
@@ -596,9 +595,10 @@ export class Game {
       const sel = (await this.ask(player, { k: 'pick', of: 'tile', context: { reason: 'redeem' },
         items: redeemItems, rule: { k: 'redeem', cash: p.cash }, optional: true })) as number[] | null;
       if (sel?.length) {
+        // Compute redeem total before unmortgaging so a mortgaged Jerusalem cannot discount its own redemption.
+        const total = sel.reduce((s, i) => s + propertyRedeemPrice(S, TILES[i], S.ownedByTile[i], player), 0);
         for (const i of sel) this.own(i, { ...S.ownedByTile[i], mortgaged: false });
-        this.cash(player, -sel.reduce((s, i) => s + lotValue(TILES[i], S.ownedByTile[i]), 0), { k: 'redeem', tiles: sel },
-          { source: 'redeem', tiles: sel });
+        this.cash(player, -total, { k: 'redeem', tiles: sel }, { source: 'redeem', tiles: sel });
       }
     }
     // 2. Roll (in a dev room the question may be answered with a command of the panel instead: it runs, and the question is asked again)
@@ -713,7 +713,8 @@ export class Game {
     if (!this.silent) this.log({ k: 'stopAt', player, tile: i });
     if (t.type === 'public') return this.publicTile(player, t);
     if (!o) {
-      if (!(await this.offer(player, i, 'buy', t.price)) || !(await this.pay(player, t.price, { k: 'propertyBuy', tile: i }, { source: 'propertyBuy', tile: i }))) return;
+      const price = propertyBuyPrice(S, t, player);
+      if (!(await this.offer(player, i, 'buy', price)) || !(await this.pay(player, price, { k: 'propertyBuy', tile: i }, { source: 'propertyBuy', tile: i }))) return;
       this.own(i, { owner: player, level: 0, mortgaged: false, upgradePaid: 0 });
       if (!this.silent) this.toast({ k: 'buy', player, tile: i });
       return;
@@ -721,7 +722,6 @@ export class Game {
     if (o.owner === player) {
       if (o.mortgaged) return;
       if (t.kind === 'military-base') return this.strike(player, i);
-      if (i === JERU) { await this.jerusalem(player, o); if (this.over()) return; }
       const price = o.level === 0 && this.count(player, 'construction-company') ? 0 : t.upgradeCost;
       if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
       const level = o.level + 1;
@@ -734,7 +734,7 @@ export class Game {
       return;
     }
     if (o.mortgaged) {
-      const price = mortgagedBuyoutPrice(t, o);
+      const price = propertyBuyoutPrice(S, t, o, player);
       if (price > 0) {
         if (await this.offer(player, i, 'buyout', price)) {
           if (await this.pay(player, price, { k: 'propertyBuyout', tile: i }, { source: 'propertyBuyout', tile: i })) {
@@ -769,19 +769,6 @@ export class Game {
     if (!this.silent) this.toast({ k: 'militaryStrike', player, tile: sel[0], fee: MILITARY_STRIKE_FEE });
     this.emit({ t: 'militaryStrike', from: i, to: sel[0] });
     this.lower(sel[0]);
-  }
-
-  private async jerusalem(player: number, o: Owned) {
-    const dieA = this.d6(), dieB = this.d6(), fee = (dieA + dieB) * JERUSALEM_PER_PIP[o.level];
-    this.emit({ t: 'dice', dieA, dieB });
-    if (!this.silent) {
-      this.toast({ k: 'jerusalemRoll', tile: JERU, diceSum: dieA + dieB, fee });
-      this.log({ k: 'jerusalemRoll', player, tile: JERU, diceSum: dieA + dieB });
-    }
-    for (const q of this.alive()) {
-      if (q !== player) await this.pay(q, fee, { k: 'jerusalem', tile: JERU, diceSum: dieA + dieB }, { source: 'jerusalem', tile: JERU }, player);
-      if (this.S.players[player].bankruptRound || this.over()) return;
-    }
   }
 
   private async vegas(player: number, o: Owned) {

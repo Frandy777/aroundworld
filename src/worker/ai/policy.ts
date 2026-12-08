@@ -1,6 +1,6 @@
 import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
 import type { BotStrategy } from '../../shared/protocol';
-import { lotValue, maxRounds } from '../../shared/state';
+import { lotValue, maxRounds, propertyRedeemPrice } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
 import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections, type OpenAsk, type Random } from './actions';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation';
@@ -65,11 +65,11 @@ function preferredDeposit(state: GameState, cash: number, actions: Answer[], res
   return best;
 }
 
-function preferredRedemption(state: GameState, cash: number, actions: Answer[], reserveCash: number): Answer {
+function preferredRedemption(state: GameState, playerIndex: number, cash: number, actions: Answer[], reserveCash: number): Answer {
   let best: number[] | null = null, bestYield = 0, bestCost = Infinity;
   for (const answer of actions) {
     if (!Array.isArray(answer) || !answer.length) continue;
-    const cost = answer.reduce((total, tileIndex) => total + lotValue(TILES[tileIndex], state.ownedByTile[tileIndex]), 0);
+    const cost = answer.reduce((total, tileIndex) => total + propertyRedeemPrice(state, TILES[tileIndex], state.ownedByTile[tileIndex], playerIndex), 0);
     if (cash - cost < reserveCash) continue;
     const yieldPerRound = answer.reduce((total, tileIndex) => total + lotYieldPerRound(state, tileIndex), 0);
     const bestCount = best?.length ?? 0;
@@ -116,7 +116,7 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
     }
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
-      if (prompt.rule.k === 'redeem') return preferredRedemption(state, cash, actions, reserveCash);
+      if (prompt.rule.k === 'redeem') return preferredRedemption(state, playerIndex, cash, actions, reserveCash);
       if (prompt.rule.k === 'raise') return preferredRaise(state, prompt.items, actions);
       if (prompt.rule.k === 'one' && prompt.of === 'tile') {
         let best = actions[0], bestValue = prompt.optional ? MILITARY_STRIKE_FEE : -Infinity;
@@ -187,7 +187,7 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       }
       if (prompt.rule.k === 'redeem') {
         const cash = state.players[playerIndex].cash;
-        return preferredRedemption(state, cash, redeemSelections(state, prompt.items, prompt.rule.cash), RESERVE_CASH);
+        return preferredRedemption(state, playerIndex, cash, redeemSelections(state, prompt.items, prompt.rule.cash), RESERVE_CASH);
       }
       return playoutRaise(prompt, state, prompt.rule.need - prompt.rule.cash);
     }

@@ -1,11 +1,11 @@
 import {
-  CHOKEPOINT_TOLLS, STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
+  CHOKEPOINT_TOLLS, STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP,
   MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
   PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES,
   TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicTileKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
 } from '../../shared/data';
-import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
+import { hasMonopoly, lotValue, maxRounds, propertyRedeemPrice } from '../../shared/state';
 import type { GameState } from '../../shared/types';
 import { NEWS_META } from '../news';
 import { getVisits, type VisitProbabilities } from './visits';
@@ -101,7 +101,13 @@ function estimateLotYield(state: GameState, tileIndex: number, level: number, ba
       return NEW_YORK_BONUSES[level] * upgradeVisits;
     }
     case 'las-vegas': return LAS_VEGAS_PER_PIP[level] * 7 * landChance * opponents;
-    case 'jerusalem': return JERUSALEM_PER_PIP[level] * 7 * landChance * opponents;
+    case 'jerusalem': {
+      let expectedBuySpend = 0;
+      for (const lot of TILES) {
+        if (lot.type !== 'public' && !state.ownedByTile[lot.i]) expectedBuySpend += landProb[lot.i] * lot.price;
+      }
+      return JERUSALEM_DISCOUNTS[level] * expectedBuySpend;
+    }
     case 'singapore': case 'pyongyang': {
       const isSingapore = tile.id === 'singapore';
       let affectedRent = 0;
@@ -293,11 +299,19 @@ export function valueBoard(state: GameState, visits = getVisits()) {
         owner.netFlowPerRound += expectedDoubles * RIO_BONUSES[level] * owner.activeFactor;
         bankPayoutsPerRound += expectedDoubles * owner.activeFactor;
         break;
-      case 'las-vegas': case 'jerusalem': {
-        const feePerPip = tile.id === 'las-vegas' ? LAS_VEGAS_PER_PIP[level] : JERUSALEM_PER_PIP[level];
+      case 'las-vegas': {
+        const feePerPip = LAS_VEGAS_PER_PIP[level];
         for (const opponent of alive) {
           if (opponent !== owned.owner) transfer(owner, forecasts[opponent], landChance, 7 * feePerPip, 12 * feePerPip);
         }
+        break;
+      }
+      case 'jerusalem': {
+        let expectedBuySpend = 0;
+        for (const lot of TILES) {
+          if (lot.type !== 'public' && !state.ownedByTile[lot.i]) expectedBuySpend += visits.landProb[lot.i] * lot.price;
+        }
+        owner.netFlowPerRound += JERUSALEM_DISCOUNTS[level] * expectedBuySpend * owner.activeFactor;
         break;
       }
       case 'new-york':
@@ -379,7 +393,7 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     const owned = state.ownedByTile[tileIndex], owner = forecasts[owned.owner];
     const discountedYield = estimateLotYield(state, tileIndex, owned.level, bankPayoutsPerRound, visits) * owner.activeFactor * effectiveRounds;
     // The owner may redeem later, so credit only a fraction of the surplus from immediate redemption.
-    redemptionOptionValues[owned.owner] += 0.25 * Math.max(0, discountedYield - lotValue(TILES[tileIndex], owned));
+    redemptionOptionValues[owned.owner] += 0.25 * Math.max(0, discountedYield - propertyRedeemPrice(state, TILES[tileIndex], owned, owned.owner));
   }
   for (const playerIndex of alive) {
     const player = state.players[playerIndex], forecast = forecasts[playerIndex];
