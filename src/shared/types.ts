@@ -68,7 +68,7 @@ export type CashReason =
   | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
   | { k: 'propertyBuy' | 'propertyBuyout' | 'militaryStrikeFee' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
   | { k: 'propertyUpgrade'; tile: number; level: number }
-  | { k: 'jerusalem' | 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
+  | { k: 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
   | { k: 'mortgage' | 'redeem'; tiles: readonly number[] }
   | { k: 'depositPlacement' | 'depositEarly'; termRounds: number }
@@ -84,7 +84,7 @@ export type LogEntry =
   | { k: 'lowered'; tile: number; level: number }
   | { k: 'stopAt'; player: number; tile: number }
   | { k: 'freeUpgrade'; player: number; tile: number; level: number }
-  | { k: 'jerusalemRoll' | 'lasVegasRoll'; player: number; tile: number; diceSum: number }
+  | { k: 'lasVegasRoll'; player: number; tile: number; diceSum: number }
   | { k: 'newsDrawn'; id: NewsId }
   | { k: 'bodySwap'; player: number; other: number }
   | { k: 'waitForMe'; player: number; other: number; met: boolean };
@@ -102,7 +102,7 @@ export type ToastData =
   | { k: 'upgrade'; tile: number; level: number }
   | { k: 'mortgagedLot'; tile: number }
   | { k: 'militaryStrike'; player: number; tile: number; fee: number }
-  | { k: 'jerusalemRoll' | 'lasVegasRoll'; tile: number; diceSum: number; fee: number }
+  | { k: 'lasVegasRoll'; tile: number; diceSum: number; fee: number }
   | { k: 'startLand'; amount: number }
   | { k: 'teleport'; tile: number; to: number }
   | { k: 'skip'; player: number; reason: Flag };

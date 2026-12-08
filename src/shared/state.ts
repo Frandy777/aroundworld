@@ -1,4 +1,4 @@
-import { MONOPOLY_RENT_BONUS, MORTGAGED_BUYOUT_RATE, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
+import { JERUSALEM_DISCOUNTS, MONOPOLY_RENT_BONUS, MORTGAGED_BUYOUT_RATE, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
 import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types';
 
 const LOG_MAX = 80;
@@ -59,7 +59,25 @@ export function hasMonopoly(S: GameState, tile: Tile): boolean {
   return true;
 }
 
-const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang');
+const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang'), jerusalemTile = tileAt('jerusalem');
+
+export function jerusalemDiscount(state: GameState, player: number): number {
+  const jerusalem = state.ownedByTile[jerusalemTile];
+  return jerusalem?.owner === player && !jerusalem.mortgaged ? JERUSALEM_DISCOUNTS[jerusalem.level] : 0;
+}
+
+export function propertyBuyPrice(state: GameState, tile: Tile, player: number): number {
+  return Math.round(tile.price * (1 - jerusalemDiscount(state, player)));
+}
+
+export function propertyBuyoutPrice(state: GameState, tile: Tile, owned: Owned, player: number): number {
+  const base = mortgagedBuyoutPrice(tile, owned);
+  return base > 0 ? Math.round(base * (1 - jerusalemDiscount(state, player))) : 0;
+}
+
+export function propertyRedeemPrice(state: GameState, tile: Tile, owned: Owned, player: number): number {
+  return Math.round(lotValue(tile, owned) * (1 - jerusalemDiscount(state, player)));
+}
 
 export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
   const owned = state.ownedByTile[tile.i];

@@ -43,7 +43,7 @@ export const MONOPOLY_RENT_BONUS = BALANCE.city.monopolyRentBonus;
 export const {
   hongKongRates: HONG_KONG_RATES, singaporeRentBonuses: SINGAPORE_RENT_BONUSES, pyongyangRentDiscounts: PYONGYANG_RENT_DISCOUNTS,
   zurichBonuses: ZURICH_BONUSES, newYorkBonuses: NEW_YORK_BONUSES, rioBonuses: RIO_BONUSES,
-  lasVegasPerPip: LAS_VEGAS_PER_PIP, jerusalemPerPip: JERUSALEM_PER_PIP,
+  lasVegasPerPip: LAS_VEGAS_PER_PIP, jerusalemDiscounts: JERUSALEM_DISCOUNTS,
 } = BALANCE.specialCity;
 
 export const SPECIAL_CITY_SPEC: Record<SpecialCityTileId, { unit: 'percent' | 'money'; values: readonly [number, number, number] }> = {
@@ -53,7 +53,7 @@ export const SPECIAL_CITY_SPEC: Record<SpecialCityTileId, { unit: 'percent' | 'm
   'new-york': { unit: 'money', values: NEW_YORK_BONUSES },
   'las-vegas': { unit: 'money', values: LAS_VEGAS_PER_PIP },
   rio: { unit: 'money', values: RIO_BONUSES },
-  jerusalem: { unit: 'money', values: JERUSALEM_PER_PIP },
+  jerusalem: { unit: 'percent', values: JERUSALEM_DISCOUNTS },
   singapore: { unit: 'percent', values: SINGAPORE_RENT_BONUSES },
 };
 

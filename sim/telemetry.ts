@@ -1,10 +1,10 @@
 import {
-  STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP,
+  STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP,
   MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
   SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
 } from '../src/shared/data.ts';
-import { apply, cityRentQuote, hasMonopoly, lotValue, ranking } from '../src/shared/state.ts';
+import { apply, cityRentQuote, hasMonopoly, lotValue, mortgagedBuyoutPrice, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, NewsCard, RankRow } from '../src/shared/types.ts';
 import type { TelemetryEntry } from '../src/worker/game.ts';
 import { actionKind } from './actions.ts';
@@ -128,7 +128,7 @@ class CashLedger {
     this.pending.length = 0;
 
     switch (meta.source) {
-      case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'jerusalem': case 'news':
+      case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'news':
         this.balances[payer] -= cashPaid;
         this.post(meta.source === 'news' ? 'newsTransfer' : meta.source, cashPaid ? 'playerTransfers' : 'estateLiquidationIn', amount, recipient, amount);
         if (meta.tile !== undefined && TILES[meta.tile].type !== 'public') this.tiles[meta.tile].revenue += amount;
@@ -155,7 +155,7 @@ class CashLedger {
   }
 }
 
-const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang');
+const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang'), jerusalemTile = tileAt('jerusalem');
 const bbcTile = tileAt('bbc'), devilsIslandTile = tileAt('devils-island');
 const startExpectedBonus = sum(tilesOfKind('start').map((tile) => passProb[tile] * START_PASS_BONUS + landProb[tile] * START_LAND_BONUS));
 
@@ -230,7 +230,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'jumpPlace': {
       const tile = TILES[effect.tile], owned = state.ownedByTile[effect.tile];
       if (!owned || owned.mortgaged) return 0;
-      if (owned.owner === playerIndex) return tile.id === 'jerusalem' ? 7 * JERUSALEM_PER_PIP[owned.level] * opponents : 0;
+      if (owned.owner === playerIndex) return 0;
       if (state.players[owned.owner].jail) return 0;
       if (tile.type === 'city') return -(cityRentQuote(state, tile, playerIndex)?.fullRent ?? 0);
       if (tile.id === 'hong-kong') return -Math.round(player.cash * HONG_KONG_RATES[owned.level] / 10) * 10;
@@ -460,6 +460,32 @@ export class Collector {
           case 'zurichBonus': this.creditStrikeLayers(meta.tile, ZURICH_BONUSES, delta); break;
           case 'rioBonus': this.creditStrikeLayers(meta.tile, RIO_BONUSES, delta); break;
           case 'newYorkBonus': this.creditStrikeLayers(meta.tile, NEW_YORK_BONUSES, delta); break;
+          case 'propertyBuy': {
+            const savings = TILES[meta.tile].price + delta;
+            if (savings > 0) {
+              this.tiles[jerusalemTile].indirectValue += savings;
+              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+            }
+            break;
+          }
+          case 'propertyBuyout': {
+            const prevOwned = state.ownedByTile[meta.tile];
+            const savings = prevOwned ? mortgagedBuyoutPrice(TILES[meta.tile], prevOwned) + delta : 0;
+            if (savings > 0) {
+              this.tiles[jerusalemTile].indirectValue += savings;
+              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+            }
+            break;
+          }
+          case 'redeem': {
+            const full = meta.tiles.reduce((total, tileIndex) => total + lotValue(TILES[tileIndex], state.ownedByTile[tileIndex]), 0);
+            const savings = full + delta;
+            if (savings > 0) {
+              this.tiles[jerusalemTile].indirectValue += savings;
+              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+            }
+            break;
+          }
         }
         const { source } = meta;
         if (delta > 0 && this.bailProtectsCollections(player) && (source === 'zurichBonus' || source === 'rioBonus'
@@ -486,7 +512,6 @@ export class Collector {
         switch (meta.source) {
           case 'hongKongLevy': this.creditStrikeLayers(meta.tile, HONG_KONG_RATES, amount); break;
           case 'lasVegas': this.creditStrikeLayers(meta.tile, LAS_VEGAS_PER_PIP, amount); break;
-          case 'jerusalem': this.creditStrikeLayers(meta.tile, JERUSALEM_PER_PIP, amount); break;
           case 'cityRent': {
             const rent = this.rentByPayer.get(entry.payer);
             if (rent?.tileIndex !== meta.tile) break;

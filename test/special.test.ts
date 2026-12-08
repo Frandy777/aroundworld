@@ -6,13 +6,13 @@
 //   New York  — whenever anyone upgrades a city, the owner earns a bonus by level.
 //   Las Vegas — a visitor stopping here rolls the dice and pays the owner the total times a rate by level.
 //   Rio       — whenever anyone rolls doubles, the owner earns a bonus by level.
-//   Jerusalem — the owner stopping here rolls the dice: every other player pays the total times a rate by level.
+//   Jerusalem — its owner gets a level-based discount on buying, buying out, and redeeming properties (excluding upgrades).
 //   Singapore — boosts the owner's city rent income by level (stacks with the monopoly bonus).
 // Shared rules: a mortgaged tile pays nothing; a jailed owner collects nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BALANCE, HONG_KONG_RATES, JERUSALEM_PER_PIP, LAS_VEGAS_PER_PIP, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
+  BALANCE, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES,
   PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_PASS_BONUS, TILES, TILE_COUNT,
   ZURICH_BONUSES, answer, asked, cash, draw, give, goto, idle, putAt, roll, setCash, setFlag, start, stats, tileAt,
 } from './harness.ts';
@@ -150,18 +150,71 @@ test('Rio: on a third consecutive double, the owner collects before going to jai
   assert(lastCash >= 0 && lastCash < jailedAt, 'Rio payout precedes jailing');
 });
 
-test('Jerusalem: every other player pays the dice total × level rate', async () => {
-  const { g, h } = await start(3);
-  const [A, B, C] = g.S.turnOrder;
-  give(g, JERU, B, 0);
-  await idle(g, h); // A's turn: just visits jail
-  await draw(g, h, [4, 5]); // B's Jerusalem roll: 9
-  await goto(g, h, B, JERU);
-  const fee = (4 + 5) * JERUSALEM_PER_PIP[0];
-  assert.equal(cash(g, A), START_CASH - fee);
-  assert.equal(cash(g, C), START_CASH - fee);
-  assert.equal(cash(g, B), START_CASH + 2 * fee);
-  await answer(g, h, false); // B declines the Jerusalem upgrade offered after the toll
+test('Jerusalem: owner gets a level-based discount on buying, buyout, and redeeming, but not upgrades', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, JERU, A, 0);
+
+  // Buying an unowned city at level 0
+  await goto(g, h, A, SYD);
+  const buyPrice = Math.round(TILES[SYD].price * (1 - JERUSALEM_DISCOUNTS[0]));
+  assert.equal(asked(h, 'deed').prompt.price, buyPrice);
+  await answer(g, h, true);
+  assert.equal(cash(g, A), START_CASH - buyPrice);
+
+  // Upgrading is NOT discounted
+  await idle(g, h); // B's turn
+  give(g, JERU, A, 2);
+  await goto(g, h, A, SYD);
+  assert.equal(asked(h, 'deed').prompt.mode, 'upgrade');
+  assert.equal(asked(h, 'deed').prompt.price, TILES[SYD].upgradeCost);
+  await answer(g, h, true);
+  assert.equal(cash(g, A), START_CASH - buyPrice - TILES[SYD].upgradeCost);
+
+  // Buying out an opponent's mortgaged city at level 2
+  await idle(g, h); // B's turn
+  give(g, WEL, B, 0, true);
+  const buyoutBase = Math.round(TILES[WEL].price * BALANCE.economy.mortgagedBuyoutRate);
+  const buyoutPrice = Math.round(buyoutBase * (1 - JERUSALEM_DISCOUNTS[2]));
+  await goto(g, h, A, WEL);
+  assert.equal(asked(h, 'deed').prompt.mode, 'buyout');
+  assert.equal(asked(h, 'deed').prompt.price, buyoutPrice);
+  await answer(g, h, true);
+  assert.equal(cash(g, A), START_CASH - buyPrice - TILES[SYD].upgradeCost - buyoutPrice);
+
+  // Redeeming own mortgaged city at level 1
+  give(g, JERU, A, 1);
+  give(g, CAN, A, 0, true);
+  await idle(g, h); // B's turn -> A's turn opens with redeem prompt
+  const redeemPrice = Math.round(TILES[CAN].price * (1 - JERUSALEM_DISCOUNTS[1]));
+  const cashBeforeRedeem = cash(g, A);
+  assert.equal(asked(h, 'pick').prompt.items[0].amount, redeemPrice);
+  await answer(g, h, [CAN]);
+  assert.equal(cash(g, A), cashBeforeRedeem - redeemPrice);
+  assert.equal(g.S.ownedByTile[CAN].mortgaged, false);
+});
+
+test('Jerusalem: landing on own Jerusalem does not charge others, and a mortgaged Jerusalem gives no discount', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, JERU, A, 0);
+
+  // Landing on own Jerusalem only offers upgrade, no dice toll on B
+  await goto(g, h, A, JERU);
+  assert.equal(cash(g, B), START_CASH);
+  assert.equal(asked(h, 'deed').prompt.mode, 'upgrade');
+  assert.equal(asked(h, 'deed').prompt.price, TILES[JERU].upgradeCost);
+  await answer(g, h, false);
+
+  // Mortgaged Jerusalem: redeeming Jerusalem + another lot charges full lot value for both
+  give(g, JERU, A, 2, true);
+  give(g, CAN, A, 0, true);
+  await idle(g, h); // B's turn -> A's turn opens with redeem prompt
+  const pick = asked(h, 'pick').prompt;
+  const fullTotal = TILES[JERU].price + 2 * TILES[JERU].upgradeCost + TILES[CAN].price;
+  assert.equal(pick.items.reduce((s, item) => s + item.amount, 0), fullTotal);
+  await answer(g, h, [JERU, CAN]);
+  assert.equal(cash(g, A), START_CASH - fullTotal);
 });
 
 test('Singapore: adds its level rate to city rent income, stacking with monopoly', async () => {

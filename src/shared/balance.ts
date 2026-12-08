@@ -43,7 +43,7 @@ export const DEFAULT_BALANCE = {
     hongKongRates: [0.03, 0.05, 0.07] as ThreeLevels, singaporeRentBonuses: [0.1, 0.15, 0.2] as ThreeLevels,
     pyongyangRentDiscounts: [0.1, 0.15, 0.2] as ThreeLevels, zurichBonuses: [50, 100, 150] as ThreeLevels,
     newYorkBonuses: [200, 300, 500] as ThreeLevels, rioBonuses: [100, 200, 300] as ThreeLevels,
-    lasVegasPerPip: [300, 500, 700] as ThreeLevels, jerusalemPerPip: [100, 200, 300] as ThreeLevels,
+    lasVegasPerPip: [300, 500, 700] as ThreeLevels, jerusalemDiscounts: [0.15, 0.25, 0.35] as ThreeLevels,
   },
   casino: {
     betStep: 100, defaultBet: 500, minBet: { lucky: 100, stakes: 200 },
@@ -62,7 +62,7 @@ export type BalanceOverride = DeepPartial<BalanceConfig>;
 
 const rates = new Set([
   'economy.taxPercentageCashRate', 'economy.taxPercentageDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
-  'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts',
+  'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts', 'specialCity.jerusalemDiscounts',
 ]);
 const multipliers = new Set(['economy.mortgagedBuyoutRate', 'city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
 const positiveIntegers = new Set([
