@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TEXEL_DENSITY } from '../../shared/materials';
 import { SURFACE_UNIFORMS } from './materials';
-import { configurePixelTexture, isSharedTexture, texelsForUnits } from './textures';
+import { configurePixelTexture, isSharedTexture } from './textures';
 import { OUTLINE_GLSL } from './art';
 import { sky, updateSky } from './sky';
 
@@ -11,7 +11,6 @@ export const BOARD_K = 2;
 export const DENSITY = TEXEL_DENSITY;
 
 export const lod = { n: -1 };
-export const texels = texelsForUnits;
 const later: (() => void)[] = [];
 const idle = (f: (d?: IdleDeadline) => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 16));
 function drain(d?: IdleDeadline) {
@@ -399,8 +398,12 @@ export function pick(x: number, y: number, objects: THREE.Object3D[]) {
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(objects, false)[0]?.object;
-  return hit ? objects.indexOf(hit) : -1;
+  const hit = ray.intersectObjects(objects, true)[0]?.object;
+  for (let cur: THREE.Object3D | null = hit ?? null; cur; cur = cur.parent) {
+    const idx = objects.indexOf(cur);
+    if (idx >= 0) return idx;
+  }
+  return -1;
 }
 export function toScreen(v: THREE.Vector3): [number, number] {
   const p = v.clone().project(camera);

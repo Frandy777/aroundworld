@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "terrain_public_nightlife",
+	"resolution": {
+		"width": 128,
+		"height": 128
+	},
+	"elements": [
+		{
+			"name": "terrain_block",
+			"type": "cube",
+			"uuid": "d488a32a-20fe-5d1b-add2-b5d465a3b74a",
+			"box_uv": false,
+			"from": [
+				-46,
+				-22.4,
+				-46
+			],
+			"to": [
+				46,
+				0,
+				46
+			],
+			"origin": [
+				0,
+				-11.2,
+				0
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						0,
+						0,
+						92,
+						92
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				},
+				"east": {
+					"uv": [
+						0,
+						32,
+						92,
+						54.4
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						32,
+						92,
+						54.4
+					],
+					"texture": 1
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d488a32a-20fe-5d1b-add2-b5d465a3b74a"
+	],
+	"textures": [
+		{
+			"name": "terrain_public_nightlife_deck.png",
+			"id": "0",
+			"uuid": "b63792f3-0ab6-519f-a734-f79644d12aef",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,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",
+			"aw_material": {
+				"id": "glass",
+				"tint": {
+					"channel": "region",
+					"tone": "main"
+				},
+				"backlit": 0.15
+			}
+		},
+		{
+			"name": "terrain_public_nightlife_wall.png",
+			"id": "1",
+			"uuid": "bd594085-fffe-541a-a717-4a16f8a31db4",
+			"width": 128,
+			"height": 64,
+			"uv_width": 128,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAAE80lEQVR42u2cOUu1MRCF/csWgmCtqKi4FTY2Ni64XlcEF7R2QVt/g2srvB8REoaYZM7EG78RRjiF4XK8b86jmJuZGdja2uokX+71T09PkMz7ux4eHlRpYGVlpfv8/OxeXl6C3PdedN3Jvf729ra7uLgIuru7C6Lr3vv19TWIetN1J+99eXkZdH9/H0TXa73Pzs6Cbm5ugui69357ewui3nTdSeKtHoBS+CkAcuGnACgFlAIgF34KANSbCygFQCn8FAAlb9UAcOHHAJTCjwHgAooBKIUfAyDx5gKKAeDCjwHgvNUCgIRPAeDCpwAgAdGQuPApAFJvLiAKABI+BQDxVg9AKfwUALnwUwCUAkoBkAs/BQDqzQWUAqAUfgqAkrdqALjwYwBK4ccAcAHFAJTCjwGQeHMBxQBw4ccAcN5/4hSAAMCFnzsFICFx4edOAYg3F1DuFIAAgHgbAAaAAWAAGAAGgAFgAKgBwPR7UgmAo/f8/DzIfe9F150kn5N776urqyD6w+m6U403cidB/xohdx61e4J4qweg9KApAJBLEiT8FACINxJ+CgDkwku6J4i3agC4B40BQC9JkPBjAFBvJPwYAPTCS7oniLdaAJAHpQ8ruSRBwqcASLyR8HP3Etw/uj/Zk5y3egBKD5p6WOS/YyT8FACINxJ+CgDkpFO7JyVv1QBwDxo/LHo8QsKPAUC9kfBjANCjbs2ecN7qABgZGemWl5e72dlZSO717hx+fHzMynsvLi5CqvGem5uD5L2Pjo5Y1e4J4q0OgOHh4W5paambmpqC5F5/enra9Xo9Vt4b3cga7+npaUjee29vj1VLb3UADA0Nff32jY+PQ3KvPzw87La3t1l5bxQu7+2KLDl574mJCUjee3Nzk1VLb3UADA4Ofv32jY6OQnKv393d7dbX11l5bxSuGm/p+15bW2NV6726uspKHQDa3pDJADAZACYDwGQAmAwAkwFgMgBMBoCpEQCS3nZp77x5f/9Sex18fX0d9Pj4GETXnWrq9lrU1tXWG7b0RvZEPQCl8FMAIHV7LWrrausNW3oje6IaAC78GAC0bq9FbV1tvWFLb2RP1AKAhE8BkNTttait60e9YUvv3J6oB6AUfgoApGyrRW3dT+sNW3qX9kQ1AFz4MQBo3V6L2rqf1Bu29Ob25E+cAhAAJD1zSPi5UwAXEhJQ7hTQb29kTwwAA8AAMAAMAAPAADAAbD6AzQfQMyHk/f09iJ5p6bqT5PP92pm7yGfw3vvj4yOIetN1p5o5xM/Pz0HUm647SbzVA1AKPwWAZJiEpJ0cvYBBwk8BgMwhRsJPAVDyVg0AF34MgGSYhOSjY8kFDBJ+DAA6hxgJPwaA8/4Ts4Jz4VMAJJc7te3kyAUMEj4FoHYOcS58CgDirR6AUvgpAPo1S0A6TyD2LoWfAkAyh7gUfgqAkrdqALjwYwD6OUtAOk+AenPhxwBI5hBz4ccAcN4q5wO4N3ZycgJJ0pcv6fenPf8LCwusat/3/Pw8K+/tOn4RSbxVzgdwve37+/uQJL3ztd6SWQIHBweQvPfMzAwr7+06fhFJvFXOB0D7/WnPv6RvXuotmSWws7MDyXtPTk6ykvT703kCiLfK+QBoT760L7/WWzJLYGNjA5L3HhsbYyXp93eSeFtfgMkAMBkAJgPAZACYDACTAWAyAEwGgOm/6B+rxjr4C3yRUwAAAABJRU5ErkJggg==",
+			"aw_material": {
+				"id": "glass",
+				"tint": {
+					"channel": "region",
+					"tone": "dark"
+				},
+				"backlit": 0.08
+			}
+		}
+	]
+}

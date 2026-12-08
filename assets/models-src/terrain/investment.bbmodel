@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "terrain_investment",
+	"resolution": {
+		"width": 128,
+		"height": 128
+	},
+	"elements": [
+		{
+			"name": "terrain_block",
+			"type": "cube",
+			"uuid": "ceb24fae-9cf2-54b2-a254-ba10d8051c37",
+			"box_uv": false,
+			"from": [
+				-46,
+				-22.4,
+				-46
+			],
+			"to": [
+				46,
+				0,
+				46
+			],
+			"origin": [
+				0,
+				-11.2,
+				0
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						0,
+						0,
+						92,
+						92
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						92,
+						22.4
+					],
+					"texture": 1
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ceb24fae-9cf2-54b2-a254-ba10d8051c37"
+	],
+	"textures": [
+		{
+			"name": "terrain_investment_deck.png",
+			"id": "0",
+			"uuid": "2889268a-ff8e-54ec-a562-41f4369ae1ad",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAC80lEQVR42u3cwYriUABE0f7/j/FrXItrFy7FXTcOzCASY2I7SVU4i9rmFcXlwYNwv67X63dbdrvdd2vv4/EYla9bscPhMDun02kwl8tlcp5945axs/8C0Nh7EwCsOeJvAEjoXQ/A2iO+C0BK72oAEkZ8B4Ck3rUApIw4F4C03pUAJI04B4DE3nUApI04FYDU3lUAJI44BYDk3jUApI74CoD03hUAJI84BkBD73gA0kd8BkBL72gAGkYcAqCpdywALSM+AtDWOxKAphHP5/M/ABp71wCQOuIrANJ7VwCQPOIYAA294wFIH/EZAC29owFoGHEIgKbesQC0jHj/CmjsHQlA04j3ADT2rgYgYcR3AEjqXQtAyohzAUjrXQlA0ohzAEjsXQdA2ohTAUjtXQVA4ohTAEjuXQNA6oivAEjvXQFA8ohjADT0jgcgfcT9fj8IQEvvaAAaRhwCoKl3LAAtIz4C0Na76oeQxBHvAWjsXQVA4ohTAEjuXQNA6oivAEjvXQFA8ohjADT0jgcgfcRnALT0jgagYcQhAJp6xwLQMuIjAG29NyOJWmvEewAae28agCVG/B8ALNl7swAsNeKnAVi69yYBWHLETwKwRu/NAbD0iJ8CYK3emwJgjRE/AcCavTcDwFoj/haAtXvHAXArJcsl8gZgC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC2cLZwtnC18DgLRCAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABA/uQHtyq+6eQ8W24AAAAASUVORK5CYII=",
+			"aw_material": {
+				"id": "chrome",
+				"tint": {
+					"channel": "region",
+					"tone": "ground"
+				},
+				"backlit": 0.08
+			}
+		},
+		{
+			"name": "terrain_investment_wall.png",
+			"id": "1",
+			"uuid": "b00b8b85-61bc-567b-a1d0-aed367a626f8",
+			"width": 128,
+			"height": 32,
+			"uv_width": 128,
+			"uv_height": 32,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAByElEQVR42u2ZsYrCQBRF/eSAIPgbFgoKEohFLGz0NywlRYoUwSbBIoQ02oybYoYhzK7JuMF7d59wCnUynjyOqHGivm5FUfTmfr87GbKHTV3Xhr7HnE4nxeqdJAkUk6qq1O12e8nj8XDS51gXTdMYhh672+0UqzddAEgDHBIAqjdkAK4nrterE98XyrLM8K60DoDRGzKAPM8N7X0X9pohlGVp8N2jiw6A0Rs2AIYBugJg84YMgGWA3QAYvSEDQPus/InWUQfA6A0bAMMANXYAbN40vwIQB9gNgNGbPoBPDlC/430CQPGGDOB8Pr/kcrkY+qz3JU1TJ/YaHQCjN10ASAMcEgCqN00AiAPsEwC6N/x3AITPSp9LwSzesAEwDNAVAJs3ZAAsA+wGwOj9Z64DfGKA+h3/znWAT3v/mwDG/Ft2zADG9oYL4Hg8qu12+2vs93snvvu1Q9Pox+bzuWL1hgvgcDio9Xr9NvYJ2/juF4ahofvcbDZTrN5wAcRxrJbLpTf2Cdv47rfZbAzfrZlOp4rVGy6AKIrUYrEYjH3CNj57taxWK8OrtUEQKFZvuADQhAQJQJAABAlAkAAECUCQAAQJQJAAhHF4AkYLeISBNqH2AAAAAElFTkSuQmCC",
+			"aw_material": {
+				"id": "chrome",
+				"tint": {
+					"channel": "region",
+					"tone": "slab"
+				},
+				"backlit": 0.03
+			}
+		}
+	]
+}

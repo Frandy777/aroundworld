@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { RAMPS, TEXEL_DENSITY, type RampId } from '../../shared/materials';
-import { canvas, filler, type Fill } from './art';
+import { RAMPS, type RampId } from '../../shared/materials';
 
 export const SHARED_TEXTURE_ROOT = '/textures/shared/';
 
@@ -50,19 +49,6 @@ export function configurePixelTexture<T extends THREE.Texture>(tex: T, opts: Pix
   tex.needsUpdate = true;
   return tex;
 }
-
-export function createCanvasTexture(
-  width: number,
-  height: number,
-  draw: (fill: Fill, w: number, h: number, ctx: CanvasRenderingContext2D) => void,
-  opts: PixelTextureOptions = {},
-): THREE.CanvasTexture {
-  const src = canvas(width, height, (g, W, H) => draw(filler(g), W, H, g));
-  return configurePixelTexture(new THREE.CanvasTexture(src), opts);
-}
-
-export const texelsForUnits = (units: number, lodLevel = 2) =>
-  Math.round((units * TEXEL_DENSITY) / 2 ** (2 - lodLevel));
 
 export function sharedTextureUrl(key: string): string {
   return `${SHARED_TEXTURE_ROOT}${key}.png`;
@@ -199,40 +185,4 @@ export function buildLinearMipmapTexture(tex: THREE.Texture, cacheKey?: string):
   configurePixelTexture(out, { shared: !!cacheKey || isSharedTexture(tex) });
   if (cacheKey) linearMipmapCache.set(cacheKey, out);
   return out;
-}
-
-const masonryCache = new Map<string, THREE.CanvasTexture>();
-export function getBoardSideTexture(widthUnits: number, heightUnits: number, lodLevel: number): THREE.CanvasTexture {
-  const key = `${widthUnits}|${heightUnits}|${lodLevel}`;
-  let tex = masonryCache.get(key);
-  if (!tex) {
-    const course = [3, 4, 8][lodLevel];
-    const rows = [2, 3, 3][lodLevel];
-    const waterline = [1, 2, 5][lodLevel];
-    const jointPitch = [8, 8, 16][lodLevel];
-    const top = lodLevel === 2 ? 2 : 1;
-    tex = createCanvasTexture(
-      texelsForUnits(widthUnits / 2, lodLevel),
-      texelsForUnits(heightUnits, lodLevel),
-      (f, w, h) => {
-        f('#bcbcbc', 0, 0, w, h);
-        f('#f2f2f2', 0, 0, w, 1);
-        if (lodLevel === 2) f('#dadada', 0, 1, w, 1);
-        for (let r = 0; r < rows; r++) {
-          const y = top + r * course;
-          f('#d2d2d2', 0, y, w, 1);
-          f('#7c7c7c', 0, y + course - 1, w, 1);
-          for (let x = (r & 1) * (jointPitch / 2); x < w; x += jointPitch) {
-            f('#7c7c7c', x, y, 1, course - 1);
-          }
-        }
-        f('#6a6a6a', 0, h - waterline, w, waterline);
-      },
-      { shared: true },
-    );
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.repeat.x = 2;
-    masonryCache.set(key, tex);
-  }
-  return tex;
 }

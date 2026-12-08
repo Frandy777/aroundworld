@@ -7,8 +7,10 @@ import { SCENERY_GLBS, hydrateScenery } from '../scenery';
 import { GLOBE_GLB, hydrateWorld } from '../world';
 import { CITY_GLBS } from './city';
 import { MISSILE_GLB } from './missile';
+import { TERRAIN_GLBS } from './terrain';
 
 export { building, flag, sign } from './city';
+export { buildLotPad, buildTerrain, terrainKeyOf, updateLotPadState, updateTerrainState, type TerrainKey } from './terrain';
 
 const defs = import.meta.glob<{ default: ModelDef }>(['./special/*.ts', './invest/*.ts', './public/*.ts'], { eager: true });
 const MODELS: Record<string, ModelDef> = {};
@@ -18,7 +20,7 @@ export const defOf = (t: Tile) => MODELS[t.id] ?? MODELS[t.kind];
 export const modelKey = (t: Tile) => defOf(t)?.key;
 
 export function allGlbUrls(): string[] {
-  const urls: string[] = [...ACTOR_GLBS, ...SCENERY_GLBS, GLOBE_GLB, ...CITY_GLBS, MISSILE_GLB];
+  const urls: string[] = [...ACTOR_GLBS, ...SCENERY_GLBS, GLOBE_GLB, ...CITY_GLBS, ...TERRAIN_GLBS, MISSILE_GLB];
   for (const d of Object.values(MODELS)) if (d.glb) urls.push(d.glb);
   return urls;
 }
@@ -89,6 +91,7 @@ if (import.meta.hot) {
       if (url === GLOBE_GLB) { hydrateWorld(); return; }
       const keys = Object.values(MODELS).filter((d) => d.glb === url).map((d) => d.key);
       if (CITY_GLBS.includes(url)) keys.push('__city__');
+      if (TERRAIN_GLBS.includes(url)) keys.push('__terrain__');
       if (keys.length) onModelChange(keys);
     });
   });

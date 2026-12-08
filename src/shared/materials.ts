@@ -14,6 +14,7 @@ export const RAMPS = {
   plaster: [76, 114, 156, 204, 255],
   concrete: [64, 102, 146, 198, 255],
   stone: [66, 94, 126, 162, 206, 255],
+  marble: [76, 114, 158, 206, 255],
   brick: [68, 104, 148, 198, 255],
   asphalt: [58, 96, 148, 220],
   // Organic and soft materials: warmer or lifted shadow bands so canopies and cloth stay vivid.
@@ -23,6 +24,7 @@ export const RAMPS = {
   // Coated, metallic, and refractive materials: stronger contrast bands paired with stepped specular/Fresnel.
   paint: [68, 96, 130, 168, 212, 255],
   steel: [48, 96, 170, 255],
+  chrome: [54, 114, 190, 255],
   gold: [56, 114, 188, 255],
   copper: [62, 106, 158, 212, 255],
   glass: [54, 106, 176, 255],
@@ -62,6 +64,7 @@ export const MATERIAL_IDS = [
   'plaster',
   'concrete',
   'stone',
+  'marble',
   'brick',
   'asphalt',
   'wood',
@@ -69,6 +72,7 @@ export const MATERIAL_IDS = [
   'fabric',
   'paint',
   'steel',
+  'chrome',
   'gold',
   'copper',
   'glass',
@@ -120,6 +124,19 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     fresnel: NONE_FRESNEL,
     diffuseWrap: 0,
     ambientScale: 0.98,
+  },
+  marble: {
+    id: 'marble',
+    metallic: 0,
+    roughness: 0.22,
+    doubleSided: false,
+    ramp: 'marble',
+    shadowTint: [0.88, 0.92, 1.06],
+    highlightTint: [1.05, 1.04, 1.02],
+    specular: { intensity: 0.56, power: 58, steps: 2 },
+    fresnel: { intensity: 0.28, power: 2.8, skyTint: 0.72 },
+    diffuseWrap: 0.06,
+    ambientScale: 1.02,
   },
   brick: {
     id: 'brick',
@@ -212,6 +229,19 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     diffuseWrap: 0,
     ambientScale: 0.86,
   },
+  chrome: {
+    id: 'chrome',
+    metallic: 0.94,
+    roughness: 0.16,
+    doubleSided: false,
+    ramp: 'chrome',
+    shadowTint: [0.78, 0.87, 1.12],
+    highlightTint: [1.06, 1.08, 1.12],
+    specular: { intensity: 0.88, power: 68, steps: 3 },
+    fresnel: { intensity: 0.46, power: 2.2, skyTint: 0.88 },
+    diffuseWrap: 0,
+    ambientScale: 0.90,
+  },
   gold: {
     id: 'gold',
     metallic: 0.92,
@@ -280,7 +310,7 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
 };
 
 export type TintChannel = 'region' | 'owner' | 'player' | 'accent';
-export type TintTone = 'main' | 'dark' | 'light' | 'wall' | 'roof' | 'beacon' | 'slab';
+export type TintTone = 'main' | 'dark' | 'light' | 'wall' | 'roof' | 'beacon' | 'slab' | 'ground' | 'pad';
 export type EmissionMode = 'night' | 'always';
 export type EmissionGate = 'owner';
 export type AlphaMode = 'opaque' | 'mask' | 'blend';
@@ -310,7 +340,7 @@ export interface AwMaterialMeta {
 
 const MATERIAL_ID_SET = new Set<string>(MATERIAL_IDS);
 const TINT_CHANNEL_SET = new Set<string>(['region', 'owner', 'player', 'accent']);
-const TINT_TONE_SET = new Set<string>(['main', 'dark', 'light', 'wall', 'roof', 'beacon', 'slab']);
+const TINT_TONE_SET = new Set<string>(['main', 'dark', 'light', 'wall', 'roof', 'beacon', 'slab', 'ground', 'pad']);
 const EMISSION_MODE_SET = new Set<string>(['night', 'always']);
 
 export const isMaterialId = (value: unknown): value is MaterialId =>

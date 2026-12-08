@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "terrain_lot_pad",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "lot_pad",
+			"type": "cube",
+			"uuid": "238781d1-95ba-5ab6-a4a5-9c18e911af4e",
+			"box_uv": false,
+			"from": [
+				-20,
+				0,
+				-26
+			],
+			"to": [
+				20,
+				4.8,
+				26
+			],
+			"origin": [
+				0,
+				2.4,
+				0
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						0,
+						0,
+						40,
+						52
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						40,
+						4.8
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						40,
+						4.8
+					],
+					"texture": 1
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						52,
+						4.8
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						52,
+						4.8
+					],
+					"texture": 1
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"238781d1-95ba-5ab6-a4a5-9c18e911af4e"
+	],
+	"textures": [
+		{
+			"name": "lot_pad_deck.png",
+			"id": "0",
+			"uuid": "299bc183-ace6-52dd-aca0-150f3bbb5f96",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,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",
+			"aw_material": {
+				"id": "concrete",
+				"tint": {
+					"channel": "owner",
+					"tone": "pad"
+				},
+				"backlit": 0.16
+			}
+		},
+		{
+			"name": "lot_pad_side.png",
+			"id": "1",
+			"uuid": "aa3dfc66-1b86-5184-a9c4-8c446718f027",
+			"width": 64,
+			"height": 16,
+			"uv_width": 64,
+			"uv_height": 16,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAABTklEQVR42u2Sy5HCQAxEyT8CcjBgkwA5AP7EwD8Ebb2pepRwcVg47s5BJbmn1dK0ZzGOY1wul7jdbnE6neJ+v8f5fH7Wj8ejfMsDk3O9XkuAw6OGRy3PHvjizIIHH9x+Mhiz1YdnnfdSx3A/8iex2O12L8DhcCjR930cj8fY7/cl4IFlHjgY9TAMMU1TqMcZmDrUeQ48cII+Z5HRAyPnuWR07Mu7wqP+ygAX8FIOcPl3A1zYhfIiZJeGg76mkelxrnrwOM+GZD130xzNeGfUVy/Ai+RLZ1PgwfHSXtgl4Ppn899S21cipp5nXmT+l+WJz1+Wps1f8q8NWC6XsV6vY7PZlLxaraLrumdNbts24PHdNE3hgpHto0cemW/OyAR9amc9Z2eumvSot91uC18eNbh7qvexAd+49peiGlANqAZUA6oB1YBqQDWgGvBf4wfH/e5H9qGtJAAAAABJRU5ErkJggg==",
+			"aw_material": {
+				"id": "concrete",
+				"tint": {
+					"channel": "owner",
+					"tone": "dark"
+				},
+				"backlit": 0.12
+			}
+		}
+	]
+}

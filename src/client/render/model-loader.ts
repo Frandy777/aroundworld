@@ -219,7 +219,7 @@ export function instantiateGlb(asset: GlbAsset, opts: { level?: number; state?: 
   const src = opts.level ? asset.levels[opts.level - 1] : asset.base;
   if (!src) return new THREE.Group();
   const clone = src.clone(true);
-  cloneDynamicMaterials(clone, !!opts.state?.mortgaged);
+  cloneDynamicMaterials(clone, !!opts.state?.mortgaged || !!opts.state?.selected);
   if (opts.state) applySurfaceState(clone, opts.state);
   if (asset.clips.length > 0) {
     const matching = asset.clips.filter((clip) => clip.tracks.some((tr) => {

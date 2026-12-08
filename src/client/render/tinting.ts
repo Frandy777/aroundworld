@@ -15,6 +15,7 @@ export interface SurfaceTintState {
 }
 
 const tmpColor = new THREE.Color();
+const WHITE = new THREE.Color(0xffffff);
 const tmpHsl = { h: 0, s: 0, l: 0 };
 
 // Unified mortgage transform: strongly desaturated and dimmed while preserving tonal hierarchy.
@@ -24,12 +25,19 @@ export function applyMortgageTone(target: THREE.Color): THREE.Color {
   return target;
 }
 
+// Gentle lift for selected non-region terrain surfaces so every tile responds consistently on click.
+export function applySelectedTone(target: THREE.Color): THREE.Color {
+  target.getHSL(tmpHsl);
+  target.setHSL(tmpHsl.h, Math.min(1, tmpHsl.s * 1.08), Math.min(0.92, tmpHsl.l * 1.18 + 0.05));
+  return target;
+}
+
 export function mortgageHex(hex: number): number {
   return applyMortgageTone(tmpColor.setHex(hex)).getHex();
 }
 
-// Perceptually normalized region color so pale regions (yellow/lime) and deep regions (blue/brown)
-// stay equally legible as architectural stucco walls, board slabs, and ground washes.
+// Perceptually normalized color tinting so pale colors (yellow/lime) and deep colors (teal/brown)
+// stay faithful to each tile's canonical color while keeping top deck and side walls cohesive.
 export function resolveRegionColor(
   regionColor: number,
   tone: TintTone = 'wall',
@@ -37,16 +45,35 @@ export function resolveRegionColor(
   out = new THREE.Color(),
 ): THREE.Color {
   out.setHex(regionColor);
+  out.getHSL(tmpHsl);
   if (tone === 'wall') {
-    out.getHSL(tmpHsl);
     // Lift into a clean architectural stucco band with controlled saturation.
     const sat = Math.min(0.42, tmpHsl.s * 0.55);
     const light = 0.78 + (tmpHsl.l - 0.5) * 0.14;
     out.setHSL(tmpHsl.h, sat, THREE.MathUtils.clamp(light, 0.74, 0.85));
-  } else if (tone === 'slab') {
+  } else if (tone === 'main') {
     if (opts.selected) {
-      out.getHSL(tmpHsl);
-      out.setHSL(tmpHsl.h, Math.min(1, tmpHsl.s * 1.08), Math.min(0.84, tmpHsl.l * 1.24 + 0.05));
+      out.setHSL(tmpHsl.h, Math.min(1, tmpHsl.s * 1.08), Math.min(0.86, tmpHsl.l * 1.20 + 0.06));
+    }
+  } else if (tone === 'dark') {
+    const light = Math.max(0.16, tmpHsl.l * 0.84);
+    out.setHSL(tmpHsl.h, Math.min(1, tmpHsl.s * 1.04), light);
+    if (opts.selected) {
+      out.setHSL(tmpHsl.h, Math.min(1, tmpHsl.s * 1.10), Math.min(0.80, light * 1.24 + 0.06));
+    }
+  } else if (tone === 'ground') {
+    const sat = THREE.MathUtils.clamp(tmpHsl.s * 0.82, tmpHsl.s * 0.70, 0.78);
+    const light = THREE.MathUtils.clamp(tmpHsl.l * 0.55 + 0.34, 0.44, 0.76);
+    out.setHSL(tmpHsl.h, sat, light);
+    if (opts.selected) {
+      out.setHSL(tmpHsl.h, Math.min(1, sat * 1.10), Math.min(0.88, light + 0.08));
+    }
+  } else if (tone === 'slab') {
+    const sat = THREE.MathUtils.clamp(tmpHsl.s * 0.88, tmpHsl.s * 0.75, 0.84);
+    const light = THREE.MathUtils.clamp(tmpHsl.l * 0.55 + 0.24, 0.34, 0.66);
+    out.setHSL(tmpHsl.h, sat, light);
+    if (opts.selected) {
+      out.setHSL(tmpHsl.h, Math.min(1, sat * 1.08), Math.min(0.82, light * 1.22 + 0.06));
     }
   }
   if (opts.mortgaged) applyMortgageTone(out);
@@ -55,13 +82,16 @@ export function resolveRegionColor(
 
 export function resolveOwnerColor(
   ownerColor: number | null,
-  tone: TintTone | 'pad' = 'main',
+  tone: TintTone = 'main',
   opts: { mortgaged?: boolean } = {},
   out = new THREE.Color(),
 ): THREE.Color {
   if (ownerColor === null) {
     if (tone === 'pad') out.setHex(VACANT_PAD_COLOR);
-    else if (tone === 'beacon') out.setHex(0x000000);
+    else if (tone === 'dark') {
+      out.setHex(VACANT_PAD_COLOR);
+      out.multiplyScalar(0.66);
+    } else if (tone === 'beacon') out.setHex(0x000000);
     else out.setHex(UNOWNED_INK_COLOR);
     return out;
   }
@@ -70,6 +100,7 @@ export function resolveOwnerColor(
     out.setHex(0x000000);
     return out;
   }
+  if (tone === 'dark') out.multiplyScalar(0.66);
   if (opts.mortgaged) applyMortgageTone(out);
   return out;
 }
@@ -120,13 +151,13 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
       const rec0 = surfaceOf(raw);
       if (!rec0) continue;
       const meta = rec0.meta;
-      const needsMutation = rec0.dynamic || state.mortgaged !== undefined;
+      const needsMutation = rec0.dynamic || state.mortgaged !== undefined || state.selected !== undefined;
       if (!needsMutation) continue;
 
       // Lazy clone-on-write guarantees static GLB materials are never cross-contaminated across tiles.
       const mat = rec0.owned
         ? (raw as THREE.MeshToonMaterial)
-        : (state.mortgaged || rec0.dynamic ? ensureOwned(obj, raw) : null);
+        : (state.mortgaged || state.selected || rec0.dynamic ? ensureOwned(obj, raw) : null);
       if (!mat) continue;
       const rec = surfaceOf(mat)!;
 
@@ -173,10 +204,26 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
         }
       } else if (meta.tint?.channel === 'accent') {
         if (state.accentColor !== undefined) {
-          mat.color.multiply(tmpColor.setHex(state.accentColor));
+          tmpColor.setHex(state.accentColor);
+          if (meta.tint.tone === 'dark') tmpColor.multiplyScalar(0.68);
+          else if (meta.tint.tone === 'light') tmpColor.lerp(WHITE, 0.35);
+          if (state.selected && meta.emission?.mode !== 'always') applySelectedTone(tmpColor);
+          if (state.mortgaged && meta.emission?.mode !== 'always') applyMortgageTone(tmpColor);
+          mat.color.multiply(tmpColor);
+          if (meta.emission) {
+            const em = tmpColor.setHex(state.accentColor);
+            if (state.mortgaged && meta.emission.mode !== 'always') em.setHex(0x000000);
+            if (mat.emissiveMap) {
+              mat.emissive.copy(em);
+            } else {
+              const strength = meta.emission.strength ?? (meta.emission.mode === 'always' ? 1.35 : 1);
+              rec.uniforms.uNight.value.copy(em).multiplyScalar(strength);
+            }
+          }
         }
-      } else if (state.mortgaged && meta.emission?.mode !== 'always') {
-        applyMortgageTone(mat.color);
+      } else {
+        if (state.selected && meta.emission?.mode !== 'always') applySelectedTone(mat.color);
+        if (state.mortgaged && meta.emission?.mode !== 'always') applyMortgageTone(mat.color);
       }
     }
   });

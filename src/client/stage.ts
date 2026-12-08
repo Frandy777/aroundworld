@@ -94,7 +94,7 @@ function bindCanvas(signal: AbortSignal) {
   };
   cv.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]), { signal });
   cv.addEventListener('pointerup', (e) => {
-    if (hudLive.get() && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) selectTile(pick(e.clientX, e.clientY, board.slabs));
+    if (hudLive.get() && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) selectTile(pick(e.clientX, e.clientY, board.terrains));
     down = null;
   }, { signal });
   cv.addEventListener('pointermove', (e) => { if (hudLive.get() && !e.buttons) moved = [e.clientX, e.clientY]; else { moved = null; hover(-1); } }, { signal });
@@ -103,7 +103,7 @@ function bindCanvas(signal: AbortSignal) {
     if (!moved) return;
     const [x, y] = moved;
     moved = null;
-    hover(pick(x, y, board.slabs), x, y);
+    hover(pick(x, y, board.terrains), x, y);
   };
 }
 
