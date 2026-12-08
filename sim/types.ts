@@ -82,6 +82,18 @@ export interface Ledger extends LedgerFlow {
   maxPlayerResidual: number;
 }
 
+export const TILE_PHASES = ['early', 'mid', 'late'] as const;
+export type TilePhase = (typeof TILE_PHASES)[number];
+export const tilePhase = (round: number): TilePhase => (round <= 30 ? 'early' : round <= 80 ? 'mid' : 'late');
+
+export interface TilePhaseTotals {
+  buyOpportunities: number;
+  buys: number;
+  revenue: number;
+  indirectValue: number;
+  buyers: number[];
+}
+
 export interface TileTotals {
   passes: number;
   lands: number;
@@ -95,6 +107,8 @@ export interface TileTotals {
   endingAssetValue: number;
   capitalInvested: number;
   earlyBuyers: number[];
+  firstBuyRound: number | null;
+  phase: Record<TilePhase, TilePhaseTotals>;
 }
 
 export interface RoundSlice {
@@ -189,6 +203,16 @@ export interface Fairness {
   meanFinalNetWorth: number;
 }
 
+export interface TilePhaseBalance {
+  buyOpportunities: number;
+  buyPickRate: number | null;
+  valuePerGame: number;
+  valueShare: number | null;
+  buyerObservations: number;
+  buyerWinRateAdded: number | null;
+  lowSampleBuyer: boolean;
+}
+
 export interface TileBalance {
   tileCount: number;
   passesPerGame: number;
@@ -212,6 +236,8 @@ export interface TileBalance {
   earlyBuyerWinRateAdded: number | null;
   earlyBuyerWinRateAddedCi95: ConfidenceInterval | null;
   lowSampleEarlyBuyer: boolean;
+  firstBuyRoundMedian: number | null;
+  byPhase: Record<TilePhase, TilePhaseBalance>;
 }
 
 export interface DecisionBalance extends DecisionTotals {
