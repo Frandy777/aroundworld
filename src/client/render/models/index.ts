@@ -1,11 +1,11 @@
 import type { Group } from 'three';
 import type { Tile } from '../../../shared/data';
-import { drawProps, PK, type ModelDef } from '../builder';
+import type { ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
 import { ACTOR_GLBS, hydrateActors } from '../actors';
 import { SCENERY_GLBS, hydrateScenery } from '../scenery';
 import { GLOBE_GLB, hydrateWorld } from '../world';
-import { CITY_GLBS, level } from './city';
+import { CITY_GLBS } from './city';
 import { MISSILE_GLB } from './missile';
 
 export { building, flag, sign } from './city';
@@ -33,37 +33,31 @@ export const modelsReady = () => preloadModels();
 
 export const buildProps = (g: Group, t: Tile) => {
   const def = defOf(t);
-  if (def?.glb) {
-    const asset = getGlb(def.glb);
-    if (asset) {
-      const inst = instantiateGlb(asset);
-      g.add(inst);
-      def.augment?.(g, { fx: asset.fx });
-    }
-    return;
-  }
-  drawProps(g, def?.props ?? [], def?.scale ?? PK);
+  if (!def?.glb) return;
+  const asset = getGlb(def.glb);
+  if (!asset) return;
+  const inst = instantiateGlb(asset, { state: { regionColor: t.color } });
+  g.add(inst);
+  def.augment?.(g, { fx: asset.fx });
 };
 
-export const buildLevels = (g: Group, t: Tile, lv: number, m: boolean, ownerColor?: number | null) => {
+export const buildLevels = (g: Group, t: Tile, lv: number, mortgaged: boolean, ownerColor?: number | null) => {
   const def = defOf(t);
-  if (def?.glb) {
-    const asset = getGlb(def.glb);
-    if (asset?.levels.length) {
-      for (let k = 1; k <= lv; k++) {
-        if (asset.levels[k - 1]) g.add(instantiateGlb(asset, { level: k, state: { mortgaged: m, ownerColor: m ? null : ownerColor } }));
-      }
-      return;
+  if (!def?.glb) return;
+  const asset = getGlb(def.glb);
+  if (!asset?.levels.length) return;
+  for (let k = 1; k <= lv; k++) {
+    if (asset.levels[k - 1]) {
+      g.add(instantiateGlb(asset, { level: k, state: { regionColor: t.color, ownerColor, mortgaged } }));
     }
   }
-  if (def?.levels) drawProps(g, def.levels.slice(0, lv).flat(), def.scale ?? PK);
-  else level(g, lv, m);
 };
 
-export const modelOwner = (t: Tile, color: number | null, propsRoot?: Group) => {
+export const modelOwner = (t: Tile, ownerColor: number | null, mortgaged: boolean, propsRoot?: Group) => {
   const def = defOf(t);
-  def?.owner?.(color);
-  if (def?.glb && propsRoot) applyGlbState(propsRoot, { ownerColor: color });
+  if (def?.glb && propsRoot) {
+    applyGlbState(propsRoot, { regionColor: t.color, ownerColor, mortgaged });
+  }
 };
 
 let onModelChange: (keys: string[]) => void = () => {};

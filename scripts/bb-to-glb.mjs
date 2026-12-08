@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import {
+  MATERIALS,
+  TEXEL_DENSITY,
+  TEXEL_DENSITY_BOUNDS,
+  isMaterialId,
+  parseAwMaterialMeta,
+} from '../src/shared/materials.ts';
 
 const sourceRoot = fileURLToPath(new URL('../assets/models-src/', import.meta.url));
 const outputRoot = fileURLToPath(new URL('../public/models/', import.meta.url));
-const unitsPerWorld = 16;
+const sharedTextureRoot = fileURLToPath(new URL('../public/textures/shared/', import.meta.url));
+const unitsPerWorld = TEXEL_DENSITY;
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 const zero = [0, 0, 0];
 const one = [1, 1, 1];
@@ -35,6 +43,10 @@ const subtract = (a, b) => a.map((value, i) => value - b[i]);
 const world = (v) => v.map((value) => value / unitsPerWorld);
 const cross = ([x, y, z], [a, b, c]) => [y * c - z * b, z * a - x * c, x * b - y * a];
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+const srgbByteToLinear = (byte) => {
+  const s = byte / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
 
 function quaternion(degrees) {
   const angles = degrees.map((angle) => angle * Math.PI / 360);
@@ -159,12 +171,114 @@ function validateGLB(glb) {
   if (cursor !== glb.length) throw new Error('Unexpected GLB data after the last chunk');
 }
 
-function compile(model, modelName) {
-  const gltf = { asset: { version: '2.0', generator: 'AroundWorld Blockbench compiler' }, scene: 0, scenes: [{ name: modelName }] };
+function decodePngBuffer(source, label) {
+  const data = source?.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/i)?.[1];
+  const png = data ? Buffer.from(data, 'base64') : Buffer.alloc(0);
+  if (png.length < 33 || !png.subarray(0, 8).equals(pngSignature) || png.toString('ascii', 12, 16) !== 'IHDR') {
+    throw new Error(`Texture "${label}" needs an embedded PNG source`);
+  }
+  return png;
+}
+
+function inspectPng(png) {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const colorType = png[25];
+  let solid = false;
+  let rgba = [255, 255, 255, 255];
+  let alphaKind = 'opaque';
+  try {
+    const idats = [];
+    for (let p = 8; p < png.length;) {
+      const len = png.readUInt32BE(p);
+      const type = png.toString('ascii', p + 4, p + 8);
+      if (type === 'IDAT') idats.push(png.subarray(p + 8, p + 8 + len));
+      p += 12 + len;
+    }
+    const raw = inflateSync(Buffer.concat(idats));
+    const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : 1;
+    const stride = width * bpp;
+    if (raw.length === height * (stride + 1)) {
+      const px = Buffer.alloc(height * stride);
+      for (let y = 0; y < height; y++) {
+        const f = raw[y * (stride + 1)];
+        for (let x = 0; x < stride; x++) {
+          const v = raw[y * (stride + 1) + 1 + x];
+          const a = x >= bpp ? px[y * stride + x - bpp] : 0;
+          const b = y > 0 ? px[(y - 1) * stride + x] : 0;
+          const c = x >= bpp && y > 0 ? px[(y - 1) * stride + x - bpp] : 0;
+          let o = v;
+          if (f === 1) o = (v + a) & 255;
+          else if (f === 2) o = (v + b) & 255;
+          else if (f === 3) o = (v + ((a + b) >> 1)) & 255;
+          else if (f === 4) {
+            const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+            o = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+          }
+          px[y * stride + x] = o;
+        }
+      }
+      solid = true;
+      let hasZeroAlpha = false;
+      let hasPartialAlpha = false;
+      for (let i = 0; i < px.length; i += bpp) {
+        if (i > 0 && solid) {
+          for (let k = 0; k < bpp; k++) if (px[i + k] !== px[k]) { solid = false; break; }
+        }
+        const alpha = bpp === 4 ? px[i + 3] : bpp === 2 ? px[i + 1] : 255;
+        if (alpha === 0) hasZeroAlpha = true;
+        else if (alpha < 255) hasPartialAlpha = true;
+      }
+      if (hasPartialAlpha) alphaKind = 'blend';
+      else if (hasZeroAlpha) alphaKind = 'mask';
+      if (bpp === 4) rgba = [px[0], px[1], px[2], px[3]];
+      else if (bpp === 3) rgba = [px[0], px[1], px[2], 255];
+      else if (bpp === 2) rgba = [px[0], px[0], px[0], px[1]];
+      else rgba = [px[0], px[0], px[0], 255];
+    }
+  } catch { /* non-fatal: treat as opaque patterned */ }
+  return { width, height, solid, rgba, alphaKind };
+}
+
+function normalizeLayerSpec(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    if (!isMaterialId(raw)) throw new Error(`Unknown material ID "${raw}"`);
+    return { id: raw };
+  }
+  if (typeof raw === 'object') return raw;
+  throw new Error(`Invalid aw_material spec: ${JSON.stringify(raw)}`);
+}
+
+function mergeMaterialSpecs(...layers) {
+  const merged = {};
+  for (const raw of layers) {
+    const layer = normalizeLayerSpec(raw);
+    if (!layer) continue;
+    if (layer.id !== undefined) merged.id = layer.id;
+    if (layer.tint !== undefined) merged.tint = layer.tint ? { ...layer.tint } : undefined;
+    if (layer.emission !== undefined) {
+      merged.emission = layer.emission ? { ...(merged.emission ?? {}), ...layer.emission } : undefined;
+    }
+    if (layer.alpha !== undefined) merged.alpha = layer.alpha;
+    if (layer.flat !== undefined) merged.flat = layer.flat;
+    if (layer.backlit !== undefined) merged.backlit = layer.backlit;
+    if (layer.shared_texture !== undefined) merged.sharedTexture = layer.shared_texture;
+    if (layer.sharedTexture !== undefined) merged.sharedTexture = layer.sharedTexture;
+    if (layer.emissive_texture !== undefined) merged.emissiveTexture = layer.emissive_texture;
+  }
+  return merged;
+}
+
+function compile(model, modelName, targetGlbPath, sharedOutputs) {
+  const gltf = { asset: { version: '2.0', generator: 'AroundWorld Blockbench compiler v2' }, scene: 0, scenes: [{ name: modelName }] };
   const chunks = [];
   let byteLength = 0;
   let vertexCount = 0;
   let triangleCount = 0;
+  let solidFoldedCount = 0;
+  const materialIdCounts = new Map();
+  const sharedKeysUsed = new Set();
 
   function append(collection, value) {
     const entries = gltf[collection] ??= [];
@@ -211,14 +325,18 @@ function compile(model, modelName) {
   }
 
   const textures = (model.textures ?? []).map((texture, index) => ({
-    ...texture, name: (texture.name || `texture_${index}`).replace(/\.png$/i, ''),
+    ...texture,
+    name: (texture.name || `texture_${index}`).replace(/\.png$/i, ''),
   }));
   const textureIndices = new Map();
   const materials = new Map();
-  const pngTextures = new Map();
+  const gltfTextureCache = new Map();
+  const samplerCache = new Map();
+  const pngCache = new Map();
+
   const normalizeUV = ([u, v], texture) => {
-    const width = texture?.uv_width ?? model.resolution?.width ?? 16;
-    const height = texture?.uv_height ?? model.resolution?.height ?? 16;
+    const width = texture?.uv_width ?? model.resolution?.width ?? unitsPerWorld;
+    const height = texture?.uv_height ?? model.resolution?.height ?? unitsPerWorld;
     if (!(width > 0 && height > 0)) throw new Error('Invalid UV resolution');
     return [u / width, v / height];
   };
@@ -230,130 +348,189 @@ function compile(model, modelName) {
     if (texture.id !== undefined) textureIndices.set(`#${texture.id}`, index);
   });
 
-  function pngTexture(index) {
-    if (pngTextures.has(index)) return pngTextures.get(index);
+  function getPng(index) {
+    if (pngCache.has(index)) return pngCache.get(index);
     const texture = textures[index];
-    const data = texture.source?.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/i)?.[1];
-    const png = data ? Buffer.from(data, 'base64') : Buffer.alloc(0);
-    if (png.length < 33 || !png.subarray(0, 8).equals(pngSignature) || png.toString('ascii', 12, 16) !== 'IHDR') {
-      throw new Error(`Texture "${texture.name}" needs an embedded PNG source`);
+    if (!texture) return null;
+    const png = decodePngBuffer(texture.source, texture.name);
+    const meta = inspectPng(png);
+    const entry = { png, meta };
+    pngCache.set(index, entry);
+    return entry;
+  }
+
+  function samplerFor(wrapMode) {
+    const repeat = wrapMode === 'repeat';
+    const key = repeat ? 'repeat' : 'clamp';
+    if (samplerCache.has(key)) return samplerCache.get(key);
+    const wrap = repeat ? 10497 : 33071;
+    // Align glTF sampler with runtime pixel-art filtering (NEAREST mag, LINEAR_MIPMAP_LINEAR min).
+    const idx = append('samplers', { magFilter: 9728, minFilter: 9987, wrapS: wrap, wrapT: wrap });
+    samplerCache.set(key, idx);
+    return idx;
+  }
+
+  function gltfTextureFor(index, sharedKey) {
+    const cacheKey = sharedKey ? `shared:${sharedKey}` : `local:${index}`;
+    if (gltfTextureCache.has(cacheKey)) return gltfTextureCache.get(cacheKey);
+    const texture = textures[index];
+    const { png } = getPng(index);
+    const sampler = samplerFor(texture.wrap_mode);
+    let source;
+    if (sharedKey) {
+      const targetShared = join(sharedTextureRoot, `${sharedKey}.png`);
+      const existing = sharedOutputs.get(sharedKey);
+      if (existing && !existing.equals(png)) {
+        throw new Error(`Shared texture "${sharedKey}" has conflicting PNG contents in "${modelName}"`);
+      }
+      sharedOutputs.set(sharedKey, png);
+      sharedKeysUsed.add(sharedKey);
+      const relUri = posix.normalize(relative(dirname(targetGlbPath), targetShared).split('\\').join('/'));
+      source = append('images', { name: sharedKey, mimeType: 'image/png', uri: relUri });
+    } else {
+      source = append('images', { name: texture.name, mimeType: 'image/png', bufferView: bufferView(png) });
     }
-    if (!gltf.samplers) append('samplers', { magFilter: 9728, minFilter: 9984, wrapS: 33071, wrapT: 33071 });
-    const source = append('images', { name: texture.name, mimeType: 'image/png', bufferView: bufferView(png) });
-    const value = append('textures', { name: texture.name, source, sampler: 0 });
-    pngTextures.set(index, value);
+    const value = append('textures', { name: sharedKey ?? texture.name, source, sampler });
+    gltfTextureCache.set(cacheKey, value);
     return value;
   }
 
-  function materialFor(index) {
-    if (materials.has(index)) return materials.get(index);
-    const texture = textures[index];
-    const name = texture?.name ?? 'untextured';
-    const pbrMetallicRoughness = { metallicFactor: 0, roughnessFactor: 0.9 };
-    const material = { name, pbrMetallicRoughness };
-    if (texture) {
-      pbrMetallicRoughness.baseColorTexture = { index: pngTexture(index) };
-      const emission = textures.findIndex((candidate) => candidate.name === `${name}_emissive`);
-      const isNeon = /(?:^|_)neon(?:_|$)/.test(name);
-      if (emission >= 0 || isNeon) {
-        const emTexture = textures[emission < 0 ? index : emission];
-        material.emissiveTexture = { index: pngTexture(emission < 0 ? index : emission) };
+  function resolveEmissiveIndex(albedoIndex, spec) {
+    if (spec.emissiveTexture !== undefined && spec.emissiveTexture !== null) {
+      const hit = textureIndices.get(spec.emissiveTexture);
+      if (hit === undefined) {
+        throw new Error(`Unknown emissive_texture "${spec.emissiveTexture}" in "${modelName}"`);
+      }
+      return hit;
+    }
+    if (spec.emission?.mode === 'always') return albedoIndex;
+    return -1;
+  }
+
+  function materialFor(textureIndex, resolvedSpec, elementLabel) {
+    const texture = textureIndex !== undefined ? textures[textureIndex] : undefined;
+    const baseName = texture?.name ?? 'untextured';
+    const meta = parseAwMaterialMeta(resolvedSpec, `${modelName}:${baseName}:${elementLabel}`);
+    const spec = MATERIALS[meta.id];
+    const emIndex = resolveEmissiveIndex(textureIndex, resolvedSpec);
+    const texInfo = textureIndex !== undefined ? getPng(textureIndex) : null;
+    const emInfo = emIndex >= 0 ? getPng(emIndex) : null;
+
+    // Solid single-color textures fold into pure glTF baseColorFactor/emissiveFactor (zero PNG overhead).
+    const useBaseTexture = !!(texture && (!texInfo.meta.solid || meta.sharedTexture));
+    const useEmissiveTexture = !!(emIndex >= 0 && (!emInfo.meta.solid || (emIndex === textureIndex && meta.sharedTexture)));
+
+    const solidAlphaMode = !useBaseTexture && texInfo && texInfo.meta.rgba[3] < 255 ? 'blend' : 'opaque';
+    const alphaMode = resolvedSpec.alpha ?? solidAlphaMode;
+    const key = JSON.stringify([textureIndex ?? -1, emIndex, meta, alphaMode, useBaseTexture, useEmissiveTexture]);
+    if (materials.has(key)) return materials.get(key);
+
+    const pbrMetallicRoughness = {
+      metallicFactor: spec.metallic,
+      roughnessFactor: spec.roughness,
+    };
+
+    if (useBaseTexture) {
+      pbrMetallicRoughness.baseColorTexture = { index: gltfTextureFor(textureIndex, meta.sharedTexture) };
+    } else if (texInfo) {
+      solidFoldedCount++;
+      const [r, g, b, a] = texInfo.meta.rgba;
+      if (r !== 255 || g !== 255 || b !== 255 || a !== 255) {
+        pbrMetallicRoughness.baseColorFactor = [
+          +srgbByteToLinear(r).toFixed(5),
+          +srgbByteToLinear(g).toFixed(5),
+          +srgbByteToLinear(b).toFixed(5),
+          +(a / 255).toFixed(5),
+        ];
+      }
+    }
+
+    const matName = `${baseName}__${meta.id}`;
+    const material = {
+      name: matName,
+      pbrMetallicRoughness,
+      extras: { awMaterial: meta },
+    };
+
+    if (meta.emission || emIndex >= 0) {
+      if (useEmissiveTexture) {
+        material.emissiveTexture = { index: gltfTextureFor(emIndex, emIndex === textureIndex ? meta.sharedTexture : undefined) };
         material.emissiveFactor = [1, 1, 1];
-        const strength = emTexture?.emissive_strength ?? texture.emissive_strength;
-        if (Number.isFinite(strength) && strength > 0 && strength !== 1) {
-          material.extensions = { KHR_materials_emissive_strength: { emissiveStrength: strength } };
-          gltf.extensionsUsed ??= [];
-          if (!gltf.extensionsUsed.includes('KHR_materials_emissive_strength')) {
-            gltf.extensionsUsed.push('KHR_materials_emissive_strength');
-          }
-        }
+      } else if (emInfo) {
+        if (emIndex !== textureIndex) solidFoldedCount++;
+        const [r, g, b] = emInfo.meta.rgba;
+        material.emissiveFactor = [
+          +srgbByteToLinear(r).toFixed(5),
+          +srgbByteToLinear(g).toFixed(5),
+          +srgbByteToLinear(b).toFixed(5),
+        ];
+      } else if (texInfo) {
+        const [r, g, b] = texInfo.meta.rgba;
+        material.emissiveFactor = [
+          +srgbByteToLinear(r).toFixed(5),
+          +srgbByteToLinear(g).toFixed(5),
+          +srgbByteToLinear(b).toFixed(5),
+        ];
       }
-      if (/(?:^|_)trans(?:_|$)/.test(name)) {
-        material.alphaMode = 'BLEND';
-        material.doubleSided = true;
-      }
-    }
-    const value = append('materials', material);
-    materials.set(index, value);
-    return value;
-  }
 
-  function pngMeta(index) {
-    const texture = textures[index];
-    if (!texture || texture._meta !== undefined) return texture?._meta ?? null;
-    const data = texture.source?.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/i)?.[1];
-    const png = data ? Buffer.from(data, 'base64') : Buffer.alloc(0);
-    if (png.length < 33 || !png.subarray(0, 8).equals(pngSignature) || png.toString('ascii', 12, 16) !== 'IHDR') {
-      return (texture._meta = null);
+      const strength = meta.emission?.strength ?? (emIndex >= 0 ? textures[emIndex]?.emissive_strength : undefined);
+      if (Number.isFinite(strength) && strength > 0 && strength !== 1) {
+        material.extensions = { KHR_materials_emissive_strength: { emissiveStrength: strength } };
+        gltf.extensionsUsed ??= [];
+        if (!gltf.extensionsUsed.includes('KHR_materials_emissive_strength')) {
+          gltf.extensionsUsed.push('KHR_materials_emissive_strength');
+        }
+      }
     }
-    const width = png.readUInt32BE(16), height = png.readUInt32BE(20), colorType = png[25];
-    let solid = false;
-    try {
-      const idats = [];
-      for (let p = 8; p < png.length;) {
-        const len = png.readUInt32BE(p), type = png.toString('ascii', p + 4, p + 8);
-        if (type === 'IDAT') idats.push(png.subarray(p + 8, p + 8 + len));
-        p += 12 + len;
-      }
-      const raw = inflateSync(Buffer.concat(idats));
-      const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : 1;
-      const stride = width * bpp;
-      if (raw.length === height * (stride + 1)) {
-        const px = Buffer.alloc(height * stride);
-        for (let y = 0; y < height; y++) {
-          const f = raw[y * (stride + 1)];
-          for (let x = 0; x < stride; x++) {
-            const v = raw[y * (stride + 1) + 1 + x];
-            const a = x >= bpp ? px[y * stride + x - bpp] : 0;
-            const b = y > 0 ? px[(y - 1) * stride + x] : 0;
-            const c = x >= bpp && y > 0 ? px[(y - 1) * stride + x - bpp] : 0;
-            let o = v;
-            if (f === 1) o = (v + a) & 255;
-            else if (f === 2) o = (v + b) & 255;
-            else if (f === 3) o = (v + ((a + b) >> 1)) & 255;
-            else if (f === 4) {
-              const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
-              o = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
-            }
-            px[y * stride + x] = o;
-          }
-        }
-        solid = true;
-        for (let i = bpp; i < px.length && solid; i += bpp) {
-          for (let k = 0; k < bpp; k++) if (px[i + k] !== px[k]) { solid = false; break; }
-        }
-      }
-    } catch { /* non-fatal: treat as patterned */ }
-    return (texture._meta = { width, height, solid });
+
+    if (alphaMode === 'blend') {
+      material.alphaMode = 'BLEND';
+      material.doubleSided = true;
+    } else if (alphaMode === 'mask') {
+      material.alphaMode = 'MASK';
+      material.alphaCutoff = 0.5;
+      material.doubleSided = true;
+    } else if (spec.doubleSided) {
+      material.doubleSided = true;
+    }
+
+    const value = append('materials', material);
+    materials.set(key, value);
+    materialIdCounts.set(meta.id, (materialIdCounts.get(meta.id) ?? 0) + 1);
+    return value;
   }
 
   const tdSamples = [];
-  let stretchedFaces = 0, patternedFaces = 0;
+  let stretchedFaces = 0;
+  let patternedFaces = 0;
   const isPow2 = (n) => n > 0 && (n & (n - 1)) === 0;
   const npotTextures = new Set();
 
   function measureFaceTd(locations, uv, textureIndex) {
     if (textureIndex === undefined || locations.length < 3) return;
-    const tex = textures[textureIndex], meta = pngMeta(textureIndex);
-    if (!tex || !meta) return;
-    if (!isPow2(meta.width) || !isPow2(meta.height)) npotTextures.add(`${tex.name}(${meta.width}x${meta.height})`);
-    if (meta.solid) return;
-    const uvw = tex.uv_width ?? model.resolution?.width ?? 16;
-    const uvh = tex.uv_height ?? model.resolution?.height ?? 16;
-    const px = uv.map(([u, v]) => [u * (meta.width / uvw), v * (meta.height / uvh)]);
+    const tex = textures[textureIndex];
+    const info = getPng(textureIndex);
+    if (!tex || !info) return;
+    const { width, height, solid } = info.meta;
+    if (!solid && (!isPow2(width) || !isPow2(height))) npotTextures.add(`${tex.name}(${width}x${height})`);
+    if (solid) return;
+    const uvw = tex.uv_width ?? model.resolution?.width ?? unitsPerWorld;
+    const uvh = tex.uv_height ?? model.resolution?.height ?? unitsPerWorld;
+    const px = uv.map(([u, v]) => [u * (width / uvw), v * (height / uvh)]);
     const w0 = Math.hypot(...subtract(locations[1], locations[0]));
     const w1 = Math.hypot(...subtract(locations[locations.length - 1], locations[0]));
     const p0 = Math.hypot(px[1][0] - px[0][0], px[1][1] - px[0][1]);
     const p1 = Math.hypot(px[px.length - 1][0] - px[0][0], px[px.length - 1][1] - px[0][1]);
     if (w0 < 1e-4 || w1 < 1e-4 || (p0 < 1.5 && p1 < 1.5)) return;
-    const td0 = p0 / w0, td1 = p1 / w1;
+    const td0 = p0 / w0;
+    const td1 = p1 / w1;
     patternedFaces++;
     tdSamples.push(td0, td1);
     const ratio = Math.max(td0, td1) / Math.max(1e-4, Math.min(td0, td1));
-    if (ratio > 1.25) stretchedFaces++;
+    if (ratio > TEXEL_DENSITY_BOUNDS.maxStretchRatio) stretchedFaces++;
   }
 
-  function collect(batches, element, parentOrigin, elementOrigin, elementRotation) {
+  function collect(batches, element, parentOrigin, elementOrigin, elementRotation, inheritedMaterial) {
     const mesh = element.type === 'mesh';
     if (!mesh && element.type !== 'cube' && !(element.from && element.to)) return;
     const position = subtract(elementOrigin, parentOrigin);
@@ -370,14 +547,21 @@ function compile(model, modelName) {
         throw new Error(`Unknown texture "${face.texture}" on "${element.name}"`);
       }
       if (!/^ref_/.test(element.name ?? '')) measureFaceTd(locations, uv, textureIndex);
-      const material = materialFor(textureIndex);
+      const texture = textureIndex !== undefined ? textures[textureIndex] : undefined;
+      const resolvedSpec = mergeMaterialSpecs(
+        texture?.aw_material,
+        inheritedMaterial,
+        element.aw_material,
+        face.aw_material,
+      );
+      const material = materialFor(textureIndex, resolvedSpec, element.name ?? '(unnamed)');
       if (!batches.has(material)) batches.set(material, { positions: [], normals: [], uvs: [], indices: [] });
       const batch = batches.get(material);
       const start = batch.positions.length / 3;
       locations.forEach((location, i) => {
         batch.positions.push(...location);
         batch.normals.push(...normal);
-        batch.uvs.push(...normalizeUV(uv[i], textures[textureIndex]));
+        batch.uvs.push(...normalizeUV(uv[i], texture));
       });
       batch.indices.push(start, start + 1, start + 2);
       if (locations.length === 4) batch.indices.push(start, start + 2, start + 3);
@@ -421,7 +605,7 @@ function compile(model, modelName) {
     return { node, index };
   }
 
-  function walk(entries, parentOrigin, batches) {
+  function walk(entries, parentOrigin, batches, inheritedMaterial) {
     const children = [];
     for (const entry of entries) {
       const uuid = typeof entry === 'string' ? entry : entry.uuid;
@@ -431,23 +615,26 @@ function compile(model, modelName) {
       const item = element ?? (typeof entry === 'string' ? groups.get(uuid) : { ...groups.get(uuid), ...entry });
       if (!item) throw new Error(`Missing outliner entry "${uuid}"`);
       if (item.export === false) continue;
+      // Skip guide/reference elements from compilation (they never render in-game).
+      if (/^ref_/.test(item.name ?? '')) continue;
       const origin = vector(item.origin ?? zero, 3, 'outliner origin');
       const rotation = vector(item.rotation ?? zero, 3, 'outliner rotation');
       if (element) {
         if (element.type && element.type !== 'cube' && element.type !== 'mesh') continue;
-        if (batches && !animated.has(uuid) && !/^(ref|keep|anim|fx)_/.test(item.name ?? '')) {
-          collect(batches, element, parentOrigin, origin, rotation);
+        if (batches && !animated.has(uuid) && !/^(keep|anim|fx)_/.test(item.name ?? '')) {
+          collect(batches, element, parentOrigin, origin, rotation, inheritedMaterial);
         } else {
           const { node, index } = createNode(item, parentOrigin, origin, rotation);
           const geometry = new Map();
-          collect(geometry, element, origin, origin, zero);
+          collect(geometry, element, origin, origin, zero, inheritedMaterial);
           attachMesh(node, geometry);
           children.push(index);
         }
       } else {
+        const nextMaterial = item.aw_material ? mergeMaterialSpecs(inheritedMaterial, item.aw_material) : inheritedMaterial;
         const { node, index } = createNode(item, parentOrigin, origin, rotation);
         const geometry = new Map();
-        const nested = walk(item.children ?? [], origin, geometry);
+        const nested = walk(item.children ?? [], origin, geometry, nextMaterial);
         attachMesh(node, geometry);
         if (nested.length) node.children = nested;
         children.push(index);
@@ -456,7 +643,7 @@ function compile(model, modelName) {
     return children;
   }
 
-  const sceneNodes = walk(model.outliner ?? [...elements.keys()], zero);
+  const sceneNodes = walk(model.outliner ?? [...elements.keys()], zero, undefined, null);
   if (sceneNodes.length) gltf.scenes[0].nodes = sceneNodes;
 
   function animationValues(key, channel) {
@@ -493,7 +680,6 @@ function compile(model, modelName) {
           }
           const axes = animationValues(key, channel);
           if (channel === 'rotation') {
-            // A single quaternion arc cannot represent Euler turns of 180° or more.
             if (previous) {
               const change = subtract(axes, previous);
               const steps = 1 + Math.floor(Math.max(...change.map(Math.abs)) / 180);
@@ -536,7 +722,17 @@ function compile(model, modelName) {
   tdSamples.sort((a, b) => a - b);
   const pick = (p) => tdSamples.length ? tdSamples[Math.min(tdSamples.length - 1, Math.floor(tdSamples.length * p))] : null;
   const td = tdSamples.length ? { min: pick(0), med: pick(0.5), p95: pick(0.95), max: pick(1), stretchedFaces, patternedFaces } : null;
-  return { glb, vertexCount, triangleCount, materialCount: gltf.materials?.length ?? 0, td, npotTextures: [...npotTextures] };
+  return {
+    glb,
+    vertexCount,
+    triangleCount,
+    materialCount: gltf.materials?.length ?? 0,
+    materialIds: [...materialIdCounts.keys()].sort(),
+    solidFoldedCount,
+    sharedCount: sharedKeysUsed.size,
+    td,
+    npotTextures: [...npotTextures],
+  };
 }
 
 async function discover(directory) {
@@ -557,6 +753,17 @@ async function explicitSource(path) {
   return source;
 }
 
+async function writeAtomic(target, data) {
+  await mkdir(dirname(target), { recursive: true });
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, data);
+    await rename(temporary, target);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
 async function main(args) {
   if (args.includes('--help') || args.includes('-h')) {
     console.log('Usage: node scripts/bb-to-glb.mjs [path/to/model.bbmodel ...]');
@@ -564,27 +771,32 @@ async function main(args) {
     return;
   }
   const sources = args.length ? await Promise.all(args.map(explicitSource)) : await discover(sourceRoot);
+  const sharedOutputs = new Map();
   for (const source of sources) {
     if (!source.endsWith('.bbmodel')) throw new Error(`Expected a .bbmodel path: ${source}`);
     const path = relative(sourceRoot, source);
     try {
       const model = JSON.parse(await readFile(source, 'utf8'));
-      const { glb, vertexCount, triangleCount, materialCount, td, npotTextures } = compile(model, model.name || basename(source, '.bbmodel'));
       const target = join(outputRoot, path.replace(/\.bbmodel$/, '.glb'));
-      await mkdir(dirname(target), { recursive: true });
-      const temporary = `${target}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temporary, glb);
-        await rename(temporary, target);
-      } finally {
-        await rm(temporary, { force: true });
-      }
+      const { glb, vertexCount, triangleCount, materialCount, materialIds, solidFoldedCount, sharedCount, td, npotTextures } = compile(
+        model,
+        model.name || basename(source, '.bbmodel'),
+        target,
+        sharedOutputs,
+      );
+      await writeAtomic(target, glb);
       const tdSummary = td ? ` | td med=${td.med.toFixed(1)} (${td.min.toFixed(1)}..${td.max.toFixed(1)}) stretched=${td.stretchedFaces}/${td.patternedFaces}` : '';
       const npotSummary = npotTextures.length ? ` | npot=${npotTextures.length}` : '';
-      console.log(`${relative(process.cwd(), target)}  ${vertexCount} vertices, ${triangleCount} triangles, ${materialCount} materials, ${(glb.length / 1024).toFixed(1)} KiB${tdSummary}${npotSummary}`);
+      const optSummary = `${solidFoldedCount ? ` | folded=${solidFoldedCount}` : ''}${sharedCount ? ` | shared=${sharedCount}` : ''}`;
+      console.log(`${relative(process.cwd(), target)}  ${vertexCount}v ${triangleCount}t ${materialCount}m [${materialIds.join(',')}] ${(glb.length / 1024).toFixed(1)} KiB${tdSummary}${npotSummary}${optSummary}`);
     } catch (error) {
       throw new Error(`${path}: ${error.message}`, { cause: error });
     }
+  }
+  for (const [key, png] of sharedOutputs) {
+    const outPath = join(sharedTextureRoot, `${key}.png`);
+    await writeAtomic(outPath, png);
+    console.log(`shared texture: ${relative(process.cwd(), outPath)} (${(png.length / 1024).toFixed(1)} KiB)`);
   }
 }
 

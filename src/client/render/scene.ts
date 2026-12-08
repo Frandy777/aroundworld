@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { lit, U } from './light';
+import { TEXEL_DENSITY } from '../../shared/materials';
+import { SURFACE_UNIFORMS } from './materials';
+import { configurePixelTexture, isSharedTexture, texelsForUnits } from './textures';
 import { OUTLINE_GLSL } from './art';
 import { sky, updateSky } from './sky';
 
 export const BOARD_K = 2;
 
-export const DENSITY = 16;
+export const DENSITY = TEXEL_DENSITY;
 
 export const lod = { n: -1 };
-export const texels = (units: number, L = 2) => Math.round((units * DENSITY) / 2 ** (2 - L));
+export const texels = texelsForUnits;
 const later: (() => void)[] = [];
 const idle = (f: (d?: IdleDeadline) => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 16));
 function drain(d?: IdleDeadline) {
@@ -51,24 +53,8 @@ export const dirtyShadow = () => { if (renderer) renderer.shadowMap.needsUpdate 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14213d);
 
-const GRAD = new THREE.DataTexture(new Uint8Array([66, 90, 118, 150, 188, 224, 255]), 7, 1, THREE.RedFormat);
-GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter;
-GRAD.needsUpdate = true;
-export const toon = (color: THREE.ColorRepresentation, extra: THREE.MeshToonMaterialParameters = {}) => {
-  const m = new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...extra });
-  m.onBeforeCompile = lit;
-  return m;
-};
-
-export const pixelTexture = (src: HTMLCanvasElement, repeat?: number) => {
-  const t = new THREE.CanvasTexture(src);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.anisotropy = 8;
-  t.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
-  return t;
-};
+export const pixelTexture = (src: HTMLCanvasElement, repeat?: number) =>
+  configurePixelTexture(new THREE.CanvasTexture(src), { repeat });
 
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
 export const ELEV = THREE.MathUtils.degToRad(52);
@@ -125,7 +111,7 @@ function renderNormals() {
 
 const texel = new THREE.Vector2(), unit = { value: 0.07 }, depthLim = { value: 0.22 };
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim, span: { value: camera.far - camera.near }, uLamp: U.uLamp },
+  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim, span: { value: camera.far - camera.near }, uLamp: SURFACE_UNIFORMS.uLamp },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
     uniform sampler2D tc, td, tn; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
@@ -461,7 +447,10 @@ function daylight() {
   const [skyC, groundC, skyI, sunC, sunI] = DAYLIGHT;
   hemi.color.set(skyC).multiply(sky.skyC); hemi.groundColor.set(groundC).multiply(sky.skyC); hemi.intensity = skyI * sky.skyK;
   sun.color.set(sunC).multiply(sky.lightC); sun.intensity = sunI * sky.lightK;
-  U.uLamp.value = sky.lampK;
+  SURFACE_UNIFORMS.uLamp.value = sky.lampK;
+  SURFACE_UNIFORMS.uSkyHorizon.value.copy(sky.horizon);
+  SURFACE_UNIFORMS.uSkyZenith.value.copy(sky.zenith);
+  SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
   (scene.background as THREE.Color).copy(sky.horizon);
 }
 
@@ -469,7 +458,11 @@ function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     o.geometry.dispose();
-    for (const m of [o.material].flat()) for (const v of [...Object.values(m), ...(m.userData.maps ?? [])]) if (v instanceof THREE.Texture) v.dispose();
+    for (const m of [o.material].flat()) {
+      for (const v of [...Object.values(m), ...(m.userData.maps ?? [])]) {
+        if (v instanceof THREE.Texture && !isSharedTexture(v)) v.dispose();
+      }
+    }
   });
 }
 export function initScene() {

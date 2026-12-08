@@ -8,7 +8,7 @@ import { leaveRoom, quickGame } from './controller';
 import { busy } from './director';
 import { send, socketReadyState } from './net';
 import { LOT, PAD, POS } from './render/layout';
-import { U } from './render/light';
+import { SURFACE_UNIFORMS as U } from './render/materials';
 import { modelsReady } from './render/models';
 import { camera, controls, dirtyShadow, finishTweens, fitZoom, jumpTo, lod, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';

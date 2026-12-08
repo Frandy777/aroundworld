@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
-import { scene, toon, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
+import { scene, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
+import { createSurfaceMaterial } from './materials';
 import { LOT, POS } from './layout';
 import { TILES } from '../../shared/data';
 import { bake, freeBaked } from './builder';
@@ -74,7 +75,10 @@ export function hydrateActors() {
 export function addToken(idx: number, color: number, tile: number) {
   const g = new THREE.Group(), visual = new THREE.Group();
   g.add(visual);
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.8, 4), toon(color));
+  const marker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.45, 0.8, 4),
+    createSurfaceMaterial({ version: 1, id: 'paint' }, { color, name: 'token_marker' }),
+  );
   marker.rotation.set(Math.PI, Math.PI / 4, 0);
   g.add(marker);
   scene.add(g);

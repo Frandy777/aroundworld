@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, artH, camera, controls, lod, toon, lodMap, pixelTexture, texels, dirtyShadow, pxUnit, fitZoom, ELEV, DENSITY } from './scene';
-import { backlit } from './light';
+import { scene, camera, controls, lod, lodMap, pixelTexture, texels, dirtyShadow, pxUnit, fitZoom, ELEV, DENSITY, artH } from './scene';
+import { createSurfaceMaterial } from './materials';
+import { getBoardSideTexture } from './textures';
+import { mortgageHex, resolveOwnerColor, resolveRegionColor, VACANT_PAD_COLOR } from './tinting';
 import { TILES, type Tile } from '../../shared/data';
 import { canvas, codePixels, shade } from './art';
 import { CARD_SIZE, codeOf, drawCard, drawGround, drawPad } from './labels';
 import { CARD, LOT, PAD, POS, S, SLAB, SZ, TOP } from './layout';
-import { bake, freeBaked, memo, sideTex } from './builder';
+import { bake, freeBaked, memo } from './builder';
 import { buildLevels, buildProps, building, defOf, flag, modelKey, modelOwner, preloadModels, setModelHandler, sign } from './models';
 import { MISSILE_NAME } from './models/missile';
 
-const VACANT = 0xb9b2a0;
-const MORTGAGE_MASK = new THREE.Color(0x808080);
-
 const THROUGH = { floor: 0.06, plot: 0.18, card: 0.22, ink: 0.24 };
+const MORTGAGE_WHITE = mortgageHex(0xffffff);
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
 const groundTex = memo((type: Tile['type'], kind: Tile['kind'], color: number, L: number) => {
@@ -21,7 +21,11 @@ const groundTex = memo((type: Tile['type'], kind: Tile['kind'], color: number, L
   return pixelTexture(canvas(n, n, (g) => drawGround(g, type, kind, color, L, n)));
 });
 const padMats = memo((color: number) => {
-  const side = backlit(toon(shade(color, 0.6)), THROUGH.plot), top = lodMap(backlit(toon(0xffffff), THROUGH.plot), (L) => pixelTexture(canvas(texels(PAD.w, L), texels(PAD.d, L), (g, w, h) => drawPad(g, color, w, h, L))));
+  const side = createSurfaceMaterial({ version: 1, id: 'concrete', backlit: THROUGH.plot }, { color: shade(color, 0.6), name: 'pad_side' });
+  const top = lodMap(
+    createSurfaceMaterial({ version: 1, id: 'concrete', backlit: THROUGH.plot }, { color: 0xffffff, name: 'pad_top' }),
+    (L) => pixelTexture(canvas(texels(PAD.w, L), texels(PAD.d, L), (g, w, h) => drawPad(g, color, w, h, L))),
+  );
   return [side, top];
 });
 
@@ -34,7 +38,9 @@ const twoGroups = (g: THREE.BoxGeometry) => {
 const slabGeo = memo((w: number, h: number, d: number) => twoGroups(new THREE.BoxGeometry(w, h, d)));
 const CARD_GEO = new THREE.PlaneGeometry(CARD.w, CARD.d).rotateX(-Math.PI / 2);
 const codeGeo = memo((code: string) => mergeGeometries(codePixels(code).map(([x, y]) => new THREE.BoxGeometry().translate(x - 5, 0.5, y - 2))));
-const inkMat = memo((fg: number, dim: boolean) => backlit(toon(dim ? new THREE.Color(fg).multiply(new THREE.Color(0x808080)) : fg), THROUGH.ink));
+const inkMat = memo((fg: number, dim: boolean) =>
+  createSurfaceMaterial({ version: 1, id: 'paint', backlit: THROUGH.ink }, { color: dim ? mortgageHex(fg) : fg, name: 'card_ink' }),
+);
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], ARM = 30 / DENSITY, BAR = 6 / DENSITY;
 const BRACKET_Y = PAD.h + BAR / 2;
 const BRACKET = new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0, 0).lineTo(ARM, 0).lineTo(ARM, BAR).lineTo(BAR, BAR).lineTo(BAR, ARM).lineTo(0, ARM), { depth: BAR, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, BAR, 0);
@@ -43,7 +49,8 @@ export function createBoard() {
   const root = new THREE.Group();
   scene.add(root);
   const cursor = (color: number) => {
-    const g = new THREE.Group(), m = toon(color);
+    const g = new THREE.Group();
+    const m = createSurfaceMaterial({ version: 1, id: 'paint' }, { color, name: 'cursor' });
     CORNERS.forEach((_, k) => { const b = new THREE.Mesh(BRACKET, m); b.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][k]; g.add(b); });
     g.visible = false; scene.add(g); return g;
   };
@@ -52,18 +59,27 @@ export function createBoard() {
     const g = new THREE.Group();
     g.position.set(POS[t.i].x, 0, POS[t.i].z);
     g.userData = { lift: 0 };
-    const side = lodMap(toon(t.color), sideTex);
-    const ground = lodMap(backlit(toon(0xffffff), THROUGH.floor), (L) => groundTex(t.type, t.kind, t.color, L));
+    const side = lodMap(
+      createSurfaceMaterial({ version: 1, id: 'stone', tint: { channel: 'region', tone: 'slab' } }, { color: t.color, name: 'tile_slab_side' }),
+      (L) => getBoardSideTexture(SZ, SLAB, L),
+    );
+    const ground = lodMap(
+      createSurfaceMaterial({ version: 1, id: 'concrete', backlit: THROUGH.floor }, { color: 0xffffff, name: 'tile_ground' }),
+      (L) => groundTex(t.type, t.kind, t.color, L),
+    );
     const slab = new THREE.Mesh(slabGeo(SZ, SLAB, SZ), [side, ground]);
     slab.position.y = (TOP - 0.8) / 2;
     slab.receiveShadow = slab.castShadow = true;
     const [code, fg] = codeOf(t), letters = new THREE.Mesh(codeGeo(code), inkMat(fg, false));
     letters.userData.noNormal = true;
-    const card = new THREE.Mesh(CARD_GEO, lodMap(backlit(toon(0xffffff), THROUGH.card), (L) => cardTex(t, L)));
+    const card = new THREE.Mesh(
+      CARD_GEO,
+      lodMap(createSurfaceMaterial({ version: 1, id: 'paint', backlit: THROUGH.card }, { color: 0xffffff, name: 'tile_card' }), (L) => cardTex(t, L)),
+    );
     card.receiveShadow = true;
     card.position.set(CARD.x, TOP + 0.03, CARD.z);
     letters.position.copy(card.position);
-    const pad = t.type === 'public' ? null : new THREE.Mesh(slabGeo(PAD.w, PAD.h, PAD.d), padMats(VACANT));
+    const pad = t.type === 'public' ? null : new THREE.Mesh(slabGeo(PAD.w, PAD.h, PAD.d), padMats(VACANT_PAD_COLOR));
     if (pad) { pad.position.set(PAD.x, TOP + PAD.h / 2, PAD.z); pad.castShadow = pad.receiveShadow = true; }
     const props = new THREE.Group(), bld = new THREE.Group();
     props.position.set(LOT.x, TOP + (pad ? PAD.h : 0), LOT.z); bld.position.copy(props.position);
@@ -83,9 +99,8 @@ export function createBoard() {
   const squash = (o: Plot) => { const e = 1 + 2.70158 * (o.pop - 1) ** 3 + 1.70158 * (o.pop - 1) ** 2; o.bld.scale.set(1 + (1 - e) * 0.3, Math.max(e, 0.01), 1 + (1 - e) * 0.3); };
 
   let hov = -1, sel = -1;
-  const walls = (i: number, lit: boolean) => {
-    const c = tiles[i].side.color.set(TILES[i].color).multiplyScalar(lit ? 1.3 : 1);
-    if (tiles[i].mortgaged) c.multiply(MORTGAGE_MASK);
+  const updateSlabWall = (i: number, selected: boolean) => {
+    resolveRegionColor(TILES[i].color, 'slab', { selected, mortgaged: tiles[i].mortgaged }, tiles[i].side.color);
   };
 
   function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }) {
@@ -96,18 +111,23 @@ export function createBoard() {
     if (st && key !== o.key) { o.pop = 0; squash(o); }
     o.key = key;
     o.mortgaged = !!st?.mortgaged;
-    walls(i, sel === i);
+    updateSlabWall(i, sel === i);
     freeBaked(o.bld);
     o.bld.clear();
-    o.tint.forEach((m) => m.color.set(st?.mortgaged ? MORTGAGE_MASK : 0xffffff));
-    o.letters.material = inkMat(codeOf(t)[1], !!st?.mortgaged);
-    const col = st?.mortgaged ? 0x555555 : st?.color ?? VACANT;
-    o.pad!.material = padMats(col);
-    const lit = st && !st.mortgaged ? st.color : null;
-    modelOwner(t, lit, o.props);
-    if (!st) { if (opts?.sign !== false) sign(o.bld); }
-    else if (t.type === 'special-city') buildLevels(o.bld, t, st.level, st.mortgaged, lit);
-    else if (t.type === 'city') st.level ? building(o.bld, st.level, st.mortgaged ? 0x8c8c8c : new THREE.Color(t.color).lerp(new THREE.Color(0xffffff), 0.6).getHex(), col, st.mortgaged) : flag(o.bld, st.mortgaged ? 0x666666 : st.color);
+    o.tint.forEach((m) => m.color.setHex(o.mortgaged ? MORTGAGE_WHITE : 0xffffff));
+    o.letters.material = inkMat(codeOf(t)[1], o.mortgaged);
+    const padColor = resolveOwnerColor(st?.color ?? null, 'pad', { mortgaged: o.mortgaged }).getHex();
+    o.pad!.material = padMats(padColor);
+    const ownerColor = st ? st.color : null;
+    modelOwner(t, ownerColor, o.mortgaged, o.props);
+    if (!st) {
+      if (opts?.sign !== false) sign(o.bld);
+    } else if (t.type === 'special-city') {
+      buildLevels(o.bld, t, st.level, o.mortgaged, ownerColor);
+    } else if (t.type === 'city') {
+      if (st.level) building(o.bld, st.level, t.color, st.color, o.mortgaged);
+      else flag(o.bld, st.color, o.mortgaged);
+    }
     bake(o.bld); live[i] = liveOf(o.g);
     dirtyShadow();
   }
@@ -188,9 +208,9 @@ export function createBoard() {
     },
     hover(i: number) { if (hov >= 0 && hov !== sel) tiles[hov].g.userData.lift = 0; hov = i; if (i >= 0) tiles[i].g.userData.lift = Math.max(tiles[i].g.userData.lift, 0.3); },
     select(i: number) {
-      if (sel >= 0) { tiles[sel].g.userData.lift = 0; walls(sel, false); }
+      if (sel >= 0) { tiles[sel].g.userData.lift = 0; updateSlabWall(sel, false); }
       sel = i;
-      if (i >= 0) { tiles[i].g.userData.lift = 0.6; walls(i, true); }
+      if (i >= 0) { tiles[i].g.userData.lift = 0.6; updateSlabWall(i, true); }
     },
     update(t: number, dt: number) {
       live.forEach((l) => l.forEach((m) => m.userData.tick(t)));

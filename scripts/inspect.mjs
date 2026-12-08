@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { TEXEL_DENSITY, TEXEL_DENSITY_BOUNDS } from '../src/shared/materials.ts';
 
 const queries = process.argv.slice(2);
 if (!queries.length || queries.includes('--help')) {
@@ -39,7 +40,7 @@ function walk(dir, out = []) {
 }
 
 const { TILES } = await import('../src/shared/data.ts');
-const { bake, drawProps, freeBaked, PK } = await import('../src/client/render/builder.ts');
+const { bake, freeBaked } = await import('../src/client/render/builder.ts');
 const { LOT, PAD } = await import('../src/client/render/layout.ts');
 const defs = {}, files = {};
 for (const dir of ['special', 'invest', 'public']) {
@@ -52,8 +53,6 @@ const defOf = (t) => defs[t.id] ?? defs[t.kind];
 
 // Bounds use the plot footprint relative to the props origin; a mast or funnel may poke out on purpose.
 const BX = [PAD.x - LOT.x - PAD.w / 2, PAD.x - LOT.x + PAD.w / 2], BZ = [PAD.z - LOT.z - PAD.d / 2, PAD.z - LOT.z + PAD.d / 2];
-
-const SEMANTIC_RE = /(_neon|_emissive|_night|_owner_light|_tint_owner|_tint_roof|_tint_wall|_tint_player(?:_dark|_light)?|_tint_accent|_trans)\b/gi;
 
 function parseGlbChunks(buf) {
   if (buf.readUInt32LE(0) !== 0x46546c67) throw new Error('Not a valid GLB file (bad magic)');
@@ -158,7 +157,7 @@ function readAccessor(json, bin, idx) {
 
 function measureGlbTexelDensity(json, bin, imageMeta) {
   const isPow2 = (n) => n > 0 && (n & (n - 1)) === 0;
-  const npot = imageMeta.filter((m) => m.w > 0 && (!isPow2(m.w) || !isPow2(m.h))).map((m) => `${m.name}(${m.w}x${m.h})`);
+  const npot = imageMeta.filter((m) => m.w > 0 && !m.solid && (!isPow2(m.w) || !isPow2(m.h))).map((m) => `${m.name}(${m.w}x${m.h})`);
   const samples = [];
   let stretched = 0, triangles = 0;
   for (const node of json.nodes ?? []) {
@@ -186,7 +185,6 @@ function measureGlbTexelDensity(json, bin, imageMeta) {
         const du2 = (uv[i2 * 2] - uv[i0 * 2]) * meta.w, dv2 = (uv[i2 * 2 + 1] - uv[i0 * 2 + 1]) * meta.h;
         const p1 = Math.hypot(du1, dv1), p2 = Math.hypot(du2, dv2);
         if (w1 < 1e-4 || w2 < 1e-4 || (p1 < 1.5 && p2 < 1.5)) continue;
-        // Compare world-space triangle area vs texel-space area and edge ratios
         const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
         const worldArea = 0.5 * Math.hypot(cx, cy, cz);
         const texArea = 0.5 * Math.abs(du1 * dv2 - dv1 * du2);
@@ -195,7 +193,7 @@ function measureGlbTexelDensity(json, bin, imageMeta) {
         const td = Math.sqrt(texArea / worldArea);
         samples.push(td);
         const r1 = p1 / w1, r2 = p2 / w2;
-        if (Math.max(r1, r2) / Math.max(1e-4, Math.min(r1, r2)) > 1.35) stretched++;
+        if (Math.max(r1, r2) / Math.max(1e-4, Math.min(r1, r2)) > TEXEL_DENSITY_BOUNDS.maxStretchRatio) stretched++;
       }
     }
   }
@@ -207,30 +205,47 @@ function measureGlbTexelDensity(json, bin, imageMeta) {
   };
 }
 
+function formatMaterialSummary(m) {
+  const aw = m.extras?.awMaterial;
+  const name = m.name || '(unnamed)';
+  if (!aw) return `${name} [UNSTRUCTURED!]`;
+  const tags = [`id=${aw.id}`];
+  const pbr = m.pbrMetallicRoughness;
+  if (pbr) tags.push(`m=${pbr.metallicFactor ?? 0} r=${pbr.roughnessFactor ?? 1}`);
+  if (m.alphaMode && m.alphaMode !== 'OPAQUE') tags.push(m.alphaMode.toLowerCase());
+  if (aw.tint) tags.push(`tint:${aw.tint.channel}${aw.tint.tone ? '.' + aw.tint.tone : ''}`);
+  if (aw.emission) tags.push(`emit:${aw.emission.mode}${aw.emission.gate ? ':' + aw.emission.gate : ''}${aw.emission.strength ? '@' + aw.emission.strength : ''}`);
+  if (aw.flat !== undefined) tags.push(`flat=${aw.flat}`);
+  if (aw.sharedTexture) tags.push(`shared=${aw.sharedTexture}`);
+  if (!pbr?.baseColorTexture) tags.push('factor-only');
+  return `${name} [${tags.join(', ')}]`;
+}
+
 async function loadGlbFile(filePath) {
   const buf = fs.readFileSync(filePath);
   const { json, bin } = parseGlbChunks(buf);
+  const glbDir = path.dirname(filePath);
   const imageMeta = (json.images ?? []).map((img, i) => {
     let w = 0, h = 0, solid = false;
+    let slice = null;
     if (img.bufferView !== undefined && bin) {
       const bv = json.bufferViews[img.bufferView];
-      const slice = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
-      if (slice.length >= 24 && slice[0] === 0x89 && slice[1] === 0x50) {
-        w = slice.readUInt32BE(16);
-        h = slice.readUInt32BE(20);
-        solid = isSolidPng(slice, w, h);
-      }
+      slice = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
+    } else if (img.uri) {
+      const extPath = path.resolve(glbDir, img.uri);
+      if (fs.existsSync(extPath)) slice = fs.readFileSync(extPath);
     }
-    return { name: img.name || `img_${i}`, w, h, solid };
+    if (slice && slice.length >= 24 && slice[0] === 0x89 && slice[1] === 0x50) {
+      w = slice.readUInt32BE(16);
+      h = slice.readUInt32BE(20);
+      solid = isSolidPng(slice, w, h);
+    }
+    return { name: img.name || `img_${i}`, w, h, solid, external: !!img.uri };
   });
-  const textures = imageMeta.map((m) => `${m.name}(${m.w}x${m.h})`);
+  const textures = imageMeta.map((m) => `${m.name}(${m.w}x${m.h}${m.external ? ',shared' : ''})`);
   const texelStats = measureGlbTexelDensity(json, bin, imageMeta);
   const refNodes = (json.nodes ?? []).map((n) => n.name).filter((n) => n && n.startsWith('ref_'));
-  const materials = (json.materials ?? []).map((m) => {
-    const name = m.name || '(unnamed)';
-    const tags = [...new Set((name.match(SEMANTIC_RE) ?? []).map((s) => s.toLowerCase()))];
-    return tags.length ? `${name} [${tags.join(', ')}]` : name;
-  });
+  const materials = (json.materials ?? []).map(formatMaterialSummary);
 
   const loader = new GLTFLoader();
   const gltf = await new Promise((resolve, reject) => loader.parse(buildGeometryOnlyGlb(json, bin), '', resolve, reject));
@@ -266,16 +281,6 @@ async function loadGlbFile(filePath) {
   return { sizeKB: (buf.length / 1024).toFixed(1), base, levels, clips: gltf.animations?.length ?? 0, textures, texelStats, refNodes, materials };
 }
 
-const buildModel = (def, lv) => {
-  const g = new THREE.Group();
-  drawProps(g, def.props ?? [], def.scale ?? PK);
-  const named = new Set();
-  g.traverse((o) => o.name && named.add(o.name));
-  bake(g);
-  named.forEach((n) => g.getObjectByName(n) instanceof THREE.Group && bake(g.getObjectByName(n))); // the board bakes kept subtrees on their own (the missile)
-  if (lv) { const h = new THREE.Group(); drawProps(h, def.levels.slice(0, lv).flat(), def.scale ?? PK); bake(h); g.add(h); }
-  return g;
-};
 const measure = (g) => {
   let meshes = 0, tris = 0, movers = 0;
   g.traverse((o) => {
@@ -286,7 +291,7 @@ const measure = (g) => {
   });
   return { meshes, tris, movers, box: new THREE.Box3().setFromObject(g) };
 };
-const margins = (box) => [box.min.x - BX[0], BX[1] - box.max.x, box.min.z - BZ[0], BZ[1] - box.max.z]; // left, right, back, front clearance (negative = poking out)
+const margins = (box) => [box.min.x - BX[0], BX[1] - box.max.x, box.min.z - BZ[0], BZ[1] - box.max.z];
 const fmtBox = (b) => `x[${b.min.x.toFixed(2)}, ${b.max.x.toFixed(2)}] y[${b.min.y.toFixed(2)}, ${b.max.y.toFixed(2)}] z[${b.min.z.toFixed(2)}, ${b.max.z.toFixed(2)}]`;
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
@@ -296,10 +301,11 @@ async function reportGlb(label, filePath) {
   console.log(`  textures: ${asset.textures.join(', ') || 'none'}`);
   if (asset.texelStats.td) {
     const { min, med, p95, max, stretched, triangles } = asset.texelStats.td;
-    console.log(`  texel density: med ${med.toFixed(1)} px/u (min ${min.toFixed(1)}, p95 ${p95.toFixed(1)}, max ${max.toFixed(1)}) — stretched ${stretched}/${triangles} patterned tris`);
+    console.log(`  texel density (target ${TEXEL_DENSITY} px/u): med ${med.toFixed(1)} px/u (min ${min.toFixed(1)}, p95 ${p95.toFixed(1)}, max ${max.toFixed(1)}) — stretched ${stretched}/${triangles} patterned tris`);
   }
   if (asset.texelStats.npot.length) console.log(`  npot textures: ${asset.texelStats.npot.join(', ')}`);
-  console.log(`  materials: ${asset.materials.join(', ') || 'none'}`);
+  console.log(`  materials (${asset.materials.length}):`);
+  for (const m of asset.materials) console.log(`    - ${m}`);
   if (asset.refNodes.length) console.log(`  hygiene: ${asset.refNodes.length} ref_* node(s) stripped at runtime (${asset.refNodes.join(', ')})`);
   for (let lv = 0; lv <= asset.levels.length; lv++) {
     const g = asset.base.clone(true);
@@ -322,7 +328,6 @@ async function reportGlb(label, filePath) {
 }
 
 for (const q of queries) {
-  // Direct GLB path or public/models/<q>.glb shorthand (e.g. `city/lv1` or `public/casino`)
   const directGlb = [path.resolve(root, q), path.join(root, 'public/models', q.endsWith('.glb') ? q : `${q}.glb`)].find((p) => fs.existsSync(p) && p.endsWith('.glb'));
   if (directGlb) {
     await reportGlb(q, directGlb);
@@ -333,7 +338,7 @@ for (const q of queries) {
   const direct = Object.keys(defs).filter((k) => slug(k) === s || slug(path.basename(files[k], '.ts')) === s);
   let key = direct[0];
   if (direct.length > 1) fail(`"${q}" matches several models: ${direct.map((k) => files[k]).join(', ')}`);
-  if (!key) { // a tile name or kind can resolve to a shared model
+  if (!key) {
     const tiles = TILES.filter((t) => matchesTile(t, s));
     const keys = [...new Set(tiles.map((t) => defOf(t)?.key).filter(Boolean))];
     if (keys.length === 1) key = keys[0];
@@ -341,25 +346,7 @@ for (const q of queries) {
     else fail(tiles.length ? `"${q}" is an ordinary city: query e.g. city/lv1 for GLB city models` : `no model, file, tile name or kind matching "${q}"`);
   }
   const def = defs[key];
-  if (def.glb) {
-    const glbPath = path.join(root, 'public', def.glb.replace(/^\//, ''));
-    if (fs.existsSync(glbPath)) {
-      await reportGlb(`${files[key]} — key "${key}"`, glbPath);
-      continue;
-    }
-  }
-  console.log(`\n${files[key]} — key "${key}", scale ${def.scale ?? PK}${def.levels ? `, ${def.levels.length} upgrade level(s)` : ''}${def.owner ? ', owner()' : ''}${def.lamps?.length ? `, ${def.lamps.length} lamp(s)` : ''}`);
-  for (let lv = 0; lv <= (def.levels?.length ?? 0); lv++) {
-    const g = buildModel(def, lv), s = measure(g);
-    const [lx, rx, bz, fz] = margins(s.box);
-    console.log(`  Lv ${lv}  ${s.meshes} meshes  ${Math.round(s.tris)} tris  ${s.movers} mover(s)`);
-    console.log(`       box ${fmtBox(s.box)}`);
-    console.log(`       margins vs plot x${JSON.stringify(BX)} z${JSON.stringify(BZ)}: left ${lx.toFixed(2)} right ${rx.toFixed(2)} back ${bz.toFixed(2)} front ${fz.toFixed(2)}${margins(s.box).some((m) => m < -0.03) ? ' — overhangs the plot' : ' — inside the plot'}`);
-    if (lv) {
-      const h = new THREE.Group(); drawProps(h, def.levels[lv - 1], def.scale ?? PK); bake(h);
-      console.log(`       +levels[${lv - 1}] alone  box ${fmtBox(new THREE.Box3().setFromObject(h))}`);
-      freeBaked(h);
-    }
-    freeBaked(g);
-  }
+  const glbPath = path.join(root, 'public', def.glb.replace(/^\//, ''));
+  if (!fs.existsSync(glbPath)) fail(`Missing compiled GLB for "${key}": ${glbPath}`);
+  await reportGlb(`${files[key]} — key "${key}"`, glbPath);
 }

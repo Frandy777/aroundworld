@@ -1,21 +1,11 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { toon } from './scene';
-import { emitFloor, flat, lit, nightlit, switchOf } from './light';
-import { INK } from './builder';
+import { GLTFLoader, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
+import { parseAwMaterialMeta } from '../../shared/materials';
+import { cloneSurfaceMaterial, createSurfaceMaterial, surfaceOf } from './materials';
+import { buildLinearMipmapTexture, configurePixelTexture, isSharedTexture, loadSharedTexture, sharedTextureKeyFromUri } from './textures';
+import { applySurfaceState, type SurfaceTintState } from './tinting';
 
-export interface MaterialRole {
-  ownerLight: boolean;
-  tintOwner: boolean;
-  tintWall: boolean;
-  tintPlayer: 'main' | 'dark' | 'light' | null;
-  tintAccent: boolean;
-  isTrans: boolean;
-  isNeon: boolean;
-  isNight: boolean;
-  isFlat: boolean;
-  baseColor: number;
-}
+export type { SurfaceTintState as GlbState };
 
 export interface GlbAsset {
   url: string;
@@ -25,194 +15,74 @@ export interface GlbAsset {
   fx: Record<string, THREE.Vector3>;
 }
 
-export interface GlbState {
-  ownerColor?: number | null;
-  wallColor?: number;
-  roofColor?: number;
-  mortgaged?: boolean;
-  accentColor?: number;
-  playerColor?: number;
-}
-
 const loader = new GLTFLoader();
+// Share external `/textures/shared/*.png` GPU textures across all loaded GLBs without redundant fetches.
+loader.register((parser: GLTFParser) => ({
+  name: 'AW_shared_textures',
+  loadTexture(textureIndex: number) {
+    const texDef = parser.json.textures?.[textureIndex];
+    const imgDef = texDef?.source !== undefined ? parser.json.images?.[texDef.source] : undefined;
+    const key = sharedTextureKeyFromUri(imgDef?.uri);
+    return key ? loadSharedTexture(key) : null;
+  },
+}));
+
 const pending = new Map<string, Promise<GlbAsset>>();
 const loaded = new Map<string, GlbAsset>();
 
-function parseRole(name: string, src: THREE.Material): MaterialRole {
-  const n = name.toLowerCase();
-  const std = src as THREE.MeshStandardMaterial;
-  const baseColor = std.color ? std.color.getHex() : 0xffffff;
-  const isNeon = /(?:^|_)neon(?:_|$)/.test(n) || n.includes('_emissive');
-  const isNight = /(?:^|_)night(?:_|$)/.test(n);
-  const isFlat = /(?:^|_)flat(?:_|$)/.test(n);
-  const isTrans = /(?:^|_)trans(?:_|$)/.test(n) || src.transparent;
-  const ownerLight = n.includes('_owner_light');
-  const tintOwner = n.includes('_tint_owner') || n.includes('_tint_roof');
-  const tintWall = n.includes('_tint_wall');
-  const tintPlayer = n.includes('_tint_player_dark') ? 'dark' : n.includes('_tint_player_light') ? 'light' : n.includes('_tint_player') ? 'main' : null;
-  const tintAccent = n.includes('_tint_accent');
-  return { ownerLight, tintOwner, tintWall, tintPlayer, tintAccent, isTrans, isNeon, isNight, isFlat, baseColor };
-}
-
-function isDynamic(r: MaterialRole) {
-  return r.ownerLight || r.tintOwner || r.tintWall || r.tintPlayer !== null || r.tintAccent;
-}
-
-function adaptTexture(tex: THREE.Texture | null | undefined) {
+function prepareAlbedoTexture(tex: THREE.Texture | null | undefined): THREE.Texture | undefined {
   if (!tex) return undefined;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.anisotropy = 8;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  if (isSharedTexture(tex)) return tex;
+  return configurePixelTexture(tex);
 }
 
-const SRGB_TO_LIN = Float32Array.from({ length: 256 }, (_, i) => {
-  const s = i / 255;
-  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-});
-const linToSrgb = (v: number) => {
-  const c = v <= 0 ? 0 : v >= 1 ? 1 : v <= 0.0031308 ? v * 12.92 : 1.055 * (v ** (1 / 2.4)) - 0.055;
-  return Math.round(c * 255);
-};
-
-// Standard GPU mipmap generation averages sRGB bytes directly, which destroys sparse emissive
-// energy at distance (gamma-incorrect). Averaging in linear space with premultiplied alpha
-// preserves light energy without dilating windows into solid blobs at grazing angles.
-function buildLinearMipmapTexture(tex: THREE.Texture): THREE.Texture {
-  if (typeof document === 'undefined') return tex;
-  const img = tex.image as { width?: number; height?: number } | undefined;
-  const w0 = img?.width ?? 0;
-  const h0 = img?.height ?? 0;
-  if (w0 <= 1 && h0 <= 1) return tex;
-
-  const cv = document.createElement('canvas');
-  cv.width = w0;
-  cv.height = h0;
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return tex;
-  ctx.drawImage(img as CanvasImageSource, 0, 0);
-
-  const raw0 = new Uint8Array(ctx.getImageData(0, 0, w0, h0).data);
-  const mipmaps: { data: Uint8Array; width: number; height: number }[] = [{ data: raw0, width: w0, height: h0 }];
-
-  // Keep working mip buffer in premultiplied linear RGBA so energy is conserved across levels.
-  let prev = new Float32Array(w0 * h0 * 4);
-  for (let i = 0; i < w0 * h0; i++) {
-    const a = raw0[i * 4 + 3] / 255;
-    prev[i * 4] = SRGB_TO_LIN[raw0[i * 4]] * a;
-    prev[i * 4 + 1] = SRGB_TO_LIN[raw0[i * 4 + 1]] * a;
-    prev[i * 4 + 2] = SRGB_TO_LIN[raw0[i * 4 + 2]] * a;
-    prev[i * 4 + 3] = a;
-  }
-
-  let w = w0;
-  let h = h0;
-  while (w > 1 || h > 1) {
-    const nw = Math.max(1, w >> 1);
-    const nh = Math.max(1, h >> 1);
-    const nextLin = new Float32Array(nw * nh * 4);
-    const nextBytes = new Uint8Array(nw * nh * 4);
-    for (let y = 0; y < nh; y++) {
-      const y0 = y * 2;
-      const y1 = y === nh - 1 ? h : Math.min(h, y0 + 2);
-      for (let x = 0; x < nw; x++) {
-        const x0 = x * 2;
-        const x1 = x === nw - 1 ? w : Math.min(w, x0 + 2);
-        let r = 0, g = 0, b = 0, a = 0, count = 0;
-        for (let sy = y0; sy < y1; sy++) {
-          for (let sx = x0; sx < x1; sx++) {
-            const idx = (sy * w + sx) * 4;
-            r += prev[idx];
-            g += prev[idx + 1];
-            b += prev[idx + 2];
-            a += prev[idx + 3];
-            count++;
-          }
-        }
-        const inv = 1 / count;
-        r *= inv; g *= inv; b *= inv; a *= inv;
-        const out = (y * nw + x) * 4;
-        nextLin[out] = r;
-        nextLin[out + 1] = g;
-        nextLin[out + 2] = b;
-        nextLin[out + 3] = a;
-        const unpremul = a > 1e-4 ? 1 / a : 0;
-        nextBytes[out] = linToSrgb(r * unpremul);
-        nextBytes[out + 1] = linToSrgb(g * unpremul);
-        nextBytes[out + 2] = linToSrgb(b * unpremul);
-        nextBytes[out + 3] = Math.round(a * 255);
-      }
-    }
-    mipmaps.push({ data: nextBytes, width: nw, height: nh });
-    prev = nextLin;
-    w = nw;
-    h = nh;
-  }
-
-  const out = new THREE.DataTexture(mipmaps[0].data, w0, h0, THREE.RGBAFormat);
-  out.name = tex.name;
-  out.mipmaps = mipmaps as unknown as ImageData[];
-  out.generateMipmaps = false;
-  out.flipY = tex.flipY;
-  out.wrapS = tex.wrapS;
-  out.wrapT = tex.wrapT;
-  out.magFilter = THREE.NearestFilter;
-  out.minFilter = THREE.LinearMipmapLinearFilter;
-  out.anisotropy = 8;
-  out.colorSpace = THREE.SRGBColorSpace;
-  out.needsUpdate = true;
-  return out;
+function prepareEmissiveTexture(
+  rawEmissive: THREE.Texture | null | undefined,
+  rawAlbedo: THREE.Texture | null | undefined,
+  sharedKey?: string,
+): THREE.Texture | undefined {
+  if (!rawEmissive) return undefined;
+  const source = rawEmissive === rawAlbedo && !isSharedTexture(rawEmissive)
+    ? rawEmissive.clone()
+    : rawEmissive;
+  if (!isSharedTexture(source)) configurePixelTexture(source);
+  const cacheKey = sharedKey ? `em:${sharedKey}` : (isSharedTexture(source) ? `em:${source.name}` : undefined);
+  return buildLinearMipmapTexture(source, cacheKey);
 }
 
-function adaptMaterial(src: THREE.Material): THREE.Material {
+function adaptMaterial(src: THREE.Material): THREE.MeshToonMaterial {
   const std = src as THREE.MeshStandardMaterial;
-  const role = parseRole(src.name || '', src);
-  const map = adaptTexture(std.map);
-  const rawEmissive = std.emissiveMap;
-  const emissiveMap = rawEmissive ? buildLinearMipmapTexture(adaptTexture(rawEmissive === std.map ? rawEmissive.clone() : rawEmissive)!) : undefined;
-
+  const meta = parseAwMaterialMeta(src.userData.awMaterial, src.name || '(unnamed)');
+  const map = prepareAlbedoTexture(std.map);
+  const emissiveMap = prepareEmissiveTexture(std.emissiveMap, std.map, meta.sharedTexture);
   const color = std.color ? std.color.clone() : new THREE.Color(0xffffff);
-  const side = role.isTrans ? THREE.DoubleSide : src.side;
-  const srcStrength = Number.isFinite(std.emissiveIntensity) && std.emissiveIntensity > 0 ? std.emissiveIntensity : 1;
-  const emissiveIntensity = role.isNeon && srcStrength === 1 ? 1.35 : srcStrength;
-  const hasEmission = !!emissiveMap || role.isNight || role.ownerLight || role.isNeon;
+  const emissive = std.emissive && std.emissive.getHex() !== 0 ? std.emissive.clone() : undefined;
+  const isBlend = src.transparent;
 
-  const mat = toon(color, {
+  return createSurfaceMaterial(meta, {
+    name: src.name,
+    color,
     map,
-    ...(emissiveMap ? { emissive: role.tintOwner && role.isNeon ? 0x000000 : 0xffffff, emissiveMap, emissiveIntensity } : {}),
-    transparent: role.isTrans,
+    emissive,
+    emissiveMap,
+    emissiveIntensity: std.emissiveIntensity,
+    transparent: isBlend,
     opacity: src.opacity,
-    depthWrite: !role.isTrans,
+    depthWrite: !isBlend,
     alphaTest: src.alphaTest,
-    side,
+    side: isBlend ? THREE.DoubleSide : src.side,
   });
-
-  if (hasEmission && !emissiveMap) {
-    const em = std.emissive && std.emissive.getHex() !== 0 ? std.emissive : color;
-    nightlit(mat, em, emissiveIntensity);
-  }
-  if (role.isNeon) emitFloor(mat, 0.55);
-  if (role.isFlat) flat(mat, 0.8);
-  if (role.ownerLight) switchOf(mat).value = 0;
-
-  mat.name = src.name;
-  mat.userData.bbRole = role;
-  return mat;
 }
 
 function cloneDynamicMaterials(root: THREE.Object3D, cloneAll = false) {
-  const map = new Map<THREE.Material, THREE.Material>();
+  const map = new Map<THREE.Material, THREE.MeshToonMaterial>();
   const cloneOne = (m: THREE.Material) => {
-    const role = m.userData.bbRole as MaterialRole | undefined;
-    if (!role || (!cloneAll && !isDynamic(role))) return m;
+    if (!(m instanceof THREE.MeshToonMaterial)) return m;
+    const rec = surfaceOf(m);
+    if (!rec || (!cloneAll && !rec.dynamic)) return m;
     let c = map.get(m);
     if (!c) {
-      c = m.clone();
-      if (c instanceof THREE.MeshToonMaterial) c.onBeforeCompile = lit;
-      c.userData = { ...m.userData };
-      if (role.ownerLight) c.userData.on = { value: switchOf(m).value };
+      c = cloneSurfaceMaterial(m);
       map.set(m, c);
     }
     return c;
@@ -237,7 +107,7 @@ function collectAnimatedTargets(clips: THREE.AnimationClip[]): Set<string> {
 function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip[]): GlbAsset {
   const animated = collectAnimatedTargets(clips);
   const fx: Record<string, THREE.Vector3> = {};
-  const matCache = new Map<THREE.Material, THREE.Material>();
+  const matCache = new Map<THREE.Material, THREE.MeshToonMaterial>();
 
   const convertMat = (m: THREE.Material) => {
     let out = matCache.get(m);
@@ -260,9 +130,10 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
     if (node instanceof THREE.Mesh) {
       node.material = Array.isArray(node.material) ? node.material.map(convertMat) : convertMat(node.material);
       const mats = [node.material].flat();
-      const trans = mats.every((m) => (m.userData.bbRole as MaterialRole | undefined)?.isTrans);
-      node.castShadow = !trans;
-      node.receiveShadow = !trans;
+      // Only genuinely translucent BLEND meshes skip shadow casting/receiving; OPAQUE & MASK cutouts cast shadows.
+      const blendOnly = mats.every((m) => m.transparent);
+      node.castShadow = !blendOnly;
+      node.receiveShadow = !blendOnly;
     }
 
     for (const child of [...node.children]) {
@@ -342,44 +213,14 @@ export async function preloadGlbs(urls: string[]): Promise<void> {
   })));
 }
 
-export function applyGlbState(root: THREE.Object3D, state: GlbState) {
-  root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    for (const m of [o.material].flat()) {
-      const role = m.userData.bbRole as MaterialRole | undefined;
-      if (!role) continue;
-      if (role.ownerLight) {
-        const on = state.ownerColor !== undefined ? state.ownerColor !== null : !state.mortgaged;
-        switchOf(m).value = on ? 1 : 0;
-      }
-      const mat = m as THREE.MeshToonMaterial | THREE.MeshBasicMaterial;
-      if (role.tintOwner) {
-        if (state.roofColor !== undefined) mat.color.setHex(state.roofColor);
-        else if (state.ownerColor !== undefined) mat.color.setHex(state.ownerColor ?? INK);
-        if (mat instanceof THREE.MeshToonMaterial && mat.emissiveMap && state.ownerColor !== undefined) {
-          mat.emissive.setHex(state.ownerColor ?? 0);
-        }
-      } else if (role.tintWall && state.wallColor !== undefined) {
-        mat.color.setHex(state.wallColor);
-      } else if (role.tintAccent && state.accentColor !== undefined) {
-        mat.color.setHex(state.accentColor);
-      } else if (role.tintPlayer && state.playerColor !== undefined) {
-        mat.color.setHex(state.playerColor);
-        if (role.tintPlayer === 'dark') mat.color.multiplyScalar(0.7);
-        else if (role.tintPlayer === 'light') mat.color.lerp(new THREE.Color(0xffffff), 0.35);
-      } else if (state.mortgaged && !role.isNeon) {
-        mat.color.setHex(0x8c8c8c);
-      }
-    }
-  });
-}
+export { applySurfaceState as applyGlbState };
 
-export function instantiateGlb(asset: GlbAsset, opts: { level?: number; state?: GlbState } = {}): THREE.Group {
+export function instantiateGlb(asset: GlbAsset, opts: { level?: number; state?: SurfaceTintState } = {}): THREE.Group {
   const src = opts.level ? asset.levels[opts.level - 1] : asset.base;
   if (!src) return new THREE.Group();
   const clone = src.clone(true);
   cloneDynamicMaterials(clone, !!opts.state?.mortgaged);
-  if (opts.state) applyGlbState(clone, opts.state);
+  if (opts.state) applySurfaceState(clone, opts.state);
   if (asset.clips.length > 0) {
     const matching = asset.clips.filter((clip) => clip.tracks.some((tr) => {
       const target = tr.name.split('.')[0];

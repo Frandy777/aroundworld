@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { scene, toon, lod, DENSITY, BOARD_K } from './scene';
-import { lit } from './light';
+import { scene, lod, DENSITY, BOARD_K } from './scene';
+import { createSurfaceMaterial, patchSurfaceShader, surfaceOf } from './materials';
 import { sky } from './sky';
 import { FOOT, TOP } from './layout';
 import { bake, freeBaked } from './builder';
@@ -27,9 +27,15 @@ shore.minFilter = shore.magFilter = THREE.LinearFilter;
 shore.needsUpdate = true;
 
 const U = { uShore: { value: shore }, uPal: { value: PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: { value: 0 }, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
-const mat = toon(0x20469a);
+const mat = createSurfaceMaterial({ version: 1, id: 'water' }, { color: 0x20469a, name: 'world_sea' });
+// Keep the flat procedural ocean palette crisp while retaining subtle sky Fresnel and sun sheen.
+const seaSurface = surfaceOf(mat);
+if (seaSurface) {
+  seaSurface.uniforms.uFresnelIntensity.value = 0.14;
+  seaSurface.uniforms.uSpecIntensity.value = 0.22;
+}
 mat.onBeforeCompile = (sh) => {
-  lit.call(mat, sh);
+  patchSurfaceShader.call(mat, sh);
   Object.assign(sh.uniforms, U);
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vW;')
