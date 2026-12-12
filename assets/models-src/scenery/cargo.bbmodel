@@ -7817,6 +7817,10 @@
     },
     {
       "name": "Bridge",
+      "aw_lights": [
+        {"position": [-25.6, 15.7, -9.8], "color": "#ff4426", "radius": 14, "strength": 0.95},
+        {"position": [-25.6, 15.7, 9.8], "color": "#50f4ac", "radius": 14, "strength": 0.95}
+      ],
       "uuid": "d50d56ca-bd66-57a1-bb19-934e45bee53c",
       "origin": [
         0,

@@ -29569,6 +29569,11 @@
 	"groups": [
 		{
 			"name": "base",
+			"aw_lights": [
+				{"position": [-17.3, 6.55, 8.8], "color": "#ffb45e", "radius": 13, "strength": 1.16, "direction": [0, -1, 0]},
+				{"position": [-2.05, 6.55, 8.8], "color": "#ffb45e", "radius": 13, "strength": 1.16, "direction": [0, -1, 0]},
+				{"position": [-9.6, 9, 2.7], "color": "#44ffc7", "radius": 14, "strength": 0.74, "direction": [0, -1, 0]}
+			],
 			"origin": [
 				0,
 				0,
@@ -29578,6 +29583,9 @@
 		},
 		{
 			"name": "anim_ufo",
+			"aw_lights": [
+				{"position": [9.72, 31.8, 5], "color": "#42ffef", "radius": 55, "strength": 3.4, "direction": [0, -1, 0], "angle": 19}
+			],
 			"origin": [
 				9.72,
 				32.65,

@@ -258399,6 +258399,12 @@
 		},
 		{
 			"name": "Waterfront lanterns",
+			"aw_lights": [
+				{"position": [-17.2, 6.1, 7.7], "color": "#ffcb84", "radius": 11, "strength": 1.04, "direction": [0, -1, 0]},
+				{"position": [17.2, 6.1, 7.7], "color": "#ffcb84", "radius": 11, "strength": 1.04, "direction": [0, -1, 0]},
+				{"position": [-5.5, 6.1, 7.7], "color": "#ffcb84", "radius": 11, "strength": 1.04, "direction": [0, -1, 0]},
+				{"position": [5.5, 6.1, 7.7], "color": "#ffcb84", "radius": 11, "strength": 1.04, "direction": [0, -1, 0]}
+			],
 			"origin": [
 				0,
 				0,
@@ -258429,6 +258435,9 @@
 		},
 		{
 			"name": "Merlion reflecting pool",
+			"aw_lights": [
+				{"position": [-9.8, 4.7, 23.9], "color": "#79dfff", "radius": 14, "strength": 0.79, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -258759,6 +258768,10 @@
 		},
 		{
 			"name": "Supertree Grove",
+			"aw_lights": [
+				{"position": [8.6, 19, 14.4], "color": "#ff57d4", "radius": 21, "strength": 0.96, "direction": [0, -1, 0], "gate": "owner"},
+				{"position": [14.5, 14.7, 18.5], "color": "#ae54ff", "radius": 17, "strength": 1.2, "direction": [0, -1, 0], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,

@@ -41450,6 +41450,9 @@
 		},
 		{
 			"name": "Statue of Liberty",
+			"aw_lights": [
+				{"position": [-4.1, 76.6, 5.1], "color": "#ffb13a", "radius": 14, "strength": 0.91}
+			],
 			"origin": [
 				0,
 				0,
@@ -41495,6 +41498,9 @@
 		},
 		{
 			"name": "Flatiron Building",
+			"aw_lights": [
+				{"position": [-14, 7, 5.5], "color": "#ffcb84", "radius": 13, "strength": 0.91, "direction": [0, -1, 0.3], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -41540,6 +41546,9 @@
 		},
 		{
 			"name": "Empire State limestone setbacks",
+			"aw_lights": [
+				{"position": [-9, 8.2, -3.4], "color": "#ffcb84", "radius": 15, "strength": 0.94, "direction": [0, -1, 0.3], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -41615,6 +41624,9 @@
 		},
 		{
 			"name": "One World Trade Center glass shaft",
+			"aw_lights": [
+				{"position": [9.6, 8.2, -5.1], "color": "#c7e5ff", "radius": 17, "strength": 1.02, "direction": [0, -1, 0.3], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,

@@ -12337,6 +12337,9 @@
     },
     {
       "name": "Portico and doors",
+      "aw_lights": [
+        {"position": [0, 7.5, 6.1], "color": "#ffcb84", "radius": 14, "strength": 0.72, "direction": [0, -1, 0.3]}
+      ],
       "uuid": "ccfaff40-92c9-504d-a200-d4a9cba599a1",
       "origin": [
         0,
@@ -12367,6 +12370,10 @@
     },
     {
       "name": "Classical portico and night deposit",
+      "aw_lights": [
+        {"position": [-12, 10.7, 19.9], "color": "#ffcb84", "radius": 23, "strength": 1.56},
+        {"position": [12, 10.7, 19.9], "color": "#ffcb84", "radius": 23, "strength": 1.56}
+      ],
       "uuid": "dcaf875c-b756-5c7e-b426-687f10aff252",
       "origin": [
         0,

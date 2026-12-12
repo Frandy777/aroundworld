@@ -45833,6 +45833,10 @@
 		},
 		{
 			"name": "Limmat promenade, lamps and flags",
+			"aw_lights": [
+				{"position": [-14.4, 12.1, 13.6], "color": "#ffcb84", "radius": 22, "strength": 1.61},
+				{"position": [14.4, 12.1, 13.6], "color": "#ffcb84", "radius": 22, "strength": 1.61}
+			],
 			"origin": [
 				0,
 				0,

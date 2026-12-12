@@ -22822,6 +22822,11 @@
     },
     {
       "name": "Glazed terminal and control tower",
+      "aw_lights": [
+        {"position": [-10, 8.1, -5.8], "color": "#ffcb84", "radius": 16, "strength": 1.18, "direction": [0, -1, 0.3]},
+        {"position": [0.5, 8.1, -5.8], "color": "#ffcb84", "radius": 16, "strength": 1.18, "direction": [0, -1, 0.3]},
+        {"position": [-0.9, 17.6, -5.5], "color": "#8ccaff", "radius": 18, "strength": 1, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -22842,6 +22847,10 @@
     },
     {
       "name": "Parked United airliner",
+      "aw_lights": [
+        {"position": [-1.6, 5.6, 15.7], "color": "#77fbbd", "radius": 10, "strength": 1.06},
+        {"position": [-1.6, 5.6, -5.9], "color": "#ff5249", "radius": 10, "strength": 0.84}
+      ],
       "origin": [
         0,
         0,

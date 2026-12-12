@@ -14920,6 +14920,9 @@
     },
     {
       "name": "Igloo camp",
+      "aw_lights": [
+        {"position": [12.5, 11.4, 3.2], "color": "#ffb45e", "radius": 18, "strength": 1.4}
+      ],
       "uuid": "e204fbe5-06ce-58c4-8889-bd6911b8e21e",
       "origin": [
         0,

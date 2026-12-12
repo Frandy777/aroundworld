@@ -34430,6 +34430,9 @@
     },
     {
       "name": "Lattice drilling derrick",
+      "aw_lights": [
+        {"position": [-10.4, 4, 2.7], "color": "#ffb963", "radius": 12, "strength": 1.06, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -34490,6 +34493,9 @@
     },
     {
       "name": "anim_flame",
+      "aw_lights": [
+        {"position": [15.9, 46, -10.8], "color": "#ff691c", "radius": 29, "strength": 1.91}
+      ],
       "origin": [
         15.9,
         44.25,

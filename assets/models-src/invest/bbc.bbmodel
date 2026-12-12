@@ -13831,6 +13831,12 @@
     },
     {
       "name": "Portland stone studios",
+      "aw_lights": [
+        {"position": [0, 6.5, 2.7], "color": "#ffcb84", "radius": 16, "strength": 1.1, "direction": [0, -1, 0.3]},
+        {"position": [-10.5, 7.5, 2.2], "color": "#ffb45e", "radius": 14, "strength": 0.72, "direction": [0, -1, 0.3]},
+        {"position": [10.5, 7.5, 2.2], "color": "#ffb45e", "radius": 14, "strength": 0.72, "direction": [0, -1, 0.3]},
+        {"position": [0, 75, -1.7], "color": "#ff4255", "radius": 15, "strength": 0.9}
+      ],
       "origin": [
         0,
         0,

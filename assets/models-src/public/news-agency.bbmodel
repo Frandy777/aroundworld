@@ -8816,6 +8816,11 @@
     },
     {
       "name": "Street-level newsroom",
+      "aw_lights": [
+        {"position": [0, 7.3, 11.3], "color": "#ffcb84", "radius": 18, "strength": 1.1, "direction": [0, -1, 0.3]},
+        {"position": [-10.7, 8, 10.9], "color": "#ffb45e", "radius": 14, "strength": 0.69, "direction": [0, -1, 0.3]},
+        {"position": [10.7, 8, 10.9], "color": "#ffb45e", "radius": 14, "strength": 0.69, "direction": [0, -1, 0.3]}
+      ],
       "uuid": "a0429966-1fe3-5c19-912b-9fc6ff85fff3",
       "origin": [
         0,

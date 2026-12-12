@@ -9861,6 +9861,12 @@
 		},
 		{
 			"name": "Starter lights and pit lane",
+			"aw_lights": [
+				{"position": [-15.26, 5, 7.2], "color": "#ffcb84", "radius": 14, "strength": 1, "direction": [0, -1, 0]},
+				{"position": [15.26, 5, 7.2], "color": "#ffcb84", "radius": 14, "strength": 1, "direction": [0, -1, 0]},
+				{"position": [-15.26, 5, 16.5], "color": "#ffcb84", "radius": 15, "strength": 1.15, "direction": [0, -1, 0]},
+				{"position": [15.26, 5, 16.5], "color": "#ffcb84", "radius": 15, "strength": 1.15, "direction": [0, -1, 0]}
+			],
 			"uuid": "8b59f096-ae49-57c3-a62d-efa72badd92a",
 			"origin": [
 				0,

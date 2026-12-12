@@ -71880,6 +71880,9 @@
 		},
 		{
 			"name": "Juche Tower and flame",
+			"aw_lights": [
+				{"position": [3, 91, -5.9], "color": "#ff5724", "radius": 18, "strength": 1.47}
+			],
 			"origin": [
 				0,
 				0,
@@ -71955,6 +71958,10 @@
 		},
 		{
 			"name": "Arch of Triumph",
+			"aw_lights": [
+				{"position": [-14.8, 13.7, 6.6], "color": "#ffcb84", "radius": 16, "strength": 1.15, "direction": [0, -1, 0], "gate": "owner"},
+				{"position": [-5.7, 13.7, 6.6], "color": "#ffcb84", "radius": 16, "strength": 1.15, "direction": [0, -1, 0], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,

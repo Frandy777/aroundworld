@@ -12114,6 +12114,9 @@
     },
     {
       "name": "Port lighthouse",
+      "aw_lights": [
+        {"position": [-12.2, 34.9, -10], "color": "#ff5140", "radius": 15, "strength": 1.16}
+      ],
       "origin": [
         0,
         0,
@@ -12134,6 +12137,9 @@
     },
     {
       "name": "Starboard lighthouse",
+      "aw_lights": [
+        {"position": [12.2, 34.9, -10], "color": "#53ffad", "radius": 15, "strength": 1.16}
+      ],
       "origin": [
         0,
         0,
@@ -12174,6 +12180,11 @@
     },
     {
       "name": "Lock gate and toll booth",
+      "aw_lights": [
+        {"position": [-12.5, 7.4, 9], "color": "#ffcb84", "radius": 13, "strength": 1, "direction": [0, -1, 0.3]},
+        {"position": [-5.3, 3.8, 13], "color": "#ff5140", "radius": 9, "strength": 0.89},
+        {"position": [5.3, 3.8, 13], "color": "#53ffad", "radius": 9, "strength": 0.89}
+      ],
       "origin": [
         0,
         0,

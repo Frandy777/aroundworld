@@ -7361,6 +7361,9 @@
 		},
 		{
 			"name": "Rear watchtower",
+			"aw_lights": [
+				{"position": [-13.6, 33.8, -14.7], "color": "#ffeabd", "radius": 56, "strength": 2.8, "direction": [0.29, -1, 0.48], "angle": 18}
+			],
 			"uuid": "76f71af3-d719-5c7e-8852-4299a8a56943",
 			"origin": [
 				0,
@@ -7376,6 +7379,10 @@
 		},
 		{
 			"name": "Watch house and yard lamps",
+			"aw_lights": [
+				{"position": [-16.18, 11.9, 13.3], "color": "#ffb45e", "radius": 24, "strength": 1.48},
+				{"position": [16.18, 11.9, 13.3], "color": "#ffb45e", "radius": 24, "strength": 1.48}
+			],
 			"uuid": "e76f20ec-da8b-5bbc-be07-2cb7d132fc4c",
 			"origin": [
 				0,

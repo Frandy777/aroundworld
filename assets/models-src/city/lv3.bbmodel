@@ -14352,6 +14352,10 @@
     },
     {
       "name": "Glazed lobby and plaza",
+      "aw_lights": [
+        {"position": [-6.15, 3.6, 25.4], "color": "#b6e2ff", "radius": 12, "strength": 0.87, "direction": [0, -1, 0]},
+        {"position": [6.15, 3.6, 25.4], "color": "#b6e2ff", "radius": 12, "strength": 0.87, "direction": [0, -1, 0]}
+      ],
       "uuid": "ce08c3e1-99db-55e7-8ef6-a49b5d70a043",
       "origin": [
         0,
@@ -14412,6 +14416,9 @@
     },
     {
       "name": "Recessed entrance and awnings",
+      "aw_lights": [
+        {"position": [0, 11.4, 16.7], "color": "#ffd393", "radius": 22, "strength": 1.85, "direction": [0, -1, 0]}
+      ],
       "uuid": "0c22dc23-03e6-52a1-a8e0-a73cb0908f49",
       "origin": [
         0,

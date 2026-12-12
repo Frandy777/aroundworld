@@ -27030,6 +27030,10 @@
     },
     {
       "name": "Mill path",
+      "aw_lights": [
+        {"position": [-53.8, 9.2, 69.4], "color": "#ffcb84", "radius": 24, "strength": 1.52},
+        {"position": [8, 9.2, 24.4], "color": "#ffcb84", "radius": 24, "strength": 1.52}
+      ],
       "uuid": "9c680171-64d0-5731-9d49-f90fff5247cc",
       "origin": [
         0,

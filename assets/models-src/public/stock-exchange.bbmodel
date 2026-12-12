@@ -6434,6 +6434,9 @@
     },
     {
       "name": "Ticker and rising market graph",
+      "aw_lights": [
+        {"position": [0, 16.6, 11], "color": "#4afbd2", "radius": 28, "strength": 1.4, "direction": [0, -1, 0]}
+      ],
       "uuid": "324c8538-2b8e-5719-b8d2-86682d5fc9bb",
       "origin": [
         0,

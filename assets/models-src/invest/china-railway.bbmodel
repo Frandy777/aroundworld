@@ -11693,6 +11693,11 @@
     },
     {
       "name": "Station and platform canopy",
+      "aw_lights": [
+        {"position": [-12, 16.9, -0.2], "color": "#ffcb84", "radius": 21, "strength": 1.45, "direction": [0, -1, 0]},
+        {"position": [0, 16.9, -0.2], "color": "#ffcb84", "radius": 21, "strength": 1.45, "direction": [0, -1, 0]},
+        {"position": [12, 16.9, -0.2], "color": "#ffcb84", "radius": 21, "strength": 1.45, "direction": [0, -1, 0]}
+      ],
       "origin": [
         0,
         0,
@@ -11733,6 +11738,9 @@
     },
     {
       "name": "CRH high-speed train",
+      "aw_lights": [
+        {"position": [15.6, 7.7, 3], "color": "#dfeeff", "radius": 15, "strength": 1.46, "direction": [1, -0.45, 0], "angle": 43}
+      ],
       "origin": [
         0,
         0,

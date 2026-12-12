@@ -6314,6 +6314,9 @@
     },
     {
       "name": "Recessed doors and stone pilasters",
+      "aw_lights": [
+        {"position": [0, 7, 9.4], "color": "#ffcb84", "radius": 15, "strength": 0.72, "direction": [0, -1, 0.3]}
+      ],
       "uuid": "53985f21-71ed-599f-b67a-b2826551e9d6",
       "origin": [
         0,
@@ -6329,6 +6332,10 @@
     },
     {
       "name": "Balance crest and stepped red roof",
+      "aw_lights": [
+        {"position": [-15.65, 11.4, 12], "color": "#ffb45e", "radius": 22, "strength": 1.36},
+        {"position": [15.65, 11.4, 12], "color": "#ffb45e", "radius": 22, "strength": 1.36}
+      ],
       "uuid": "36f47100-3f60-580e-b671-e24a6c2ecd7e",
       "origin": [
         0,

@@ -11129,6 +11129,10 @@
     },
     {
       "name": "Quay and shipping office",
+      "aw_lights": [
+        {"position": [-10, 10.3, -8.2], "color": "#ffcb84", "radius": 18, "strength": 1.37, "direction": [0, -1, 0.3]},
+        {"position": [-12.6, 18.8, -9.8], "color": "#66ceff", "radius": 16, "strength": 1.05, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,

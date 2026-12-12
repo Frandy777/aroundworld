@@ -15461,6 +15461,9 @@
   "groups": [
     {
       "name": "Lighthouse island",
+      "aw_lights": [
+        {"position": [4.8, 52.3, 0], "color": "#ffdf95", "radius": 27, "strength": 1.63}
+      ],
       "origin": [
         0,
         0,
@@ -15485,6 +15488,9 @@
     },
     {
       "name": "Keeper cottage",
+      "aw_lights": [
+        {"position": [-20, 13.5, 15], "color": "#ffcb84", "radius": 23, "strength": 1.32, "direction": [0, -1, 0.3]}
+      ],
       "uuid": "4aa3655f-edbf-55e6-8d78-9a0b953a4ef2",
       "origin": [
         0,

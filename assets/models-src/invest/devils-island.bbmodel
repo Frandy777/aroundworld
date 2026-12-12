@@ -14205,6 +14205,9 @@
     },
     {
       "name": "Barracks and prison ramparts",
+      "aw_lights": [
+        {"position": [0, 21.5, -5.4], "color": "#ffb45e", "radius": 17, "strength": 0.78, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -14225,6 +14228,9 @@
     },
     {
       "name": "Lighthouse and red signal",
+      "aw_lights": [
+        {"position": [9.6, 44.7, -2.4], "color": "#74ffaa", "radius": 16, "strength": 1.28}
+      ],
       "origin": [
         0,
         0,
@@ -14265,6 +14271,10 @@
     },
     {
       "name": "Pier and patrol boat",
+      "aw_lights": [
+        {"position": [5, 4.4, 13.8], "color": "#ffcb84", "radius": 9, "strength": 0.95, "direction": [0, -1, 0.3]},
+        {"position": [12, 5.2, 8.6], "color": "#ff4b3d", "radius": 10, "strength": 0.9}
+      ],
       "origin": [
         0,
         0,

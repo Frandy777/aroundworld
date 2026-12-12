@@ -64345,6 +64345,9 @@
 		},
 		{
 			"name": "Welcome to Fabulous Las Vegas",
+			"aw_lights": [
+				{"position": [-5.2, 16.2, 4.9], "color": "#ffb568", "radius": 26, "strength": 1.65, "direction": [0, -1, 0], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64360,6 +64363,9 @@
 		},
 		{
 			"name": "Neon starburst",
+			"aw_lights": [
+				{"position": [-10.5, 34.7, 4.4], "color": "#ff4b3c", "radius": 12, "strength": 0.98, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64435,6 +64441,9 @@
 		},
 		{
 			"name": "STRAT observation decks",
+			"aw_lights": [
+				{"position": [12.2, 55.7, -2.8], "color": "#63d4ff", "radius": 16, "strength": 0.86, "direction": [0, -1, 0], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,

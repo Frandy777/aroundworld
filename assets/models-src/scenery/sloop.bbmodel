@@ -3986,6 +3986,10 @@
     },
     {
       "name": "Rigging",
+      "aw_lights": [
+        {"position": [-7.2, 4.6, 4.5], "color": "#ffcb84", "radius": 11, "strength": 0.93, "direction": [0, -1, 0.3]},
+        {"position": [-7.2, 4.6, -4.5], "color": "#ffcb84", "radius": 11, "strength": 0.93, "direction": [0, -1, -0.3]}
+      ],
       "uuid": "a9244f95-1d91-5d53-996d-69ab29374b62",
       "origin": [
         0,

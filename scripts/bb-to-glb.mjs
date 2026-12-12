@@ -605,6 +605,22 @@ function compile(model, modelName, targetGlbPath, sharedOutputs) {
     return { node, index };
   }
 
+  // Keep lights in their animated/level group even when the surrounding geometry is batched.
+  function lightNode(light, origin) {
+    const { position, color, radius, strength, direction, angle = 80, gate } = light;
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color) || !Number.isFinite(radius) || radius <= 0 ||
+        !Number.isFinite(angle) || angle <= 0 || angle > 90 || (light.angle !== undefined && !direction) ||
+        !Number.isFinite(strength) || strength <= 0 || (gate !== undefined && gate !== 'owner')) {
+      throw new Error(`Invalid aw_lights entry in "${modelName}": ${JSON.stringify(light)}`);
+    }
+    if (direction !== undefined && !Math.hypot(...vector(direction, 3, 'light direction'))) throw new Error('Empty light direction');
+    const rgb = color.slice(1).match(/../g).map((c) => srgbByteToLinear(parseInt(c, 16)) * strength);
+    return append('nodes', {
+      name: 'keep_light', translation: world(subtract(vector(position, 3, 'light position'), origin)),
+      extras: { awLight: { rgb, radius: radius / unitsPerWorld, direction, cutoff: direction && Math.cos(angle * Math.PI / 180), gate } },
+    });
+  }
+
   function walk(entries, parentOrigin, batches, inheritedMaterial) {
     const children = [];
     for (const entry of entries) {
@@ -635,6 +651,7 @@ function compile(model, modelName, targetGlbPath, sharedOutputs) {
         const { node, index } = createNode(item, parentOrigin, origin, rotation);
         const geometry = new Map();
         const nested = walk(item.children ?? [], origin, geometry, nextMaterial);
+        for (const light of item.aw_lights ?? []) nested.push(lightNode(light, origin));
         attachMesh(node, geometry);
         if (nested.length) node.children = nested;
         children.push(index);

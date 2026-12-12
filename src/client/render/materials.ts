@@ -26,6 +26,7 @@ export interface SurfaceUniformSet {
   uFresnelSkyTint: THREE.IUniform<number>;
   uBacklit: THREE.IUniform<number>;
   uNight: THREE.IUniform<THREE.Color>;
+  uBloom: THREE.IUniform<number>;
   uEmitFloor: THREE.IUniform<number>;
   uSwitch: THREE.IUniform<number>;
   uFlat: THREE.IUniform<number>;
@@ -66,6 +67,7 @@ function createUniformSet(meta: AwMaterialMeta, nightColor?: THREE.Color): Surfa
     uFresnelSkyTint: { value: spec.fresnel.skyTint },
     uBacklit: { value: meta.backlit ?? 0 },
     uNight: { value: nightColor ? nightColor.clone() : BLACK.clone() },
+    uBloom: { value: meta.id === 'lamp' ? 1 : 0.04 },
     uEmitFloor: { value: emitFloor },
     uSwitch: { value: initialSwitch },
     uFlat: { value: meta.flat ?? -1 },
@@ -79,7 +81,7 @@ uniform float uDiffuseWrap, uMetallic, uAmbientScale;
 uniform vec3 uShadowTint, uHighlightTint;
 uniform float uSpecIntensity, uSpecPower, uSpecSteps;
 uniform float uFresnelIntensity, uFresnelPower, uFresnelSkyTint;
-uniform float uBacklit, uEmitFloor, uSwitch, uFlat;
+uniform float uBacklit, uEmitFloor, uSwitch, uFlat, uBloom;
 uniform vec3 uNight;
 `;
 
@@ -172,6 +174,9 @@ float emit = mix( uEmitFloor, 1.0, night ) * uSwitch;
   totalEmissiveRadiance *= emit;
 #endif
 totalEmissiveRadiance += uNight * emit;
+// Reserve alpha above one for bloom. Player/owner fill and the sea's ripple mask stay separate.
+float peakEmission = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b));
+float bloom = smoothstep(0.18, 1.1, peakEmission) * uBloom;
 totalEmissiveRadiance += diffuseColor.rgb * uBacklit * uLamp;
 `;
 
@@ -197,11 +202,15 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     )
     .replace(
       '#include <opaque_fragment>',
-      'if ( uFlat >= 0.0 ) outgoingLight = diffuseColor.rgb * mix( 1.0, uFlat, uLamp ) * uSkyK;\n#include <opaque_fragment>',
+      `if ( uFlat >= 0.0 ) outgoingLight = diffuseColor.rgb * mix( 1.0, uFlat, uLamp ) * uSkyK;
+      #include <opaque_fragment>
+      #ifdef OPAQUE
+        gl_FragColor.a += bloom;
+      #endif`,
     );
 }
 
-const SURFACE_CACHE_KEY = () => 'aw-surface-v1';
+const SURFACE_CACHE_KEY = () => 'aw-surface-v2';
 
 export interface SurfaceMaterialParams {
   color?: THREE.ColorRepresentation;
@@ -286,6 +295,7 @@ export function cloneSurfaceMaterial(src: THREE.MeshToonMaterial): THREE.MeshToo
       uFresnelSkyTint: { value: u.uFresnelSkyTint.value },
       uBacklit: { value: u.uBacklit.value },
       uNight: { value: u.uNight.value.clone() },
+      uBloom: { value: u.uBloom.value },
       uEmitFloor: { value: u.uEmitFloor.value },
       uSwitch: { value: u.uSwitch.value },
       uFlat: { value: u.uFlat.value },

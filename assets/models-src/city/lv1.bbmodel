@@ -11085,6 +11085,12 @@
 		},
 		{
 			"name": "Front garden and letterbox",
+			"aw_lights": [
+				{"position": [-4.9, 6.55, 19.4], "color": "#ffb45e", "radius": 12, "strength": 0.82},
+				{"position": [4.9, 6.55, 19.4], "color": "#ffb45e", "radius": 12, "strength": 0.82},
+				{"position": [-4.6, 4.55, 24.7], "color": "#ffb45e", "radius": 12, "strength": 1.06, "direction": [0, -1, 0]},
+				{"position": [4.6, 4.55, 24.7], "color": "#ffb45e", "radius": 12, "strength": 1.06, "direction": [0, -1, 0]}
+			],
 			"uuid": "b7af8bed-cac6-50a8-8573-a27909eeb8aa",
 			"origin": [
 				0,

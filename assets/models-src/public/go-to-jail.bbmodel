@@ -9878,6 +9878,9 @@
 		},
 		{
 			"name": "anim_red_beacon",
+			"aw_lights": [
+				{"position": [-12.1, 22.1, 1.5], "color": "#ff2346", "radius": 15, "strength": 1.65}
+			],
 			"uuid": "8722c654-d848-5641-bcd0-0cf2267e2140",
 			"origin": [
 				-12.1,
@@ -9893,6 +9896,9 @@
 		},
 		{
 			"name": "anim_blue_beacon",
+			"aw_lights": [
+				{"position": [-5.7, 22.1, 1.5], "color": "#267aff", "radius": 15, "strength": 1.65}
+			],
 			"uuid": "86b29e77-b0dc-5fbc-9701-3be08688a177",
 			"origin": [
 				-5.7,
@@ -9908,6 +9914,9 @@
 		},
 		{
 			"name": "Booth and ticket counter",
+			"aw_lights": [
+				{"position": [-8.9, 15.2, 8.4], "color": "#ffcb84", "radius": 27, "strength": 1.76, "direction": [0, -1, 0.3]}
+			],
 			"uuid": "297a879a-c069-5449-9063-2867e5f3ba0a",
 			"origin": [
 				0,

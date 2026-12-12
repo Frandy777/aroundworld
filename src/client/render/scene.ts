@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TEXEL_DENSITY } from '../../shared/materials';
 import { SURFACE_UNIFORMS } from './materials';
+import { createNightLights } from './night-lights';
 import { isSharedTexture } from './textures';
 import { OUTLINE_GLSL } from './art';
 import { sky, updateSky } from './sky';
@@ -54,9 +55,12 @@ const normalMat = new THREE.ShaderMaterial({
 });
 const hiddenForNormals: THREE.Object3D[] = [];
 const prevClear = new THREE.Color();
-function renderNormals() {
+function renderNormalsAndLights() {
+  const night = sky.lampK > 0.12;
+  lights.begin();
   hiddenForNormals.length = 0;
   scene.traverseVisible((o) => {
+    if (night && o.userData.awLight) lights.collect(o);
     if (o.userData.noNormal || o instanceof THREE.Line || o instanceof THREE.Points || o instanceof THREE.Sprite) {
       hiddenForNormals.push(o);
       return;
@@ -79,27 +83,30 @@ function renderNormals() {
   renderer.render(scene, camera);
   scene.overrideMaterial = prevOverride;
   scene.background = prevBg;
+  if (night) lights.render(renderer);
   renderer.setClearColor(prevClear, prevAlpha);
   for (const o of hiddenForNormals) o.visible = true;
   hiddenForNormals.length = 0;
 }
 
 const texel = new THREE.Vector2(), unit = { value: 0.07 }, depthLim = { value: 0.22 };
+const lights = createNightLights(rt, normRt.texture, camera, unit, texel);
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: {
     tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim,
     span: { value: camera.far - camera.near }, uLamp: SURFACE_UNIFORMS.uLamp,
+    irradiance: { value: lights.irradiance }, bloom: { value: lights.bloom },
   },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tc, td, tn; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
+    uniform sampler2D tc, td, tn, irradiance, bloom; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
     ${OUTLINE_GLSL}
     const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
     vec3 glowSource(vec2 uv) {
-      vec3 s = texture2D(tc, uv).rgb;
+      vec4 s = texture2D(tc, uv);
       float m = max(s.r, max(s.g, s.b));
-      float threshold = mix(1., 0.73, smoothstep(0.12, 1., uLamp));
-      return m > threshold ? s * ((m - threshold) / m) : vec3(0.);
+      float threshold = s.a > 1. ? mix(1., 0.73, smoothstep(0.12, 1., uLamp)) : 1.;
+      return m > threshold ? s.rgb * ((m - threshold) / m) : vec3(0.);
     }
     vec3 softTone(vec3 x) {
       float m = max(x.r, max(x.g, x.b));
@@ -128,6 +135,14 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
       vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
       vec4 surface = texture2D(tc, v);
       vec3 base = surface.rgb;
+      float night = smoothstep(0.12, 1., uLamp);
+      if (night > 0. && surface.a >= 1.) {
+        vec3 light = texture2D(irradiance, v).rgb;
+        float peak = max(base.r, max(base.g, base.b));
+        // Recover some of the surface colour lost to blue ambient light without relighting lamp cores.
+        vec3 bounce = 0.04 + sqrt(max(base, 0.) * vec3(1.8, 1.45, 1.));
+        base += bounce * light / (1. + 0.6 * light) * night * (1. - smoothstep(0.32, 0.93, peak));
+      }
       float z0 = texture2D(td, v).x * span;
       vec4 n0Raw = texture2D(tn, v);
       bool has0 = n0Raw.a > 0.5;
@@ -195,7 +210,7 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
       }
       // Only the sea writes a ripple mask into alpha. Its normal gives cos/sin of camera elevation.
       if (surface.a < 1. && n0.z > 0.2) {
-        if (uLamp > 0.12) shaded += waterLight(z0, n0.yz, 1. - surface.a) * smoothstep(0.12, 1., uLamp);
+        if (night > 0.) shaded += waterLight(z0, n0.yz, 1. - surface.a) * night;
       } else {
         // At night allow ordinary lit windows, as well as HDR signs, to spill onto adjacent pixels.
         vec3 glow = vec3(0.0);
@@ -206,6 +221,12 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
         vec2 diag[4] = vec2[4](vec2(1, 1), vec2(-1, 1), vec2(1, -1), vec2(-1, -1));
         for (int i = 0; i < 4; i++) glow += glowSource(v + diag[i] * texel) * 0.09;
         shaded += glow * 0.55;
+      }
+      if (night > 0.) {
+        // Compress broad signs more than pin lights so lettering survives at board scale.
+        vec3 halo = texture2D(bloom, v).rgb;
+        float peak = max(halo.r, max(halo.g, halo.b));
+        shaded += halo * (night * 0.42 / (1. + 2.4 * peak));
       }
       gl_FragColor = vec4(softTone(shaded), 1.);
       #include <colorspace_fragment>
@@ -245,7 +266,7 @@ export function render() {
   snap();
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
-  renderNormals();
+  renderNormalsAndLights();
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCam);
   camera.position.sub(snapped);
@@ -264,6 +285,7 @@ function resize() {
   const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
   rt.setSize(buf.x, buf.y);
   normRt.setSize(buf.x, buf.y);
+  lights.resize(buf.x, buf.y);
   texel.set(1 / buf.x, 1 / buf.y);
   const a = buf.x / buf.y;
   Object.assign(camera, { left: -VIEW_H * a / 2, right: VIEW_H * a / 2, top: VIEW_H / 2, bottom: -VIEW_H / 2 });
@@ -451,7 +473,8 @@ function fitShadow() {
 function daylight() {
   updateSky();
   const [skyC, groundC, skyI, sunC, sunI] = DAYLIGHT;
-  hemi.color.set(skyC).multiply(sky.skyC); hemi.groundColor.set(groundC).multiply(sky.skyC); hemi.intensity = skyI * sky.skyK;
+  hemi.color.set(skyC).multiply(sky.skyC); hemi.groundColor.set(groundC).multiply(sky.skyC);
+  hemi.intensity = skyI * sky.skyK * (1 - 0.12 * THREE.MathUtils.smoothstep(-sky.sun.y, 0, 0.2));
   sun.color.set(sunC).multiply(sky.lightC); sun.intensity = sunI * sky.lightK;
   SURFACE_UNIFORMS.uLamp.value = sky.lampK;
   SURFACE_UNIFORMS.uSkyHorizon.value.copy(sky.horizon);
@@ -490,6 +513,7 @@ export function initScene() {
     goal = null;
     disposeTree(scene);
     scene.clear();
+    lights.dispose();
     for (const o of [rt, normRt, normalMat, post.geometry, post.material, sun.shadow]) o.dispose();
   };
 }

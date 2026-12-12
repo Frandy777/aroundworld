@@ -121,6 +121,7 @@ export function resolvePlayerColor(
 
 export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState) {
   const cloned = new Map<THREE.Material, THREE.MeshToonMaterial>();
+  const ownerLit = state.ownerColor != null && !state.mortgaged;
 
   const ensureOwned = (mesh: THREE.Mesh, mat: THREE.Material): THREE.MeshToonMaterial | null => {
     if (!(mat instanceof THREE.MeshToonMaterial)) return null;
@@ -141,6 +142,7 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
   };
 
   root.traverse((obj) => {
+    if (obj.userData.awLight?.gate === 'owner') obj.visible = ownerLit;
     if (!(obj instanceof THREE.Mesh)) return;
     const list = Array.isArray(obj.material) ? [...obj.material] : [obj.material];
     for (const raw of list) {
@@ -157,13 +159,7 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
       if (!mat) continue;
       const rec = surfaceOf(mat)!;
 
-      // Owner-gated emission switch (lights off when unowned or mortgaged).
-      if (meta.emission?.gate === 'owner') {
-        const litOn = state.ownerColor !== undefined
-          ? (state.ownerColor !== null && !state.mortgaged)
-          : !state.mortgaged;
-        rec.uniforms.uSwitch.value = litOn ? 1 : 0;
-      }
+      if (meta.emission?.gate === 'owner') rec.uniforms.uSwitch.value = ownerLit ? 1 : 0;
 
       // Reset from immutable baseColor/baseEmissive before applying semantic tinting (idempotent!).
       mat.color.copy(rec.baseColor);
@@ -173,7 +169,7 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
 
       if (meta.tint?.channel === 'owner') {
         if (state.ownerColor !== undefined) {
-          if (!meta.emission && meta.backlit === undefined) rec.uniforms.uBacklit.value = state.ownerColor !== null && !state.mortgaged ? 0.11 : 0;
+          if (!meta.emission && meta.backlit === undefined) rec.uniforms.uBacklit.value = ownerLit ? 0.11 : 0;
           const tint = resolveOwnerColor(state.ownerColor, meta.tint.tone ?? 'main', { mortgaged: state.mortgaged }, tmpColor);
           mat.color.multiply(tint);
           if (meta.emission) {

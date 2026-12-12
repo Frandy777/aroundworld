@@ -12048,6 +12048,9 @@
     },
     {
       "name": "Ground floor glazing and teak entry",
+      "aw_lights": [
+        {"position": [8.9, 12.3, 15.9], "color": "#ffcb84", "radius": 22, "strength": 1.68, "direction": [0, -1, 0.3]}
+      ],
       "uuid": "d353b496-7d4b-5f0e-8a52-d93c19cb9cc2",
       "origin": [
         0,
@@ -12093,6 +12096,10 @@
     },
     {
       "name": "Front garden and entry lights",
+      "aw_lights": [
+        {"position": [3, 3.25, 23.1], "color": "#ffcb84", "radius": 11, "strength": 1.13, "direction": [0, -1, 0]},
+        {"position": [14.9, 3.25, 23.1], "color": "#ffcb84", "radius": 11, "strength": 1.13, "direction": [0, -1, 0]}
+      ],
       "uuid": "7efc42b7-d6c5-5d2d-935f-6d27c1f14e32",
       "origin": [
         0,

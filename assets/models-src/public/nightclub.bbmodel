@@ -16000,6 +16000,12 @@
 	"groups": [
 		{
 			"name": "Architecture",
+			"aw_lights": [
+				{"position": [-17.5, 5.1, -1], "color": "#28caff", "radius": 16, "strength": 1.42, "direction": [0, -1, 0]},
+				{"position": [17.5, 5.1, -1], "color": "#28caff", "radius": 16, "strength": 1.42, "direction": [0, -1, 0]},
+				{"position": [-17.1, 6.5, 10.9], "color": "#ff3298", "radius": 18, "strength": 1.55},
+				{"position": [17.1, 6.5, 10.9], "color": "#ff3298", "radius": 18, "strength": 1.55}
+			],
 			"uuid": "4541c7dd-64b3-5e1d-abfb-15bb94eaf116",
 			"origin": [
 				0,
@@ -16015,6 +16021,9 @@
 		},
 		{
 			"name": "Equalizer and sound stacks",
+			"aw_lights": [
+				{"position": [0, 10.2, 12.6], "color": "#35eaff", "radius": 21, "strength": 2.1, "direction": [0, -1, 0.3]}
+			],
 			"uuid": "25c8f70a-653a-5e72-bc17-4f84b1c8e6bf",
 			"origin": [
 				0,
@@ -16075,6 +16084,9 @@
 		},
 		{
 			"name": "Backstage entrance and velvet queue",
+			"aw_lights": [
+				{"position": [0, 11.9, -14.3], "color": "#ff3298", "radius": 19, "strength": 1.4, "direction": [0, -1, 0]}
+			],
 			"uuid": "2138e85b-e09c-54e4-b2e1-f330f249d3ec",
 			"origin": [
 				0,

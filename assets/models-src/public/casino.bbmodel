@@ -6420,6 +6420,11 @@
   "groups": [
     {
       "name": "base",
+      "aw_lights": [
+        {"position": [0, 11.25, 14.1], "color": "#ffcb84", "radius": 22, "strength": 1.56, "direction": [0, -1, 0]},
+        {"position": [-13.6, 8, 11.8], "color": "#ff56b4", "radius": 16, "strength": 1.25},
+        {"position": [13.6, 8, 11.8], "color": "#49ffec", "radius": 16, "strength": 1.25}
+      ],
       "origin": [
         0,
         0,
@@ -6429,6 +6434,10 @@
     },
     {
       "name": "Deco entrance and rooftop signs",
+      "aw_lights": [
+        {"position": [-5.1, 5.35, 21.1], "color": "#ffb45e", "radius": 12, "strength": 1.02, "direction": [0, -1, 0]},
+        {"position": [5.1, 5.35, 21.1], "color": "#ffb45e", "radius": 12, "strength": 1.02, "direction": [0, -1, 0]}
+      ],
       "uuid": "087f73d1-2eb4-5450-9d78-265b50346fb2",
       "origin": [
         0,
