@@ -1019,7 +1019,7 @@
         }
       },
       "uuid": "495dc517-e5c3-54e8-822a-d720e6d97e93",
-      "aw_material": "water"
+      "aw_material": "concrete"
     },
     {
       "name": "Harbor office fascia",
@@ -1097,7 +1097,7 @@
         }
       },
       "uuid": "01752caf-1a09-5054-99d4-1d710f5e8a9f",
-      "aw_material": "water"
+      "aw_material": "paint"
     },
     {
       "name": "Glazed bay",
@@ -1482,7 +1482,8 @@
           "texture": 0
         }
       },
-      "uuid": "c190fc38-fa3f-5dfa-90f6-9185fcd0b4ba"
+      "uuid": "c190fc38-fa3f-5dfa-90f6-9185fcd0b4ba",
+      "aw_material": "paint"
     },
     {
       "name": "Deep navy hull",
@@ -2471,7 +2472,8 @@
           "texture": 0
         }
       },
-      "uuid": "d4d49705-7a3e-561f-a6cb-d7fd10844cf6"
+      "uuid": "d4d49705-7a3e-561f-a6cb-d7fd10844cf6",
+      "aw_material": "paint"
     },
     {
       "name": "Cargo deck",
@@ -3121,7 +3123,8 @@
           "texture": 0
         }
       },
-      "uuid": "cb4b0d80-aeea-5510-bcad-56e46c4387ef"
+      "uuid": "cb4b0d80-aeea-5510-bcad-56e46c4387ef",
+      "aw_material": "paint"
     },
     {
       "name": "Wheelhouse bridge windows",
@@ -3198,7 +3201,8 @@
           "texture": 0
         }
       },
-      "uuid": "63d1b6f7-4b4e-5e90-9344-cf20ce5018d2"
+      "uuid": "63d1b6f7-4b4e-5e90-9344-cf20ce5018d2",
+      "aw_material": "glass"
     },
     {
       "name": "Wheelhouse bridge windows",
@@ -3275,7 +3279,8 @@
           "texture": 0
         }
       },
-      "uuid": "1493c9d0-3bde-5637-8726-364bcabce4c4"
+      "uuid": "1493c9d0-3bde-5637-8726-364bcabce4c4",
+      "aw_material": "glass"
     },
     {
       "name": "Wheelhouse wings",
@@ -3352,7 +3357,8 @@
           "texture": 0
         }
       },
-      "uuid": "28b2bfb4-3e7e-580d-8777-4f7ad08b5b1f"
+      "uuid": "28b2bfb4-3e7e-580d-8777-4f7ad08b5b1f",
+      "aw_material": "paint"
     },
     {
       "name": "Blue funnel",
@@ -3429,7 +3435,8 @@
           "texture": 0
         }
       },
-      "uuid": "38b79532-51d5-5aad-8782-95a7cf6b8ccf"
+      "uuid": "38b79532-51d5-5aad-8782-95a7cf6b8ccf",
+      "aw_material": "paint"
     },
     {
       "name": "Black funnel lip",
@@ -3506,7 +3513,8 @@
           "texture": 0
         }
       },
-      "uuid": "4833750d-924b-5289-aa09-ba30400c8280"
+      "uuid": "4833750d-924b-5289-aa09-ba30400c8280",
+      "aw_material": "steel"
     },
     {
       "name": "Funnel star",
@@ -3583,7 +3591,8 @@
           "texture": 0
         }
       },
-      "uuid": "5a902bca-df5c-5b2f-83a0-37e1919797d8"
+      "uuid": "5a902bca-df5c-5b2f-83a0-37e1919797d8",
+      "aw_material": "paint"
     },
     {
       "name": "Nav mast",
@@ -10444,7 +10453,7 @@
         0
       ],
       "uuid": "3835be7d-acbb-5c89-b709-76140499c7e8",
-      "aw_material": "wood"
+      "aw_material": "steel"
     },
     {
       "name": "Cantilever crane boom",
@@ -10610,7 +10619,7 @@
         0
       ],
       "uuid": "7fadc999-967b-5d77-9429-dbd4e0cd45bf",
-      "aw_material": "wood"
+      "aw_material": "steel"
     },
     {
       "name": "Container trolley",
@@ -10931,7 +10940,8 @@
           "texture": 0
         }
       },
-      "uuid": "7afe440d-34af-59cb-9844-9c8fcf874027"
+      "uuid": "7afe440d-34af-59cb-9844-9c8fcf874027",
+      "aw_material": "steel"
     },
     {
       "name": "Corrugated freight container",

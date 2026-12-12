@@ -2068,7 +2068,8 @@
             55.68
           ]
         }
-      }
+      },
+      "aw_material": "glass"
     },
     {
       "name": "Sail mast",
@@ -2146,7 +2147,7 @@
           ]
         }
       },
-      "aw_material": "fabric"
+      "aw_material": "wood"
     },
     {
       "name": "Wooden boom",
@@ -2813,7 +2814,1164 @@
             72.184
           ]
         }
-      }
+      },
+      "aw_material": "steel"
+    },
+    {
+      "name": "Mast step",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.285,
+        3.2,
+        -1.14
+      ],
+      "to": [
+        3.515,
+        5.12,
+        1.14
+      ],
+      "origin": [
+        2.4,
+        4.16,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            3.15,
+            86.15,
+            3.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "wood",
+      "uuid": "450b1b1c-0e90-59c2-8b56-ce30df478df8"
+    },
+    {
+      "name": "Masthead lantern",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.785,
+        45.44,
+        -0.62
+      ],
+      "to": [
+        3.015,
+        46.85,
+        0.62
+      ],
+      "origin": [
+        2.4,
+        46.145,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            10.15,
+            86.15,
+            10.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "lamp",
+        "emission": {
+          "mode": "night",
+          "strength": 1.1
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "32aca6d8-849b-5604-8cde-8b5fc78fc545"
+    },
+    {
+      "name": "Forestay",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        10.975,
+        2.01,
+        -0.24
+      ],
+      "to": [
+        11.445,
+        45.85,
+        0.24
+      ],
+      "origin": [
+        11.21,
+        23.93,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        23.16
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "e50f4f4f-5102-53a5-817a-5152a814cfef"
+    },
+    {
+      "name": "Backstay",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -8.97,
+        0.28,
+        -0.225
+      ],
+      "to": [
+        -8.51,
+        48.1,
+        0.225
+      ],
+      "origin": [
+        -8.74,
+        24.19,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -28.06
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            17.15,
+            86.15,
+            17.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "ecc7ed6f-7458-51f8-a42a-d9bfa0e7c6b5"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -11.975,
+        3.82,
+        -3.985
+      ],
+      "to": [
+        -9.625,
+        5.34,
+        -3.515
+      ],
+      "origin": [
+        -10.8,
+        4.58,
+        -3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "eaca3f0a-98f0-5420-8fae-7c2ed25ad555"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -8.375,
+        3.82,
+        -3.985
+      ],
+      "to": [
+        -6.025,
+        5.34,
+        -3.515
+      ],
+      "origin": [
+        -7.2,
+        4.58,
+        -3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "a1b84344-8173-551a-88c6-ee5e95ec4400"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.775,
+        3.82,
+        -3.985
+      ],
+      "to": [
+        -2.425,
+        5.34,
+        -3.515
+      ],
+      "origin": [
+        -3.6,
+        4.58,
+        -3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "3005ea93-583f-575b-820b-4c095906c538"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -11.975,
+        3.82,
+        3.515
+      ],
+      "to": [
+        -9.625,
+        5.34,
+        3.985
+      ],
+      "origin": [
+        -10.8,
+        4.58,
+        3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "b3eb4ef3-0dee-59b8-b4b4-bde1a1718c30"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -8.375,
+        3.82,
+        3.515
+      ],
+      "to": [
+        -6.025,
+        5.34,
+        3.985
+      ],
+      "origin": [
+        -7.2,
+        4.58,
+        3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "371cc42d-d262-5e99-8d73-2e93823fe809"
+    },
+    {
+      "name": "Cabin window",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.775,
+        3.82,
+        3.515
+      ],
+      "to": [
+        -2.425,
+        5.34,
+        3.985
+      ],
+      "origin": [
+        -3.6,
+        4.58,
+        3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            24.15,
+            86.15,
+            24.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": {
+        "id": "glass",
+        "emission": {
+          "mode": "night",
+          "strength": 0.79
+        },
+        "emissive_texture": 0
+      },
+      "uuid": "473a7135-3ea4-5434-baed-a0744bfd2e88"
+    },
+    {
+      "name": "Canvas foot tape",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -17.145,
+        8.87,
+        -0.47
+      ],
+      "to": [
+        1.625,
+        10.04,
+        0.47
+      ],
+      "origin": [
+        -7.76,
+        9.455,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "5386c958-d09b-52eb-ba4d-3ecdb1f0a680"
+    },
+    {
+      "name": "Jib foot tape",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.245,
+        7.24,
+        -0.395
+      ],
+      "to": [
+        18.815,
+        8.43,
+        0.395
+      ],
+      "origin": [
+        11.03,
+        7.835,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            31.15,
+            86.15,
+            31.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "8f87ea04-4523-572d-856e-23e4198978fc"
+    },
+    {
+      "name": "Mainsail luff",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.345,
+        9.95,
+        -0.46
+      ],
+      "to": [
+        2.055,
+        42.38,
+        0.46
+      ],
+      "origin": [
+        1.7,
+        26.165,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            38.15,
+            86.15,
+            38.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "9e8d79ef-d545-57ca-9d25-ab0d55593fae"
+    },
+    {
+      "name": "Sail patch",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.72,
+        21.26,
+        -0.455
+      ],
+      "to": [
+        -1.76,
+        24.22,
+        0.455
+      ],
+      "origin": [
+        -3.24,
+        22.74,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            45.15,
+            86.15,
+            45.85,
+            86.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "cf11289a-4106-564d-9d34-43606749d928"
     }
   ],
   "groups": [
@@ -2825,6 +3983,21 @@
         0
       ],
       "uuid": "20b9394f-ef7a-5609-99d8-6a3e1cc55c07"
+    },
+    {
+      "name": "Rigging",
+      "uuid": "a9244f95-1d91-5d53-996d-69ab29374b62",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": false
     }
   ],
   "outliner": [
@@ -2844,6 +4017,25 @@
         "0b82ddbf-e435-5ca9-bcc9-94a0dde4416b",
         "d96fc546-a1b2-5481-abe0-cb8039a170b8"
       ]
+    },
+    {
+      "uuid": "a9244f95-1d91-5d53-996d-69ab29374b62",
+      "children": [
+        "450b1b1c-0e90-59c2-8b56-ce30df478df8",
+        "32aca6d8-849b-5604-8cde-8b5fc78fc545",
+        "e50f4f4f-5102-53a5-817a-5152a814cfef",
+        "ecc7ed6f-7458-51f8-a42a-d9bfa0e7c6b5",
+        "eaca3f0a-98f0-5420-8fae-7c2ed25ad555",
+        "a1b84344-8173-551a-88c6-ee5e95ec4400",
+        "3005ea93-583f-575b-820b-4c095906c538",
+        "b3eb4ef3-0dee-59b8-b4b4-bde1a1718c30",
+        "371cc42d-d262-5e99-8d73-2e93823fe809",
+        "473a7135-3ea4-5434-baed-a0744bfd2e88",
+        "5386c958-d09b-52eb-ba4d-3ecdb1f0a680",
+        "8f87ea04-4523-572d-856e-23e4198978fc",
+        "9e8d79ef-d545-57ca-9d25-ab0d55593fae",
+        "cf11289a-4106-564d-9d34-43606749d928"
+      ]
     }
   ],
   "textures": [
@@ -2860,7 +4052,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAEy0lEQVR42u2dQYjcVBiA/7FpTTOCsgs7VEadXlbwJJ5KKQilVEQPHkUWexXRW3uVPVfxIJ57EloKhV48FEqFZSm0hR56krkUcWrZuDussDsGHRgPkiHN5iV5Ly+ZJPN9p52ZzPuTl2/f/16S/bfzZPjnTBL44/YlscFkMhEREc/zXnjfdV0JgiBXG+e+ui11YfvHT1I/d133yHvvf31LO86dbz9Stp3Ubx9c+Vmr/U6nIyIiLwksNQiw5DgHBwelBgiH/ujQGARB7uE/TvfkcTn8+9/KOsgkXvzYot9XtZcnTlqfZcVQte+oGtzd3bXWif1+X0RERqNR4baqPPlJ8Yr2i2r/bcZJiqGKqxRgMBikBplOp+I4jtaODQYD8X1f1tbWGjtkZvVL0+Ioz6Ct1BAf+j3Pk7LTTplUte9pcdJWA9YEsJkC2kRV/aKKE6ZTW/tinALi+L4//zk6xDd9yM/ql+l0+n9HaqZDGynARpqwlgKiF3p83xfP8+YXgcLXbSDaL+HxxY+/SammtBQQ7Zyk12GHxd9vagqwfRxVpRrjFKAa8tuOybB7eHhYehyTGIVSwMrKynwmqto2vgIIX4/HY60h0/Tg6rIK6Ha7heNk3TsxiVHZKqDf74vrui9cCMoaMqOzXdODq8sqYG9vr5Q40V8ikxhWVwFZacJxnMoubkB+uBm05Dh0gR4bVx/qf+nqqfJ3bNMsRuf+46eJD4Scfe80Z5sUAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAHXFMf2rUmAEAASAptOZzWazoo1UXb0zje7J46W0+9fzB/OfJ5NJYvXzkKRKHu9c/EEr3rXP93Nvq1MpPKwSzggACAAiTlqVaZNK2Yuu5m1aNVuHpAJXOmVb19fXRURkOBwaxY8XjCpyDp20XG7SUYuu5p31WR3mK8PhUHq9nvR6PdnZ2UncxrRIl+45pESMBZImhVmoTnzIwquFQ/oJj6aDMsrg6tQjLFJHEQEszQFso5MCitRRtCJAnSp5lsXLFcfTKdVb5HK+Y+Pk1amSZ1lM91u6DGzbySvr5tarx1oqgI0OW11dZWJgmXNf3sy/8aZ5IUomgTl57fUz7RwBbDTyincCQxpK52Dyz6wuO1PWnbw6E73LuIiRjJtBSw4CLDlOfAiu6528qvct7z5n7ZvJcejcW8h6EKVRc4BlZLr/OPPk2vgPoao5AMvAHJT55PSiLzA5y9LR0AABlpFFX2BCgBy89cap1h6blcfC49TpMfEbl88bf9d1XRmPx/PXqpn5p9/dq+x4nn18IfXz6x9+pvxs88oXXAcABIDoHKBOw3XdCIKgNf/2XilAGUsvng8gBUBTVgG//f7c+iqgzcum1gmguhfw5NdnycP75UtH3nv07okjudM232y9qbX9L2sj4+VS/+lPie+PTm/kXl6RAgABAAEAAaDW1wFsNLLx/d3aHdjbWRvc2zJodbt9qwAR4YkgUgAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAALIL/ADNv7KxkNDeQAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADm0lEQVR42u3cPWsUQRjA8fscfgYbLbQRCWplGcTCytpKLSys0thol0IsLGNrYyMIaiFiISoWokEUERJE8AVExcKVjdxxnru3O7Mv2Zffwh+Su9zNzjP/nWdnZjOT55sfkyxuXz5eCzfXVnZYfP3++mrp7/j2/VdnKDrXtF6LxBzLvjvrvdBjMpn8hQAEIMCYBXj45G2SRV0CZAUm9LPzDZAebTb4Ynll6hlz/qHlhJax+FqhABsXDtTGtOFjP9+lHqCt82+6jEIBHlw9uZS0QYv+Jos0HYR+pksCxNS5jXJqF6ALXX8f7wHqOv8yMa1SRqspoCpSwP/pdDGltp4Csrr2KVW7/D6lgGljSAELQ7/5IWDWMHAIKaBs/dpINb1LAdPASQE9HQXkdflN0PdRwIePn4NpuozKKaDMnf3iCGD6c2hKiAlgU+zWKKAo1p1OATETQfPy9D0FvHu/HUxIGk0J/f7aRwHL0kTspFEXUwABCECAMQswC9xQyBNgcBUFAUAAEAAEAAFAABAABCAAAQhAAAIQgAAEIAABCEAAAhCAAAJDAMEhAAgAAoAAIAAIAAKAABgUt+48TrIQHAKAABg8SQ1Hl/57t6njy9ajGVuv7/7ze8rPT89mLL6XsmfvqSBCdiCJ2iOYAAQgAAGSybIdpWMad7d38w7dNbssWY0awnzjrqyu7RArwLJtYovacKkAaEeAlH1Hz+2QJ0BTewQSoAEBslJC1RTQ1BY6BKhBgLTBp8T2AHXeA0RtEEmA3U0BRfQqBXRpJ8+maFuAkK16o7aHm1JHcPQAPRZgaA0VsyljGQYrQB3BIUD9ArS2FkCAyCtnKAjOyBnDPH6Xj6qpJRQCEIAABCi5GtillbyuLDuHrjAW1SN2baHsMnSvegBTzNmNO5oUMLbJpaL5hdEJ0GSguwoBRi6AeYAeCOCx8B4/JHr9zKFoNs4fS9ZP75+R93dt1ufVkcNLWbtyLRcCEIAABBjZMLCKAGXptQBN3DQRgAAEGLMA1tkH8DxA3s4hWdalN0vzNHGVhT5SVeVKyTuHoCuLAAQgAAEIQAACEGDoArib7jWCMGounTiY5JFsXsxl++WNXH7fO5tL8uNFPl+f5pO8yUVDEgAEAAFAABAABIB5ABAABAABQAAQAAQAAUAAEAAEAAFAABAAAkAAEAAEAAFAABAABAABQAAQAAQAAUAAEAAEAAFAABAABAABQAAQAARAX/kDGP3vJsXvwQkAAAAASUVORK5CYII=",
       "aw_material": {
         "id": "paint"
       }

@@ -163,7 +163,7 @@
         }
       },
       "uuid": "b4e38494-aba8-50c7-b2ec-e362f3c2ec46",
-      "aw_material": "asphalt"
+      "aw_material": "paint"
     },
     {
       "name": "White runway dash",
@@ -241,7 +241,7 @@
         }
       },
       "uuid": "763bc905-197d-5c9b-bcc2-6ec228c026e7",
-      "aw_material": "asphalt"
+      "aw_material": "paint"
     },
     {
       "name": "White runway dash",
@@ -319,7 +319,7 @@
         }
       },
       "uuid": "26e00d83-ca6c-59ee-a3bf-f7926e01a2f0",
-      "aw_material": "asphalt"
+      "aw_material": "paint"
     },
     {
       "name": "White runway dash",
@@ -397,7 +397,7 @@
         }
       },
       "uuid": "a76dd9a5-1a7a-5255-a111-1f0483a07fdf",
-      "aw_material": "asphalt"
+      "aw_material": "paint"
     },
     {
       "name": "White runway dash",
@@ -475,7 +475,7 @@
         }
       },
       "uuid": "78e81d85-26d0-5218-acca-bd4099e79e61",
-      "aw_material": "asphalt"
+      "aw_material": "paint"
     },
     {
       "name": "Yellow taxi lead-in",
@@ -2948,7 +2948,8 @@
           "texture": 0
         }
       },
-      "uuid": "6903760c-f4a4-593b-a4de-e33501e3a9ad"
+      "uuid": "6903760c-f4a4-593b-a4de-e33501e3a9ad",
+      "aw_material": "steel"
     },
     {
       "name": "UNITED terminal fascia",
@@ -2986,7 +2987,8 @@
             36,
             11.1
           ],
-          "texture": 1
+          "texture": 1,
+          "aw_material": "lamp"
         },
         "up": {
           "uv": [
@@ -3026,7 +3028,7 @@
         }
       },
       "uuid": "b0a63c0c-b0c9-5e31-a7b5-aa12a71f3506",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Globe mark on terminal",
@@ -3064,7 +3066,8 @@
             47.175,
             8.175
           ],
-          "texture": 1
+          "texture": 1,
+          "aw_material": "lamp"
         },
         "up": {
           "uv": [
@@ -3181,7 +3184,8 @@
           "texture": 0
         }
       },
-      "uuid": "f64e4610-3c4c-52b1-9b33-dd42c676c1bc"
+      "uuid": "f64e4610-3c4c-52b1-9b33-dd42c676c1bc",
+      "aw_material": "steel"
     },
     {
       "name": "Control tower shaft",
@@ -3335,7 +3339,8 @@
           "texture": 0
         }
       },
-      "uuid": "ee225b4f-5d12-5cc6-b3bd-af4ebbb1997e"
+      "uuid": "ee225b4f-5d12-5cc6-b3bd-af4ebbb1997e",
+      "aw_material": "paint"
     },
     {
       "name": "Observation cab sill",
@@ -3566,7 +3571,8 @@
           "texture": 0
         }
       },
-      "uuid": "ccfc6758-d87f-5ead-b858-e84a6ef4b19a"
+      "uuid": "ccfc6758-d87f-5ead-b858-e84a6ef4b19a",
+      "aw_material": "steel"
     },
     {
       "name": "Observation cab corner post",
@@ -3643,7 +3649,8 @@
           "texture": 0
         }
       },
-      "uuid": "224b82a0-cc2c-5a25-b14d-6eb0d598dc6f"
+      "uuid": "224b82a0-cc2c-5a25-b14d-6eb0d598dc6f",
+      "aw_material": "steel"
     },
     {
       "name": "Observation cab corner post",
@@ -3720,7 +3727,8 @@
           "texture": 0
         }
       },
-      "uuid": "7f003c2b-75b0-50d1-a90d-3c4ef9b60fde"
+      "uuid": "7f003c2b-75b0-50d1-a90d-3c4ef9b60fde",
+      "aw_material": "steel"
     },
     {
       "name": "Observation cab corner post",
@@ -3797,7 +3805,8 @@
           "texture": 0
         }
       },
-      "uuid": "669c17ed-39bc-5f22-aa62-fe675fc2ede3"
+      "uuid": "669c17ed-39bc-5f22-aa62-fe675fc2ede3",
+      "aw_material": "steel"
     },
     {
       "name": "Observation cab blue trim",
@@ -3874,7 +3883,8 @@
           "texture": 0
         }
       },
-      "uuid": "cb92a5d4-2629-5d7e-bc21-613ed6f79933"
+      "uuid": "cb92a5d4-2629-5d7e-bc21-613ed6f79933",
+      "aw_material": "paint"
     },
     {
       "name": "Observation cab roof",
@@ -3951,7 +3961,8 @@
           "texture": 0
         }
       },
-      "uuid": "e05ffe2f-fa26-5e0d-97ce-940080bd6671"
+      "uuid": "e05ffe2f-fa26-5e0d-97ce-940080bd6671",
+      "aw_material": "steel"
     },
     {
       "name": "Tower antenna",
@@ -4111,7 +4122,8 @@
         0,
         -90
       ],
-      "uuid": "ceec1f74-e865-58ae-8d42-fb0a062deb3f"
+      "uuid": "ceec1f74-e865-58ae-8d42-fb0a062deb3f",
+      "aw_material": "steel"
     },
     {
       "name": "Tower red obstacle light",
@@ -6556,7 +6568,7 @@
         }
       },
       "uuid": "f1eae706-7ef5-5fa0-afbd-1870016b7676",
-      "aw_material": "glass"
+      "aw_material": "paint"
     },
     {
       "name": "Airliner passenger window",
@@ -7570,7 +7582,7 @@
         }
       },
       "uuid": "e246d7cb-3afc-5ae3-adfa-cc8ab890554a",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Passenger door",
@@ -7648,7 +7660,7 @@
         }
       },
       "uuid": "4780de34-afc1-5018-adf0-743d08b357fc",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Swept main wing",
@@ -7899,7 +7911,8 @@
           "texture": 0
         }
       },
-      "uuid": "98ba2fe7-7774-5143-ad7e-1a2f4791b240"
+      "uuid": "98ba2fe7-7774-5143-ad7e-1a2f4791b240",
+      "aw_material": "paint"
     },
     {
       "name": "Blue wingtip",
@@ -7976,7 +7989,8 @@
           "texture": 0
         }
       },
-      "uuid": "fcd8803b-ab3e-5692-ad68-d4b81c9f7d68"
+      "uuid": "fcd8803b-ab3e-5692-ad68-d4b81c9f7d68",
+      "aw_material": "paint"
     },
     {
       "name": "Aircraft navigation light",
@@ -8304,7 +8318,8 @@
           "texture": 0
         }
       },
-      "uuid": "6aacdb42-82d3-54ff-8951-a99ba575b83f"
+      "uuid": "6aacdb42-82d3-54ff-8951-a99ba575b83f",
+      "aw_material": "paint"
     },
     {
       "name": "Engine nacelle",
@@ -9127,7 +9142,8 @@
           "texture": 0
         }
       },
-      "uuid": "50b99d6c-f286-5185-a6e7-7939dc600c2b"
+      "uuid": "50b99d6c-f286-5185-a6e7-7939dc600c2b",
+      "aw_material": "paint"
     },
     {
       "name": "Engine inlet ring",
@@ -9438,7 +9454,8 @@
           "texture": 0
         }
       },
-      "uuid": "a2462573-7f29-5da1-9561-8ba4cf53bd4b"
+      "uuid": "a2462573-7f29-5da1-9561-8ba4cf53bd4b",
+      "aw_material": "steel"
     },
     {
       "name": "Recessed engine inlet",
@@ -9930,7 +9947,8 @@
           "texture": 0
         }
       },
-      "uuid": "bc495962-89e7-54e1-a319-af0647fb896c"
+      "uuid": "bc495962-89e7-54e1-a319-af0647fb896c",
+      "aw_material": "asphalt"
     },
     {
       "name": "Main gear strut",
@@ -10681,7 +10699,8 @@
           "texture": 0
         }
       },
-      "uuid": "97d8313f-47bf-5c9a-862a-76a8e1c2dc4a"
+      "uuid": "97d8313f-47bf-5c9a-862a-76a8e1c2dc4a",
+      "aw_material": "asphalt"
     },
     {
       "name": "Airliner passenger window",
@@ -11695,7 +11714,7 @@
         }
       },
       "uuid": "26645dab-7626-5813-82ec-6bcc25c26bec",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Passenger door",
@@ -11773,7 +11792,7 @@
         }
       },
       "uuid": "e71132ed-f48e-5dfa-b77f-fbb278d41804",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Swept main wing",
@@ -12024,7 +12043,8 @@
           "texture": 0
         }
       },
-      "uuid": "81f9e18e-079b-50f6-890a-26559d412e40"
+      "uuid": "81f9e18e-079b-50f6-890a-26559d412e40",
+      "aw_material": "paint"
     },
     {
       "name": "Blue wingtip",
@@ -12101,7 +12121,8 @@
           "texture": 0
         }
       },
-      "uuid": "d94f6c11-5a09-53e6-9e9f-213f1892ee1e"
+      "uuid": "d94f6c11-5a09-53e6-9e9f-213f1892ee1e",
+      "aw_material": "paint"
     },
     {
       "name": "Aircraft navigation light",
@@ -12429,7 +12450,8 @@
           "texture": 0
         }
       },
-      "uuid": "4c295c8c-6715-5761-9266-88feda89b928"
+      "uuid": "4c295c8c-6715-5761-9266-88feda89b928",
+      "aw_material": "paint"
     },
     {
       "name": "Engine nacelle",
@@ -13252,7 +13274,8 @@
           "texture": 0
         }
       },
-      "uuid": "3a8cdc00-2552-5a1c-b41f-25d144b56af1"
+      "uuid": "3a8cdc00-2552-5a1c-b41f-25d144b56af1",
+      "aw_material": "paint"
     },
     {
       "name": "Engine inlet ring",
@@ -13563,7 +13586,8 @@
           "texture": 0
         }
       },
-      "uuid": "bb852642-ed4d-5100-beae-d4abb31ac6ea"
+      "uuid": "bb852642-ed4d-5100-beae-d4abb31ac6ea",
+      "aw_material": "steel"
     },
     {
       "name": "Recessed engine inlet",
@@ -14055,7 +14079,8 @@
           "texture": 0
         }
       },
-      "uuid": "ad4ed65f-ecbf-5e0d-8826-6b613aa07a83"
+      "uuid": "ad4ed65f-ecbf-5e0d-8826-6b613aa07a83",
+      "aw_material": "asphalt"
     },
     {
       "name": "Main gear strut",
@@ -14806,7 +14831,8 @@
           "texture": 0
         }
       },
-      "uuid": "66d95098-b735-545c-b268-ed7f31ddf5dc"
+      "uuid": "66d95098-b735-545c-b268-ed7f31ddf5dc",
+      "aw_material": "asphalt"
     },
     {
       "name": "United blue vertical stabilizer",
@@ -15023,7 +15049,8 @@
           "texture": 0
         }
       },
-      "uuid": "970d80cc-cc17-573a-b0c6-17caf95582ee"
+      "uuid": "970d80cc-cc17-573a-b0c6-17caf95582ee",
+      "aw_material": "paint"
     },
     {
       "name": "United globe on tail",
@@ -15852,7 +15879,8 @@
           "texture": 0
         }
       },
-      "uuid": "c62a22d7-b71c-547f-8c7c-0c6b10c149c4"
+      "uuid": "c62a22d7-b71c-547f-8c7c-0c6b10c149c4",
+      "aw_material": "asphalt"
     },
     {
       "name": "Painted United airliner title",
@@ -15929,7 +15957,8 @@
           "texture": 0
         }
       },
-      "uuid": "a1657378-5e8d-5279-bb40-19be4e6fcbfb"
+      "uuid": "a1657378-5e8d-5279-bb40-19be4e6fcbfb",
+      "aw_material": "paint"
     },
     {
       "name": "Tug chassis",
@@ -16006,7 +16035,8 @@
           "texture": 0
         }
       },
-      "uuid": "628696ba-de44-5901-96ad-2c1e19470fd4"
+      "uuid": "628696ba-de44-5901-96ad-2c1e19470fd4",
+      "aw_material": "steel"
     },
     {
       "name": "Ground tug cab",
@@ -16083,7 +16113,8 @@
           "texture": 0
         }
       },
-      "uuid": "7238870f-39fe-5bda-b0f8-0b163b4f5460"
+      "uuid": "7238870f-39fe-5bda-b0f8-0b163b4f5460",
+      "aw_material": "paint"
     },
     {
       "name": "Tug cab windshield",
@@ -17346,7 +17377,8 @@
           "texture": 0
         }
       },
-      "uuid": "9bb7ddd3-7eb6-51a0-8ac3-09eb980f15a4"
+      "uuid": "9bb7ddd3-7eb6-51a0-8ac3-09eb980f15a4",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -18693,7 +18725,8 @@
           "texture": 0
         }
       },
-      "uuid": "99610540-55a3-512f-bf55-204b61efc004"
+      "uuid": "99610540-55a3-512f-bf55-204b61efc004",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -20040,7 +20073,8 @@
           "texture": 0
         }
       },
-      "uuid": "ac61e44c-9245-5c9b-a151-16ee5b3500e8"
+      "uuid": "ac61e44c-9245-5c9b-a151-16ee5b3500e8",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -21387,7 +21421,8 @@
           "texture": 0
         }
       },
-      "uuid": "064993bf-e05a-5101-99bf-63d2e9175b27"
+      "uuid": "064993bf-e05a-5101-99bf-63d2e9175b27",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -22734,7 +22769,8 @@
           "texture": 0
         }
       },
-      "uuid": "c45a6ea5-0381-5897-9607-ed43732a05b8"
+      "uuid": "c45a6ea5-0381-5897-9607-ed43732a05b8",
+      "aw_material": "steel"
     }
   ],
   "groups": [

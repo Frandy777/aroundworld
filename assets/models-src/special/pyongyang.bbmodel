@@ -164,7 +164,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Taedong River embankment · block 3",
@@ -242,7 +242,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Taedong River embankment · block 4",
@@ -19401,7 +19401,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 5",
@@ -19479,7 +19479,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 6",
@@ -19557,7 +19557,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 7",
@@ -19635,7 +19635,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 8",
@@ -19718,7 +19718,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 9",
@@ -19796,7 +19796,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 10",
@@ -19874,7 +19874,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 11",
@@ -19952,7 +19952,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 12",
@@ -20030,7 +20030,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 13",
@@ -20113,7 +20113,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 14",
@@ -20191,7 +20191,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 15",
@@ -20269,7 +20269,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 16",
@@ -20347,7 +20347,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 17",
@@ -20425,7 +20425,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 18",
@@ -20508,7 +20508,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 19",
@@ -20664,7 +20664,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 21",
@@ -20742,7 +20742,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Worker, peasant and intellectual statues · block 22",
@@ -20820,7 +20820,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Taedong River fountains · tier 1",
@@ -26346,7 +26346,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 2",
@@ -26424,7 +26424,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 3",
@@ -26502,7 +26502,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 4",
@@ -26580,7 +26580,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 5",
@@ -26658,7 +26658,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 6",
@@ -26736,7 +26736,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "water"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 7",
@@ -26814,7 +26814,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "water"
 		},
 		{
 			"name": "Riverfront trees and visitors · block 8",
@@ -26892,7 +26892,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Riverfront trees and visitors · tier 9",
@@ -30003,7 +30003,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Riverfront trees and visitors · tier 13",
@@ -43137,7 +43137,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Mansudae bronze statues · block 2",
@@ -43215,7 +43215,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Mansudae bronze statues · block 3",
@@ -43293,7 +43293,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 4",
@@ -43371,7 +43371,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Mansudae bronze statues · block 5",
@@ -43449,7 +43449,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 6",
@@ -43527,7 +43527,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 7",
@@ -43605,7 +43605,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 8",
@@ -43683,7 +43683,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 9",
@@ -43761,7 +43761,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 10",
@@ -43839,7 +43839,7 @@
 					"texture": 8
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 11",
@@ -43917,7 +43917,7 @@
 					"texture": 8
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 12",
@@ -43995,7 +43995,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 13",
@@ -44073,7 +44073,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 14",
@@ -44156,7 +44156,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 15",
@@ -44239,7 +44239,7 @@
 					"texture": 8
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 16",
@@ -44317,7 +44317,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 17",
@@ -44395,7 +44395,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 18",
@@ -44473,7 +44473,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 19",
@@ -44551,7 +44551,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 20",
@@ -44629,7 +44629,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 21",
@@ -44707,7 +44707,7 @@
 					"texture": 8
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 22",
@@ -44785,7 +44785,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 23",
@@ -44863,7 +44863,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae bronze statues · block 24",
@@ -44941,7 +44941,7 @@
 					"texture": 6
 				}
 			},
-			"aw_material": "gold"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Mansudae formal gardens · block 1",
@@ -54769,7 +54769,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Mansudae formal gardens · block 127",
@@ -54847,7 +54847,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Mansudae formal gardens · block 128",
@@ -54925,7 +54925,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Mansudae formal gardens · block 129",
@@ -55003,7 +55003,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Party Founding Monument drum · block 1",

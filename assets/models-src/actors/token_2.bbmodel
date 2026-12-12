@@ -3750,59 +3750,1098 @@
         "north": {
           "texture": 2,
           "uv": [
-            2,
-            53,
-            4.18182,
-            54.45455
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         },
         "east": {
           "texture": 2,
           "uv": [
-            2,
-            53,
-            4.18182,
-            54.45455
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         },
         "south": {
           "texture": 2,
           "uv": [
-            2,
-            53,
-            4.18182,
-            54.45455
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         },
         "west": {
           "texture": 2,
           "uv": [
-            2,
-            53,
-            4.18182,
-            54.45455
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         },
         "up": {
           "texture": 2,
           "uv": [
-            9,
-            46,
-            11.18182,
-            48.18182
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         },
         "down": {
           "texture": 2,
           "uv": [
-            9,
-            46,
-            11.18182,
-            48.18182
+            61.15,
+            61.15,
+            61.85,
+            61.85
           ]
         }
       },
-      "aw_material": "foliage"
+      "aw_material": "paint"
+    },
+    {
+      "name": "Satchel sling",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.63,
+        9.27,
+        -3.65
+      ],
+      "to": [
+        0.63,
+        19.37,
+        -3.19
+      ],
+      "origin": [
+        0,
+        14.32,
+        -3.42
+      ],
+      "rotation": [
+        0,
+        0,
+        47
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "4f9d4df7-4417-5a5f-939e-d225bb772b5c"
+    },
+    {
+      "name": "Satchel sling",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.63,
+        9.27,
+        3.19
+      ],
+      "to": [
+        0.63,
+        19.37,
+        3.65
+      ],
+      "origin": [
+        0,
+        14.32,
+        3.42
+      ],
+      "rotation": [
+        0,
+        0,
+        47
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "f6c2d1ad-287f-5b42-9409-d536d6999339"
+    },
+    {
+      "name": "Shoulder pad",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.265,
+        17.48,
+        -3.47
+      ],
+      "to": [
+        -2.815,
+        17.94,
+        3.61
+      ],
+      "origin": [
+        -3.54,
+        17.71,
+        0.07
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "13675be6-345d-5a36-a948-35d19b24acd6"
+    },
+    {
+      "name": "Gardening satchel",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.865,
+        8.17,
+        1.76
+      ],
+      "to": [
+        6.215,
+        11.71,
+        3.92
+      ],
+      "origin": [
+        4.04,
+        9.94,
+        2.84
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "eed3a315-f9e0-58d7-89d9-286fbe462066"
+    },
+    {
+      "name": "Satchel flap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.81,
+        10.68,
+        2.435
+      ],
+      "to": [
+        6.27,
+        12.41,
+        4.145
+      ],
+      "origin": [
+        4.04,
+        11.545,
+        3.29
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "2efcdd77-caf0-5e6f-9735-6d17eecd2456"
+    },
+    {
+      "name": "Satchel clasp",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.405,
+        10.12,
+        4.005
+      ],
+      "to": [
+        4.675,
+        11.43,
+        4.415
+      ],
+      "origin": [
+        4.04,
+        10.775,
+        4.21
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "490b8aac-e311-582c-979c-76976976d632"
+    },
+    {
+      "name": "Leaf patch",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -1.275,
+        13.36,
+        3.665
+      ],
+      "to": [
+        0.555,
+        15.15,
+        4.055
+      ],
+      "origin": [
+        -0.36,
+        14.255,
+        3.86
+      ],
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "foliage",
+      "uuid": "5729eaa2-72c5-5fb2-8cdb-9af3d13875dc"
+    },
+    {
+      "name": "Side gusset",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.545,
+        9.57,
+        -3.34
+      ],
+      "to": [
+        5.155,
+        12.34,
+        -0.92
+      ],
+      "origin": [
+        4.35,
+        10.955,
+        -2.13
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "0cf1e5a0-964d-5b88-ae3b-fba5a687a005"
+    },
+    {
+      "name": "Flower hair clip",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        7.595,
+        27.45,
+        0.905
+      ],
+      "to": [
+        8.385,
+        28.81,
+        5.075
+      ],
+      "origin": [
+        7.99,
+        28.13,
+        2.99
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "1b1f7ac0-c8c6-53fd-9e18-fb9b8d7aeaa8"
+    },
+    {
+      "name": "Petals",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        7.625,
+        26.04,
+        2.235
+      ],
+      "to": [
+        8.455,
+        30.16,
+        3.745
+      ],
+      "origin": [
+        8.04,
+        28.1,
+        2.99
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "237d959a-21b4-5d9e-b646-357a68ead870"
+    },
+    {
+      "name": "Pollen",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        8.195,
+        27.36,
+        2.205
+      ],
+      "to": [
+        8.905,
+        28.95,
+        3.755
+      ],
+      "origin": [
+        8.55,
+        28.155,
+        2.98
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "9191ef16-1b3d-5db5-8bf7-0f885e6ff42a"
+    },
+    {
+      "name": "Low leaf",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.09,
+        32.85,
+        0.16
+      ],
+      "to": [
+        0.17,
+        33.99,
+        1.98
+      ],
+      "origin": [
+        -1.46,
+        33.42,
+        1.07
+      ],
+      "rotation": [
+        0,
+        0,
+        -23
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "foliage",
+      "uuid": "42077ea5-6f46-5bf6-a08c-444e122ff94e"
+    },
+    {
+      "name": "Low leaf",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.08,
+        33.13,
+        -2.035
+      ],
+      "to": [
+        2.34,
+        34.37,
+        -0.305
+      ],
+      "origin": [
+        1.13,
+        33.75,
+        -1.17
+      ],
+      "rotation": [
+        0,
+        0,
+        24
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "foliage",
+      "uuid": "c6d5f74c-e4ed-5b10-8fc8-5ccb51c0910f"
     }
   ],
   "groups": [
@@ -3865,7 +4904,15 @@
         "ab18ec8e-5fb9-54f7-b41f-860f3507b5db",
         "da4d605c-6291-5c77-9c00-aa9dec868f14",
         "b5b6dfcd-a8a2-5c7d-9c6b-001527a8b4af",
-        "f69d4da5-ce6f-5113-b826-1eea15c654bc"
+        "f69d4da5-ce6f-5113-b826-1eea15c654bc",
+        "4f9d4df7-4417-5a5f-939e-d225bb772b5c",
+        "f6c2d1ad-287f-5b42-9409-d536d6999339",
+        "13675be6-345d-5a36-a948-35d19b24acd6",
+        "eed3a315-f9e0-58d7-89d9-286fbe462066",
+        "2efcdd77-caf0-5e6f-9735-6d17eecd2456",
+        "490b8aac-e311-582c-979c-76976976d632",
+        "5729eaa2-72c5-5fb2-8cdb-9af3d13875dc",
+        "0cf1e5a0-964d-5b88-ae3b-fba5a687a005"
       ]
     },
     {
@@ -3881,7 +4928,12 @@
         "a23f9c7d-4939-5efe-bbbb-2fe3f6356a54",
         "7b3e1556-05c3-5fc1-ac5a-7a4f2363e7cd",
         "830a1d8e-a9e5-520e-bf7a-c74ecedfc5a7",
-        "3629e4c9-c178-56e1-8c07-073db0fbebd2"
+        "3629e4c9-c178-56e1-8c07-073db0fbebd2",
+        "1b1f7ac0-c8c6-53fd-9e18-fb9b8d7aeaa8",
+        "237d959a-21b4-5d9e-b646-357a68ead870",
+        "9191ef16-1b3d-5db5-8bf7-0f885e6ff42a",
+        "42077ea5-6f46-5bf6-a08c-444e122ff94e",
+        "c6d5f74c-e4ed-5b10-8fc8-5ccb51c0910f"
       ]
     }
   ],
@@ -3945,7 +4997,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAD1UlEQVR42u1aX0hTURj/KdPYP6QW0sOIenBIrHoKDKYmREovwcAgejGfEkFIEkSD6GFFGBa+iD5IL4EWDHqJfJAQfViYLyZho/JlEMXuxthtMhXsQe64uzvn3HO3O3fnzvc0z/edP7/vfP/O560bu3nhACbS+FC/mcshNDVXMNbqPQUA2IolqDwa/+mHb3l/16PGSSigGg+tmLba3GkyemTjEUqn03C73ZYA3+o9ha1YIg+gOibwAjdkAVYBTwp0rHGWhRAVkE6nAQB2u72qzF+5eaO3X+ACyk3v7OxURQwoSxBUrMDqlmCWoupZ/m51SzDdAtS3r5cVKk3xZLboMd0YoEfNzc151nHUrqIHyoicbh1gt9tzYJXfWteolKuwAMaTWZw+eaL0OkANrpK3znur8WQ2J8NjAYZKYbXvH5cAaZMkKW/A6/UiFovljTU2NmJ3dxcAoJXXkh7fcgqw+gG173fxGjSZ6szuCFmN5r87hQUIBfAGQVJDUfum3oolmE1J0nqk5gVpD9p6Wj6t8cl7LhEDeNMgrcVNalWz5rDkzSTS3vODC8YVoCzk8AcoG9GBkeaw5M0ETj7vgrEgGJqdg8MfQPfoInVS9+giHP4AQrN8gGiKNJOK3YOYBXydw1hZewtf57AhHokym6u6LmWW2av3KjkNtl+5jWJ4tJsppxWUskdBDEiFI4guTwIAPr2eRiocQYNvHw5/AKlwBDP3WtDVN5CT5aVibsfI2jTwv36uGQ+CqXAETcG2HNBDcw8jujyJLrRxg1dkGnz7ZQuCoak5jA/1I7O5ir3oIZymYFvxFtDg28de1JZTAoCcRRCBfSSDVq9X7lSoKEF99qILoXgyi5ePB7gmP3gyXdB2IgU6klw5OkWkczt7Hoq3gFAAywX6+0aYb4GNdbY/LU/cYqcolwvXJ2JUvizLzPkul4spk+j9SxyP+jvooAP3hQUIBfC8Bk0pUmQ5z4T1PrbQ8vVchLWvJRSgJb1/vxn9GMPj8RDHedvzlm+LS5JEBckE6nYdjQJ4NM2SYYE7FjGgUnT27rPqUMDnpVe6Mj9YzKUKWwCvpi1bCfZujOVVgg6HI/f7xR/6lyDrly8Sxx9dneHaWK+CBIDOkfdM/vk37cRzA8CdM+eovI76oCiEhAKUGMBKQ7L8m56+nB5LAclkMkXxbKwczeT9k4QLiMcQgb58XeGSc/aslL7XJfoa73jT4PbiILUhcmM7SUwlz4PXiON9LebUBHqtbOECQgEViAG0VMJKMcICai0LHGXwMu0xBOCgli1AZAGhAKEAoQChgFqm/xu9qlVtT45QAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAC50lEQVR42u2Zz0sVQRzA97/o1KWnF0ES1CxRL+KhLkkRRBBGPlQIw0uF0qk8eDCITp5FuwQeIsggiqIg0JPgQRAEUTwkVFQnsZEx5jHuzPc7P97Mvl33e/jw3s7M7sz3M9+dt7MvmbrSwkLyd3k2KLo+5kd6jsHqoPokSU5CAkhA8QRgErDgvQWM957NjQCfoE9VBuiChdJeJwUVIGb66fX2wq4BdQko0hpgg5cA+X73yYQ8CTjVvwJRBNiu9li7rASMXKp4lQXJgPStwY8FWQjgQdkEq2vnLEAO1mZNyFKADiwbgq4BkIzYArDgMSFBBNisEYUTMNp1hsnwmU2X8cDTZRDbi5NBKb0AZcChKb2A0A8aeeNcpROFBJAAw75aLhPlLttRm7276XrYmEz9UQbUI8Bnh5bFjs6lby8B4mS2800LFphr+5CB6/p2FiBO7GkbAAXIdTYChISYAqB+vQQ0V7oZO/jx/zN1wXSdSYAYXKwskGdfJ8JbAJ9lSIBcZ5sBsbIAm30vAT9fPK+d/GF66PhYdMK/8zJRz49dboHYGaDD+VGYByVLELOezgbRDhMg2mS1COrG7iwAuhAUGCQwq+AhCQJnAXwPbfuyQrfftm0XGmjcJIAEGATcvfOAYXS09qKYJLEvc6z/6mOQrv4JFFOb5rlbWni/ECSABGQogCMPuOXCMBqQqd5WADaehgoIzcVX41qsX7TmXUBT222vDMhMgM2rbR4EBAmIJMD6f4FGC4j+x0dsAQ0PoF5urE0xmaHN6Rrfvz4CWf6zoMUkzGXxNF0DGjdHHtPnf0snIAEkQBIwtvuMQWy9uweywt5qaZSANNAEcdAMkFl9eRMkbxlAAvIioHA/g9h9Lj9ZnZ+v1oAWGNM7eFtIAAnIoQAZ6P4nAWUXUNANUcJKDgkwNprZuqZQ/dinwF43qfzaUPi0P6xwuP5QYW9hUGGp2qHw/n6fwpPBToXfby4rkAASQALKLeAI3y0xBNnIR88AAAAASUVORK5CYII=",
       "aw_material": {
         "id": "paint"
       }

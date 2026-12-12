@@ -3074,7 +3074,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 2",
@@ -3152,7 +3152,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 3",
@@ -3230,7 +3230,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 4",
@@ -3308,7 +3308,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 5",
@@ -3386,7 +3386,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 6",
@@ -7364,7 +7364,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 19",
@@ -7442,7 +7442,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 20",
@@ -7520,7 +7520,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 21",
@@ -7598,7 +7598,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 22",
@@ -7676,7 +7676,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 23",
@@ -11004,7 +11004,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 34",
@@ -11082,7 +11082,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 35",
@@ -11160,7 +11160,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 36",
@@ -11238,7 +11238,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 37",
@@ -11316,7 +11316,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 38",
@@ -14644,7 +14644,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 49",
@@ -14969,7 +14969,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 50",
@@ -15294,7 +15294,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 51",
@@ -15372,7 +15372,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 52",
@@ -15697,7 +15697,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 53",
@@ -16022,7 +16022,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 54",
@@ -16100,7 +16100,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 55",
@@ -16425,7 +16425,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 56",
@@ -16750,7 +16750,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Yellow taxi · block 1",
@@ -64802,7 +64802,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACy0lEQVR42u1ZvXIaMRD+lKEJDXkEF3RgP0JMh6nAjdNS2pVxk9eIXThuaePCw1XYne8VAHd5iNBwpVLcj3W6ldD9aMYJ+80wA1qddLv77Wq1CHjAr+c/Uv397eyLqCvzhU84cLAB2AAHjlaTiS4dG95eo7OcvwuVucPba+M6Jpm6dtMJkhlQx8u2uTbk2PGyJWXb0TS3ti92tGyKq1TejqZGJTvLeUERVQHM7qrJHEPRZhwOgbpJ0MUj29EUmN1lFteZcjHsZN8fkfe4TaavR4WHCxsbPQWMSn59xcXqNBkbA8ev5POqwlZZFOTWe5wF74pZjJ06g08BR4iqlxoAkLtFLP/9w+jxxrAeAN2b+KXbE1HmPSsbgILMaAn0f94DADYPPfSv3rB56GXz+ldvmUxFOq7LqPmmuYiC2OgAxElYqyDiECjl+e4N8Hls9BDlMXXMxgh9vitzsB40wgRa6d1CytVp/CHQu9zI3uVGVoXt2dLrpu+Z5iUOAccQUJNaocD5fpSv27XzVpepBYpJ1lnOye/Uc6b19u79dI7sdNIV1kKFLoSyI21qrAwpRUzGKn1B2qOk895daqewmX4A5Tn1paqs58o2570JBnAOKNwFkuqqCmVN8VslHMrMb3LvFkmT47FTYnNNgC4vqFOYUrL03qRzQw4B52PQ+wXHF6LA+RgUTuUvkCuBTSWuPkZdlPZdmowlr6VMVkvismUx/zFijY+TUIj2RIj2RCAKclZOPUF6Y4+MYpGJUem4ce56AERB/K7Jp9GeYGaMpAkhV4MkZ9w7KZcawkRf061RD5XC3NwtMOR+gPd+gLU7pPUJvLXEKiQ5rwYo9AfVY6fuEaq0vbw1PDgEPELuFjLrKJXp6iTP/RM5oHSuoEJDqdp80fxjMUPxsrUM/wiF0MFXgmwANgAbgMFgMBgMBoPBYDAYDAaDwWAwGP8T/gLOHapMiJpqWAAAAABJRU5ErkJggg==",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAByklEQVR42u2ZzW3DMAyFvU+H6LVb9NqlOkBvLdBD5yg6SE65qnAQG4TAX5mKneg9gIhg2RL1iZYpZZo66OPnVKhl1N2VAAAAAODxAXDOLuXTy2v5/npfjd4311Hz1B0SzhAArEFqA9EAeOp2hRN1KGOWe9QBQAaASKfSqyOFvFVH22uZjC4ApEGW82cpv8+r0YG1WN2eBedmETAEAG9icnHy6ujWAZtAZhDX/qJ+porOytPb38VmB5ffxWgdd91zv3QvjY6bJ0DDAlhCUHOQc5he04C0gusKgpLm3kvJWa9pz0bbXSOTWSMAwPtO11bn7dS4ujoh4eqkMvecdl3rm36danMB8HTElbUZsgBEAHv7XkEQSwPAzY40GG8ESACkaLH67hoBjwOACZOWMNwSvlYbrc+lREBNOzqTFpzIIhjtO2UNGBJA1o5uLwt9Bj3pb50CSylufY3bJ1h7gEjaLC146fn/sAC4tJgbiLYZ0gBoEKVy3X56/u9NnS0Anl3eFoi7nwcMC4D9gjBrRJcjsSMM2rN17nEoevh/hIcHkHFirJ383rW0yKCgphFEZ3mYQQMAAAAAAAAABEEQBEEQBEEQBEEQBEHQAfQPxcPMoToROQsAAAAASUVORK5CYII=",
 			"aw_material": {
 				"id": "lamp",
 				"alpha": "mask",

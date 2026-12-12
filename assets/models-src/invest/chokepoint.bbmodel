@@ -395,7 +395,8 @@
           "texture": 0
         }
       },
-      "uuid": "e28907ed-99d1-5658-9b8c-dddfae758f15"
+      "uuid": "e28907ed-99d1-5658-9b8c-dddfae758f15",
+      "aw_material": "paint"
     },
     {
       "name": "Mooring bollard",
@@ -1326,7 +1327,8 @@
           "texture": 0
         }
       },
-      "uuid": "e722c5e2-6628-5bd7-a78d-f33670790449"
+      "uuid": "e722c5e2-6628-5bd7-a78d-f33670790449",
+      "aw_material": "steel"
     },
     {
       "name": "Signal lantern",
@@ -2389,7 +2391,7 @@
         }
       },
       "uuid": "3a44afae-76a5-57fa-bd60-54aafe31276a",
-      "aw_material": "lamp"
+      "aw_material": "steel"
     },
     {
       "name": "Roof finial",
@@ -2699,7 +2701,8 @@
           "texture": 0
         }
       },
-      "uuid": "9bc27ff6-c276-5070-a05e-64676dd8f3f6"
+      "uuid": "9bc27ff6-c276-5070-a05e-64676dd8f3f6",
+      "aw_material": "paint"
     },
     {
       "name": "Mooring bollard",
@@ -3630,7 +3633,8 @@
           "texture": 0
         }
       },
-      "uuid": "f126b680-1edc-5192-95be-a36eb7e2fa21"
+      "uuid": "f126b680-1edc-5192-95be-a36eb7e2fa21",
+      "aw_material": "steel"
     },
     {
       "name": "Signal lantern",
@@ -4693,7 +4697,7 @@
         }
       },
       "uuid": "0a262269-81f9-5efa-bbe6-4299f091d33f",
-      "aw_material": "lamp"
+      "aw_material": "steel"
     },
     {
       "name": "Roof finial",
@@ -7428,7 +7432,8 @@
           "texture": 0
         }
       },
-      "uuid": "22200799-34a7-577b-a879-50e68f785c15"
+      "uuid": "22200799-34a7-577b-a879-50e68f785c15",
+      "aw_material": "steel"
     },
     {
       "name": "Cargo tank",
@@ -8357,7 +8362,8 @@
           "texture": 0
         }
       },
-      "uuid": "206a330f-8cd9-5345-a036-1cc17e94b2de"
+      "uuid": "206a330f-8cd9-5345-a036-1cc17e94b2de",
+      "aw_material": "steel"
     },
     {
       "name": "Wheelhouse",
@@ -8434,7 +8440,8 @@
           "texture": 0
         }
       },
-      "uuid": "79c2704b-5be2-5484-8181-74fa40a8570b"
+      "uuid": "79c2704b-5be2-5484-8181-74fa40a8570b",
+      "aw_material": "paint"
     },
     {
       "name": "Bridge glazing",
@@ -8744,7 +8751,8 @@
           "texture": 0
         }
       },
-      "uuid": "f682ddd9-3c19-5a7d-b4ab-7d6cdd8c96f9"
+      "uuid": "f682ddd9-3c19-5a7d-b4ab-7d6cdd8c96f9",
+      "aw_material": "water"
     },
     {
       "name": "Bow wave",
@@ -8821,7 +8829,8 @@
           "texture": 0
         }
       },
-      "uuid": "d95f8fbb-b5c9-5108-8b8a-776eb40a7630"
+      "uuid": "d95f8fbb-b5c9-5108-8b8a-776eb40a7630",
+      "aw_material": "water"
     },
     {
       "name": "Lock gate pedestal",
@@ -9054,7 +9063,8 @@
           "texture": 0
         }
       },
-      "uuid": "30a9162e-83eb-535b-a2b4-c11abf86ba0f"
+      "uuid": "30a9162e-83eb-535b-a2b4-c11abf86ba0f",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9131,7 +9141,8 @@
           "texture": 0
         }
       },
-      "uuid": "21e0e28a-dbf4-585e-b1da-a517a9a28e73"
+      "uuid": "21e0e28a-dbf4-585e-b1da-a517a9a28e73",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9208,7 +9219,8 @@
           "texture": 0
         }
       },
-      "uuid": "2927add2-96c8-52aa-84b6-088b318e147e"
+      "uuid": "2927add2-96c8-52aa-84b6-088b318e147e",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9285,7 +9297,8 @@
           "texture": 0
         }
       },
-      "uuid": "cfddaba9-3148-5bd5-9d20-39dae18fd25c"
+      "uuid": "cfddaba9-3148-5bd5-9d20-39dae18fd25c",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9362,7 +9375,8 @@
           "texture": 0
         }
       },
-      "uuid": "ba5ea628-342d-5af1-a18b-48084f135db0"
+      "uuid": "ba5ea628-342d-5af1-a18b-48084f135db0",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9439,7 +9453,8 @@
           "texture": 0
         }
       },
-      "uuid": "fa40c8fa-b6b6-53a3-9c7e-aba6e96cfbad"
+      "uuid": "fa40c8fa-b6b6-53a3-9c7e-aba6e96cfbad",
+      "aw_material": "paint"
     },
     {
       "name": "Red or white gate panel",
@@ -9516,7 +9531,8 @@
           "texture": 0
         }
       },
-      "uuid": "600ab4a6-5a34-58a2-84e2-ba2a6bbbab81"
+      "uuid": "600ab4a6-5a34-58a2-84e2-ba2a6bbbab81",
+      "aw_material": "paint"
     },
     {
       "name": "Lock traffic signal",
@@ -9593,7 +9609,8 @@
           "texture": 0
         }
       },
-      "uuid": "2f2901e9-08cc-5d87-9434-93ed813d2863"
+      "uuid": "2f2901e9-08cc-5d87-9434-93ed813d2863",
+      "aw_material": "steel"
     },
     {
       "name": "Red canal signal",
@@ -10056,7 +10073,8 @@
           "texture": 0
         }
       },
-      "uuid": "f22165d5-76b3-5afe-909a-21544640838e"
+      "uuid": "f22165d5-76b3-5afe-909a-21544640838e",
+      "aw_material": "paint"
     },
     {
       "name": "Channel buoy",
@@ -10985,7 +11003,8 @@
           "texture": 0
         }
       },
-      "uuid": "d79e0323-7765-58cb-974f-f4e5a76ad218"
+      "uuid": "d79e0323-7765-58cb-974f-f4e5a76ad218",
+      "aw_material": "paint"
     },
     {
       "name": "Buoy light",
@@ -11991,7 +12010,8 @@
           "texture": 0
         }
       },
-      "uuid": "83556b49-1e9f-5864-8247-afbbd65e4bc5"
+      "uuid": "83556b49-1e9f-5864-8247-afbbd65e4bc5",
+      "aw_material": "paint"
     },
     {
       "name": "Buoy light",

@@ -3486,6 +3486,1878 @@
           ]
         }
       }
+    },
+    {
+      "name": "Canvas travel pack",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.925,
+        8.92,
+        -6.075
+      ],
+      "to": [
+        3.925,
+        15.49,
+        -2.945
+      ],
+      "origin": [
+        0,
+        12.205,
+        -4.51
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            61.15,
+            61.15,
+            61.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "415803f8-7473-55b0-a015-803399832f3b"
+    },
+    {
+      "name": "Leather base",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.97,
+        8.46,
+        -6.24
+      ],
+      "to": [
+        3.97,
+        9.65,
+        -3.14
+      ],
+      "origin": [
+        0,
+        9.055,
+        -4.69
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "14714508-acc2-5bce-9295-c6cbe2061dc4"
+    },
+    {
+      "name": "Leather flap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.04,
+        13.45,
+        -6.4
+      ],
+      "to": [
+        4.04,
+        15.94,
+        -3.36
+      ],
+      "origin": [
+        0,
+        14.695,
+        -4.88
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            51.15,
+            61.15,
+            51.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "5156a046-e07c-50c7-b4af-194954d0d302"
+    },
+    {
+      "name": "Bedroll",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -4.445,
+        15.89,
+        -5.85
+      ],
+      "to": [
+        4.445,
+        17.4,
+        -3.79
+      ],
+      "origin": [
+        0,
+        16.645,
+        -4.82
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            61.15,
+            46.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "85864c06-afcd-5a8b-8a95-b6d887289e55"
+    },
+    {
+      "name": "Pack strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.43,
+        10.94,
+        3.125
+      ],
+      "to": [
+        -2.19,
+        17.76,
+        3.615
+      ],
+      "origin": [
+        -2.81,
+        14.35,
+        3.37
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "e7d35226-543d-5875-8786-f27028aca6bc"
+    },
+    {
+      "name": "Shoulder strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.43,
+        17.59,
+        -3.615
+      ],
+      "to": [
+        -2.19,
+        17.96,
+        3.535
+      ],
+      "origin": [
+        -2.81,
+        17.775,
+        -0.04
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "5c2f6193-cd3f-56fe-938d-fecd6d67a3d5"
+    },
+    {
+      "name": "Bedroll tie",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.095,
+        15.89,
+        -5.915
+      ],
+      "to": [
+        -2.185,
+        17.54,
+        -3.745
+      ],
+      "origin": [
+        -2.64,
+        16.715,
+        -4.83
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "d3a5b788-5440-5b93-8f1f-b4e16bcb3a3f"
+    },
+    {
+      "name": "Flap strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.1,
+        11.84,
+        -6.67
+      ],
+      "to": [
+        -2.18,
+        14.96,
+        -6.21
+      ],
+      "origin": [
+        -2.64,
+        13.4,
+        -6.44
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "3c70e2a8-2196-592b-9b47-628fa9bd7328"
+    },
+    {
+      "name": "Brass buckle",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.335,
+        11.92,
+        -6.88
+      ],
+      "to": [
+        -1.945,
+        13.1,
+        -6.54
+      ],
+      "origin": [
+        -2.64,
+        12.51,
+        -6.71
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "351e9719-2915-5bc6-8f07-467c702fe2a1"
+    },
+    {
+      "name": "Harness clip",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -3.525,
+        12.13,
+        3.47
+      ],
+      "to": [
+        -2.095,
+        13.17,
+        3.81
+      ],
+      "origin": [
+        -2.81,
+        12.65,
+        3.64
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "fd87a647-6f10-5ee5-a141-10b97fd23b75"
+    },
+    {
+      "name": "Pack strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        2.19,
+        10.94,
+        3.125
+      ],
+      "to": [
+        3.43,
+        17.76,
+        3.615
+      ],
+      "origin": [
+        2.81,
+        14.35,
+        3.37
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "b2585e1f-be6e-51e2-9c70-5398eb68db2d"
+    },
+    {
+      "name": "Shoulder strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        2.19,
+        17.59,
+        -3.615
+      ],
+      "to": [
+        3.43,
+        17.96,
+        3.535
+      ],
+      "origin": [
+        2.81,
+        17.775,
+        -0.04
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "dc5340d1-9f62-5fe6-b311-3af8752c2ac7"
+    },
+    {
+      "name": "Bedroll tie",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        2.185,
+        15.89,
+        -5.915
+      ],
+      "to": [
+        3.095,
+        17.54,
+        -3.745
+      ],
+      "origin": [
+        2.64,
+        16.715,
+        -4.83
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "b078ee8a-d583-5034-a89d-95ed3a3c9627"
+    },
+    {
+      "name": "Flap strap",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        2.18,
+        11.84,
+        -6.67
+      ],
+      "to": [
+        3.1,
+        14.96,
+        -6.21
+      ],
+      "origin": [
+        2.64,
+        13.4,
+        -6.44
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            41.15,
+            61.15,
+            41.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "cece5465-9e50-5368-86e8-351d3b0c2be5"
+    },
+    {
+      "name": "Brass buckle",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.945,
+        11.92,
+        -6.88
+      ],
+      "to": [
+        3.335,
+        13.1,
+        -6.54
+      ],
+      "origin": [
+        2.64,
+        12.51,
+        -6.71
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "61139a4a-64ac-5b4f-9ccc-d49e2121a0e9"
+    },
+    {
+      "name": "Harness clip",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        2.095,
+        12.13,
+        3.47
+      ],
+      "to": [
+        3.525,
+        13.17,
+        3.81
+      ],
+      "origin": [
+        2.81,
+        12.65,
+        3.64
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            31.15,
+            61.15,
+            31.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "35eaa28f-b34d-5767-a6a8-c26e7f7adf21"
+    },
+    {
+      "name": "Map pocket",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.435,
+        9.56,
+        -5.66
+      ],
+      "to": [
+        4.885,
+        13.45,
+        -3.3
+      ],
+      "origin": [
+        4.16,
+        11.505,
+        -4.48
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            56.15,
+            61.15,
+            56.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "e5dfb227-746d-5404-86b5-500cc6e18e9b"
+    },
+    {
+      "name": "Rolled map",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.655,
+        13.45,
+        -5.25
+      ],
+      "to": [
+        4.945,
+        15.2,
+        -3.59
+      ],
+      "origin": [
+        4.3,
+        14.325,
+        -4.42
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "0166fd90-5662-57d0-92da-2c15d9af81ec"
+    },
+    {
+      "name": "Brass zipper",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.425,
+        14.68,
+        3.085
+      ],
+      "to": [
+        0.425,
+        16.44,
+        3.535
+      ],
+      "origin": [
+        0,
+        15.56,
+        3.31
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            21.15,
+            61.15,
+            21.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "119e4ea4-3b45-54e0-ac18-a39bba305887"
+    },
+    {
+      "name": "Wing patch",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -2.01,
+        31.49,
+        7.085
+      ],
+      "to": [
+        2.01,
+        32.23,
+        7.635
+      ],
+      "origin": [
+        0,
+        31.86,
+        7.36
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            26.15,
+            61.15,
+            26.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "aad74a6a-b281-5ae0-b321-d95723f2f7cd"
+    },
+    {
+      "name": "Wing patch crest",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.62,
+        31.4,
+        7.205
+      ],
+      "to": [
+        0.62,
+        32.9,
+        7.755
+      ],
+      "origin": [
+        0,
+        32.15,
+        7.48
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            36.15,
+            61.15,
+            36.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "c6b9e582-8037-54c4-b744-0c2df0cebf74"
+    },
+    {
+      "name": "Visor piping",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -5.24,
+        30.91,
+        9.98
+      ],
+      "to": [
+        5.24,
+        31.42,
+        10.32
+      ],
+      "origin": [
+        0,
+        31.165,
+        10.15
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            16.15,
+            61.15,
+            16.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "eada3666-6119-51bd-b20d-c5448702b560"
+    },
+    {
+      "name": "Cap eyelet",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -8.865,
+        31.06,
+        -2.195
+      ],
+      "to": [
+        -8.575,
+        31.97,
+        -1.205
+      ],
+      "origin": [
+        -8.72,
+        31.515,
+        -1.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "24f0dd90-fa17-5f7a-8289-2a487b5c1470"
+    },
+    {
+      "name": "Cap eyelet",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        8.575,
+        31.06,
+        -2.195
+      ],
+      "to": [
+        8.865,
+        31.97,
+        -1.205
+      ],
+      "origin": [
+        8.72,
+        31.515,
+        -1.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            11.15,
+            61.15,
+            11.85,
+            61.85
+          ]
+        }
+      },
+      "aw_material": "paint",
+      "uuid": "93c75270-e12d-597f-a45d-8ff23961181e"
     }
   ],
   "groups": [
@@ -3548,7 +5420,26 @@
         "84c45979-8e2b-513f-b9fc-34723eda544c",
         "52c7c28a-bfa1-5db2-bdff-b60238d8fa05",
         "a78c25c3-b806-559c-8ff8-7eb14252c2ba",
-        "878bfc06-a8a3-57d8-8ae1-38d837bf65a2"
+        "878bfc06-a8a3-57d8-8ae1-38d837bf65a2",
+        "415803f8-7473-55b0-a015-803399832f3b",
+        "14714508-acc2-5bce-9295-c6cbe2061dc4",
+        "5156a046-e07c-50c7-b4af-194954d0d302",
+        "85864c06-afcd-5a8b-8a95-b6d887289e55",
+        "e7d35226-543d-5875-8786-f27028aca6bc",
+        "5c2f6193-cd3f-56fe-938d-fecd6d67a3d5",
+        "d3a5b788-5440-5b93-8f1f-b4e16bcb3a3f",
+        "3c70e2a8-2196-592b-9b47-628fa9bd7328",
+        "351e9719-2915-5bc6-8f07-467c702fe2a1",
+        "fd87a647-6f10-5ee5-a141-10b97fd23b75",
+        "b2585e1f-be6e-51e2-9c70-5398eb68db2d",
+        "dc5340d1-9f62-5fe6-b311-3af8752c2ac7",
+        "b078ee8a-d583-5034-a89d-95ed3a3c9627",
+        "cece5465-9e50-5368-86e8-351d3b0c2be5",
+        "61139a4a-64ac-5b4f-9ccc-d49e2121a0e9",
+        "35eaa28f-b34d-5767-a6a8-c26e7f7adf21",
+        "e5dfb227-746d-5404-86b5-500cc6e18e9b",
+        "0166fd90-5662-57d0-92da-2c15d9af81ec",
+        "119e4ea4-3b45-54e0-ac18-a39bba305887"
       ]
     },
     {
@@ -3560,7 +5451,12 @@
         "ce0ef055-0d36-5719-874c-0ada2211c3e4",
         "3de865f0-4f98-52a5-848a-c6f506d92c86",
         "d533f233-6448-57ec-84b8-c012cf7e7f69",
-        "79e97dd9-3423-5cfd-8baf-8bdfb1479cee"
+        "79e97dd9-3423-5cfd-8baf-8bdfb1479cee",
+        "aad74a6a-b281-5ae0-b321-d95723f2f7cd",
+        "c6b9e582-8037-54c4-b744-0c2df0cebf74",
+        "eada3666-6119-51bd-b20d-c5448702b560",
+        "24f0dd90-fa17-5f7a-8289-2a487b5c1470",
+        "93c75270-e12d-597f-a45d-8ff23961181e"
       ]
     }
   ],
@@ -3624,7 +5520,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADOUlEQVR42u1ZzWsTQRR/0RTdNKGQwB49LhUSD6JQZMOCtNBDQQiYi/+AIFoI2lsPnoQIRQT/Ai/WQ6AXEVIPwSiRIEjpKahnXUggbJINWKinXTa787Efs82mfQ8CmX1vZt77zXtvZt6k7tzYPAWB1KyvixwONnYOPd/kvAwAAPpAp/Jo/K9HH2fal+CCEwLgbEiStBBKW67tdHeaDI/SzoZpmkQhSZKovLMmOS+DPtBnDHTmBL+GU0PAMAyPkNN4En8eIPj5zvIQKgC5XI49uSwnzv2tlQ+6+p4Q8ENJCIUwhkYKAR5fkiT7l8RkGTgELCNJxpJCxDRN+3cuzgGWkbx8MM+t05yOQ38TehDSdT0RxoeVS0dVxo+XzAMIczoG6eqy+KOw5fJJcn0335Lx4wGBAbASnWmaC3N0ZoZAv98XOqDo8WIHIOkKuu/veB0WTCnRFaGk0Z9xHz0AAQiSBJ3FBVrxkVWU5MmRipa88dx8WuHTr16YA/xsg6zyNqlUzerHkhdJpLlLj/aDAWANkimq1E5fPqgwOW4TjSP1a9bjBYKt836wJJgpqpApqlDe2qV2Km/t2nJ+yK9cFAo7B3EXULQafO6+B0WrBeKRyPIUXliJcHvnXJG3wfLtKoTh0VYmTi+IMgcxCfZae6BoNei19qi8H28qgSYKszpBxqYZ//tXN5gHDBsdGDY60N2uzsS8k9/drsK/Hv8eZY1FS5giyBpzcty254vkAUvKyYxxilaDt/fv2u2VyhoMGx1YqawRV9WtwJJyEvtWuLFzCM36uq17EBA8ByFzOob263u+OqtPDjxlJ1KiI8nFUSki6b28+RTvAggAKwes3ix5Pj5+99f+f/SdHk+Xr/D39kw2C/nrGpU/Go2Y/bPZLFOm83yVHt/qQ/QABCDMQUjoIWU0mnFhwzCYjyluPi9EJhz+3AFwE+8lKehLU9QyfOJDIO53hvRZKMiSKRQK5zsHxE3XHrxYbAC+fXrFlfmZZA+IugLzptStUtlXVbj1kn9B0p4dMPmDyVSI0rw7Ph6EEAAEAAFI5DYoMnkJ2wUA4BRDAAFAABAABAABQAAQAAQAAUAAEAAE4ILRf2tecpcaeuYIAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACb0lEQVR42u2ZO0tDMRSA7/9w0vqAQqWCfVitCEVQHHyMgiI6KuIiKBQ3NwVxqj/AvyAOjg7F1dVJdK6Lk0PkKtFrkpPXTW5Te4YPwZMmOd89yW3SqDa+QFzyfnvmFNEYK3ObX8hiUDyKor+gABTwG2xUVntCgEyCLHnrCjAR41uATdJGAgqD09IOVPEsBLDJQmUvkpJ6D1BVQ7f3AO8CQtkDdLASYLME4qqghCTAehOkSapkhF4BmXwPYPeErARMjNat/udcAFslWQiIk9JJVtTuX2yCNDERsmpw+hqEXoe+BciSlwnxUgEiCT0nYGygRFzyfH3slL4XwE3YNX0vwPVbIDSGciUpKAAFSI6atrcupmd3VX9Qe6hvrAAXAmxPaFmc6EzGNhZAP0he2lKg5Ezauk5cNLaxAPrBmeI8mHwypiOASvApABrXSsBIrkbIR+f7L9MhG1MJoJPzVQXJpy8SYS0gfsqQgGRMtwJ8VYFquVovAVHyyRgd2GQJ+K4AEcZfhd8uL34QrXk2LhNA22W1CbLzthLAdhQ/7fZRk0sMKumkoCyShyRQjAXEZ2jdywrReVu3nWugeaMAFKAQsL11SGRMFupSVJLIfYs0lpsglcaBFFWbuH8IrQsRFIAC/AqISU44X96RJqSKs8jGDVKAa1JfqIYuYLi4EbYAnavtOAkIFJBSQOrfBbotwPsPH74FdD2BtKgSNNnsVH2oLid0QQEoAAWggJ4UEOibICJ9DgpAASgABaAAFIACUAAMuVnieD1d5yBPJzydNs/DLs/dFMdeOc9RvWpx3O3PcrTWqhyP54scKAAFoID+FvAJ1/QqM48GATEAAAAASUVORK5CYII=",
       "aw_material": {
         "id": "paint"
       }

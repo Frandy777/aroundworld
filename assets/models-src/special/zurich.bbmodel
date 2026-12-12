@@ -85,7 +85,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "water"
 		},
 		{
 			"name": "Limmat embankment · block 2",
@@ -316,7 +317,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "water"
 		},
 		{
 			"name": "Grossmunster foundation · block 1",
@@ -28910,7 +28912,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "wood"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 2",
@@ -29920,7 +29923,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 3",
@@ -30930,7 +30934,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 4",
@@ -31940,7 +31945,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · block 5",
@@ -32017,7 +32023,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "wood"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 6",
@@ -33027,7 +33034,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 7",
@@ -34037,7 +34045,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · tier 8",
@@ -35047,7 +35056,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · block 9",
@@ -35124,7 +35134,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · block 10",
@@ -35278,7 +35289,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · block 12",
@@ -35432,7 +35444,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · pixel panel 14",
@@ -35516,7 +35529,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · block 15",
@@ -35593,7 +35607,8 @@
 					],
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Limmat promenade, lamps and flags · pixel panel 16",
@@ -35677,7 +35692,8 @@
 					},
 					"texture": 1
 				}
-			}
+			},
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Limmat swans and wakes · block 1",
@@ -35755,7 +35771,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 2",
@@ -35833,7 +35849,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 3",
@@ -35911,7 +35927,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 4",
@@ -35989,7 +36005,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 5",
@@ -36067,7 +36083,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 6",
@@ -36145,7 +36161,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 7",
@@ -36223,7 +36239,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 8",
@@ -36301,7 +36317,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Limmat swans and wakes · block 9",
@@ -40888,7 +40904,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 2",
@@ -40966,7 +40982,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 3",
@@ -41044,7 +41060,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 4",
@@ -41122,7 +41138,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · shell 5",
@@ -41334,7 +41350,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "gold"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 7",
@@ -41412,7 +41428,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "gold"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 8",
@@ -41495,7 +41511,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 9",
@@ -41578,7 +41594,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 10",
@@ -41661,7 +41677,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 11",
@@ -41744,7 +41760,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 12",
@@ -41827,7 +41843,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 13",
@@ -41910,7 +41926,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 14",
@@ -41993,7 +42009,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "St Peter clock tower and belfry spire · block 15",
@@ -42076,7 +42092,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "copper"
 		},
 		{
 			"name": "Fraumunster copper spire · block 1",
@@ -42154,7 +42170,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 2",
@@ -42232,7 +42248,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 3",
@@ -42310,7 +42326,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 4",
@@ -42388,7 +42404,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 5",
@@ -42466,7 +42482,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 6",
@@ -42544,7 +42560,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 7",
@@ -42622,7 +42638,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster copper spire · block 8",
@@ -42700,7 +42716,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster clock and lancet · pixel panel 1",
@@ -42953,7 +42969,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 10",
@@ -43036,7 +43052,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 11",
@@ -43119,7 +43135,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 12",
@@ -43202,7 +43218,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 13",
@@ -43285,7 +43301,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 14",
@@ -43368,7 +43384,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 15",
@@ -43451,7 +43467,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster copper spire · block 16",
@@ -43534,7 +43550,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster clock and lancet · pixel panel 3",
@@ -43702,7 +43718,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 18",
@@ -43785,7 +43801,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 19",
@@ -43868,7 +43884,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 20",
@@ -43951,7 +43967,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 21",
@@ -44034,7 +44050,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 22",
@@ -44117,7 +44133,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 23",
@@ -44200,7 +44216,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster copper spire · block 24",
@@ -44283,7 +44299,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster clock and lancet · pixel panel 4",
@@ -44451,7 +44467,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 26",
@@ -44534,7 +44550,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 27",
@@ -44617,7 +44633,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 28",
@@ -44700,7 +44716,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 29",
@@ -44783,7 +44799,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 30",
@@ -44866,7 +44882,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · block 31",
@@ -44949,7 +44965,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster copper spire · block 32",
@@ -45032,7 +45048,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster clock and lancet · pixel panel 5",
@@ -45272,7 +45288,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Fraumunster copper spire · shell 34",
@@ -45618,7 +45634,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Fraumunster copper spire · block 37",
@@ -45696,7 +45712,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "copper"
+			"aw_material": "gold"
 		}
 	],
 	"groups": [

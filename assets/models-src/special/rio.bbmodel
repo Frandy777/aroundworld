@@ -2186,7 +2186,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Guanabara Bay and Copacabana · tier 5",
@@ -3197,7 +3197,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 1",
@@ -4208,7 +4208,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 2",
@@ -5219,7 +5219,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 3",
@@ -6230,7 +6230,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 4",
@@ -7241,7 +7241,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 5",
@@ -8252,7 +8252,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 6",
@@ -9263,7 +9263,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 7",
@@ -10274,7 +10274,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 8",
@@ -16187,7 +16187,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 2",
@@ -17198,7 +17198,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 3",
@@ -18209,7 +18209,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 4",
@@ -19220,7 +19220,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 5",
@@ -20231,7 +20231,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 6",
@@ -21242,7 +21242,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 7",
@@ -22253,7 +22253,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · block 8",
@@ -22331,7 +22331,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 1",
@@ -22409,7 +22409,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 2",
@@ -22492,7 +22492,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 3",
@@ -22570,7 +22570,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 4",
@@ -22653,7 +22653,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 5",
@@ -22731,7 +22731,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 6",
@@ -22814,7 +22814,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · tier 7",
@@ -68387,7 +68387,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 53",
@@ -68465,7 +68465,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Christ the Redeemer terrace · block 1",
@@ -72646,7 +72646,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 2",
@@ -72724,7 +72724,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 3",
@@ -72802,7 +72802,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 4",
@@ -72885,7 +72885,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 5",
@@ -72968,7 +72968,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 6",
@@ -73051,7 +73051,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 7",
@@ -73134,7 +73134,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 8",
@@ -73217,7 +73217,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 9",
@@ -73295,7 +73295,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 10",
@@ -73373,7 +73373,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 11",
@@ -73451,7 +73451,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 12",
@@ -73534,7 +73534,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 13",
@@ -73617,7 +73617,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 14",
@@ -73700,7 +73700,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 15",
@@ -73783,7 +73783,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 16",
@@ -73866,7 +73866,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 17",
@@ -73944,7 +73944,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · pixel panel 18",
@@ -74419,7 +74419,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Sailboat and wakes · pixel panel 6",
@@ -74504,7 +74504,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Sailboat and wakes · pixel panel 7",
@@ -74589,7 +74589,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Sailboat and wakes · block 8",
@@ -74667,7 +74667,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Sailboat and wakes · block 9",
@@ -74745,7 +74745,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Sailboat and wakes · block 10",
@@ -74823,7 +74823,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Guanabara Bay and Copacabana · block 6",
@@ -74901,7 +74901,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Maracana stadium shell and colonnade · profile 1",

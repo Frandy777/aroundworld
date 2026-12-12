@@ -4488,7 +4488,8 @@
           "texture": 0
         }
       },
-      "uuid": "b857ba12-16b9-58c0-9965-49ffcc17b5bb"
+      "uuid": "b857ba12-16b9-58c0-9965-49ffcc17b5bb",
+      "aw_material": "stone"
     },
     {
       "name": "Lobby glass door",
@@ -4797,7 +4798,8 @@
           "texture": 0
         }
       },
-      "uuid": "2761dc9e-7453-58d5-bb85-c8572d349d29"
+      "uuid": "2761dc9e-7453-58d5-bb85-c8572d349d29",
+      "aw_material": "paint"
     },
     {
       "name": "BBC B",
@@ -4874,7 +4876,8 @@
           "texture": 0
         }
       },
-      "uuid": "4df98b44-5636-5eab-a5f5-93eef5764b3b"
+      "uuid": "4df98b44-5636-5eab-a5f5-93eef5764b3b",
+      "aw_material": "paint"
     },
     {
       "name": "BBC C",
@@ -4951,7 +4954,8 @@
           "texture": 0
         }
       },
-      "uuid": "c76577c3-4840-58b8-b347-e3019b93b723"
+      "uuid": "c76577c3-4840-58b8-b347-e3019b93b723",
+      "aw_material": "paint"
     },
     {
       "name": "Roof sign support",
@@ -5145,7 +5149,8 @@
             27,
             9
           ],
-          "texture": 3
+          "texture": 3,
+          "aw_material": "lamp"
         },
         "up": {
           "uv": [
@@ -5185,7 +5190,7 @@
         }
       },
       "uuid": "9aae57f0-6164-58fc-b61c-c69c14b19187",
-      "aw_material": "lamp"
+      "aw_material": "paint"
     },
     {
       "name": "Mast footing",
@@ -5730,7 +5735,8 @@
           "texture": 0
         }
       },
-      "uuid": "15812e6e-fc05-54a9-95c1-cc9df17a6e8e"
+      "uuid": "15812e6e-fc05-54a9-95c1-cc9df17a6e8e",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5807,7 +5813,8 @@
           "texture": 0
         }
       },
-      "uuid": "c7c68817-4ebe-58b8-8a4b-f2fe97639c9d"
+      "uuid": "c7c68817-4ebe-58b8-8a4b-f2fe97639c9d",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5884,7 +5891,8 @@
           "texture": 0
         }
       },
-      "uuid": "3f348862-2f98-5724-8e3f-9ecfc099bbd2"
+      "uuid": "3f348862-2f98-5724-8e3f-9ecfc099bbd2",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5961,7 +5969,8 @@
           "texture": 0
         }
       },
-      "uuid": "258162b9-2dbd-53d8-80d3-a9e48823edbf"
+      "uuid": "258162b9-2dbd-53d8-80d3-a9e48823edbf",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -6038,7 +6047,8 @@
           "texture": 0
         }
       },
-      "uuid": "41688afc-29cd-5534-8b87-b638c2e4f0b2"
+      "uuid": "41688afc-29cd-5534-8b87-b638c2e4f0b2",
+      "aw_material": "steel"
     },
     {
       "name": "Antenna whip",
@@ -8837,7 +8847,8 @@
           "texture": 0
         }
       },
-      "uuid": "7b638a42-b7d5-5821-a038-345a3e47e82d"
+      "uuid": "7b638a42-b7d5-5821-a038-345a3e47e82d",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -10184,7 +10195,8 @@
           "texture": 0
         }
       },
-      "uuid": "c1eefb95-e387-5a0d-9687-b06e56858e35"
+      "uuid": "c1eefb95-e387-5a0d-9687-b06e56858e35",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -11531,7 +11543,8 @@
           "texture": 0
         }
       },
-      "uuid": "54da5583-4c4c-5007-9541-86d9d09b58a7"
+      "uuid": "54da5583-4c4c-5007-9541-86d9d09b58a7",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -12878,7 +12891,8 @@
           "texture": 0
         }
       },
-      "uuid": "fbee511a-7d1f-58f6-ad21-b5d6c20e29ba"
+      "uuid": "fbee511a-7d1f-58f6-ad21-b5d6c20e29ba",
+      "aw_material": "steel"
     },
     {
       "name": "Studio camera pedestal",
@@ -12956,7 +12970,7 @@
         }
       },
       "uuid": "b10cd481-a1f9-5e33-82f1-1fdd2198eb99",
-      "aw_material": "stone"
+      "aw_material": "steel"
     },
     {
       "name": "Camera body",
@@ -13033,7 +13047,8 @@
           "texture": 0
         }
       },
-      "uuid": "fe05c3ae-8096-5378-a25d-79df285849c2"
+      "uuid": "fe05c3ae-8096-5378-a25d-79df285849c2",
+      "aw_material": "steel"
     },
     {
       "name": "Television lens",

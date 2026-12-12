@@ -3684,7 +3684,8 @@
 				0,
 				0,
 				66.88234
-			]
+			],
+			"aw_material": "steel"
 		},
 		{
 			"name": "Watchtower counter brace",
@@ -3766,7 +3767,8 @@
 				0,
 				0,
 				-66.88234
-			]
+			],
+			"aw_material": "steel"
 		},
 		{
 			"name": "Watch platform soffit",
@@ -3997,6 +3999,10 @@
 						86.64
 					]
 				}
+			},
+			"aw_material": {
+				"id": "glass",
+				"backlit": 0.35
 			}
 		},
 		{
@@ -4074,6 +4080,10 @@
 						57
 					]
 				}
+			},
+			"aw_material": {
+				"id": "glass",
+				"backlit": 0.35
 			}
 		},
 		{
@@ -4137,9 +4147,9 @@
 					"texture": 0,
 					"uv": [
 						2.05,
-						73.925,
+						106.425,
 						12.95,
-						82.075
+						114.575
 					]
 				},
 				"down": {
@@ -4229,7 +4239,8 @@
 						50.8
 					]
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Glowing searchlight lens",
@@ -4307,7 +4318,7 @@
 					]
 				}
 			},
-			"aw_material": "glass"
+			"aw_material": "lamp"
 		},
 		{
 			"name": "Steel gate crest with padlock and keyhole",
@@ -5058,7 +5069,2212 @@
 				-13.6,
 				31.8,
 				-16.485
-			]
+			],
+			"aw_material": "steel"
+		},
+		{
+			"name": "Stone pier footing",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-18.22,
+				0,
+				10.95
+			],
+			"to": [
+				-14.14,
+				2.4,
+				15.59
+			],
+			"origin": [
+				-16.18,
+				1.2,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "782413c8-66dd-5757-93e0-8bc512c22c44"
+		},
+		{
+			"name": "Brick gate pier",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.885,
+				2.4,
+				11.18
+			],
+			"to": [
+				-14.475,
+				8.37,
+				15.36
+			],
+			"origin": [
+				-16.18,
+				5.385,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						13.295,
+						93.015,
+						16.705,
+						98.985
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12.91,
+						93.015,
+						17.09,
+						98.985
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13.295,
+						93.015,
+						16.705,
+						98.985
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12.91,
+						93.015,
+						17.09,
+						98.985
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						40.15,
+						94.15,
+						40.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						40.15,
+						94.15,
+						40.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "2551f7ba-139b-5f03-b1f1-69afa5af244c"
+		},
+		{
+			"name": "Gate pier coping",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-18.285,
+				8.37,
+				10.81
+			],
+			"to": [
+				-14.075,
+				9.6,
+				15.73
+			],
+			"origin": [
+				-16.18,
+				8.985,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "01c5e7d9-7b5b-5504-b966-ff027744c41c"
+		},
+		{
+			"name": "Yard lamp housing",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.59,
+				9.6,
+				11.845
+			],
+			"to": [
+				-14.77,
+				10.56,
+				14.695
+			],
+			"origin": [
+				-16.18,
+				10.08,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "61e9c7de-0eaf-5790-ad5a-6745da517e3d"
+		},
+		{
+			"name": "Caged lamp",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.19,
+				10.56,
+				12.235
+			],
+			"to": [
+				-15.17,
+				13.4,
+				14.305
+			],
+			"origin": [
+				-16.18,
+				11.98,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": {
+				"id": "lamp",
+				"emission": {
+					"mode": "night",
+					"strength": 0.92
+				},
+				"emissive_texture": 0
+			},
+			"uuid": "db3404e9-4959-505b-9a5e-0ec11fa2ec72"
+		},
+		{
+			"name": "Guard cap",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.59,
+				13.4,
+				11.825
+			],
+			"to": [
+				-14.77,
+				14.18,
+				14.715
+			],
+			"origin": [
+				-16.18,
+				13.79,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "e24dbf2c-e6e5-5d0c-964d-1f7a9b1d009c"
+		},
+		{
+			"name": "Threshold curb",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.065,
+				0,
+				15.585
+			],
+			"to": [
+				-14.875,
+				1.51,
+				23.055
+			],
+			"origin": [
+				-15.97,
+				0.755,
+				19.32
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						74.405,
+						93.265,
+						76.595,
+						100.735
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "paint",
+			"uuid": "fca2837c-39b0-5b5a-b00f-cf96e77fe719"
+		},
+		{
+			"name": "Stone pier footing",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.14,
+				0,
+				10.95
+			],
+			"to": [
+				18.22,
+				2.4,
+				15.59
+			],
+			"origin": [
+				16.18,
+				1.2,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						33.15,
+						94.15,
+						33.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "713dcb78-344e-5fcb-b10c-0e350f30f37b"
+		},
+		{
+			"name": "Brick gate pier",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.475,
+				2.4,
+				11.18
+			],
+			"to": [
+				17.885,
+				8.37,
+				15.36
+			],
+			"origin": [
+				16.18,
+				5.385,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						13.295,
+						93.015,
+						16.705,
+						98.985
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12.91,
+						93.015,
+						17.09,
+						98.985
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13.295,
+						93.015,
+						16.705,
+						98.985
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12.91,
+						93.015,
+						17.09,
+						98.985
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						40.15,
+						94.15,
+						40.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						40.15,
+						94.15,
+						40.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "66d67654-2e88-5f7e-a0de-8fdb53708815"
+		},
+		{
+			"name": "Gate pier coping",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.075,
+				8.37,
+				10.81
+			],
+			"to": [
+				18.285,
+				9.6,
+				15.73
+			],
+			"origin": [
+				16.18,
+				8.985,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						47.15,
+						94.15,
+						47.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "2900e7cc-7e21-563c-8f36-6bb662c5ce1d"
+		},
+		{
+			"name": "Yard lamp housing",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.77,
+				9.6,
+				11.845
+			],
+			"to": [
+				17.59,
+				10.56,
+				14.695
+			],
+			"origin": [
+				16.18,
+				10.08,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "23020f35-9107-581d-a3ce-281df57339c7"
+		},
+		{
+			"name": "Caged lamp",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				15.17,
+				10.56,
+				12.235
+			],
+			"to": [
+				17.19,
+				13.4,
+				14.305
+			],
+			"origin": [
+				16.18,
+				11.98,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						61.15,
+						94.15,
+						61.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": {
+				"id": "lamp",
+				"emission": {
+					"mode": "night",
+					"strength": 0.92
+				},
+				"emissive_texture": 0
+			},
+			"uuid": "c849a5ab-42e9-5115-a0a7-98301ce091a4"
+		},
+		{
+			"name": "Guard cap",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.77,
+				13.4,
+				11.825
+			],
+			"to": [
+				17.59,
+				14.18,
+				14.715
+			],
+			"origin": [
+				16.18,
+				13.79,
+				13.27
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "f3fe154b-c1ac-5195-9362-0fa161fe70fd"
+		},
+		{
+			"name": "Threshold curb",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				14.875,
+				0,
+				15.585
+			],
+			"to": [
+				17.065,
+				1.51,
+				23.055
+			],
+			"origin": [
+				15.97,
+				0.755,
+				19.32
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						81.405,
+						93.265,
+						83.595,
+						100.735
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "paint",
+			"uuid": "5b7963d0-0d84-5a31-99e8-03c0c4e6847c"
+		},
+		{
+			"name": "Outer yard sill",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-14.7,
+				0,
+				14.505
+			],
+			"to": [
+				14.7,
+				0.17,
+				23.015
+			],
+			"origin": [
+				0,
+				0.085,
+				18.76
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						123.15,
+						94.15,
+						123.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						123.15,
+						94.15,
+						123.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						123.15,
+						94.15,
+						123.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						123.15,
+						94.15,
+						123.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						88.3,
+						93.245,
+						117.7,
+						101.755
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						123.15,
+						94.15,
+						123.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "stone",
+			"uuid": "1fc34d9a-4c4f-5fe0-86a0-22511de54f4a"
+		},
+		{
+			"name": "Ladder upright",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.985,
+				1.92,
+				-20.73
+			],
+			"to": [
+				-8.195,
+				21.96,
+				-19.91
+			],
+			"origin": [
+				-8.59,
+				11.94,
+				-20.32
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "264d3a53-a032-5205-82d9-379d2d3c7e73"
+		},
+		{
+			"name": "Ladder upright",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.985,
+				1.92,
+				-16.54
+			],
+			"to": [
+				-8.195,
+				21.96,
+				-15.72
+			],
+			"origin": [
+				-8.59,
+				11.94,
+				-16.13
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						18.15,
+						107.15,
+						18.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "4dc64c5d-a2e5-58c7-ab56-3fde4e4d097e"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				3.02,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				3.77,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				3.395,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "2a9b612d-3d17-5641-817a-83189a908389"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				5.81,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				6.56,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				6.185,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "dfc6c7d1-c5e4-5db7-b219-4373e45b549d"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				8.6,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				9.35,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				8.975,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "8e10988b-3ea7-5e2c-a0c4-adeab1e0cc8c"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				11.39,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				12.14,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				11.765,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "6ed9fe91-ba1a-56e3-b31d-cbfed4a15594"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				14.18,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				14.93,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				14.555,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "a6689629-743d-5c00-8786-07c994a93745"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				16.97,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				17.72,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				17.345,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "af177f60-4261-5ae5-a618-ffaa6016df62"
+		},
+		{
+			"name": "Ladder step",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				19.76,
+				-20.435
+			],
+			"to": [
+				-8.005,
+				20.51,
+				-16.085
+			],
+			"origin": [
+				-8.46,
+				20.135,
+				-18.26
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						25.15,
+						107.15,
+						25.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "dc0f6573-4e72-5abc-a96e-07fc717b6f7f"
+		},
+		{
+			"name": "Lookout right pane",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-8.915,
+				24.75,
+				-20.82
+			],
+			"to": [
+				-8.485,
+				28.6,
+				-15.36
+			],
+			"origin": [
+				-8.7,
+				26.675,
+				-18.09
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": {
+				"id": "glass",
+				"backlit": 0.25
+			},
+			"uuid": "e1a46b1b-6e74-52b2-848d-cee1091caff5"
+		},
+		{
+			"name": "Rear lookout window",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-17.48,
+				24.75,
+				-21.595
+			],
+			"to": [
+				-9.72,
+				28.6,
+				-21.245
+			],
+			"origin": [
+				-13.6,
+				26.675,
+				-21.42
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						32.15,
+						107.15,
+						32.85,
+						107.85
+					]
+				}
+			},
+			"aw_material": {
+				"id": "glass",
+				"backlit": 0.25
+			},
+			"uuid": "171ffa87-2938-5ae1-9397-1dd02737100e"
+		},
+		{
+			"name": "Watch house flue",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-18.1,
+				31.05,
+				-20.915
+			],
+			"to": [
+				-16.42,
+				36.19,
+				-19.225
+			],
+			"origin": [
+				-17.26,
+				33.62,
+				-20.07
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						54.15,
+						94.15,
+						54.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "d57484cb-0add-5dd9-863f-20ded75f0e53"
+		},
+		{
+			"name": "Flue hood",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-18.375,
+				36.19,
+				-21.19
+			],
+			"to": [
+				-16.145,
+				37.12,
+				-18.95
+			],
+			"origin": [
+				-17.26,
+				36.655,
+				-20.07
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						68.15,
+						94.15,
+						68.85,
+						94.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "4f8abf06-7195-5af4-89c3-2421f0d7a630"
 		}
 	],
 	"groups": [
@@ -5110,6 +7326,21 @@
 		{
 			"name": "Rear watchtower",
 			"uuid": "76f71af3-d719-5c7e-8852-4299a8a56943",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"isOpen": false
+		},
+		{
+			"name": "Watch house and yard lamps",
+			"uuid": "e76f20ec-da8b-5bbc-be07-2cb7d132fc4c",
 			"origin": [
 				0,
 				0,
@@ -5204,6 +7435,39 @@
 				"6fdf43c5-32a0-5d60-a2ad-8c81eefd746d",
 				"6c48d5ad-8dfb-52dc-9267-b8084703cd0f"
 			]
+		},
+		{
+			"uuid": "e76f20ec-da8b-5bbc-be07-2cb7d132fc4c",
+			"children": [
+				"782413c8-66dd-5757-93e0-8bc512c22c44",
+				"2551f7ba-139b-5f03-b1f1-69afa5af244c",
+				"01c5e7d9-7b5b-5504-b966-ff027744c41c",
+				"61e9c7de-0eaf-5790-ad5a-6745da517e3d",
+				"db3404e9-4959-505b-9a5e-0ec11fa2ec72",
+				"e24dbf2c-e6e5-5d0c-964d-1f7a9b1d009c",
+				"fca2837c-39b0-5b5a-b00f-cf96e77fe719",
+				"713dcb78-344e-5fcb-b10c-0e350f30f37b",
+				"66d67654-2e88-5f7e-a0de-8fdb53708815",
+				"2900e7cc-7e21-563c-8f36-6bb662c5ce1d",
+				"23020f35-9107-581d-a3ce-281df57339c7",
+				"c849a5ab-42e9-5115-a0a7-98301ce091a4",
+				"f3fe154b-c1ac-5195-9362-0fa161fe70fd",
+				"5b7963d0-0d84-5a31-99e8-03c0c4e6847c",
+				"1fc34d9a-4c4f-5fe0-86a0-22511de54f4a",
+				"264d3a53-a032-5205-82d9-379d2d3c7e73",
+				"4dc64c5d-a2e5-58c7-ab56-3fde4e4d097e",
+				"2a9b612d-3d17-5641-817a-83189a908389",
+				"dfc6c7d1-c5e4-5db7-b219-4373e45b549d",
+				"8e10988b-3ea7-5e2c-a0c4-adeab1e0cc8c",
+				"6ed9fe91-ba1a-56e3-b31d-cbfed4a15594",
+				"a6689629-743d-5c00-8786-07c994a93745",
+				"af177f60-4261-5ae5-a618-ffaa6016df62",
+				"dc0f6573-4e72-5abc-a96e-07fc717b6f7f",
+				"e1a46b1b-6e74-52b2-848d-cee1091caff5",
+				"171ffa87-2938-5ae1-9397-1dd02737100e",
+				"d57484cb-0add-5dd9-863f-20ded75f0e53",
+				"4f8abf06-7195-5af4-89c3-2421f0d7a630"
+			]
 		}
 	],
 	"textures": [
@@ -5220,7 +7484,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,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",
+			"source": "data:image/png;base64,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",
 			"aw_material": {
 				"id": "concrete"
 			}

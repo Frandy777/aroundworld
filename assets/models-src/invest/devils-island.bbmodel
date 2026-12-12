@@ -3458,7 +3458,7 @@
         }
       },
       "uuid": "9e497e05-e254-5761-98cf-48932f89e3b7",
-      "aw_material": "asphalt"
+      "aw_material": "foliage"
     },
     {
       "name": "Fortress access path",
@@ -3848,7 +3848,7 @@
         }
       },
       "uuid": "c5ffd690-24b5-57d0-9b11-3d4bcb82b293",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4004,7 +4004,7 @@
         }
       },
       "uuid": "87d21e33-47b2-503e-9711-3784e0e4d1a8",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4160,7 +4160,7 @@
         }
       },
       "uuid": "2f8e7aa1-1057-5629-b521-9d2d2da5e8f7",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4316,7 +4316,7 @@
         }
       },
       "uuid": "17ad83e3-ad5c-502d-a655-4d09331eb7fe",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4472,7 +4472,7 @@
         }
       },
       "uuid": "52257350-8bd1-5d0a-b04c-1f84bdcc5766",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4628,7 +4628,7 @@
         }
       },
       "uuid": "b5fd9d2b-1446-52df-a059-87fdd37cf4ce",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4784,7 +4784,7 @@
         }
       },
       "uuid": "419b373a-829e-5f00-94e8-66043f4777ab",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -4940,7 +4940,7 @@
         }
       },
       "uuid": "34172db9-0343-546c-8b00-0ed59aa9e993",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5096,7 +5096,7 @@
         }
       },
       "uuid": "27ff5dbe-f550-5f8f-b3e2-01ad5ac40072",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5252,7 +5252,7 @@
         }
       },
       "uuid": "c286411d-ed81-546f-8c20-aff3ddc0e3d8",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5408,7 +5408,7 @@
         }
       },
       "uuid": "414a6fde-0ea8-5caa-a3f3-184f60b95dee",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5564,7 +5564,7 @@
         }
       },
       "uuid": "2779a760-c04b-5c94-9fd5-b986561e811d",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5720,7 +5720,7 @@
         }
       },
       "uuid": "6d08bec3-36e9-5caf-bccd-df02a4dc3386",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Barred cell window",
@@ -5876,7 +5876,7 @@
         }
       },
       "uuid": "1d5912a9-43c0-5f40-a83d-5654e604b13a",
-      "aw_material": "glass"
+      "aw_material": "steel"
     },
     {
       "name": "Steel gate",
@@ -6110,7 +6110,7 @@
         }
       },
       "uuid": "b48ade44-42a6-5601-be36-5246e2e42dcb",
-      "aw_material": "plaster"
+      "aw_material": "brick"
     },
     {
       "name": "Rampart merlon",
@@ -9600,7 +9600,8 @@
           "texture": 0
         }
       },
-      "uuid": "c9c6f4aa-0d12-5825-bce5-70d92ddd7dcb"
+      "uuid": "c9c6f4aa-0d12-5825-bce5-70d92ddd7dcb",
+      "aw_material": "steel"
     },
     {
       "name": "Lantern frame",
@@ -9677,7 +9678,8 @@
           "texture": 0
         }
       },
-      "uuid": "ca6042de-e7be-5a85-aeff-0694f29b5ec0"
+      "uuid": "ca6042de-e7be-5a85-aeff-0694f29b5ec0",
+      "aw_material": "steel"
     },
     {
       "name": "Lantern frame",
@@ -9754,7 +9756,8 @@
           "texture": 0
         }
       },
-      "uuid": "11951001-8779-51d2-b982-d6f593bdb640"
+      "uuid": "11951001-8779-51d2-b982-d6f593bdb640",
+      "aw_material": "steel"
     },
     {
       "name": "Lantern frame",
@@ -9831,7 +9834,8 @@
           "texture": 0
         }
       },
-      "uuid": "3062179f-3137-5d95-8673-3d72c860ce1a"
+      "uuid": "3062179f-3137-5d95-8673-3d72c860ce1a",
+      "aw_material": "steel"
     },
     {
       "name": "Lantern hood",
@@ -10760,7 +10764,8 @@
           "texture": 0
         }
       },
-      "uuid": "48e338bf-f18c-5110-b833-ad263c4de92a"
+      "uuid": "48e338bf-f18c-5110-b833-ad263c4de92a",
+      "aw_material": "steel"
     },
     {
       "name": "Red watch beacon",
@@ -10920,7 +10925,7 @@
         0
       ],
       "uuid": "5c878212-c7a3-59ff-83b7-557812255ec8",
-      "aw_material": "foliage"
+      "aw_material": "wood"
     },
     {
       "name": "Palm trunk segment",
@@ -11003,7 +11008,7 @@
         -2.52926
       ],
       "uuid": "6064f187-d2dd-5f20-a4d4-b201910f4811",
-      "aw_material": "foliage"
+      "aw_material": "wood"
     },
     {
       "name": "Palm trunk segment",
@@ -11086,7 +11091,7 @@
         -14.91285
       ],
       "uuid": "01612815-20f7-5540-a103-73acd5b0b51b",
-      "aw_material": "foliage"
+      "aw_material": "wood"
     },
     {
       "name": "Palm frond",
@@ -12907,7 +12912,7 @@
         }
       },
       "uuid": "d51d1701-1f64-5d66-9017-fa426326cbbe",
-      "aw_material": "wood"
+      "aw_material": "stone"
     },
     {
       "name": "Pier bollard",
@@ -14040,7 +14045,8 @@
           "texture": 0
         }
       },
-      "uuid": "073c3e9f-5d13-54a9-9a77-aaa735186f55"
+      "uuid": "073c3e9f-5d13-54a9-9a77-aaa735186f55",
+      "aw_material": "steel"
     },
     {
       "name": "Pier navigation light",

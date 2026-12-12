@@ -85,7 +85,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "water"
 		},
 		{
 			"name": "Marina Bay shore and podium · block 2",
@@ -988,22 +989,22 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"up": {
 					"uv": [
@@ -1015,33 +1016,34 @@
 					"texture": 0
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 2",
@@ -1065,22 +1067,22 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"up": {
 					"uv": [
@@ -1092,33 +1094,34 @@
 					"texture": 0
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 3",
@@ -1142,22 +1145,22 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"up": {
 					"uv": [
@@ -1169,33 +1172,34 @@
 					"texture": 0
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 4",
@@ -1219,22 +1223,22 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"up": {
 					"uv": [
@@ -1246,33 +1250,34 @@
 					"texture": 0
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 5",
@@ -1296,22 +1301,22 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"up": {
 					"uv": [
@@ -1323,33 +1328,34 @@
 					"texture": 0
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						52.5,
-						40.5,
-						52.5,
-						40.5
-					],
-					"texture": 0
+						45.5,
+						63.5,
+						45.5,
+						63.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 6",
@@ -1373,60 +1379,61 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"up": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 7",
@@ -1450,60 +1457,61 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				},
 				"up": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						77.5,
+						45.5,
+						77.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 8",
@@ -1527,60 +1535,61 @@
 			],
 			"faces": {
 				"east": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"west": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"up": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"down": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"south": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				},
 				"north": {
+					"texture": 2,
 					"uv": [
-						59.5,
-						31.5,
-						59.5,
-						31.5
-					],
-					"texture": 0
+						45.5,
+						70.5,
+						45.5,
+						70.5
+					]
 				}
-			}
+			},
+			"aw_material": "concrete"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 9",
@@ -1658,7 +1667,7 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "concrete"
+			"aw_material": "water"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 10",
@@ -1735,7 +1744,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 11",
@@ -1812,7 +1822,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 12",
@@ -1889,7 +1900,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 13",
@@ -1966,7 +1978,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 14",
@@ -2043,7 +2056,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 15",
@@ -2120,7 +2134,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 16",
@@ -2197,7 +2212,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 17",
@@ -2274,7 +2290,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 18",
@@ -2351,7 +2368,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 19",
@@ -2428,7 +2446,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "foliage"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 20",
@@ -2582,7 +2601,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 22",
@@ -2736,7 +2756,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "SkyPark deck, infinity pool and beacons · block 24",
@@ -6630,7 +6651,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Waterfront lanterns · block 2",
@@ -6784,7 +6806,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Waterfront lanterns · block 4",
@@ -6938,7 +6961,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Waterfront lanterns · block 6",
@@ -7092,7 +7116,8 @@
 					],
 					"texture": 0
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Waterfront lanterns · block 8",
@@ -7247,7 +7272,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Merlion reflecting pool · block 2",
@@ -148102,7 +148127,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Gardens by the Bay gardens · block 2",
@@ -259641,7 +259666,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAACACAYAAAC7gW9qAAACOUlEQVR42u2csS8DURzHPblEhJKoNAwSEYlYGCwSnSQ2LITBX2AzmmwSNpMYbBYshvoHKp0YysCgqEFFolraiIGowUBuOZG+a1++n9/W5OXu3ud+vdx93jfPzC3tVRqEan9j3vz+3dggXgBQB+C9m2ZtALf5Jm0AI32e1ITTfgBtLeLPgMuHT20A5dKHNoD4cERqwkk/gLv7vHYHZIpRbQBRr6QNYGigXWrCCT+As+ybdgdcZV+1AcyMd0pNePXAB+CpWBb/Gnxp1QZQyD1qA5gYi0lN+HjXB+DipiD+DMAIYYS0OwAjhBHCCGl3AEYII6RthFgeBwAAtMu4FJLank0FjjnqTweOmexKGToAAAD4fhEiJIUS87QBoMRQYu4oscjJYuCY7ufBv7z//QBwSolZuFduKbFYR/UBOKXELCxjOqbEqn+z3FJiNp4BToWkeiwAcCokZQOAUyEpG38Bl0JSZiVuqv81SEiKkJQzF+sPOFUFACEpjJA7RihtAwBGCCNESMqZi03aAEBIipAUISlnLjZh4ZgsjwMAAOKvwpnrXOgn9e/mRAcAAAC1ewYQkkKJha/E0vUEACWGEkOJhX7SZD0BQImhxFBioZ80UU8A2EmKnaTCD0n5d3OqKQB2kiIkRUgq9JPaCDv9GwAhKYwQRki7AzBCGCGMkHYHYIQwQtpGiOVxAABAu8zUTiVwJ6nT9enAA51v9QaOWT5cCByzuTZq6AAAAAAAAAAAAABAURRFURRls74AWvi9sqi840QAAAAASUVORK5CYII=",
+			"source": "data:image/png;base64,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",
 			"aw_material": {
 				"id": "glass",
 				"emission": {
@@ -259664,7 +259689,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAACACAYAAAC7gW9qAAAD4klEQVR42u1cO08UURjd2Z3dHV5ZIm4AQyA+CkNhhw0xxviKMRRogfGRyK9Q4yvxhQiF0T8gQYgSHwWhMKHSwhgrI1FMIBaCCyICYRVddhcLC5yxGDz3ztwZ7vm6TeabyZz97vm+OXPmGpFIZCWiVxh//4hGNA8CoDsA5vnLHXCyFccvnCguwLm5aArOvXjhnJ0Q3oxOwiRYnsT5s7SQgXN/xGrh3K2b62wkaN7uvoH/iyZeAfGVRTh32aiQ2hK0boPm4NAz+EwlxRk4dymaxpdADr/7ttaDdhK0LAsnwQKeuxLDc4tRg0uAk6CsOWDs04KSC9fEJ+Hc77FNcG51utIOwMCDXiUApGJzAoNQJTlA6zYoEi2HHW2wvr4eB6CQxAGIVQemHNgGtW6D7z+MK7lwaWEKzp3O40+DO3dssQMwMjKiBACr+BXOncvPkgOktcHOK2cFBpKUkjsQUZPOXLppRyMz9hquABFlRow/cDWpdluTvQKud92FTyZTmfmfEFGTyAFBGYVn8/goXGXi193XctLeBlUpQpZZgucKqElcAhyFHaPw9My8Vjf8jyLU39erdQWQA3TnAAJAADSPUJHgYs8h12OGj2Rdj2mteGGwAggAAfgzCV691uH7RX8uo5nP5QNw/MQp3wHI/gINDq88AOBWp/8VkMtjeXd2sQ1Kb4NCkhgasJT2rU/+EhCRxNBApbTsly7XY8oeVa3hTKtyvrl/7+7QtKxMl/zXeJwDwiSJFe9NyAcgTJLYscgevdvgWjjg7UZ3EjzQXrvaBh8+9b8Nwm92Rj3ggLq6Bt8BSMeTwQGguWm71m0wbLK4Ib0CRExSi+BTXbWJGRwaGpvlLwERk9RSDgNgWuD1NpeA7ApQoQihJienwUkKouMfJ3yvANTk5DQ4SakAFYqQTJMTOUC0AkRG4dKEv3fv9PpLAcCyBMxKifBbC7RfAlSEVChCZYXPUF55TaN8AFQoQoniPDmAHBCQIAAEQPc2uF7IjBVAAAgAxgEqvht07uakdLJS8d2gczcnpRUQxu8G18OzQHAqYHjwPpyMboPhhbQFA2Al1ewGxSXAOSAgSyA79Q5ORnd0cn67pxSAnv7HAoNQJTkg9G1QxZuhQLVBEZNUucU3Q2yDoW+DIiYpdDcoL8xOMAAiJimR3aDIAUGpABFFCA0vzE7wPyGiCKHhhdkJrgARRWg9BDlAxWdzwVKELItLgKOwzqOwiEkqSGYnGAARk1SQzE7kAHIAASAABAAho/ahjCsJdqefuJ5oQ6rM9Zi2l0ddjxk4XWGwAggAASAABIAAEAACwGAwGAwGg+Fl/AbsaRkcp7FzSwAAAABJRU5ErkJggg=="
+			"source": "data:image/png;base64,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"
 		},
 		{
 			"name": "singapore_0p38_owner_light.png",
@@ -259783,7 +259808,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mNM+z/zPwMDAwMTAxQAAC3VAwG6FLSFAAAAAElFTkSuQmCC",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQI12NwiPT+D8IMMAYAP6AHjcJVQIIAAAAASUVORK5CYII=",
 			"emissive_strength": 0.51
 		},
 		{
@@ -259823,7 +259848,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAALElEQVR42mPs+b/5PwMVQAmjLyM5+pgYBhiMOmDUAaMOGHAHjIJRMAoGHAAAbeAEEh3IARYAAAAASUVORK5CYII=",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAKElEQVRIx2OILE78Twj7J4TSDDOMOmDUAaMOGHXAqANGHTDqgIF2AABTwB1NN1yDIgAAAABJRU5ErkJggg==",
 			"emissive_strength": 0.549
 		},
 		{
@@ -260023,7 +260048,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAMklEQVR42mP873v9PwMBsFRGg5AShpjpjIwMZAAmhgEGow4YdcCoAwbcAaNgFIyCAQcAToQFEnNimNsAAAAASUVORK5CYII=",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAKElEQVRIx2PY6TbtPyFcEbGXZphh1AGjDhh1wKgDRh0w6oBRBwy0AwAy5RzM6gt0WwAAAABJRU5ErkJggg==",
 			"emissive_strength": 0.855
 		},
 		{

@@ -1318,7 +1318,8 @@
           "texture": 0
         }
       },
-      "uuid": "d6e181fb-6530-59bc-9a43-dddb048d8b32"
+      "uuid": "d6e181fb-6530-59bc-9a43-dddb048d8b32",
+      "aw_material": "brick"
     },
     {
       "name": "Ridge crest",
@@ -1395,7 +1396,8 @@
           "texture": 0
         }
       },
-      "uuid": "a4006965-31b0-527b-89a6-b3135d463580"
+      "uuid": "a4006965-31b0-527b-89a6-b3135d463580",
+      "aw_material": "brick"
     },
     {
       "name": "CRH station sign",
@@ -1433,7 +1435,8 @@
             24.8,
             9.9
           ],
-          "texture": 3
+          "texture": 3,
+          "aw_material": "lamp"
         },
         "up": {
           "uv": [
@@ -1629,7 +1632,7 @@
         }
       },
       "uuid": "1059628b-7505-5def-857e-c6be09f6e886",
-      "aw_material": "plaster"
+      "aw_material": "steel"
     },
     {
       "name": "Platform",
@@ -1783,7 +1786,8 @@
           "texture": 0
         }
       },
-      "uuid": "457dcca5-41dd-5c27-bd44-a1f30dc3af36"
+      "uuid": "457dcca5-41dd-5c27-bd44-a1f30dc3af36",
+      "aw_material": "paint"
     },
     {
       "name": "Canopy column",
@@ -2017,7 +2021,7 @@
         }
       },
       "uuid": "b5d0e4c9-69e0-58cb-8918-5f15d9a38e19",
-      "aw_material": "steel"
+      "aw_material": "lamp"
     },
     {
       "name": "Canopy column",
@@ -2251,7 +2255,7 @@
         }
       },
       "uuid": "147aff05-d931-5214-828d-86a79864711f",
-      "aw_material": "steel"
+      "aw_material": "lamp"
     },
     {
       "name": "Canopy column",
@@ -2485,7 +2489,7 @@
         }
       },
       "uuid": "5a70254b-4597-524e-b256-c1922ba1dd68",
-      "aw_material": "steel"
+      "aw_material": "lamp"
     },
     {
       "name": "Canopy column",
@@ -2719,7 +2723,7 @@
         }
       },
       "uuid": "3e101cfc-4c63-573c-bfc6-b756eb67d2e0",
-      "aw_material": "steel"
+      "aw_material": "lamp"
     },
     {
       "name": "Canopy column",
@@ -2953,7 +2957,7 @@
         }
       },
       "uuid": "8a094339-e9f6-584e-bc73-07d4ec8eb807",
-      "aw_material": "steel"
+      "aw_material": "lamp"
     },
     {
       "name": "Platform shelter roof",
@@ -3030,7 +3034,8 @@
           "texture": 0
         }
       },
-      "uuid": "a5fd0077-b23e-549c-9f84-98dfc9f20b5c"
+      "uuid": "a5fd0077-b23e-549c-9f84-98dfc9f20b5c",
+      "aw_material": "steel"
     },
     {
       "name": "Viaduct pier",
@@ -3108,7 +3113,7 @@
         }
       },
       "uuid": "6edea8ee-28a4-56fd-8b63-b860fccc8b57",
-      "aw_material": "wood"
+      "aw_material": "concrete"
     },
     {
       "name": "Viaduct pier",
@@ -3186,7 +3191,7 @@
         }
       },
       "uuid": "121517be-e8e7-5b2d-ae06-1c89a38c3b2e",
-      "aw_material": "wood"
+      "aw_material": "concrete"
     },
     {
       "name": "Viaduct pier",
@@ -3264,7 +3269,7 @@
         }
       },
       "uuid": "6b77f7ac-2eec-5089-ac81-7484c08f3898",
-      "aw_material": "wood"
+      "aw_material": "concrete"
     },
     {
       "name": "Viaduct deck",
@@ -3342,7 +3347,7 @@
         }
       },
       "uuid": "0736cd0d-2170-54b0-a9a3-e014c862985d",
-      "aw_material": "wood"
+      "aw_material": "concrete"
     },
     {
       "name": "Ballast",
@@ -3419,7 +3424,8 @@
           "texture": 0
         }
       },
-      "uuid": "250baa9f-9aa0-5a80-955c-e31945ff01a1"
+      "uuid": "250baa9f-9aa0-5a80-955c-e31945ff01a1",
+      "aw_material": "asphalt"
     },
     {
       "name": "Track sleeper",
@@ -3497,7 +3503,7 @@
         }
       },
       "uuid": "96e36e75-dfea-523c-908f-a57509a46808",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3575,7 +3581,7 @@
         }
       },
       "uuid": "50b059c8-abf6-535e-abba-79fb395a0eff",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3653,7 +3659,7 @@
         }
       },
       "uuid": "58dd139c-0393-5798-b4c4-23685bc4c0e0",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3731,7 +3737,7 @@
         }
       },
       "uuid": "4c1a66f1-9415-594f-83fa-f14b95a4d8c6",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3809,7 +3815,7 @@
         }
       },
       "uuid": "8064829b-de0f-595d-bf72-29fc571acfea",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3887,7 +3893,7 @@
         }
       },
       "uuid": "467f12db-feb6-56ed-8e6c-135605a305d2",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -3965,7 +3971,7 @@
         }
       },
       "uuid": "c09bc479-d923-5900-9ac3-854255f143c7",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4043,7 +4049,7 @@
         }
       },
       "uuid": "b1a9ad53-6f83-5fd5-86ab-54ec698bef76",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4121,7 +4127,7 @@
         }
       },
       "uuid": "f0409d3d-6024-5b76-b8ed-f8d20c281f8c",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4199,7 +4205,7 @@
         }
       },
       "uuid": "0770aec9-db4c-5877-9208-701a3ef4605f",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4277,7 +4283,7 @@
         }
       },
       "uuid": "04393101-0e98-5b88-9691-0a73e5da6806",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4355,7 +4361,7 @@
         }
       },
       "uuid": "202c156d-f432-5e73-b342-86edca30cf4c",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4433,7 +4439,7 @@
         }
       },
       "uuid": "dbfa6fe9-0e54-5cc1-9c9a-5de6a9c7e3c6",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4511,7 +4517,7 @@
         }
       },
       "uuid": "cdf9aa82-8e0a-5c9b-a048-6c654510dd3b",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4589,7 +4595,7 @@
         }
       },
       "uuid": "aff5357f-d9d7-56c1-84e5-cbf6f32068b1",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4667,7 +4673,7 @@
         }
       },
       "uuid": "0f3c67cf-0a52-54e0-ae6e-89c2aa33b108",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4745,7 +4751,7 @@
         }
       },
       "uuid": "18ef1a34-6686-516d-83ed-9ff793f924fe",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -4823,7 +4829,7 @@
         }
       },
       "uuid": "3b6a3404-0806-5fbe-b312-a72d29db4f0f",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Running rail",
@@ -5056,7 +5062,8 @@
           "texture": 0
         }
       },
-      "uuid": "6d1ce63a-3b31-51cd-91d8-518ec5b5d6e8"
+      "uuid": "6d1ce63a-3b31-51cd-91d8-518ec5b5d6e8",
+      "aw_material": "asphalt"
     },
     {
       "name": "Track sleeper",
@@ -5134,7 +5141,7 @@
         }
       },
       "uuid": "7d53f647-8f16-531a-bc3c-e042f77f93be",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5212,7 +5219,7 @@
         }
       },
       "uuid": "31f5d15d-2946-5ab2-b0e8-7329a2ae8af0",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5290,7 +5297,7 @@
         }
       },
       "uuid": "ff41dbbe-7212-5aef-8d14-7b4e02ce19c3",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5368,7 +5375,7 @@
         }
       },
       "uuid": "5976e33a-0505-5f7b-931d-48ee1edf7cb1",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5446,7 +5453,7 @@
         }
       },
       "uuid": "cbb8fe1b-ed05-5e44-bf08-87b870006d40",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5524,7 +5531,7 @@
         }
       },
       "uuid": "55e0b462-cb14-5adc-8b51-4c993a33b4e0",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5602,7 +5609,7 @@
         }
       },
       "uuid": "2b72fd13-9afa-5792-8642-855ae6e6723f",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5680,7 +5687,7 @@
         }
       },
       "uuid": "616702e7-4403-53ca-85a5-44e63ac671cc",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5758,7 +5765,7 @@
         }
       },
       "uuid": "931fbc10-af71-53a5-a2d7-57b4f97a2692",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5836,7 +5843,7 @@
         }
       },
       "uuid": "e977b10d-e232-56bd-bdf0-50eb41d78cf6",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5914,7 +5921,7 @@
         }
       },
       "uuid": "78386d83-ea89-57a6-af57-ed597078f6a7",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -5992,7 +5999,7 @@
         }
       },
       "uuid": "513c6521-26ea-59c2-806b-e38a450cce16",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6070,7 +6077,7 @@
         }
       },
       "uuid": "decfd6c5-3348-574b-a052-89b7989edf13",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6148,7 +6155,7 @@
         }
       },
       "uuid": "fb42faa6-4e54-5326-8988-ac89b1ee52ce",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6226,7 +6233,7 @@
         }
       },
       "uuid": "bed91a55-f4e5-58af-a871-c9f1fea1b9fa",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6304,7 +6311,7 @@
         }
       },
       "uuid": "57cd57f7-f360-5765-8db0-ee030ebf94fb",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6382,7 +6389,7 @@
         }
       },
       "uuid": "d8562967-bcef-5ca7-b16d-e593a4fa9991",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Track sleeper",
@@ -6460,7 +6467,7 @@
         }
       },
       "uuid": "de300104-8b42-504d-b90d-847672fedec4",
-      "aw_material": "steel"
+      "aw_material": "concrete"
     },
     {
       "name": "Running rail",
@@ -8983,7 +8990,8 @@
           "texture": 0
         }
       },
-      "uuid": "ab7f28b5-2677-5652-ad00-ee2348b57b68"
+      "uuid": "ab7f28b5-2677-5652-ad00-ee2348b57b68",
+      "aw_material": "paint"
     },
     {
       "name": "Flexible carriage link",
@@ -9060,7 +9068,8 @@
           "texture": 0
         }
       },
-      "uuid": "256f7152-d599-5cb5-b406-c1f702de7cb7"
+      "uuid": "256f7152-d599-5cb5-b406-c1f702de7cb7",
+      "aw_material": "asphalt"
     },
     {
       "name": "Passenger window",
@@ -9762,7 +9771,7 @@
         }
       },
       "uuid": "f5425731-32be-57f0-8099-9abdb3e88bc6",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Passenger door",
@@ -9840,7 +9849,7 @@
         }
       },
       "uuid": "66083cf1-0d2e-5486-90ac-5e4e38dab9f1",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Nose headlight",
@@ -10619,7 +10628,7 @@
         }
       },
       "uuid": "6ab07681-5694-57ce-9ab4-a91d14236048",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Passenger door",
@@ -10697,7 +10706,7 @@
         }
       },
       "uuid": "6720b39c-4965-5018-8256-ecc713fe136f",
-      "aw_material": "wood"
+      "aw_material": "paint"
     },
     {
       "name": "Nose headlight",
@@ -10851,7 +10860,8 @@
           "texture": 0
         }
       },
-      "uuid": "8fe94f8e-5f71-5d96-9561-2dc436fde1c4"
+      "uuid": "8fe94f8e-5f71-5d96-9561-2dc436fde1c4",
+      "aw_material": "steel"
     },
     {
       "name": "Bogie",
@@ -10928,7 +10938,8 @@
           "texture": 0
         }
       },
-      "uuid": "f1542752-b4c0-52c8-b8b2-e097d232b00b"
+      "uuid": "f1542752-b4c0-52c8-b8b2-e097d232b00b",
+      "aw_material": "steel"
     },
     {
       "name": "Bogie",
@@ -11005,7 +11016,8 @@
           "texture": 0
         }
       },
-      "uuid": "c48321af-60a7-5df9-9072-2a03ea5a10ca"
+      "uuid": "c48321af-60a7-5df9-9072-2a03ea5a10ca",
+      "aw_material": "steel"
     },
     {
       "name": "Bogie",
@@ -11082,7 +11094,8 @@
           "texture": 0
         }
       },
-      "uuid": "c4daba6f-d7cd-5b48-a001-64139ceeb3ef"
+      "uuid": "c4daba6f-d7cd-5b48-a001-64139ceeb3ef",
+      "aw_material": "steel"
     },
     {
       "name": "Bogie",
@@ -11159,7 +11172,8 @@
           "texture": 0
         }
       },
-      "uuid": "54355109-6fb9-518d-b120-d1042eb18878"
+      "uuid": "54355109-6fb9-518d-b120-d1042eb18878",
+      "aw_material": "steel"
     },
     {
       "name": "Roof insulators",
@@ -11236,7 +11250,8 @@
           "texture": 0
         }
       },
-      "uuid": "7f285ec9-f00d-52d5-a5ee-fbdd80907703"
+      "uuid": "7f285ec9-f00d-52d5-a5ee-fbdd80907703",
+      "aw_material": "steel"
     },
     {
       "name": "Pantograph link",
@@ -11318,7 +11333,8 @@
         0,
         -43.60282
       ],
-      "uuid": "848a0351-56ad-5a52-979c-c4c01a4124d6"
+      "uuid": "848a0351-56ad-5a52-979c-c4c01a4124d6",
+      "aw_material": "steel"
     },
     {
       "name": "Pantograph link",
@@ -11400,7 +11416,8 @@
         0,
         51.34019
       ],
-      "uuid": "68032c24-8622-544e-8034-c35955b6b3a3"
+      "uuid": "68032c24-8622-544e-8034-c35955b6b3a3",
+      "aw_material": "steel"
     },
     {
       "name": "Pantograph link",
@@ -11482,7 +11499,8 @@
         0,
         -43.60282
       ],
-      "uuid": "e7c7a42d-6c7c-50d6-b0de-70de859f5835"
+      "uuid": "e7c7a42d-6c7c-50d6-b0de-70de859f5835",
+      "aw_material": "steel"
     },
     {
       "name": "Pantograph link",
@@ -11564,7 +11582,8 @@
         0,
         51.34019
       ],
-      "uuid": "8b470b6b-a893-5a33-a454-3ed6a21eaff6"
+      "uuid": "8b470b6b-a893-5a33-a454-3ed6a21eaff6",
+      "aw_material": "steel"
     },
     {
       "name": "Pantograph contact",
@@ -11641,7 +11660,8 @@
           "texture": 0
         }
       },
-      "uuid": "58c70868-61eb-56d9-b3e1-2a70743ac95a"
+      "uuid": "58c70868-61eb-56d9-b3e1-2a70743ac95a",
+      "aw_material": "steel"
     }
   ],
   "groups": [
