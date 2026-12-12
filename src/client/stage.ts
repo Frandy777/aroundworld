@@ -133,7 +133,7 @@ export function initStage() {
     bindPan(off.signal);
     controls.addEventListener('start', unfollow);
     let last = 0, t = 0;
-    const advance = (dt: number) => { t += dt; loop.time = t; updateTweens(dt); updateWorld(t, dt); updateActors(t, dt); board.update(t, dt); };
+    const advance = (dt: number) => { t += dt; loop.time = t; board.update(t, dt); updateTweens(dt); updateWorld(t, dt); updateActors(t, dt); };
     const draw = (camDt = 0) => {
       if (cam.follow >= 0 && tokens[cam.follow]) { const p = tokens[cam.follow].g.position; focus(p.x, p.z); }
       updateCamera(camDt);

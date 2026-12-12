@@ -103,33 +103,43 @@ export function addToken(idx: number, color: number, tile: number) {
 }
 
 export async function hop(tok: Token, to: number, dur = 0.22) {
-  const a = tok.g.position.clone();
+  const a = tok.g.position.clone(), from = POS[tok.tile], bounce = a.y - from.y;
   tok.tile = to; tok.slot = slot(tok, to); tok.busy = true;
   const b = spot(tok, to), dir = Math.atan2(b.x - a.x, b.z - a.z);
   tok.g.rotation.y = dir;
   playTokenHop(b);
   await tween(dur, (k) => {
     const s = Math.sin(k * Math.PI);
+    a.y = from.y + bounce;
+    b.y = POS[to].y;
     tok.g.position.lerpVectors(a, b, k); tok.g.position.y += s * 1.4;
     tok.g.scale.set(1 - 0.1 * s, 1 + 0.2 * s, 1 - 0.1 * s);
   }, easeInOut);
   tok.ry = dir; tok.squash = 1; tok.busy = false;
 }
 
+function scaleToken(tok: Token, duration: number, growing: boolean) {
+  const at = POS[tok.tile], bounce = tok.g.position.y - at.y;
+  return tween(duration, (k) => {
+    tok.g.position.y = at.y + bounce;
+    tok.g.scale.setScalar(growing ? k : 1 - k);
+  });
+}
+
 export async function jump(tok: Token, to: number) {
   tok.busy = true;
   playTokenTeleport('out', tok.g.position);
-  await tween(0.25, (k) => tok.g.scale.setScalar(1 - k));
+  await scaleToken(tok, 0.25, false);
   place(tok, to);
   playTokenTeleport('in', tok.g.position);
-  await tween(0.25, (k) => tok.g.scale.setScalar(k));
+  await scaleToken(tok, 0.25, true);
   tok.busy = false;
 }
 
 export const placeAt = place;
 export const clearTokens = () => { tokens.forEach((t) => t && scene.remove(t.g)); tokens.length = 0; };
 export const setActive = (idx: number) => tokens.forEach((t) => { t.active = t.idx === idx; pin(t); });
-export const removeToken = async (tok: Token) => { tok.busy = true; await tween(0.4, (k) => tok.g.scale.setScalar(1 - k)); scene.remove(tok.g); };
+export const removeToken = async (tok: Token) => { tok.busy = true; await scaleToken(tok, 0.4, false); scene.remove(tok.g); };
 
 const UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0] };
 export const initActors = () => {

@@ -2,29 +2,38 @@ import * as THREE from 'three';
 import { scene, lod, DENSITY, BOARD_K } from './scene';
 import { createSurfaceMaterial, patchSurfaceShader, surfaceOf } from './materials';
 import { sky } from './sky';
-import { FOOT, TOP } from './layout';
+import { FOOT, POS, SZ, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { ISLETS, WAKES, SPLASH, scenery, updateScenery } from './scenery';
 
 export const SEA_Y = -0.8;
-const SHORE = 100, GRID = 400, DAIS = 3.75;
+const SHORE = 100, GRID = 400, DAIS = 3.75, RANGE = 8;
 const PALETTE = ['#1b3f8e', '#20469a', '#264ea6', '#2c57b2', '#3170c0', '#3a92d0', '#5ec2dc'].map((c) => new THREE.Color(c));
 
 const dist = new Uint16Array(GRID * GRID);
-for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
-  const x = ((i + 0.5) / GRID * 2 - 1) * SHORE, z = ((j + 0.5) / GRID * 2 - 1) * SHORE;
-  let d = Math.min(8, Math.hypot(x, z) - DAIS);
-  for (const [cx, cz, r] of ISLETS) d = Math.min(d, Math.hypot(x - cx, z - cz) - r);
-  for (const [cx, cz, hx, hz] of FOOT) {
-    const dx = Math.abs(x - cx) - hx, dz = Math.abs(z - cz) - hz;
-    if (dx < 8 && dz < 8) d = Math.min(d, Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0));
-  }
-  dist[j * GRID + i] = THREE.DataUtils.toHalfFloat(Math.max(d, -2));
-}
 const shore = new THREE.DataTexture(dist, GRID, GRID, THREE.RedFormat, THREE.HalfFloatType);
 shore.minFilter = shore.magFilter = THREE.LinearFilter;
-shore.needsUpdate = true;
+const touchingWater = POS.map(() => true);
+const gridAt = (v: number) => Math.max(0, Math.min(GRID, Math.round((v + SHORE) * GRID / (2 * SHORE))));
+
+function paintShore(x: number, z: number, radius: number) {
+  const reach = radius + SZ / 2 + RANGE;
+  const tiles = FOOT.filter(([cx, cz], i) => touchingWater[i] && Math.abs(cx - x) < reach && Math.abs(cz - z) < reach);
+  const left = gridAt(x - radius), right = gridAt(x + radius), bottom = gridAt(z + radius);
+  for (let j = gridAt(z - radius); j < bottom; j++) for (let i = left; i < right; i++) {
+    const wx = ((i + 0.5) / GRID * 2 - 1) * SHORE, wz = ((j + 0.5) / GRID * 2 - 1) * SHORE;
+    let d = Math.min(RANGE, Math.hypot(wx, wz) - DAIS);
+    for (const [cx, cz, r] of ISLETS) d = Math.min(d, Math.hypot(wx - cx, wz - cz) - r);
+    for (const [cx, cz, hx, hz] of tiles) {
+      const dx = Math.abs(wx - cx) - hx, dz = Math.abs(wz - cz) - hz;
+      if (dx < RANGE && dz < RANGE) d = Math.min(d, Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0));
+    }
+    dist[j * GRID + i] = THREE.DataUtils.toHalfFloat(Math.max(d, -2));
+  }
+  shore.needsUpdate = true;
+}
+paintShore(0, 0, SHORE);
 
 const U = { uShore: { value: shore }, uPal: { value: PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: { value: 0 }, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
 const mat = createSurfaceMaterial({ version: 1, id: 'water' }, { name: 'world_sea' });
@@ -129,6 +138,13 @@ export function hydrateWorld() {
 export const initWorld = () => scene.add(sea, dim, globe, scenery);
 
 export function updateWorld(t: number, dt: number) {
+  POS.forEach(({ x, y, z }, i) => {
+    // The lift eases back asymptotically. Treat a gap smaller than one texel as contact.
+    const touching = y - TOP < 1 / DENSITY;
+    if (touching === touchingWater[i]) return;
+    touchingWater[i] = touching;
+    paintShore(x, z, SZ / 2 + RANGE);
+  });
   U.uTime.value = Math.floor(t * 4) / 4;
   dim.material.opacity = 0.34 * sky.lightK; dim.material.color.copy(DIM).multiplyScalar(sky.skyK);
   updateScenery(t, dt);

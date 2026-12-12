@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { scene, camera, controls, dirtyShadow, pxUnit, artH } from './scene';
-import { hoverCursor, selCursor } from './actors';
+import { scene, camera, controls, dirtyShadow, pxUnit, DENSITY, artH } from './scene';
+import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
 import { LOT, PAD, PLATE, POS, TOP } from './layout';
@@ -30,7 +30,7 @@ export function createBoard() {
   const tiles = TILES.map((t) => {
     const g = new THREE.Group();
     g.position.set(POS[t.i].x, 0, POS[t.i].z);
-    g.userData = { lift: 0 };
+    POS[t.i].y = TOP;
 
     const terrain = new THREE.Group();
     terrain.position.y = TOP;
@@ -162,7 +162,9 @@ export function createBoard() {
   const place = (r: THREE.Group, i: number, hop: number) => {
     r.visible = i >= 0;
     if (i < 0) return;
-    r.position.set(POS[i].x, tiles[i].g.position.y + TOP + PAD.h + hop, POS[i].z);
+    // The corner seats overlap the floating brackets. Keep just one texel above the deck there.
+    const occupied = tokens.some((tok) => tok.g.parent && tok.tile === i);
+    r.position.copy(POS[i]).y += occupied ? -8 / DENSITY : PAD.h + hop;
   };
   return {
     terrains: tiles.map((o) => o.terrain), setOwner, rebuild, isolate,
@@ -182,18 +184,19 @@ export function createBoard() {
       const visible = pxUnit() <= LETTER_UNIT;
       for (const o of tiles) o.letters.visible = visible;
     },
-    hover(i: number) { if (hov >= 0 && hov !== sel) tiles[hov].g.userData.lift = 0; hov = i; if (i >= 0) tiles[i].g.userData.lift = Math.max(tiles[i].g.userData.lift, 0.3); },
+    hover(i: number) { hov = i; },
     select(i: number) {
       const prev = sel;
       sel = i;
-      if (prev >= 0) { tiles[prev].g.userData.lift = 0; syncTerrain(prev); }
-      if (i >= 0) { tiles[i].g.userData.lift = 0.6; syncTerrain(i); }
+      if (prev >= 0) syncTerrain(prev);
+      if (i >= 0) syncTerrain(i);
     },
     update(t: number, dt: number) {
       live.forEach((l) => l.forEach((m) => m.userData.tick(t)));
-      tiles.forEach((o) => {
-        const rise = o.g.userData.lift - o.g.position.y, popping = o.pop < 1;
+      tiles.forEach((o, i) => {
+        const rise = (i === sel ? 0.6 : i === hov ? 0.3 : 0) - o.g.position.y, popping = o.pop < 1;
         o.g.position.y += rise * Math.min(1, dt * 14);
+        POS[i].y = TOP + o.g.position.y;
         if (popping) { o.pop = Math.min(1, o.pop + dt / 0.45); squash(o); }
         if (popping || Math.abs(rise) > 1e-3) dirtyShadow();
       });
