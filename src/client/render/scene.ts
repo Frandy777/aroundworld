@@ -34,12 +34,11 @@ export const lodMap = <M extends THREE.Material & { map: THREE.Texture | null }>
 
 const PX = 1;
 const VIEW_H = 50;
-const cssH = () => rt.height * PX;
 export const artH = () => rt.height;
-const texelPx = () => (cssH() * camera.zoom * Math.sin(ELEV)) / (VIEW_H * DENSITY);
 export const pxUnit = (zoom = camera.zoom) => VIEW_H / (zoom * artH());
 const levelNow = () => {
-  const t = texelPx(), step = [PX / 2, PX];
+  // Ground detail compresses along the view direction as the camera drops to player height.
+  const t = Math.cos(controls.getPolarAngle()) / (pxUnit() * DENSITY), step = [0.5, 1];
   let L = 0;
   while (L < step.length && t >= step[L] * (L < lod.n ? 0.92 : 1)) L++;
   return L;
@@ -110,16 +109,20 @@ function renderNormals() {
 
 const texel = new THREE.Vector2(), unit = { value: 0.07 }, depthLim = { value: 0.22 };
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim, span: { value: camera.far - camera.near }, uLamp: SURFACE_UNIFORMS.uLamp },
+  uniforms: {
+    tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim,
+    span: { value: camera.far - camera.near }, uLamp: SURFACE_UNIFORMS.uLamp,
+  },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
     uniform sampler2D tc, td, tn; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
     ${OUTLINE_GLSL}
     const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
-    vec3 hdrExcess(vec2 uv) {
+    vec3 glowSource(vec2 uv) {
       vec3 s = texture2D(tc, uv).rgb;
       float m = max(s.r, max(s.g, s.b));
-      return m > 1.0 ? s * ((m - 1.0) / m) : vec3(0.0);
+      float threshold = mix(1., 0.73, smoothstep(0.12, 1., uLamp));
+      return m > threshold ? s * ((m - threshold) / m) : vec3(0.);
     }
     vec3 softTone(vec3 x) {
       float m = max(x.r, max(x.g, x.b));
@@ -127,17 +130,34 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
       float d = (m - 0.85) / 0.35;
       return x * ((0.85 + 0.15 * (d / (1.0 + d))) / m);
     }
+    vec3 waterLight(float depth, vec2 up, float ripple) {
+      // In orthographic view a light h above water projects 2h*cos(elevation) above its reflection.
+      // shortcut: only visible lights reflect. Use a mirrored pass if offscreen lights become important.
+      vec3 light = vec3(0.);
+      float slope = 1. / up.y - 2. * up.y;
+      float shift = (floor(ripple * 8.) + 0.5) / 8. - 0.5;
+      for (int i = 0; i < 5; i++) {
+        float h = 0.65 + float(i) * 1.1 + shift;
+        vec2 uv = v + vec2(shift * 0.85, 2. * h * up.x) * texel / unit;
+        if (uv.y >= 1. || uv.x < 0. || uv.x >= 1.) break;
+        float gap = texture2D(td, uv).x * span - depth - h * slope;
+        float hit = 1. - smoothstep(0.2, 0.9, abs(gap) * up.y);
+        vec3 colour = max(texture2D(tc, uv).rgb - 0.25, 0.);
+        light = max(light, colour * hit);
+      }
+      return light * ripple * 0.2;
+    }
     void main() {
       vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
-      vec3 base = texture2D(tc, v).rgb;
+      vec4 surface = texture2D(tc, v);
+      vec3 base = surface.rgb;
       float z0 = texture2D(td, v).x * span;
       vec4 n0Raw = texture2D(tn, v);
       bool has0 = n0Raw.a > 0.5;
       vec3 n0 = has0 ? normalize(n0Raw.xyz) : vec3(0.0, 0.0, 1.0);
 
       float bestJump = depthLim;
-      vec3 outlineCol = base;
-      bool isSilhouette = false;
+      vec2 nearest = v;
       float convexAmt = 0.0;
       float concaveAmt = 0.0;
 
@@ -158,10 +178,7 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 
         if (hasI && stepCloser > bestJump) {
           bestJump = stepCloser;
-          vec3 nc = texture2D(tc, u).rgb;
-          float nPeak = max(nc.r, max(nc.g, nc.b));
-          outlineCol = mix(nc, outlineOf(nc), smoothstep(1.35, 0.95, nPeak));
-          isSilhouette = true;
+          nearest = u;
         }
 
         if (has0 && hasI) {
@@ -182,29 +199,38 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
       }
 
       vec3 shaded = base;
-      if (isSilhouette) {
-        shaded = outlineCol;
+      if (bestJump > depthLim) {
+        vec3 front = texture2D(tc, nearest).rgb;
+        float peak = max(front.r, max(front.g, front.b));
+        // A shallow return in a facade needs less ink than a silhouette against the sea.
+        float stroke = smoothstep(depthLim, depthLim + max(0.68, 8. * unit), bestJump);
+        float ink = mix(0.28, 0.96, stroke) * (1. - smoothstep(0.65, 1.24, peak));
+        shaded = mix(mix(base, front, stroke), outlineOf(front), ink);
       } else {
         float selfPeak = max(base.r, max(base.g, base.b));
-        float edgeMask = smoothstep(1.35, 0.95, selfPeak);
+        float edgeMask = (1. - smoothstep(0.65, 1.24, selfPeak)) * (1. - smoothstep(0.04, 0.14, unit));
         if (concaveAmt > 0.0) {
-          float aoStrength = mix(0.56, 0.42, uLamp) * concaveAmt * edgeMask;
+          float aoStrength = mix(0.38, 0.28, uLamp) * concaveAmt * edgeMask;
           shaded = mix(base, outlineOf(base), aoStrength);
         } else if (convexAmt > 0.0) {
-          float hiMul = mix(1.18, 1.12, uLamp);
-          float hiAdd = mix(0.020, 0.008, uLamp);
-          shaded = mix(base, base * hiMul + vec3(hiAdd), convexAmt * edgeMask);
+          shaded += (base * 0.12 + 0.008) * convexAmt * edgeMask;
         }
       }
-      // Subtle pixel-grid HDR bloom from >1.0 emissives (zero contribution in LDR daytime).
-      vec3 glow = vec3(0.0);
-      for (int i = 0; i < 4; i++) {
-        glow += hdrExcess(v + n[i] * texel) * 0.16;
-        glow += hdrExcess(v + n[i] * texel * 2.0) * 0.06;
+      // Only the sea writes a ripple mask into alpha. Its normal gives cos/sin of camera elevation.
+      if (surface.a < 1. && n0.z > 0.2) {
+        if (uLamp > 0.12) shaded += waterLight(z0, n0.yz, 1. - surface.a) * smoothstep(0.12, 1., uLamp);
+      } else {
+        // At night allow ordinary lit windows, as well as HDR signs, to spill onto adjacent pixels.
+        vec3 glow = vec3(0.0);
+        for (int i = 0; i < 4; i++) {
+          glow += glowSource(v + n[i] * texel) * 0.16;
+          glow += glowSource(v + n[i] * texel * 2.0) * 0.06;
+        }
+        vec2 diag[4] = vec2[4](vec2(1, 1), vec2(-1, 1), vec2(1, -1), vec2(-1, -1));
+        for (int i = 0; i < 4; i++) glow += glowSource(v + diag[i] * texel) * 0.09;
+        shaded += glow * 0.55;
       }
-      vec2 diag[4] = vec2[4](vec2(1, 1), vec2(-1, 1), vec2(1, -1), vec2(-1, -1));
-      for (int i = 0; i < 4; i++) glow += hdrExcess(v + diag[i] * texel) * 0.09;
-      gl_FragColor = vec4(softTone(shaded + glow * 0.55), 1.);
+      gl_FragColor = vec4(softTone(shaded), 1.);
       #include <colorspace_fragment>
     }`,
   depthTest: false, depthWrite: false,

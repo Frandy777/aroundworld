@@ -77,7 +77,7 @@ export function addToken(idx: number, color: number, tile: number) {
   g.add(visual);
   const marker = new THREE.Mesh(
     new THREE.ConeGeometry(0.45, 0.8, 4),
-    createSurfaceMaterial({ version: 1, id: 'paint' }, { color, name: 'token_marker' }),
+    createSurfaceMaterial({ version: 1, id: 'paint', backlit: 0.38 }, { color, name: 'token_marker' }),
   );
   marker.rotation.set(Math.PI, Math.PI / 4, 0);
   g.add(marker);

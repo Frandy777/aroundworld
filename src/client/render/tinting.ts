@@ -151,13 +151,13 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
       const rec0 = surfaceOf(raw);
       if (!rec0) continue;
       const meta = rec0.meta;
-      const needsMutation = rec0.dynamic || state.mortgaged !== undefined || state.selected !== undefined;
-      if (!needsMutation) continue;
+      const tinted = rec0.dynamic || state.playerColor !== undefined;
+      if (!tinted && state.mortgaged === undefined && state.selected === undefined) continue;
 
       // Lazy clone-on-write guarantees static GLB materials are never cross-contaminated across tiles.
       const mat = rec0.owned
         ? (raw as THREE.MeshToonMaterial)
-        : (state.mortgaged || state.selected || rec0.dynamic ? ensureOwned(obj, raw) : null);
+        : (state.mortgaged || state.selected || tinted ? ensureOwned(obj, raw) : null);
       if (!mat) continue;
       const rec = surfaceOf(mat)!;
 
@@ -172,9 +172,12 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
       // Reset from immutable baseColor/baseEmissive before applying semantic tinting (idempotent!).
       mat.color.copy(rec.baseColor);
       mat.emissive.copy(rec.baseEmissive);
+      // Faces use plain materials and need the same night fill as player-coloured outfits.
+      if (state.playerColor !== undefined && !meta.emission) rec.uniforms.uBacklit.value = meta.backlit ?? 0.22;
 
       if (meta.tint?.channel === 'owner') {
         if (state.ownerColor !== undefined) {
+          if (!meta.emission && meta.backlit === undefined) rec.uniforms.uBacklit.value = state.ownerColor !== null && !state.mortgaged ? 0.11 : 0;
           const tint = resolveOwnerColor(state.ownerColor, meta.tint.tone ?? 'main', { mortgaged: state.mortgaged }, tmpColor);
           mat.color.multiply(tint);
           if (meta.emission) {

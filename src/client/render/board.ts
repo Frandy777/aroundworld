@@ -26,7 +26,7 @@ import {
 } from './models';
 import { MISSILE_NAME } from './models/missile';
 
-const THROUGH = { card: 0.22, ink: 0.24 };
+const THROUGH = { card: 0.18, ink: 0.31 };
 const MORTGAGE_WHITE = mortgageHex(0xffffff);
 
 const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
@@ -207,7 +207,9 @@ export function createBoard() {
       return g.localToWorld(new THREE.Vector3(LOT.x, TOP + PAD.h + 0.35, LOT.z));
     },
     labels() {
-      const u = Math.min(2 * pxUnit(fitZoom), CARD.w / 11), p = pxUnit(), h = lod.n ? u / 2 : u / 25, s = Math.sin(ELEV), c = Math.cos(ELEV);
+      const u = Math.min(2 * pxUnit(fitZoom), CARD.w / 11), p = pxUnit(), s = Math.sin(ELEV), c = Math.cos(ELEV);
+      // At grazing angles tall glyph sides fill the pixel gaps between strokes.
+      const h = lod.n ? u / 2 * Math.min(1, Math.cos(controls.getPolarAngle()) / s) ** 2 : u / 25;
       const odd = (n: number) => 2 * Math.round((n - 1) / 2) + 1, w = odd(CARD.w / p), d = odd((CARD.d * s) / p);
       tiles.forEach((o) => {
         const { x, y, z } = o.g.position, g = (y + TOP + 0.03) * c;

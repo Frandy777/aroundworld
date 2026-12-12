@@ -27,7 +27,7 @@ shore.minFilter = shore.magFilter = THREE.LinearFilter;
 shore.needsUpdate = true;
 
 const U = { uShore: { value: shore }, uPal: { value: PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: { value: 0 }, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
-const mat = createSurfaceMaterial({ version: 1, id: 'water' }, { color: 0x20469a, name: 'world_sea' });
+const mat = createSurfaceMaterial({ version: 1, id: 'water' }, { name: 'world_sea' });
 // Keep the flat procedural ocean palette crisp while retaining subtle sky Fresnel and sun sheen.
 const seaSurface = surfaceOf(mat);
 if (seaSurface) {
@@ -46,31 +46,55 @@ mat.onBeforeCompile = (sh) => {
       float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float tx = uTexel;
-      vec2 c = floor(vW / tx), q = (c + 0.5) * tx;
-      float chk = mod(c.x + c.y, 2.) - 0.5, t = uTime;
-      float d0 = texture2D(uShore, q / ${2 * SHORE}. + 0.5).r, d = d0 + chk * 1.5 * tx;
-      float warp = sin(q.x * 0.53 + t * 0.3) * 1.3 + sin(dot(q, vec2(0.31, 0.23)) - t * 0.2) * 0.9;
-      float s = sin(q.y * 1.05 + warp + t * 0.6) + 0.4 * sin(dot(q, vec2(1.9, 1.3)) + t * 0.9) + 0.4 * sin(dot(q, vec2(0.09, 0.06)) + t * 0.05) + chk * 3. * tx;
-      float depth = step(-0.6, s) + step(0., s) + step(0.6, s);
-      float da = abs(d);
-      float shallow = step(da, 1.2) + step(da, 0.75) + step(da, 0.38);
-      vec3 sea = uPal[int(depth + shallow)];
-      float run = max(1., floor(0.14 / tx + 0.5));
-      if (depth > 2.5 && d0 > 0.5 && hash(vec2(floor((c.x + 9. * hash(vec2(c.y, 1.))) / run), c.y) + floor(t * 2.)) > 0.992) sea = vec3(0.62, 0.8, 1.);
-      float ph = fract(t * 0.18 + 0.15 * sin(dot(q, vec2(0.21, 0.17))));
-      if (abs(d0 - 0.15 - 0.6 * ph) < 0.5 * max(0.045, tx) && hash(c + 5.) > ph) sea = vec3(0.45, 0.75, 0.9);
-      float fw = max(0.09, tx);
-      if (abs(d0) < fw) sea = vec3(0.9, 0.97, 1.);
+      vec2 q = (floor(vW / tx) + 0.5) * tx;
+      float t = uTime;
+      float coast = texture2D(uShore, vW / ${2 * SHORE}. + 0.5).r;
+      float swell = sin(dot(q, vec2(0.29, -0.22)) + t * 0.38);
+      float warp = swell + 0.78 * sin(dot(q, vec2(0.19, 0.38)) - t * 0.21);
+      float wave = sin(dot(q, vec2(0.52, 0.64)) + warp + t * 0.48)
+                 + 0.44 * sin(dot(q, vec2(-0.16, 0.62)) + warp - t * 0.42)
+                 + 0.24 * sin(dot(q, vec2(1.64, 1.85)) + t * 0.74);
+      float depth = step(-0.92, wave) + step(0., wave) + step(1.04, wave);
+      float d = abs(coast) + wave * 0.16;
+      float shallow = step(d, 2.2) + step(d, 1.1) + step(d, 0.55);
+      // At board scale, narrow the waves' value range within each blue band.
+      float wide = smoothstep(0.045, 0.11, length(dFdx(vW)));
+      vec3 sea = mix(uPal[int(depth + shallow)], uPal[int(2. + shallow)], 0.42 * wide);
+
+      // Anchor each glint in world space but keep its stroke horizontal as the board turns.
+      vec2 across = vec2(viewMatrix[0].x, viewMatrix[2].x), along = vec2(-across.y, across.x);
+      vec2 ripple = vW * 0.7;
+      vec2 cell = floor(ripple);
+      float seed = hash(cell);
+      vec2 offset = fract(ripple) - 0.25 - 0.5 * vec2(seed, hash(cell + 8.));
+      vec2 r = abs(vec2(dot(offset, across), dot(offset, along)));
+      float sheen = sin(t * 1.35 + seed * 31.);
+      float glint = 0.;
+      if (wave > 0.45 && coast > 1. && sheen > 0.3 && r.x < 0.14 * sheen && r.y < min(tx * 0.5, 0.07))
+        glint = (0.09 + 0.24 * step(0.92, sheen)) * (1. - 0.35 * wide);
+
+      float fw = max(0.1, tx * 0.8);
+      vec3 foam = vec3(0.64, 0.87, 0.9);
+      float tide = sin(dot(q, vec2(1.4, -1.1)) + t * 1.1);
+      if (abs(coast - 0.49 - 0.21 * swell - 0.1 * tide) < fw && tide > -0.3) sea = mix(sea, foam, 0.55);
+      if (abs(coast) < fw) sea = mix(sea, foam, 0.72);
       for (int i = 0; i < ${WAKES.length}; i++) {
-        vec2 wr = q - uWake[i].xy, wf = uWake[i].zw;
+        vec2 wr = vW - uWake[i].xy, wf = uWake[i].zw;
         float wa = -dot(wr, wf), ws = abs(wf.x * wr.y - wf.y * wr.x);
-        if (wa > 0. && wa < 5. && (abs(ws - 0.15 - 0.3 * wa) < 0.5 * fw || (wa < 1.2 && ws < 0.3)) && hash(c + float(i)) > wa / 5.) sea = vec3(0.9, 0.97, 1.);
+        if (wa > 0. && wa < 5. && (abs(ws - 0.15 - 0.3 * wa) < fw || (wa < 1.2 && ws < 0.3))) sea = mix(sea, foam, 1. - wa / 5.);
       }
       for (int i = 0; i < 2; i++) {
         float k = uSplash[i].z;
-        if (k >= 0. && k <= 1. && abs(length(q - uSplash[i].xy) - 0.25 - 1.6 * k) < 0.5 * fw && hash(c + 7.) > k) sea = vec3(0.9, 0.97, 1.);
+        if (k >= 0. && k <= 1. && abs(length(vW - uSplash[i].xy) - 0.25 - 1.6 * k) < fw) sea = mix(sea, foam, 1. - k);
       }
-      diffuseColor.rgb = sea;`);
+      diffuseColor.rgb = sea;`)
+    .replace('#include <opaque_fragment>', `
+      // Keep warm sunset colours on the glints and cool twilight in the wave bands.
+      outgoingLight += uSkyHorizon * glint + uSkyZenith * uLamp * (0.009 + depth * 0.009);
+      #include <opaque_fragment>
+      // The opaque colour target has spare alpha. Break reflections into moving pixel rows.
+      float row = floor(dot(vW, along) * 4.);
+      gl_FragColor.a = 1. - smoothstep(0.05, 0.7, coast) * (0.5 + 0.48 * sin(row * 2.4 + warp * 0.3 + t * 0.7));`);
 };
 mat.customProgramCacheKey = () => `${SHORE} ${WAKES.length} ${mat.onBeforeCompile}`;
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mat);

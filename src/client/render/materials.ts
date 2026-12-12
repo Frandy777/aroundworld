@@ -120,6 +120,8 @@ void RE_Direct_Toon(
   inout ReflectedLight reflectedLight
 ) {
   float band = getGradientBand( geometryNormal, directLight.direction );
+  // Deepen the midtones without dimming the sunlit tops or losing colour on the sides.
+  band *= mix(0.6, 1.0, band);
   vec3 tone = mix( uShadowTint, uHighlightTint, band );
   reflectedLight.directDiffuse += ( band * tone ) * directLight.color * BRDF_Lambert( material.diffuseColor );
 
@@ -195,7 +197,7 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     )
     .replace(
       '#include <opaque_fragment>',
-      'if ( uFlat >= 0.0 ) outgoingLight = diffuseColor.rgb * mix( 1.0, uFlat, uLamp );\n#include <opaque_fragment>',
+      'if ( uFlat >= 0.0 ) outgoingLight = diffuseColor.rgb * mix( 1.0, uFlat, uLamp ) * uSkyK;\n#include <opaque_fragment>',
     );
 }
 
@@ -230,7 +232,7 @@ export function createSurfaceMaterial(meta: AwMaterialMeta, params: SurfaceMater
   const mat = new THREE.MeshToonMaterial({
     color,
     gradientMap: getRampTexture(spec.ramp),
-    map: params.map,
+    map: params.map ?? null,
     ...(params.emissiveMap
       ? {
           emissive: meta.tint?.channel === 'owner' && meta.emission
