@@ -17,4 +17,4 @@ export const FOOT = POS.map((p) => [p.x, p.z, SZ / 2, SZ / 2]);
 const M = 0.25;
 export const LOT = { x: 1.6, z: 1.0 };
 export const PAD = { x: 1.6, z: 1.225, w: 2.5, d: 3.25, h: 0.3 };
-export const CARD = { w: 3.0, d: 2.25, x: M + 1.5 - SZ / 2, z: M + 1.125 - SZ / 2 };
+export const PLATE = { x: M + 1.5 - SZ / 2, z: M + 1.125 - SZ / 2 };

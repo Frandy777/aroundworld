@@ -5,6 +5,7 @@ import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '.
 import { ACTOR_GLBS, hydrateActors } from '../actors';
 import { SCENERY_GLBS, hydrateScenery } from '../scenery';
 import { GLOBE_GLB, hydrateWorld } from '../world';
+import { LABEL_GLBS } from '../labels';
 import { CITY_GLBS } from './city';
 import { MISSILE_GLB } from './missile';
 import { TERRAIN_GLBS } from './terrain';
@@ -20,7 +21,7 @@ export const defOf = (t: Tile) => MODELS[t.id] ?? MODELS[t.kind];
 export const modelKey = (t: Tile) => defOf(t)?.key;
 
 export function allGlbUrls(): string[] {
-  const urls: string[] = [...ACTOR_GLBS, ...SCENERY_GLBS, GLOBE_GLB, ...CITY_GLBS, ...TERRAIN_GLBS, MISSILE_GLB];
+  const urls: string[] = [...ACTOR_GLBS, ...SCENERY_GLBS, GLOBE_GLB, ...CITY_GLBS, ...LABEL_GLBS, ...TERRAIN_GLBS, MISSILE_GLB];
   for (const d of Object.values(MODELS)) if (d.glb) urls.push(d.glb);
   return urls;
 }
@@ -91,6 +92,7 @@ if (import.meta.hot) {
       if (url === GLOBE_GLB) { hydrateWorld(); return; }
       const keys = Object.values(MODELS).filter((d) => d.glb === url).map((d) => d.key);
       if (CITY_GLBS.includes(url)) keys.push('__city__');
+      if (LABEL_GLBS.includes(url)) keys.push('__labels__');
       if (TERRAIN_GLBS.includes(url)) keys.push('__terrain__');
       if (keys.length) onModelChange(keys);
     });

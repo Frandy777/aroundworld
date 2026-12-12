@@ -1,13 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, controls, lod, lodMap, pixelTexture, dirtyShadow, pxUnit, fitZoom, ELEV, DENSITY, artH } from './scene';
+import { scene, camera, controls, dirtyShadow, pxUnit, DENSITY, artH } from './scene';
 import { createSurfaceMaterial } from './materials';
-import { mortgageHex } from './tinting';
-import { TILES, type Tile } from '../../shared/data';
-import { canvas, codePixels } from './art';
-import { CARD_SIZE, codeOf, drawCard } from './labels';
-import { CARD, LOT, PAD, POS, S, TOP } from './layout';
-import { bake, freeBaked, memo } from './builder';
+import { TILES } from '../../shared/data';
+import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
+import { LOT, PAD, PLATE, POS, S, TOP } from './layout';
+import { bake, freeBaked } from './builder';
 import {
   buildLevels,
   buildLotPad,
@@ -26,15 +23,6 @@ import {
 } from './models';
 import { MISSILE_NAME } from './models/missile';
 
-const THROUGH = { card: 0.18, ink: 0.31 };
-const MORTGAGE_WHITE = mortgageHex(0xffffff);
-
-const cardTex = (t: Tile, L: number) => pixelTexture(canvas(...CARD_SIZE[L], (g) => drawCard(g, t, L)));
-const CARD_GEO = new THREE.PlaneGeometry(CARD.w, CARD.d).rotateX(-Math.PI / 2);
-const codeGeo = memo((code: string) => mergeGeometries(codePixels(code).map(([x, y]) => new THREE.BoxGeometry().translate(x - 5, 0.5, y - 2))));
-const inkMat = memo((fg: number, dim: boolean) =>
-  createSurfaceMaterial({ version: 1, id: 'paint', backlit: THROUGH.ink }, { color: dim ? mortgageHex(fg) : fg, name: 'card_ink' }),
-);
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], ARM = 30 / DENSITY, BAR = 6 / DENSITY;
 const BRACKET_Y = PAD.h + BAR / 2;
 const BRACKET = new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0, 0).lineTo(ARM, 0).lineTo(ARM, BAR).lineTo(BAR, BAR).lineTo(BAR, ARM).lineTo(0, ARM), { depth: BAR, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, BAR, 0);
@@ -59,15 +47,9 @@ export function createBoard() {
     terrain.position.y = TOP;
     if (buildTerrain(terrain, t)) bake(terrain);
 
-    const [code, fg] = codeOf(t), letters = new THREE.Mesh(codeGeo(code), inkMat(fg, false));
+    const plate = new THREE.Group(), letters = new THREE.Group();
+    plate.position.set(PLATE.x, TOP, PLATE.z);
     letters.userData.noNormal = true;
-    const card = new THREE.Mesh(
-      CARD_GEO,
-      lodMap(createSurfaceMaterial({ version: 1, id: 'paint', backlit: THROUGH.card }, { color: 0xffffff, name: 'tile_card' }), (L) => cardTex(t, L)),
-    );
-    card.receiveShadow = true;
-    card.position.set(CARD.x, TOP + 0.03, CARD.z);
-    letters.position.copy(card.position);
 
     const pad = t.type === 'public' ? null : new THREE.Group();
     if (pad) {
@@ -82,12 +64,12 @@ export function createBoard() {
     const rocket = props.getObjectByName(MISSILE_NAME) as THREE.Group | undefined;
     if (rocket) bake(rocket);
 
-    g.add(terrain, card, letters, props, bld);
+    g.add(terrain, plate, letters, props, bld);
     if (pad) g.add(pad);
     root.add(g);
     if (pad) { sign(bld); bake(bld); }
     return {
-      g, terrain, card, letters, props, rocket, pad, bld,
+      g, terrain, plate, letters, props, rocket, pad, bld,
       key: '', ownerColor: null as number | null, mortgaged: false, pop: 1, redo: () => {},
     };
   });
@@ -127,8 +109,7 @@ export function createBoard() {
     if (o.pad) updateLotPadState(o.pad, o.ownerColor, o.mortgaged);
     freeBaked(o.bld);
     o.bld.clear();
-    o.card.material.color.setHex(o.mortgaged ? MORTGAGE_WHITE : 0xffffff);
-    o.letters.material = inkMat(codeOf(t)[1], o.mortgaged);
+    updateLabel(o, t);
     modelOwner(t, o.ownerColor, o.mortgaged, o.props);
     if (!st) {
       if (opts?.sign !== false) sign(o.bld);
@@ -156,6 +137,8 @@ export function createBoard() {
     dirtyShadow();
   };
   setModelHandler((keys) => {
+    const labelsChanged = keys.includes('__labels__');
+    if (labelsChanged) hydrateLabels(tiles);
     const cityChanged = keys.includes('__city__');
     const terrainChanged = keys.includes('__terrain__');
     tiles.forEach((o, i) => {
@@ -163,9 +146,10 @@ export function createBoard() {
       if (keys.includes(modelKey(TILES[i]) ?? '')) rebuild(i);
       else if (cityChanged && TILES[i].type === 'city') o.redo();
     });
-    if (terrainChanged) dirtyShadow();
+    if (terrainChanged || labelsChanged) dirtyShadow();
   });
   void preloadModels().then(() => {
+    hydrateLabels(tiles);
     tiles.forEach((o, i) => {
       hydrateTerrain(i);
       if (defOf(TILES[i])?.glb) rebuild(i);
@@ -207,19 +191,8 @@ export function createBoard() {
       return g.localToWorld(new THREE.Vector3(LOT.x, TOP + PAD.h + 0.35, LOT.z));
     },
     labels() {
-      const u = Math.min(2 * pxUnit(fitZoom), CARD.w / 11), p = pxUnit(), s = Math.sin(ELEV), c = Math.cos(ELEV);
-      // At grazing angles tall glyph sides fill the pixel gaps between strokes.
-      const h = lod.n ? u / 2 * Math.min(1, Math.cos(controls.getPolarAngle()) / s) ** 2 : u / 25;
-      const odd = (n: number) => 2 * Math.round((n - 1) / 2) + 1, w = odd(CARD.w / p), d = odd((CARD.d * s) / p);
-      tiles.forEach((o) => {
-        const { x, y, z } = o.g.position, g = (y + TOP + 0.03) * c;
-        const mx = (Math.floor((x + CARD.x) / p) + 0.5) * p, my = (Math.floor((g - (z + CARD.z) * s) / p) + 0.5) * p;
-        o.card.scale.set((w * p) / CARD.w, 1, (d * p) / (s * CARD.d));
-        o.card.position.set(mx - x, TOP + 0.03, (g - my) / s - z);
-        o.letters.visible = p <= 1.01 * u;
-        o.letters.scale.set(u, h, u / s);
-        o.letters.position.set(mx - x, TOP + 0.03, (g + h * c - my) / s - z);
-      });
+      const visible = pxUnit() <= LETTER_UNIT;
+      for (const o of tiles) o.letters.visible = visible;
     },
     hover(i: number) { if (hov >= 0 && hov !== sel) tiles[hov].g.userData.lift = 0; hov = i; if (i >= 0) tiles[i].g.userData.lift = Math.max(tiles[i].g.userData.lift, 0.3); },
     select(i: number) {

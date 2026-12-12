@@ -1,0 +1,22 @@
+{
+	"meta": {"format_version":"5.0","model_format":"free","box_uv":false},
+	"name": "plate-standard",
+	"resolution": {"width":64,"height":64},
+	"elements": [
+		{"name":"Rim","type":"cube","uuid":"f9f72146-852a-53dc-a38e-921ec620948a","box_uv":false,"from":[-24,0,-16],"to":[24,1,16],"origin":[0,0.5,0],"faces":{"up":{"uv":[0,2,48,34],"texture":0},"down":{"uv":[0,2,48,34],"texture":null},"east":{"uv":[0,42,32,43],"texture":0},"west":{"uv":[0,42,32,43],"texture":0},"north":{"uv":[0,42,48,43],"texture":0},"south":{"uv":[0,42,48,43],"texture":0}}},
+		{"name":"Upper rail","type":"cube","uuid":"748b2b75-d1c2-5f12-ad87-d2f622b89926","box_uv":false,"from":[-22,0,-18],"to":[22,1,-16],"origin":[0,0.5,-17],"faces":{"up":{"uv":[2,0,46,2],"texture":0},"down":{"uv":[2,0,46,2],"texture":null},"east":{"uv":[0,42,2,43],"texture":0},"west":{"uv":[0,42,2,43],"texture":0},"north":{"uv":[0,42,44,43],"texture":0},"south":{"uv":[0,42,44,43],"texture":null}}},
+		{"name":"Lower rail","type":"cube","uuid":"b5e2a99b-32a0-50c7-ad65-6208b8d7f892","box_uv":false,"from":[-22,0,16],"to":[22,1,18],"origin":[0,0.5,17],"faces":{"up":{"uv":[2,34,46,36],"texture":0},"down":{"uv":[2,34,46,36],"texture":null},"east":{"uv":[0,42,2,43],"texture":0},"west":{"uv":[0,42,2,43],"texture":0},"north":{"uv":[0,42,44,43],"texture":null},"south":{"uv":[0,42,44,43],"texture":0}}},
+		{"name":"Enamel panel","type":"cube","uuid":"4d2162b3-9077-5ec8-aaf3-07bbf7d81c71","box_uv":false,"from":[-22,1,-16],"to":[22,1.5,16],"origin":[0,1.25,0],"faces":{"up":{"uv":[2,2,46,34],"texture":0},"down":{"uv":[2,2,46,34],"texture":null},"east":{"uv":[0,42,32,42.5],"texture":0},"west":{"uv":[0,42,32,42.5],"texture":0},"north":{"uv":[0,42,44,42.5],"texture":0},"south":{"uv":[0,42,44,42.5],"texture":0}}}
+	],
+	"groups": [
+		{"name":"Plaque","origin":[0,0,0],"uuid":"0cf82ef6-a5dd-5d75-ac25-57171d7bdfad"},
+		{"name":"fx_ink","origin":[0,1.5,0],"uuid":"49fd82eb-88dd-53bd-a7c2-87e0fa100c2a"}
+	],
+	"outliner": [
+		{"uuid":"0cf82ef6-a5dd-5d75-ac25-57171d7bdfad","isOpen":false,"children":["f9f72146-852a-53dc-a38e-921ec620948a","748b2b75-d1c2-5f12-ad87-d2f622b89926","b5e2a99b-32a0-50c7-ad65-6208b8d7f892","4d2162b3-9077-5ec8-aaf3-07bbf7d81c71"]},
+		{"uuid":"49fd82eb-88dd-53bd-a7c2-87e0fa100c2a","isOpen":false,"children":[]}
+	],
+	"textures": [
+		{"name":"Enamel face.png","id":"0","uuid":"dff53b85-4a8f-5636-ad93-edb55a00957a","width":64,"height":64,"uv_width":64,"uv_height":64,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA8UlEQVR42u2asQ3EIAxFszwbsAcVG7BCdqCAhgU4uYh0ujaYs8VD+nFH8OOlcq4QwvSclNKrXLKJ17Xi7G4ByO0tN+C+bxfJOesBkFVKmWOM2Xs3U+VMslprugDkRRJLzUt9zqUOwNrN/1Z1AJabl4oBGIABGIABGKAMoNZqtqoDsNz8tk8AAzAAAzAAAzAAAzAAAzAAAzAAA04z4HswYqn5bYORZzRm7ea3jcbkBdajBkA29pLlAN5u9I8sA3D0LzLy8GrAigDgeAAxxnlyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA5+QBSXI+uvLtKoAAAAABJRU5ErkJggg==","aw_material":{"id":"paint","tint":{"channel":"accent","tone":"main"},"backlit":0.095}}
+	]
+}

@@ -29,60 +29,6 @@ export const svg = (rows: string[], cls = '', pal: Pal = PAL, z = 1) => {
 const uri = (s: string) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 export const paint = (g: CanvasRenderingContext2D, rows: string[], x0: number, y0: number, pal: Pal = PAL) =>
   tones(rows, pal).forEach((r, y) => r.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x0 + x, y0 + y, 1, 1); } }));
-const ctx2d = () => {
-  const store: Record<PropertyKey, unknown> = {};
-  const px = new Proxy(store, {
-    get: (o, p) => (o[p] ??= p === 'measureText' ? () => ({ width: 0 }) : p === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => px),
-    set: (o, p, v) => ((o[p] = v), true),
-  });
-  return px as unknown as CanvasRenderingContext2D;
-};
-export const canvas = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
-  const c = (typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h })
-    : { width: w, height: h, getContext: ctx2d }) as HTMLCanvasElement;
-  draw(c.getContext('2d')!, w, h);
-  return c;
-};
-
-export type Fill = (c: string, x: number, y: number, w: number, h: number) => void;
-export const filler = (g: CanvasRenderingContext2D): Fill => (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-
-const TINY: Record<string, string> = {
-  A: '.#./#.#/###/#.#/#.#', B: '##./#.#/##./#.#/##.', C: '.##/#../#../#../.##', D: '##./#.#/#.#/#.#/##.', E: '###/#../##./#../###',
-  F: '###/#../##./#../#..', G: '.##/#../#.#/#.#/.##', H: '#.#/#.#/###/#.#/#.#', I: '###/.#./.#./.#./###', J: '..#/..#/..#/#.#/.#.',
-  K: '#.#/#.#/##./#.#/#.#', L: '#../#../#../#../###', M: '#...#/##.##/#.#.#/#...#/#...#', N: '#..#/##.#/#.##/#..#/#..#', O: '.#./#.#/#.#/#.#/.#.',
-  P: '##./#.#/##./#../#..', Q: '.#./#.#/#.#/##./.##', R: '##./#.#/##./#.#/#.#', S: '.##/#../.#./..#/##.', T: '###/.#./.#./.#./.#.',
-  U: '#.#/#.#/#.#/#.#/###', V: '#.#/#.#/#.#/#.#/.#.', W: '#...#/#...#/#.#.#/##.##/#...#', X: '#.#/#.#/.#./#.#/#.#', Y: '#.#/#.#/.#./.#./.#.',
-  Z: '###/..#/.#./#../###',
-  0: '###/#.#/#.#/#.#/###', 1: '.#./##./.#./.#./###', 2: '##./..#/.#./#../###', 3: '##./..#/.##/..#/##.', 4: '#.#/#.#/###/..#/..#',
-  5: '###/#../##./..#/##.', 6: '.##/#../###/#.#/###', 7: '###/..#/.#./.#./.#.', 8: '###/#.#/###/#.#/###', 9: '###/#.#/###/..#/##.',
-  $: '.#./.##/##./.#./.##/##.|.#.', ',': '#|#', '.': '#', "'": '#/#/././.', '-': '###/./.',
-  '♠': '...#.../..###../.#####./#######/#######/#######/...#.../..###..', '♥': '.##.##./#######/#######/#######/#######/.#####./..###../...#...',
-  '♦': '...#.../..###../.#####./#######/#######/.#####./..###../...#...', '★': '...#.../..###../#######/.#####./..###../.##.##./.#...#.',
-  '⊕': '..###../.#.#.#./#..#..#/#######/#..#..#/.#.#.#./..###..', '🔒': '..###../..#.#../..#.#../#######/###.###/###.###/#######',
-};
-interface Glyph { px: [number, number][]; wide: number; adv: number }
-const glyphs: Record<string, Glyph> = {};
-const tiny = (ch: string): Glyph => {
-  const [base, mark] = ch.normalize('NFD'), [top = '', low = ''] = (TINY[base] ?? '').split('|'), px: [number, number][] = [];
-  top.split('/').reverse().forEach((r, j) => [...r].forEach((c, x) => c === '#' && px.push([x, -1 - j])));
-  low.split('/').forEach((r, j) => [...r].forEach((c, x) => c === '#' && px.push([x, j])));
-  const wide = Math.max(0, ...px.map(([x]) => x + 1));
-  if (mark) px.push([2, -6]);
-  return { px, wide, adv: wide ? wide + 1 : 2 };
-};
-const glyph = (ch: string) => (glyphs[ch] ??= tiny(ch));
-export const inkWidth = (str: string) => [...str].reduce((x, ch, k, all) => x + glyph(ch)[k < all.length - 1 ? 'adv' : 'wide'], 0);
-export const inkHeight = (str: string) => Math.max(...[...str].flatMap((ch) => glyph(ch).px.map(([, j]) => -j)));
-export function ink(g: CanvasRenderingContext2D, str: string, x: number, y: number, s = 1) {
-  for (const ch of str) { const o = glyph(ch); for (const [i, j] of o.px) g.fillRect(x + i * s, y + j * s, s, s); x += o.adv * s; }
-}
-const THIN: Record<string, string> = { M: '#.#/###/###/#.#/#.#', N: '###/#.#/#.#/#.#/#.#', W: '#.#/#.#/###/###/#.#' };
-export function codePixels(code: string) {
-  const px: [number, number][] = [], x0 = 6 - 2 * code.length;
-  [...code].forEach((ch, k) => (THIN[ch] ?? TINY[ch]).split('/').forEach((r, y) => [...r].forEach((c, x) => c === '#' && px.push([x0 + 4 * k + x, y]))));
-  return px;
-}
 
 const frame = (T: number, [top, right, bottom, left]: [string, string, string, string]) => {
   const N = 2 * T + 2, R = T + 0.1;

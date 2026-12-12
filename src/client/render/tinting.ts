@@ -32,10 +32,6 @@ export function applySelectedTone(target: THREE.Color): THREE.Color {
   return target;
 }
 
-export function mortgageHex(hex: number): number {
-  return applyMortgageTone(tmpColor.setHex(hex)).getHex();
-}
-
 // Perceptually normalized color tinting so pale colors (yellow/lime) and deep colors (teal/brown)
 // stay faithful to each tile's canonical color while keeping top deck and side walls cohesive.
 export function resolveRegionColor(

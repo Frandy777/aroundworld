@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TEXEL_DENSITY } from '../../shared/materials';
 import { SURFACE_UNIFORMS } from './materials';
-import { configurePixelTexture, isSharedTexture } from './textures';
+import { isSharedTexture } from './textures';
 import { OUTLINE_GLSL } from './art';
 import { sky, updateSky } from './sky';
 
@@ -11,26 +11,6 @@ export const BOARD_K = 2;
 export const DENSITY = TEXEL_DENSITY;
 
 export const lod = { n: -1 };
-const later: (() => void)[] = [];
-const idle = (f: (d?: IdleDeadline) => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 16));
-function drain(d?: IdleDeadline) {
-  if (renderer) for (const end = performance.now() + (d?.timeRemaining() ?? 8); later.length && performance.now() < end;) later.shift()!();
-  if (later.length) idle(drain);
-}
-export const lodMap = <M extends THREE.Material & { map: THREE.Texture | null }>(mat: M, make: (L: number) => THREE.Texture, slot: 'map' | 'emissiveMap' = 'map'): M => {
-  const maps = (mat.userData.maps ??= []) as THREE.Texture[], was = mat.onBeforeRender;
-  const mine = <T extends THREE.Texture>(t: T) => (maps.push(t), t);
-  const drawn: THREE.Texture[] = [], get = (L: number) => (drawn[L] ??= mine(make(L)));
-  mat.onBeforeRender = (...a) => {
-    was.apply(mat, a);
-    if (lod.n >= 0) Object.assign(mat, { [slot]: get(lod.n) });
-  };
-  if (typeof document !== 'undefined') {
-    if (!later.length) idle(drain);
-    for (const L of [0, 1, 2]) later.push(() => renderer.initTexture(get(L)));
-  }
-  return mat;
-};
 
 const PX = 1;
 const VIEW_H = 50;
@@ -50,9 +30,6 @@ export const dirtyShadow = () => { if (renderer) renderer.shadowMap.needsUpdate 
 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14213d);
-
-export const pixelTexture = (src: HTMLCanvasElement, repeat?: number) =>
-  configurePixelTexture(new THREE.CanvasTexture(src), { repeat });
 
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
 export const ELEV = THREE.MathUtils.degToRad(52);
@@ -488,7 +465,7 @@ function disposeTree(root: THREE.Object3D) {
     if (!(o instanceof THREE.Mesh)) return;
     o.geometry.dispose();
     for (const m of [o.material].flat()) {
-      for (const v of [...Object.values(m), ...(m.userData.maps ?? [])]) {
+      for (const v of Object.values(m)) {
         if (v instanceof THREE.Texture && !isSharedTexture(v)) v.dispose();
       }
     }
@@ -511,7 +488,6 @@ export function initScene() {
     controls.disconnect();
     finishTweens();
     goal = null;
-    later.length = 0;
     disposeTree(scene);
     scene.clear();
     for (const o of [rt, normRt, normalMat, post.geometry, post.material, sun.shadow]) o.dispose();

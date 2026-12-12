@@ -1,9 +1,16 @@
-import { filler, hex, lum, outline, shade, type Fill } from './art';
-import type { InvestmentTileKind, Tile, TileId } from '../../shared/data';
+import * as THREE from 'three';
+import { TILES, type InvestmentTileKind, type Tile, type TileId } from '../../shared/data';
+import { TEXEL_DENSITY } from '../../shared/materials';
+import { lum } from './art';
+import { bake, freeBaked, memo } from './builder';
+import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
 
-type Ctx = CanvasRenderingContext2D;
-
-export const CARD_SIZE: [number, number][] = [[12, 9], [24, 18], [48, 36]];
+const ALPHABET = '/models/labels/alphabet.glb';
+const STANDARD = '/models/labels/plate-standard.glb';
+const SPECIAL = '/models/labels/plate-special.glb';
+export const LABEL_GLBS = [ALPHABET, STANDARD, SPECIAL];
+export const LETTER_UNIT = 3.5 / TEXEL_DENSITY;
+const LETTER_ADVANCE = 4 * LETTER_UNIT;
 
 const CODE: Record<TileId, string> = {
   'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
@@ -17,8 +24,6 @@ const CODE: Record<TileId, string> = {
   'saudi-aramco': 'ARA', 'dubai': 'DXB', 'strait-of-hormuz': 'HRZ', 'tehran': 'THR', 'islamabad': 'ISB', 'new-delhi': 'DEL', 'mumbai': 'BOM',
 };
 const ACCENT: Record<InvestmentTileKind, number> = { 'transport-company': 0x4da3ff, 'construction-company': 0xf0a020, 'military-base': 0x6a8a4a, chokepoint: 0xe0524e, 'oil-company': 0x4a4f6e, 'media-organization': 0xd9423e, 'prison-island': 0x2fa84f };
-const GOLD = ['#fff6b0', '#ffd23f', '#b36a14'];
-const cardColor = (t: Tile) => (t.type === 'investment' ? ACCENT[t.kind] : t.color);
 const rgbScale = (c: number, k: number) => [16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k)) << s), 0);
 const toHsv = (c: number): [number, number, number] => {
   const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
@@ -31,8 +36,8 @@ const fromHsv = (hue: number, s: number, v: number) => {
   return (ch(5) << 16) | (ch(3) << 8) | ch(1);
 };
 // Gently deepen bright nameplates so lighter tone-on-tone letters stay clearly legible across every tile.
-const cardSurface = (t: Tile) => {
-  const col = cardColor(t);
+const plateColor = (t: Tile) => {
+  const col = t.type === 'investment' ? ACCENT[t.kind] : t.color;
   if (t.type === 'public') return rgbScale(col, 0.72);
   const l = lum(col);
   if (l <= 0.58) return col;
@@ -48,33 +53,49 @@ const lightInk = (surface: number) => {
   const lift = 0.68 + 0.16 * k, satKeep = 0.42 - 0.14 * k;
   return fromHsv(hue, sat * satKeep, Math.min(0.98, val + (1 - val) * lift));
 };
-export const codeOf = (t: Tile): [string, number] => [CODE[t.id], lightInk(cardSurface(t))];
-const rim = (surface: string, L: number) => outline(surface) + (L < 2 ? '80' : '');
-const edge = (fill: Fill, w: number, h: number, L: number, ring: string) => {
-  if (L) {
-    fill('rgba(255,255,255,.45)', 1, 1, w - 2, 1); fill('rgba(255,255,255,.45)', 1, 1, 1, h - 2);
-    fill('rgba(0,0,0,.25)', 1, h - 2, w - 2, 1); fill('rgba(0,0,0,.25)', w - 2, 1, 1, h - 2);
-  }
-  for (const [x, y, bw, bh] of [[0, 0, w, 1], [0, h - 1, w, 1], [0, 1, 1, h - 2], [w - 1, 1, 1, h - 2]]) fill(ring, x, y, bw, bh);
-};
 
-export function drawCard(g: Ctx, t: Tile, L: number) {
-  const [W, H] = CARD_SIZE[L], fill = filler(g);
-  const pub = t.type === 'public', sp = t.type === 'special-city', col = cardColor(t), surf = cardSurface(t);
-  const [hi, lo] = pub ? [shade(col, 0.9), shade(col, 0.5)] : [shade(surf, 1.3, 14), shade(surf, 0.62)], surface = hex(surf);
+interface LabelPlot {
+  plate: THREE.Group;
+  letters: THREE.Group;
+  mortgaged: boolean;
+}
 
-  fill(surface, 0, 0, W, H);
-  if (L === 2) {
-    fill(hi, 0, 0, W, 2); fill(lo, 0, H - 2, W, 2);
-    for (let y = 13; y < H - 2; y++) for (let x = y & 1; x < W; x += 2) fill('rgba(255,255,255,.08)', x, y, 1, 1);
-  } else {
-    fill(hi, 0, 1, W, 1); fill(lo, 0, H - 2, W, 1);
-  }
+export function updateLabel({ plate, letters, mortgaged }: LabelPlot, t: Tile) {
+  const surface = plateColor(t);
+  applyGlbState(plate, { accentColor: surface, mortgaged });
+  applyGlbState(letters, { accentColor: lightInk(surface), mortgaged });
+}
 
-  if (sp && L) {
-    const th = L === 2 ? 2 : 1;
-    for (const [x, y, w, h] of [[1, 1, W - 2, th], [1, H - 1 - th, W - 2, th], [1, 1, th, H - 2], [W - 1 - th, 1, th, H - 2]]) fill(GOLD[1], x, y, w, h);
-    fill(GOLD[0], 1, 1, W - 2, 1); fill(GOLD[2], 1, H - 2, W - 2, 1);
-  }
-  edge(fill, W, H, L, sp && !L ? GOLD[1] : rim(surface, L));
+export function hydrateLabels(plots: LabelPlot[]) {
+  const alphabet = getGlb(ALPHABET);
+  // Cache only for this atlas revision so hot reloads pick up edited strokes.
+  const word = memo((code: string) => {
+    const group = new THREE.Group();
+    for (const [i, ch] of [...code].entries()) {
+      const glyph = alphabet?.base.getObjectByName(ch)?.clone();
+      if (!glyph) continue;
+      // Each keep_ pivot is the glyph's centre, independent of its place on the Blockbench sheet.
+      glyph.name = '';
+      glyph.position.set((i - (code.length - 1) / 2) * LETTER_ADVANCE, 0, 0);
+      group.add(glyph);
+    }
+    bake(group);
+    // Sub-pixel strokes can leave stray shadows when hidden at board zoom.
+    for (const mesh of group.children) mesh.castShadow = false;
+    return group;
+  });
+
+  plots.forEach((plot, i) => {
+    const t = TILES[i], { plate, letters } = plot;
+    const asset = getGlb(t.type === 'special-city' ? SPECIAL : STANDARD);
+    if (!asset) return;
+    plate.clear().add(instantiateGlb(asset));
+    freeBaked(letters);
+    letters.clear();
+    if (asset.fx.ink && alphabet) {
+      letters.position.copy(plate.position).add(asset.fx.ink);
+      letters.add(word(CODE[t.id]).clone());
+    }
+    updateLabel(plot, t);
+  });
 }
