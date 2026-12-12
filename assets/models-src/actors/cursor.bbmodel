@@ -1,0 +1,24 @@
+{
+	"meta": {"format_version":"5.0","model_format":"free","box_uv":false},
+	"name": "cursor",
+	"resolution": {"width":16,"height":16},
+	"elements": [
+		{"name":"Northwest rail","type":"cube","uuid":"68d2eaeb-2283-48eb-84e9-bc4954fbda6f","box_uv":false,"from":[-48,3,-48],"to":[-18,9,-42],"origin":[-33,6,-45],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Northwest return","type":"cube","uuid":"9ef55397-434c-46e6-94ea-8f15d815855e","box_uv":false,"from":[-48,3,-42],"to":[-42,9,-18],"origin":[-45,6,-30],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":null},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Southwest rail","type":"cube","uuid":"89f02c57-c013-497a-9d74-4574eed19b77","box_uv":false,"from":[-48,3,42],"to":[-18,9,48],"origin":[-33,6,45],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Southwest return","type":"cube","uuid":"ec0da933-19d5-4e46-9be4-d1e148674f2f","box_uv":false,"from":[-48,3,18],"to":[-42,9,42],"origin":[-45,6,30],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":null},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Northeast rail","type":"cube","uuid":"e39964de-e3f1-4891-80d6-e984b12495ca","box_uv":false,"from":[18,3,-48],"to":[48,9,-42],"origin":[33,6,-45],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Northeast return","type":"cube","uuid":"aa6e49b8-4fb1-4143-8d1b-d10dfaefa5f4","box_uv":false,"from":[42,3,-42],"to":[48,9,-18],"origin":[45,6,-30],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":null},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Southeast rail","type":"cube","uuid":"1c0e55e0-5aec-449c-a826-4a92364fe11b","box_uv":false,"from":[18,3,42],"to":[48,9,48],"origin":[33,6,45],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Southeast return","type":"cube","uuid":"80744646-456a-411e-84e2-1d8d8925133b","box_uv":false,"from":[42,3,18],"to":[48,9,42],"origin":[45,6,30],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":null},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}}
+	],
+	"groups": [
+		{"name":"Tile corners","origin":[0,0,0],"uuid":"96b24f5d-c971-4f52-81e3-71a591975dc1"}
+	],
+	"outliner": [
+		{"uuid":"96b24f5d-c971-4f52-81e3-71a591975dc1","isOpen":true,"children":["68d2eaeb-2283-48eb-84e9-bc4954fbda6f","9ef55397-434c-46e6-94ea-8f15d815855e","89f02c57-c013-497a-9d74-4574eed19b77","ec0da933-19d5-4e46-9be4-d1e148674f2f","e39964de-e3f1-4891-80d6-e984b12495ca","aa6e49b8-4fb1-4143-8d1b-d10dfaefa5f4","1c0e55e0-5aec-449c-a826-4a92364fe11b","80744646-456a-411e-84e2-1d8d8925133b"]}
+	],
+	"textures": [
+		{"name":"cursor.png","id":"0","uuid":"e3d02f48-42e6-40d5-b6bf-c9a23645b4e0","width":16,"height":16,"uv_width":16,"uv_height":16,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFklEQVR4nGP4TyFgGDVg1IBRA4aLAQBdePwur/3haQAAAABJRU5ErkJggg==","aw_material":{"id":"paint","tint":{"channel":"accent"}}}
+	]
+}

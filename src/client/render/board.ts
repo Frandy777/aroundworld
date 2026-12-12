@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { scene, camera, controls, dirtyShadow, pxUnit, DENSITY, artH } from './scene';
-import { createSurfaceMaterial } from './materials';
+import { scene, camera, controls, dirtyShadow, pxUnit, artH } from './scene';
+import { hoverCursor, selCursor } from './actors';
 import { TILES } from '../../shared/data';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
-import { LOT, PAD, PLATE, POS, S, TOP } from './layout';
+import { LOT, PAD, PLATE, POS, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import {
   buildLevels,
@@ -23,20 +23,9 @@ import {
 } from './models';
 import { MISSILE_NAME } from './models/missile';
 
-const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], ARM = 30 / DENSITY, BAR = 6 / DENSITY;
-const BRACKET_Y = PAD.h + BAR / 2;
-const BRACKET = new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0, 0).lineTo(ARM, 0).lineTo(ARM, BAR).lineTo(BAR, BAR).lineTo(BAR, ARM).lineTo(0, ARM), { depth: BAR, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, BAR, 0);
-
 export function createBoard() {
   const root = new THREE.Group();
   scene.add(root);
-  const cursor = (color: number) => {
-    const g = new THREE.Group();
-    const m = createSurfaceMaterial({ version: 1, id: 'paint' }, { color, name: 'cursor' });
-    CORNERS.forEach((_, k) => { const b = new THREE.Mesh(BRACKET, m); b.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][k]; g.add(b); });
-    g.visible = false; scene.add(g); return g;
-  };
-  const hoverCursor = cursor(0xffffff), selCursor = cursor(0xffe066);
 
   const tiles = TILES.map((t) => {
     const g = new THREE.Group();
@@ -173,8 +162,7 @@ export function createBoard() {
   const place = (r: THREE.Group, i: number, hop: number) => {
     r.visible = i >= 0;
     if (i < 0) return;
-    r.position.set(POS[i].x, tiles[i].g.position.y + TOP + BRACKET_Y + hop, POS[i].z);
-    r.children.forEach((b, k) => b.position.set((CORNERS[k][0] * S) / 2, 0, (CORNERS[k][1] * S) / 2));
+    r.position.set(POS[i].x, tiles[i].g.position.y + TOP + PAD.h + hop, POS[i].z);
   };
   return {
     terrains: tiles.map((o) => o.terrain), setOwner, rebuild, isolate,

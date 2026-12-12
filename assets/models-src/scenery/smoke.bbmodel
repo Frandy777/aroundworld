@@ -1,0 +1,22 @@
+{
+	"meta": {"format_version":"5.0","model_format":"free","box_uv":false},
+	"name": "smoke",
+	"resolution": {"width":16,"height":16},
+	"elements": [
+		{"name":"Core","type":"cube","uuid":"d2e4d6ea-2619-43c6-9fb3-e9280ad0dda8","box_uv":false,"from":[-6,-6,-6],"to":[6,6,6],"origin":[0,0,0],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"East curl","type":"cube","uuid":"74a11dd8-a13d-4f5b-ac98-a52ead1339ca","box_uv":false,"from":[2,-6,-2],"to":[10,2,6],"origin":[6,-2,2],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"West curl","type":"cube","uuid":"0a27fa8a-8202-4361-8deb-e880793db773","box_uv":false,"from":[-10,-3,-7],"to":[-2,5,1],"origin":[-6,1,-3],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Crown","type":"cube","uuid":"7eb720e3-714f-4381-95be-d61d494b4524","box_uv":false,"from":[-3,2,-7],"to":[5,10,1],"origin":[1,6,-3],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Lower wisp","type":"cube","uuid":"bf642fbf-87e9-48ca-b5e3-0f518e396fe8","box_uv":false,"from":[-6,-8,1],"to":[2,0,9],"origin":[-2,-4,5],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}},
+		{"name":"Upper wisp","type":"cube","uuid":"9df9c3dc-29cd-4a12-a1c5-7ea6573e6eaf","box_uv":false,"from":[0,0,1],"to":[7,7,8],"origin":[3.5,3.5,4.5],"faces":{"up":{"uv":[0,0,16,16],"texture":0},"down":{"uv":[0,0,16,16],"texture":0},"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,16,16],"texture":0},"west":{"uv":[0,0,16,16],"texture":0}}}
+	],
+	"groups": [
+		{"name":"Volcanic puff","origin":[0,0,0],"uuid":"2e73dc2e-6a99-4648-a1cf-b8165835bb9e"}
+	],
+	"outliner": [
+		{"uuid":"2e73dc2e-6a99-4648-a1cf-b8165835bb9e","isOpen":true,"children":["d2e4d6ea-2619-43c6-9fb3-e9280ad0dda8","74a11dd8-a13d-4f5b-ac98-a52ead1339ca","0a27fa8a-8202-4361-8deb-e880793db773","7eb720e3-714f-4381-95be-d61d494b4524","bf642fbf-87e9-48ca-b5e3-0f518e396fe8","9df9c3dc-29cd-4a12-a1c5-7ea6573e6eaf"]}
+	],
+	"textures": [
+		{"name":"smoke.png","id":"0","uuid":"f2cd094c-e9c6-4c27-a0c4-95ad6af42873","width":16,"height":16,"uv_width":16,"uv_height":16,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFklEQVR4nGP4TyFgGDVg1IBRA4aLAQBdePwur/3haQAAAABJRU5ErkJggg==","aw_material":{"id":"paint","alpha":"blend","flat":1}}
+	]
+}

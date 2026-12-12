@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { sky } from './sky';
@@ -21,8 +20,9 @@ const CARGO_GLB = '/models/scenery/cargo.glb';
 const TRAWLER_GLB = '/models/scenery/trawler.glb';
 const SLOOP_GLB = '/models/scenery/sloop.glb';
 const DOLPHIN_GLB = '/models/scenery/dolphin.glb';
+const SMOKE_GLB = '/models/scenery/smoke.glb';
 
-export const SCENERY_GLBS = [...ISLAND_GLBS, CARGO_GLB, TRAWLER_GLB, SLOOP_GLB, DOLPHIN_GLB];
+export const SCENERY_GLBS = [...ISLAND_GLBS, CARGO_GLB, TRAWLER_GLB, SLOOP_GLB, DOLPHIN_GLB, SMOKE_GLB];
 
 const isles = new THREE.Group();
 let sails: THREE.Object3D | null = null;
@@ -62,9 +62,8 @@ const from = new THREE.Vector2(), to = new THREE.Vector2();
 let age = 99, wait = 5;
 
 const [vx, vz] = ISLETS[4];
-const PUFF = mergeGeometries([[0, 0, 0, 0.5], [0.3, -0.12, 0.1, 0.34], [-0.28, 0.1, -0.12, 0.36], [0.08, 0.3, -0.22, 0.3], [-0.1, -0.2, 0.3, 0.3], [0.2, 0.18, 0.28, 0.26]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
 const GREY = [0xa9a6bd, 0x948fab, 0xb8b6ca, 0x827e99, 0xa9a6bd, 0x9d9ab2].map((c) => new THREE.Color(c)), HOT = new THREE.Color(0xff8a3a);
-const smoke = GREY.map(() => new THREE.Mesh(PUFF, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
+const smoke = GREY.map(() => ({ g: new THREE.Group(), material: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }) }));
 
 function fillMoving(g: THREE.Group, url: string, accent?: number) {
   freeBaked(g);
@@ -92,20 +91,27 @@ export function hydrateScenery() {
   sails = isles.getObjectByName('sails') ?? null;
   fleet.forEach((b) => fillMoving(b.g, b.url, b.accent));
   fillMoving(dolphin, DOLPHIN_GLB);
+  const puff = getGlb(SMOKE_GLB);
+  for (const { g, material } of smoke) {
+    g.clear();
+    if (!puff) continue;
+    g.add(instantiateGlb(puff));
+    g.traverse((o) => { if (o instanceof THREE.Mesh) o.material = material; });
+  }
 }
 
-export const scenery = new THREE.Group().add(isles, ...smoke, dolphin, ...fleet.map((b) => b.g));
+export const scenery = new THREE.Group().add(isles, ...smoke.map((s) => s.g), dolphin, ...fleet.map((b) => b.g));
 
 export function updateScenery(t: number, dt: number) {
   if (sails) sails.rotation.z = t * 0.5;
   const dim = THREE.MathUtils.mapLinear(sky.lampK, 0.12, 1, 1, 0.3);
-  smoke.forEach((g, i) => {
+  smoke.forEach(({ g, material }, i) => {
     const p = (t * 0.2 + i / smoke.length) % 1;
     g.position.set(vx + 1.6 * p, 3.6 + 4.8 * p, vz);
     g.rotation.y = i + t * 0.3;
     g.scale.setScalar((0.6 + 1.2 * p) * Math.min(1, 5 * p, 5 * (1 - p)));
-    g.material.color.copy(GREY[i]).multiplyScalar(dim).lerp(HOT, 1 - THREE.MathUtils.smoothstep(p, 0, 0.35));
-    g.material.opacity = 0.85 * Math.min(1, 6 * p) * (1 - p);
+    material.color.copy(GREY[i]).multiplyScalar(dim).lerp(HOT, 1 - THREE.MathUtils.smoothstep(p, 0, 0.35));
+    material.opacity = 0.85 * Math.min(1, 6 * p) * (1 - p);
   });
   fleet.forEach((b, i) => {
     b.s += b.v * dt;
