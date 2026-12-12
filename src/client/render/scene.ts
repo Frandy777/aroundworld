@@ -136,8 +136,11 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
       vec4 surface = texture2D(tc, v);
       vec3 base = surface.rgb;
       float night = smoothstep(0.12, 1., uLamp);
+      vec4 lighting = night > 0. ? texture2D(irradiance, v) : vec4(0.);
+      // Alpha holds the RGB sum of direct emission. Add that share after outlining so ink cannot widen the strip.
+      vec3 core = lighting.rgb * min(1., lighting.a / max(0.0001, dot(lighting.rgb, vec3(1.))));
       if (night > 0. && surface.a >= 1.) {
-        vec3 light = texture2D(irradiance, v).rgb;
+        vec3 light = lighting.rgb - core;
         float peak = max(base.r, max(base.g, base.b));
         // Recover some of the surface colour lost to blue ambient light without relighting lamp cores.
         vec3 bounce = 0.04 + sqrt(max(base, 0.) * vec3(1.8, 1.45, 1.));
@@ -223,6 +226,7 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
         shaded += glow * 0.55;
       }
       if (night > 0.) {
+        shaded += core * night;
         // Compress broad signs more than pin lights so lettering survives at board scale.
         vec3 halo = texture2D(bloom, v).rgb;
         float peak = max(halo.r, max(halo.g, halo.b));
