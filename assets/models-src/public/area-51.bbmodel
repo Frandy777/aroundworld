@@ -69,7 +69,13 @@
 						43.2,
 						40
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "area_51_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -146,7 +152,13 @@
 						69.85,
 						14
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "area_51_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -12371,7 +12383,13 @@
 					}
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": {
+				"id": "foliage",
+				"emission": {
+					"mode": "night"
+				},
+				"emissive_texture": "area_51_spill"
+			}
 		},
 		{
 			"name": "Fenceline timber",
@@ -29890,6 +29908,22 @@
 					"strength": 1.35
 				}
 			}
+		},
+		{
+			"name": "area_51_spill.png",
+			"id": "8",
+			"uuid": "d8347b4e-b97a-587f-bcfa-6c407f7fdc4d",
+			"width": 128,
+			"height": 64,
+			"uv_width": 128,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAADD0lEQVR42u2cz2sTQRTHc5AaJODaWElAm6JGahSMP6kIoVARKSIiGDwpeCkKxatQCj14EXrwoAdFPHnSg2dP/mlr39i3vGx2t+tqwpj5HD6Hbee1kO9n3uzOTlur1WoxBA0fAgIAAsDfM7ew4Gj0zifo1xBgihw6Uo8bp1pxdG4pbt3sxyfXVuKle6vx2eHdEeRr8j0ZI2OlRmqrBK+Bz68OxrAyIMAUqDcjF+bx/vJI+MtPH4xgJZCxUiO1VcKXoFuPHiYsvtgYuVYRPJQgHAGsBOkuUEUACdMGL6H3Xu/E/Q/vEuTayiDjPZNgtsKPGof3qMfR/hJgJbAi6LWGL2NdjdTu/YyyM1+DtcH33r9NsCLoWM86wWwJcKl7IqHTjhIJZJ3PQsOXsbb2oN9j276GPxL81y9jIqgEuhwgwAR4sn7RcX/QjQeXF12Y0f6SoDeGesPnrpu/g5fxWiuUnf3S3m34EnwaK4EuBx51gdkSYPvZLcfm8FoiQqd9NHk6sEir1/BlvNYKZdd+O/s18Bs/fyRYCdJdAAEmwO7LtQQJUiRwXSBjXRcxpEvIGBlra8u2//Tst+FbCWwX8GwZmC0BPm2tO6wAEnKRADr7tVYoI4Bt/1mzP68LSF3QAszNHytk2gLYDqC1dIAJB984czqXfyXDJLd8uQeoELwNuXn9ai5pEXwUgKeACuHbkNt3bueSJYJvErAPUDF8DbnzeJiLFcFXCdgJ/MPw08F3n2/kYkXwXQLeBRQIkBW+hnxh61UmRRL4fD/A28CM8K0AWeFf2X0zhhUhSwJfnwo4D1Aw+9Ph28BXPn90FEnguwCcCCopgA1fg09zkAQcPfNcgKLwVQAb+OD7N0eeBAgwQwKkZ7+GnycBAgQmgJUAARAAAVgCEICbQATgMRAB2Aj6LzaCECDQrWAECPhlEAIE/DoYAQI+EIIAgR8JQ4CAD4UiQODHwhHA4z8MAf5BBCAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgAPABIAAgACAAIAAgACAAIAAgAATBL3/Z61a40f1sAAAAAElFTkSuQmCC",
+			"use_as_default": false
 		}
 	],
 	"animations": [

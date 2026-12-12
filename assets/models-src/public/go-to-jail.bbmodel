@@ -74,7 +74,13 @@
 						2,
 						39,
 						28
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "go_to_jail_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -1079,7 +1085,13 @@
 						51.8,
 						126.05,
 						60.2
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "go_to_jail_spill"
+					}
 				},
 				"up": {
 					"texture": 0,
@@ -8091,7 +8103,13 @@
 						51.8,
 						126.05,
 						60.2
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "go_to_jail_spill"
+					}
 				},
 				"south": {
 					"texture": 0,
@@ -10074,7 +10092,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAY0lEQVR42mNkYGD4z0ABYGKgEFBsAAsyp2b5FYaXL18y6OnpMbx8+ZLh5cuXDLMLnDHEWyJ1sLvg379/GBibOE4vkGMAI6WxgBIGpQvOYoTBonIvDPHuBONB5IWBT0ijgIEBAGq/fXWEQbHKAAAAAElFTkSuQmCC"
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAc0lEQVQ4y2NgYGD4TyEeTAac2lT/f8v8wv8PjvbC2djEcRpwckPd/81zC/7fO9wDZ2MTx2nA8XW1/zfOzv9/91AXnI1NnHZhcGRN9f91M3P/39rfCWdjE8dpwKFVVf/XTM/5f2NfO5yNTXwQpwNyDRjpAADM4hWYzQ+X6gAAAABJRU5ErkJggg=="
 		},
 		{
 			"name": "police_beacon_neon.png",
@@ -10098,6 +10116,22 @@
 					"strength": 1.35
 				}
 			}
+		},
+		{
+			"name": "go_to_jail_spill.png",
+			"id": "4",
+			"uuid": "006ae5b6-caed-54a7-b95c-564fe28113b6",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB20lEQVR42u3ZL0sEQRjA4W0GQds1DYJJbQbReOUwGAwiRuGwCibrVYvVYDZZBT+AxWwR/C4ns/AO696IQYuzT3jC3LZ5f/v3mqZp5gyaTRAAAkAACAABIAAEgAAQAAJAAAgAASAABhzAyvLSFzZuAAGkQa+NVltbG6MsfhNCpQHE4NOw93fWW5O9zSx+ixiEUFEA/eGngZ+Mt+fTo90srZN0TASVBdAdfgz+6uxgQYTQjcBm/vMA4uyPMz+GP5uOF3QjiNuBq0AFAZTO/jTw28vDLCLoXwUEUNEV4KcAXAHcAtrj8VbgQbCit4D+baD0IOghsOLvAKXXwIih+wroW0DFXwK/+xjU/Qhk+P4MQgAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAD8pffHi6y0FkDl3h7Os9JaAJV7vT/NSmsBIICavdwdZ7H+eL5uCWAAnm4mWVrH8GMtAASAALABArAJAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAC/8Akz4mI4QLuQGAAAAABJRU5ErkJggg==",
+			"use_as_default": false
 		}
 	],
 	"animations": [

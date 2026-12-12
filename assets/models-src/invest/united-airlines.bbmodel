@@ -55,7 +55,13 @@
             41,
             37
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "united_airlines_spill"
+          }
         },
         "down": {
           "uv": [
@@ -23073,11 +23079,28 @@
       "name": "united-airlines_night_emissive.png",
       "id": "3",
       "uuid": "7c91611f-66d1-5993-abfb-0258e77bcc30",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAyUlEQVR42u3XsQ3CMBAFUBtlEHoGyQ5IWYGOVVgApFRpKFiBBRiAAShpkRkB6SSMhd+vEzl6+r7Y+fYoJVXM5nn6+ExeT9W+Z5U6DwAAAPrOEH3xssyxv8CoAf/RgGjm81UDmmpAdC/vx1ewAWZA3zNguztoQEvJKaXQbbDcj7EFK970NADAj4ZgazX/CkBrJzpbAACAuucADQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGg8b5XCGTtLsxNiAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABYUlEQVR42u3WwSsEYRyH8fkb/AFSajflIjcHSWRqkxarsWUPy2UPThxEOQklNxetXHDQXjfaA7ubgzYpLkpKzsJdDq/6amqaxNrVMNNzePq9NTOH36epGeu6tGqC7PZ07dssywouAJpcKL+SULVC1ti97Zrec3lvSvkBtpd71Pl+wpzsDCkAwghQPciot5tFkx7u1PSeXy7mlR+gsmur18uMeT6bVKEEOMo76qk2Z1J2h6b3/FCeVX6Aw40+dVccM1eFERUqgPUFRyUH4yqX7jaxthZN73km1aXc+yPzBjQLUNwaUI9Vx9wfj6tQAvy0zaWPkv2tKjcRN9OjMeVeAyBIgEYXqeeH5rPcJb8KgCgDBLocAHXV2IMAAABAmJb8fYB/8xkDAAAA/gQgQgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARLN3MS73IQinLJ8AAAAASUVORK5CYII=",
       "width": 64,
       "height": 64,
       "uv_width": 64,
       "uv_height": 64,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
+    },
+    {
+      "name": "united_airlines_spill.png",
+      "id": "4",
+      "uuid": "80ce26f6-778c-5576-b15a-00d58e502412",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACR0lEQVR42u3ZwUrcUBSA4VlYUYtaBwa0IgNiCwpVCqK4aHHhQhcudKmiu27qE/gChb5FnzRyA2e4hkyYlpIQ/RY/5F7jLHK+mcRxMBgMCr3pXAQABIAAEAACQAAIgNpWFucaczFfGYAY7OZwoWx3c7nsaGftRbEf5wHRcwDVoachn+2Pyq6ON2qLnweIHIOL3CMAMfx88DHkh9Ot4vFiu7b0sxxDDgGCngCYNvx88E/Xn2urQoCg5wCahv/rdu9FTQgA6PEnQAAIBLMAiPPT7/oEeEW3gKbbQP7Odwvo+UPg6vv54tuX9bJpD4J11T0Axuuk16x7/ab9fG1ILQFIF/3yZFw83XwtS8fxiVDdjz/7qvvxjq/ux1Bn3c/XhtQigLuzT8XvH8dl6TgGVN2PL39mPf9v9/O1IbV4C9jfHk4GkI672s/XhtTyN4Hxrux6f9p58t9AASAABIAAEAACQAAIAAEgAASA/hHA0minGO2dl6XjrvbztSG1BODd0rD4eHhTHNz/KUvHaa+L/XxtSC0CGH//Obnw6TgG1PZ+vjakFm8BH8ZHkwGk467287UheQgUAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAA5CIAIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABID+Y88ErcKfEGlbNAAAAABJRU5ErkJggg==",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
       "use_as_default": false,
       "visible": true,
       "render_mode": "normal",

@@ -152,7 +152,13 @@
 						1.9,
 						122,
 						8.1
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "start_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -6956,7 +6962,13 @@
 						67.32,
 						26,
 						78.68
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "start_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -9981,6 +9993,22 @@
 			"aw_material": {
 				"id": "concrete"
 			}
+		},
+		{
+			"name": "start_spill.png",
+			"id": "1",
+			"uuid": "302815e6-f331-5adf-b94e-f6be10809bd5",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB1UlEQVR42u3dIU4DQRSA4XW4mgYFjiCKw5A6TINBcYH2Agg0FsENOAN34HBL3pLXDKtnmG74xB9QO8m8b2dpETsMwzDqX2cTABAAatP1xepX69VZ8zVjjfm6AHTq8e5y3O+upp/RdnPeDEIOPtbI9XJtADr1drg99vJ0cxxIbQQ5/Bx6rFWuDUCnPp634+fr/VT8HsMoEdR81OTwY435ugB0Kgbw9f4wlcPIkyCO6hqnQFwjrpV3fg6/XBeATuUQSgB5CrQAUN795doACAABIAAEgAAQAAJAAMgmACAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAdQHQ+nWmNvrEAbR+obGNXgCAVq80B2ABAGJQte7++SkQ17bRJw4g7taawy8R1DxV1AhAi+H/xbVVCUDt43/+GLDR/gbQUj4F1PoY6FOAL4J8EQQAAB4BHgH+GSQABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAAaCfvgElmTXp1XBiFgAAAABJRU5ErkJggg==",
+			"use_as_default": false
 		}
 	]
 }

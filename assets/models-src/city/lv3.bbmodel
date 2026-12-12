@@ -1086,7 +1086,13 @@
             11.025,
             37,
             24.975
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -5274,7 +5280,13 @@
             90.15,
             45.85,
             90.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -5352,7 +5364,13 @@
             90.15,
             45.85,
             90.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -5742,7 +5760,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -5898,7 +5923,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6054,7 +6086,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6210,7 +6249,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6366,7 +6412,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6522,7 +6575,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6678,7 +6738,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6834,7 +6901,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -6990,7 +7064,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -7146,7 +7227,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -7302,7 +7390,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -7458,7 +7553,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -7848,7 +7950,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8004,7 +8113,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8160,7 +8276,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8316,7 +8439,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8472,7 +8602,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8628,7 +8765,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8784,7 +8928,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -8940,7 +9091,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -9252,7 +9410,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -9408,7 +9573,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -9564,7 +9736,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -9720,7 +9899,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -9876,7 +10062,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10032,7 +10225,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10188,7 +10388,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10344,7 +10551,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10500,7 +10714,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10656,7 +10877,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10812,7 +11040,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -10968,7 +11203,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -11358,7 +11600,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -11514,7 +11763,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -11670,7 +11926,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -11826,7 +12089,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -11982,7 +12252,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -12138,7 +12415,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -12294,7 +12578,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -12450,7 +12741,14 @@
             103.15,
             31.85,
             103.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night",
+              "gate": "owner"
+            },
+            "emissive_texture": "lv3_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -14459,7 +14757,23 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAACACAYAAABqZmsaAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABwUlEQVR42u3ZTUsCURQG4PlL7aJN0Ae1iAozqNxkVvSxKCEph1oo1SIii6jIcBHWpk1I0DaINkG7lv2L/sDNe+CtWTiXYznkyLt44Z47XnlQPEcdz/M8888h4Ke4Lk6b+6O0JOzAc2XVvN/lJGGPqe7OmFppTtI04LW6JnEBPl/2JS7A221WEj/AhZ+UuACPp/MSF+Bye1LCTwEBBLQcEGkn1AIia0QExAbAWUAAAZ0LWEr2mGyqV2JrrFE3yuZsnykuD0u0Z5yA4JNhjToMcLaVkGjPtO9bYFvn09WKxNZYo24U+yvqo5aXaM8Q0N6A0saYxNZYow4D3OylJNoz7IQEEKCehtph1OwAU09DTDlMOs001JyJzzREi0Wb1bRizRkC2hsQnGSYcph0mmmoOcNOSAABBDgBfmbgO669zn0FyvV2/HCckWAPdVn3v9/fAAfrI3LzyiZ4M8vGXoscUKh/HTv3JyTYQ13Qf8/7PWBnYdCc5MYl2ENtr0UOyKf7zWF2VII91PZa5ICpoS6zmOiWYA+1vcZOSAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEtDpfqZCw4JVxJjgAAAAASUVORK5CYII="
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAACACAYAAABqZmsaAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACR0lEQVR42u3Vy0tbQRQG8PxTBVduKkirSEWUKyolYoOK1keL1UiwMajgi4ia4kVoxeeibYQqClppsShY1FZBDT5ARRDBheBCV6fMgWNdOJcJeDGGb/HBPTNzwo97yRyPx+OhBw4A/4vFrjTaHS2k9YEX2obYXBNdbH6gk+UO7ZmVT8V0NOunrc+v4wP87s+k4y8ltD1kaRsOF9voevcjna/3as9sTJTT2Y9mOpiqiw+wFE6ng4mXtDGYo23YW2imyy2bTle6tWdWh1/RyVyAYtGa+AAzwRR+/epTaH88+oZfv/oUujMLfXn8+tWnwL8AAADuHbD8tZF2vrdydGfGW7JpOmxxXAFcxWyOE+DvmI+TfIBfY2/p8k+Yozsz0umltaifk5yAmcFKjhPADhVwcA8AAMDjApTlp1Kt9ylH1fIs9V2p96VTqDqLY9rjCLj9Y/IstQ4QeZ/PMe1J3E+grs6fI7UcVcuz1HdlMlJK+/MhjmkPAIkNCDfmclQtz1LrAKNdxRzTHtyEAABgPA1Nh1G8A8x4GsqUk0lnMg1Neh7PNJQrVq5Zk6vYpAeAxAbcnmQy5WTSmUxDkx7chAAAAIAjwF/2/CZOa8n7BuyWIvpmV3BkTWq15zqg/V0ODXV4ObImtdpzHRCsyqJIsIAja1KrPdcBgYoM6glYHFmTWu25DmgofUadDbkcWZNa7bkOsDKfkM9K5cia1GoPNyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHDf+QccdclX3pjSUQAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "lv3_spill.png",
+      "id": "6",
+      "uuid": "d774d8d6-c79e-5666-ba2a-dcabbb51e657",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACTUlEQVR42u3ZPUscYRSG4e1SGDZWxiIJJGLjR2DBQkwXSRALQQULsVEQUgQS2DqNlmks8hPyPyc8LxyLiWtho7NexQ3OzDtbzLlmdhZHo9Go07PORQBAAAgAASAABIAAEAACQAD0Gy+86N4uvep2Nt91e9ur3eXBVjc9/fRf2Z/jWZf1Oc/FnhMA6x+W2nBPdjfasK8ud1s3P/dv/87+HM+6rAdgDgHU3V/DrwpAPQUA8AQA4Dm8A9TgvQPM+a+APoLc6Rl4VXe+4c8pgJfjxVsEebxn0P2yv4af9S70wAFkiK/fvO8+bn9uraxN2nYGXBiq2pfjWVfnZBuGAQLI0DLIna9H3eH5tPXl+KJtZ6h3nZP9OZ51dU628zkQDAxADTND/PbrT+vsx3Xbzp3dH2i2sz/Hs67OKQSz0OiJAshdmzs5w5z+/tu6b6B9MHVOzs/n5PNc+IEByEDrbn4IgHpq1NeACz+wd4A80uv7vB7/s77T++8MtT7n3/WVoQH8Cqg3+gw11S+BWcMsBFlX59QvBxfdv4MFgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAC5CAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAiAx+z70cTgPAEEgAAQAAJAAAgAASAABIAAEAB66gAOtpYNwBNAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAHpg/wDPSWieTp+fSgAAAABJRU5ErkJggg==",
+      "use_as_default": false
     }
   ]
 }

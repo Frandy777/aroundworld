@@ -210,7 +210,13 @@
             83,
             43.25
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "maersk_spill"
+          }
         },
         "down": {
           "uv": [
@@ -11382,7 +11388,7 @@
       "name": "maersk_night_emissive.png",
       "id": "2",
       "uuid": "b1d309fe-a472-5157-855b-098ea26474ce",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAApklEQVR42u3YsQ3CMBQE0O8oEi3TpGfVNDR0qVHKTBE6ejYwG0DvezfC09lOrvXP3utP2vVWo2aq8AAAACA78/3x1AAAAILvgOXy1gAAAAAAiH0FtuOlAQAA5Kb92gRH3gI1AAAAAADKJqgBAOLvAJugIwAAAIDkV8Am6AgAiI5N0BEAAAAAgORP4XNbNQAAAAAAAKT+DVZV1wAAAAAAAAAAAIDAfAG/5xrNK53DrQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAA+UlEQVR42u3YIQpCQRCA4T2JUU9gMYqgYPIh8kSwmLyCgtWizSKIySMIBlEUg8kDWDyA4AFMI2/wteVt3/nDnybtl2bHPc9zCeWcizcA/o9cz2rafdeW06apAWAJ4LJtad/HUD63vmYKYL9qaO9rKq9DVzMBsJymktWpl7RxryKjpKzlMwAsABQFQMwAx0UioQCwAOBbhACwBODbBE0B+DZBEwCTQVWyfItQPgPAAkBRAFg9iUX9cAAAAAAAAAIHEQAAACD+zJ7CAAAAAAAACBxEAAAAAL7DAAAAAAAAAMBfAAAAAAAAAADizInxAAAAAAAAAAAAAGz2A2thlvzIw/d8AAAAAElFTkSuQmCC",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -11419,6 +11425,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "maersk_spill.png",
+      "id": "4",
+      "uuid": "e5b037e9-5b3e-55ba-bd13-56b55cef29b0",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAEACAYAAAB7+X6nAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACXElEQVR42u3ZMQ4BQRSA4W1UFDQi0YiIRoNCpVM4AL1KpecGruAKbkls8jaTXbUwvuJPNrab982wqyiK4qG/ziIAIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAALgk/U6rbLxoN0o7hl2hgBi6MtJt2wz75ft18PqOu4FBkPPBEA6/Bj6cTsqO++m1XVggCAzAOnwY+jXw6xRYEgRGPyPA4jdHzs/hn87LRoFgjgJnAKZAHi3+18Dv19WVSmA9BQAAADD9xUAwM8/BdRPgfoPwfjM7v+zx8A0j4GZvwmsQ6hn8F4FG74/gwSAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAANB39wQvyvFD43Y5qgAAAABJRU5ErkJggg==",
+      "width": 128,
+      "height": 256,
+      "uv_width": 128,
+      "uv_height": 256,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

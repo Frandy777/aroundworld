@@ -74,7 +74,13 @@
             2,
             39,
             30
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "news_agency_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -676,7 +682,13 @@
             17.775,
             191.9,
             30.225
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "news_agency_spill"
+          }
         },
         "west": {
           "texture": 0,
@@ -9004,7 +9016,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAAAe0lEQVR42mNkYGD4zzDwgHGgLGZiGOFgNACQOc83xjNcmOXB8O9EGQMDAwMKGxuAqUdnE6N2UAbAv3//4BiZjwtQonY0AAYJYBytBZDAg1URDCcnOzJ8P5jPwMDAgMLGBmDq0dnEqB3NAqNZYLQhNNoQGgWjYBSMgoEGAP7+msyYUU6EAAAAAElFTkSuQmCC"
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAA2UlEQVRYw+2UzQrCMBCE857+nZT6EIp6VdSrVSueRfxDfAAFa6GUXkRQLIXSPoEIIq4QEghk7wbcgYFvYNjDQMIYY2CAfyoagAYQzrw+hLsWfO4OzypjztZVCKcljdGuuC3ZyAHSUw+CbRPetzHPKmNOlxYEk6LGaFfclmzkAMmxC/6mAa/riGeVMScLC3ynoDHaFbcl0x9g4gDxoQPeqg7Pi82zypjjeQW8YV5jtCtuSzZygGjfBndRg8d5wLPKmKNZGVw7pzHaFbcl0xOgAWgAYwYgkUj/qy9hAQelsDGTHwAAAABJRU5ErkJggg=="
     },
     {
       "name": "news_broadcast_neon.png",
@@ -9067,6 +9079,22 @@
       "wrap_mode": "clamp",
       "saved": false,
       "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAA6klEQVR42u2YzQnCMBiG34gDCLqB4AbePLmFHruNS3jUIYQu0A2q3UDBDeKlOSREEvNHMe9zSwmBfu/zJWkFAIn/RbgmzFA5LAALUBDZNZBdQwOmxLxE6rFcXk8AwHG5mn4Bvr3w0PZY7zdBa6oXz1EItkAupYe2T658DhNogDPx91V/cL9FJxzb8ylNoAHeM8fkS5Jz96cBvgaIxcF6CrjO9BR7RM7kaUDoPUBsz9r4cdppY2WGacgvRriST2lG8quwWSDflrFtfiVagi0Qu4BK1kzeZkTolyGPwYwI8K9w3bAAIIQQQqrlA8edVVPAUYWIAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "news_agency_spill.png",
+      "id": "6",
+      "uuid": "5b7b74c6-f662-5014-bf16-f2502fc0b934",
+      "width": 256,
+      "height": 64,
+      "uv_width": 256,
+      "uv_height": 64,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAABACAYAAAD1Xam+AAAACXBIWXMAAAPoAAAD6AG1e1JrAAACFUlEQVR42u3avWoUYRiG4S0EIxgxEglJEPEHRYtsI6ZIoYIEUoWkDURbQexsLGytrK08EE/Ag8lJjD4L75dhE3UWDVN4FRfs/PAlZHnvmd3JZDKZdMB/yx8BBAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAA4EKcfHvdnLfNbw5eu3JpZvPGUlP75s+9fvXyGX+zHvwL378cNedt84vBz3A+2lzunt5fOSP7a3gz6LfXlrvpvdWZZ9ON9jr7c3yR9bwhCMCIAcgQ1qC+3LrZHWyvd6+e32qynf01uBnyDP3+zp3uePdhk+3sz/FF1hMBBGCkAPSHvwb17d7dmQ+HD9rrGtyclyHPwL873Oo+Hj9psp39Ob7IeiLARQTgT/sE4KfchteVuoY1gxqfjh631zW0OS9X+hr+z292mopAji+yXn5+fg9vDAIwUgD6V+sa1tIf2IPt06t/hv7r+xdNtusuIOcNW29dAGDMAOQWfPAVezosADlv6B1AfSHojYERvgOY/xjQ/9xeg3p6u7466CNAzhu23oqnATD2U4B+BHJbPq+GtR7/1ROADHypJwH1OHDIeoYf/CcgIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAPgDgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAA4/sBb9Kzt+xzTo0AAAAASUVORK5CYII=",
+      "use_as_default": false
     }
   ]
 }

@@ -230,7 +230,13 @@
             8,
             165,
             14
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "stock_exchange_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -308,7 +314,13 @@
             43,
             143.9,
             49
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "stock_exchange_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -386,7 +398,13 @@
             43,
             160.8,
             49
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "stock_exchange_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -914,7 +932,13 @@
             48.9,
             186.825,
             59.1
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "stock_exchange_spill"
+          }
         },
         "west": {
           "texture": 0,
@@ -6599,7 +6623,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAjUlEQVR42mNkYGD4z0B/wAhjMDEMMBhcDniwLoPh5PRAOBsXIEUdITUoDvj37x/Dv3//4GxcgBR1hNSgOOD///8M////h7Pp4QDGQZULbq1IYjg80RvOxgVuLk9kODTBC87Gp46QmgFPAwzQKPjPwMDw//rS+P8H+jzgbGQ5KuNBmgYGArCQ4+pRMKwAAAhpim6Ge+15AAAAAElFTkSuQmCC"
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAtElEQVRIx+2USwrCMBiEc0xfK19nUFG3FXWriO4V6wsPoNIHWnqCqmjpScbdgJA/W4tkIPBBPoZZhCilFH5wvmIH8CILx4iPfbJUkO2aiBcVsskTHP2ANBghOvTIUnG6aSCal8kmT3D0A97+ELd9lywVv9w6rrMS2eQJTk7fwPMyQLjtkKWCx6qGYFokmzzB0Q+4nx34bpssFSfLKrxJgWzyBEc/IDk58NYtsv2I8jbA5j/zAdQkuN9nLk05AAAAAElFTkSuQmCC"
     },
     {
       "name": "exchange_market_neon.png",
@@ -6639,6 +6663,22 @@
       "wrap_mode": "clamp",
       "saved": false,
       "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAABVElEQVR42u2ZvUoDQRSFz0afIJXvoGhpkTZgJ3bpTSsI6QMaC4uAIFjLVgYLQdKIYCVYCDaGFHmLPIFsimSLGbPODhuTTeb7mmVmd9ifuefMvbORpETgItrUF6swt2FDABAAEDLby7rR4d25JOnz7LY0L/+aDOf2H0V7OACEk90upAronzQkScfPj0b/R/JttGvRgdf4ZXDz8yZJ2q3sZDkAVQCQA8wleemZHZaCn8Zfhcb/h9JbW3WjHV88SJK6nRZVAOAAfln8+6jYExQd76H8VOl2e3B1P137Z0cC4K8krkRlXJa1Z018OtHx7PwgwAlnCQA/B3AlcU51VpvGEvKrvrq+NMpAH8Wn2NZu99tKR/k4ACyqDMyrYNcWcJ4NIHtNtxUdW9ejdBwAXAJWzq3gMvzM2W+frkrZbAVD4A7Ad8IBgAAAAgAAAAAAAAAAAADWjwlFaHEJADCRTwAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "stock_exchange_spill.png",
+      "id": "5",
+      "uuid": "36d3fe34-7cd6-5f5f-bb5a-c9c91f4d0607",
+      "width": 256,
+      "height": 64,
+      "uv_width": 256,
+      "uv_height": 64,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAABACAYAAAD1Xam+AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB5klEQVR42u3WoU4DQRRA0RoMDcGAqQFBQkBgKAZFbRMkBkOCIUEjMXwPgq/he4Y8kreZbGdTgqCwHHHEdmdWvGRuZzKZTArwbxkCCAAgAIAAAAIACAAgAIAAwFq7x4dltrgoB9dX5eh2+enk4WZFvot1sT72mZ8AMIIA7M1PuwjUIajlu1gX6wVAABiB7dl+F4EMQR2DPPR58PPwxz7zEwD+uK2d6edh7oegJQ9+iH3mJwCMNAR9Dr4A8E9CMMR8BAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQABAAQwABAAQAEABAAAABAAQAEABAAAABAAQAEAD+ptniohxcX5Wj22U5ebgpZ093TfEu1sTa2NP/Tusb5y+PndZ3zF8A2LC9+elKBOpDnM/14Y89XwlARmAoJOYvAGzY7vFhF4A8xHUI8jnfx9rYs+4m0Q9BKyTmLwD8ggDEP3p9E2jJf/7QCsDQTaK27haBAPDDtnamZXu2vxKCWn3wY23sGQpJ6zbRv0EMRQQBYAMByAhkCFryfa7vf6eOSD8g/Zjk98xfAAABAAQAvuH99b7TekYAGLG358tO6xkBQAAQAMYcgHW/IQCAAIAAGAIIACAAgAAAAgAIACAAwKh8ADL3crctqe+DAAAAAElFTkSuQmCC",
+      "use_as_default": false
     }
   ]
 }

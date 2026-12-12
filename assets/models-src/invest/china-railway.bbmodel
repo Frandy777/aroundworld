@@ -1679,7 +1679,13 @@
             39,
             113.9
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "china_railway_spill"
+          }
         },
         "down": {
           "uv": [
@@ -11941,7 +11947,7 @@
       "name": "china-railway_night_emissive.png",
       "id": "2",
       "uuid": "b634633a-a310-5884-9760-e878ccf572bc",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAwElEQVR42u3bsQ3CMBAF0DNKR0VPwRTZgZ4d01CBMgFITBHECkzgNLRYtPje79M8fTsXnVLq61zjh5TDKXrMJpIHAAAAAABkzjBd7hoAAEDiO2DcvTUAAAAAAAAASDoHXB9PDQAAIG9Kcy8wbL8/uD9qAAAAAAAA+PdRuPmO7ORV1wSwF3AHAMh9CdoLOAIAAAAAACDvHGAv4AgASJ3mXqDXfwQ0AAAAAAAAfEbh5TZrAAAAAAAAyPo1GBFVAxJnBcixG57oIfGfAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABHElEQVR42u3Yr4pCQRSA8fskRn0CyyYRQcGw+Ae5i2Ax+QoKVoO7zSKIySLWCzcsimIwCdZlwWQSfADTiAeNw735nC98adL8GJiZE/xtRi5NQRDoDIDXBqfDD+mwqErrWVkCwArAdl6R7seOdNt/SWYAluOC9B81pNPqU+IEWAGIJiXpugulc9yU1AP8DEL3rFbMSL1WTurWs9J7HQDtAEkBoBXg97vu0gSAdgDfUxgAKwC+l6AZAN9fgBNgBcD3F1AP0G/n3TPfU/i9DoB2gKQAsDgWd5fYGwAAAAAAAAAoB1B796cdigIAAAD6MzkKBwAAAAAAAAAAEoeiAAAAgP7MD0QAAAAAAACwDMBnCAAAAAAAAMMARjYJgK8HZmazC5d+Lh4AAAAASUVORK5CYII=",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -11978,6 +11984,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "china_railway_spill.png",
+      "id": "4",
+      "uuid": "e02e3af4-648b-5942-b557-d712b1eaa964",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAACACAYAAADktbcKAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABpUlEQVR42u3ZIQ7CMBSA4R4BSVAkCHAzS5AEQXAgEbvALoDAIjkDV+CMj7RJkchO7BNf0qyuzfsrllJKAcyWQwABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAEAAHAIIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgA8C8Am9Ui+u0ybsddjJeuyOv8bYo9lwMNA1CH8THs4zUeiryuQ9l6z+VAwwCc+vVvGN/3c1GHcoo9lwMNA1Bf4zyIn+e1yOv6KrfeczkgAIC/AIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgACAADgFm6gvZmjy7DpNfmgAAAABJRU5ErkJggg==",
+      "width": 256,
+      "height": 128,
+      "uv_width": 256,
+      "uv_height": 128,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

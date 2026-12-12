@@ -74,7 +74,13 @@
 						2,
 						39,
 						27
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -124,7 +130,13 @@
 						45,
 						60.05,
 						61
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"south": {
 					"texture": 0,
@@ -133,7 +145,13 @@
 						31,
 						34,
 						47
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"west": {
 					"texture": 0,
@@ -142,7 +160,13 @@
 						45,
 						60.05,
 						61
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"up": {
 					"texture": 0,
@@ -905,7 +929,13 @@
 						64.05,
 						116.75,
 						73.95
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"west": {
 					"texture": 0,
@@ -1932,7 +1962,13 @@
 						51.1,
 						11.75,
 						64.9
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -15783,7 +15819,13 @@
 						101.165,
 						19,
 						111.835
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "nightclub_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -16261,6 +16303,22 @@
 			"wrap_mode": "clamp",
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAAo0lEQVR42mNkYGD4zzDyACOMwcQwwsFoAIwGwGgAjGzAQg1D/j9tQS1ipWto7vCkt4jKa54w42gKGNAUcHPZErrH3r55J0bLALqnAOSYo1fs/S+9jVq+dKuO1gIDlgJIzXfUiL2jW7fRtDYaTQFDOfYorY1GUwC+FEBK7A1EW2K0FhgNgNEAoApgZBgdExzNAqMBMApGwSgYBaNgFIyCUTASAQDlaDCgAiiLKQAAAABJRU5ErkJggg=="
+		},
+		{
+			"name": "nightclub_spill.png",
+			"id": "4",
+			"uuid": "58065956-9919-5930-b202-7e8d7e1f18d3",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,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",
+			"use_as_default": false
 		}
 	]
 }

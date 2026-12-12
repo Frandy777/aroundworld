@@ -480,7 +480,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Grossmunster twin towers · block 2",
@@ -3367,7 +3372,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Grossmunster twin towers · tier 15",
@@ -13718,7 +13728,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Grossmunster twin towers · block 28",
@@ -16605,7 +16620,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Grossmunster twin towers · tier 41",
@@ -27119,7 +27139,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Grossmunster nave and crossing · block 1",
@@ -37613,7 +37638,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "St Peter clocks and roof dormers · pixel panel 13",
@@ -37698,7 +37728,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": {
+				"id": "stone",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "St Peter clocks and roof dormers · block 14",
@@ -42886,7 +42921,12 @@
 					"texture": 2
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": {
+				"id": "paint",
+				"emission": {
+					"gate": "owner"
+				}
+			}
 		},
 		{
 			"name": "Fraumunster copper spire · block 9",
@@ -46326,7 +46366,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABnElEQVR42u1aW67FIAjExvV0C117t9ANeb/86T1WUcEHQ2JOTHssjAOCSkQUtFt4rjDiu/RDDjIuAAAAAAAdCc/1+Vs7Zmy14ledufBc5M472d/eBX4ZW8OEY8WZb3nOAiA1WIvP9aT9Wx933uTOm6WfLwlab19r8TkJBrTo4XfwfTN5QAm9ucw8dmMAlyGeO9AIv5fMA5ZNhN7uUDsxywLQi40ohgAAALAt3pi9/zZGHSV2S1sDtISy6i4wWzWoCkBqy6rHVhaC4OwAlM66Ngtq2ff1/pLlMCcFzoG2FADReC4DvgDbngFbBcFaBpQkHOLH0L304h6tx/dT/zPPAPMxYCkXyNG5VtetY0CuoRpELYAdIbPiwABBBgROaZpZ112P7yIGAACjAOTqBvMMkEqFWWlsJr3tUj98jTvE+FxfCwCv5XfvpS72Y3mbqvOlb6T40cFJ2sDc+H6E0amdnu1rgdSlppEXr4Ydjs5y24wElq2pVoGS5VUFAKU8YP4YMGKpq44Bs98WRTEEAABAe1yiec8FwAAAAADk5Q/8MW58j65hNQAAAABJRU5ErkJggg=="
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADdElEQVR42u2aC1PaQBDH+Wb9PKWPwSeK77Z+B/uaTqlWW1srCKJVCBXR+lbEVmufn+Sa/yWXAczrIFxicszsXG4ZCPfL7t7ucrFYLEZEC6ndIX7cN2bxkgAkAAlArPwuPY4egK+Lg3Q8+jRMfm4+Iv/K03SO604siUngAfxRntBx590AuVybpCObe+FGLiH4B+B6Q3vS5/kxcrg0TH4VNTe4XJ/0LK64gOAfgLOVUWM8VN0AgvnV5ylPAqhLd+ADcJJJmerZj+eR8myvEQuqqtmz+RHHdzkt3oU7uAcAU4XZwlwb9cfLKRrFW/VOcp4bM8bt+X5ymh2hczbyBj27J+4JgOuNKfJXmTZ8tXEheI83eNXzGoBvhQl6XXydoPOtt32e5w+eAMDC8XTYk2NysTpuqneS/Y9DdKwuDFA3qKvfg3mFA4AbCJ7FAGxb2KNPM80mCv+F37IFuRVmMYBXUV2g9KZHiwHLqWgkQsf6QhE7NlXzP8tqu4Kigwh9HlCe1RZaTCdI/vk9Y87G0GeClXnN13PP4lTYNrj64n40XGD91UM6FtQFYxvMztxt0oceADPTVrMVXBpLABJAxAGYQhFGmvPlP4ALPV292d1Jhh8A0l2krT9a6vUDNQWu5UYt4YQGAAqW72sTRsLSWNejDmjVhwoAylVFTVEh6OBUF/qpfvf9IL3e/5Ckwro8ogDg/u00ZBx6F+YfQJGyNddHb4oantbu6hyL3lMXDx3moi3gJDNCeFvw6Gxt6w/RFQDU+lgkKrgvc71G7Y+SFmCQyuK9g6UhoQBYPKpx9CKu9KarnbXeUJbSPXSxEAQ9FvUR+FC/Mz3a26ItgLeLzPqaVv1N0xsh+CHQYSdAx6aUTjQFRuhwbWOOXQHAegc7eixwI6z1xuUCQU6E4Jpdt4CgAqjpflzPj3MD4IoBQbYA3l2Amb5i3Xm6PQDQTNWy1FR0i6G9xaSsBiUACUAC8PQ3SgCiT4g5/b3dAUwJQAKQAMz/lo8sAJtziOIB2B1y6hYAm+61P/8MtXHAoSMANidZugeAx8xbj7eZfK4jAIWXD4IJwEzfDQC+7AJWAOz0kQDg5POBA4CzPGZ6p3M9bWx1wQSw8jTOpQ/iLtARgF2L/juOuQU0D/C27MzOxD0FICATDHTnRQKQACSA6AC4VS8JQAKIMID/DwtL8LBEz3kAAAAASUVORK5CYII="
 		},
 		{
 			"name": "zurich_trans.png",

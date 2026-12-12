@@ -55,7 +55,13 @@
             91,
             38
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "oil_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -34941,11 +34947,28 @@
       "name": "oil_night_emissive.png",
       "id": "3",
       "uuid": "96012ce2-e098-5045-8b33-3e74b483b774",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAc0lEQVR42u3SQRHAMAwEsXPwlF8xlF/4OBz6dLQQNFu9v86P6nkzoZXLAwAAAICrqyTtAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAhA63/QV9Pu49wgAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAbUlEQVR42u3QMQEAMAjEwHdfV/WBGuqhI9wQAbnUPf1TkhkBAAAAAIDNAINGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLAR6qLsBtb08VYQAAAABJRU5ErkJggg==",
       "width": 64,
       "height": 64,
       "uv_width": 64,
       "uv_height": 64,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
+    },
+    {
+      "name": "oil_company_spill.png",
+      "id": "4",
+      "uuid": "b70978ff-a366-5b08-b9b3-6ee7e1ef4d19",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB+klEQVR42u3asUrDQBzA4WirbQWFFkW0KCjFQdDNuomDIG7qJg6+gE/gC/jYJxc5iSERh4gh+YYfZM7/u+slaZZlWVCvcxMAEAD6fZPBSpiNVsN8YxAWm8O8s+lauNj+7Gp3vTIAOjL8MoA0/DTo2/1RZQB0cPWXV34a9v3h+FsAdBzAT8NPAdCh7b9u9RcH/nQ0+QqAnq3+4vBTAAAAAAAAdBJA+QxQHr4zgKcAAPqyC9QhAKDjr4G9CezxLlBGUIbgW0AHAdQhqPsgBEBPEBQhFAOgBwiK54JyALSkrckw7y8QpIoYUgC0YPDLxTTcnO/kxev5bNzoR6IqDCkAWjD8l+uD8Hp3nBevI4Qmd4MqDCkA/rG40uOw4+Dfn0/z4vXD5V4ju0AdhGIAtGQHeHs8yYsAIoqmAfhTaIt3gYggrvqY4ffwKSA9AcTBN/XbD4AAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIDcAADcBAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgABQm/oABCYk6pMYOgIAAAAASUVORK5CYII=",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
       "use_as_default": false,
       "visible": true,
       "render_mode": "normal",

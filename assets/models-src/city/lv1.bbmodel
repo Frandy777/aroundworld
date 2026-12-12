@@ -378,7 +378,13 @@
 						69.85,
 						7.125
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "lv1_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -456,7 +462,13 @@
 						120.75,
 						25.75
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "lv1_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -534,7 +546,13 @@
 						53.15,
 						113.9,
 						61.85
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "lv1_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -11380,7 +11398,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAs0lEQVR42mNkYGD4zzCAgIlhgMGoAwanA/4/nMPw/+EchlBTb4b/D+cQbRg5erCHwLEt5HmHDH2M2LJhqKk3Cn/16a1EGYasj1g9WENg1ZpAhlVrAiHsIlaifUOOHhaCKqx8GBgYNhAXnPIpEDqSwigYzYYjygEs5GrEVtiEhayH5wRsiXM0CkYdQNWCCL2+wAfw1Qtk5wJs5X1Y32+s4viK5tE0MOqA0ep41AGjDhhwBwAAuHszDc91xVcAAAAASUVORK5CYII="
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAPoAAAD6AG1e1JrAAABaElEQVRYw+2W2UpDMRCGz3P0QuhjFfel9Xm07lsRte76JnW3dtG61FutW10h5RuYIioSzyHYi1wMhBMy/5dJ8s8JgiAw/xwewAN8//hRzpj7/VETb4uZh4Mx62TvpTlZUz+ejAZQznaZu72RPyc7W+mRNW/F2WgAJPkctsnCrPkR4Dk/ZWq7aUl0tZm0TvZ4OC5rztf6ogG8FmaadwAQ/ww9QEsCYFBc0NudYfGKp6MJubSYmBrZy8m0jJ0BkBwRAAg1Lp4xQEBYmFI4ABJTARwTIfUA7JgAhHlgnAAgSvkJrQYACgOgHo8TgJvckBgWgSA71T5ABfhOBZwBfO0Xv4UTADpfdStlLjcGpHterPeLGOPiYof0g9PlbpteEh4AkdJSpwhebw8KQGGhXQIg4JwCEIirKAAI5+cTTcDKaq8bABIjghhjdgoAZdc5oDgmZxVAAACOQf+GdOccCWPuhG9GHsADtDRAA0rUB8naZz1MAAAAAElFTkSuQmCC"
 		},
 		{
 			"name": "lamp_neon.png",
@@ -11404,6 +11422,22 @@
 					"strength": 1.35
 				}
 			}
+		},
+		{
+			"name": "lv1_spill.png",
+			"id": "8",
+			"uuid": "03879798-2c0a-5810-b4e5-486d37f97bc1",
+			"width": 128,
+			"height": 64,
+			"uv_width": 128,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAABQElEQVR42u3dIU4DQRiG4VGoGjCgSEirMBAEBhSCA1BfhcHDETgCV+CaQz7xb5oNAoIAdh7xZtORu8922qTdv7XWuobOSQBAACy9193l1PPDeX+83/TtzWm/uzjpZ8erfrg6AGDJvT1dT80RXK2PAFh67y+3U/sICkDeBQAAAIDRtoB8BqgtIAgqAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABID+XvnJGwACQAAIAAEgAASAABAAAkBOAAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAGq/OvVkPu3kh083d2L/S5+Nusmj7r/wB1AAlgJgf8BFXfysAzDIFpCLXXd/jnmddQDaGFNP6l0gAOruzzoAAAAwwhZQc44y4yjHvLYFDFJd/PraV58Dsg7AAM2nnNaks6wDIAD0/T4AuZ8yqw5mWCsAAAAASUVORK5CYII=",
+			"use_as_default": false
 		}
 	]
 }

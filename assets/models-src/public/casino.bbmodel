@@ -120,7 +120,13 @@
             58,
             78.75
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "casino_spill"
+          }
         },
         "south": {
           "uv": [
@@ -129,7 +135,13 @@
             72,
             52.75
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "casino_spill"
+          }
         },
         "west": {
           "uv": [
@@ -138,7 +150,13 @@
             58,
             78.75
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "casino_spill"
+          }
         },
         "up": {
           "uv": [
@@ -751,7 +769,13 @@
             11.075,
             72.775
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "casino_spill"
+          }
         },
         "west": {
           "uv": [
@@ -924,7 +948,13 @@
             112,
             72
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "casino_spill"
+          }
         },
         "down": {
           "uv": [
@@ -6623,7 +6653,23 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAiklEQVR42mNkYGD4zzCAgIlhgMGoAwanA/4/nMMQaurN8P/hHJIM+/9wDsl6sYfAsS2Ue41IM1iwilr5MDD0rSfZIWEh6xHsvt9E6WHEVg6EmnrD2atPbyUpCmAOWbUmkIFRPoW8KFi1JhCFpnawE44CMtMAY+QGBgaGDRC2/Fbyo2C0HBh1AD0BAEIpLG+zlZhdAAAAAElFTkSuQmCC"
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAkklEQVRIx2NgYGD4P8B41AGjDsAU/HNn/n9FOan/Hy5MJsmw37fn/f96dQZY748bs8l3wJ1lcWBD3p+fRJIDQJa/OzcRrPfeigTyHfDr1lywIY/WpJDkAJAeZEy2A8gwBIy/XJkOj4KfN+eQ7wCQZpAhIANJccDjtangdAPS+/HiFPIdAAp6En0xWg6MOmDoOgAAxvc13FhmN1cAAAAASUVORK5CYII="
+    },
+    {
+      "name": "casino_spill.png",
+      "id": "6",
+      "uuid": "0369126d-db6e-51a3-be53-2f7ee293546f",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAD5ElEQVR42u2aT2sTQRiHc2ippuJWG9pa6W5aaCTEQGuwpwYqFKpUkSoVpB6sgnhQQRAELyKI9x78AOLVa7+OX2Xcd9J3O5lsQq223Umfw0OT+fMe8nt2d2a2pVKpZOBcw4+AAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAA/5WJ0bKlX/+lCyMDOW5dBDhjquVKDxqaBDsTjVkWp8cty3HUhbbrOJmj8/NqI0DBWKvUe1iKElONKlng7dqk5V5zKhftVyFkrtTIq40ABWPrWsvszrUz5LuwNl1PQ01SKjbk7duz5sVqnIv0dUSo2DkyV+v4tRGgYLxf2OjBhlVrpaHW03CTLOh36/O5HIqQ2DkyV2rk1UaAgvHlxiPL3s1nFvlsJailEjRbaaj1rvA/bS524UogY2WOzJUafl0BAQqGBvRj+VW3BLVUgmb7QIDkCAIkdqzMkblu+G5tBCigABKQ4kpweBfo/xhwb/969fvhu7URICQB4s5aQBZ2uhDMo7MATDrP/hgBgnwEuGTrgHQhJyv6pemkazvoI30yRsbq4s+VwAUBQlkEHmzbZO8uBzgzUbnnUEi/S5+MkbG69WMRGPo28CB8OdA5ylGujNHDH1cCtoGhHgTpieBfHN/KWFcCDoICIO/IVoM/zkscfQfQry4CBPQy6F/fLPIyCPh/AEAAQABAAEAAQABAAEAAQABAgFMlHrtimuOzZjVaMJuTDcvTqZbl9exqLtqv42Wu1JBaBB2YAH7wGvLHeH0grgyuCKEG9Pl+zew9aZifu8tm/82KRT5Lm/QNrQB++Brwt/kHGd8Xty1umyuCKwECBCiAf+X7wfu4Evh3gmEQwOXEBfj1cCf382kL4N4B8q7+fncBf00QqgBv71R7JNDwpW/o1wC+BL4Ig27/Gn7Ia4CdleuZBC7SJn0nIsBZX/2C7gDyRBiEH7zuBEIV4G5jKpPARdqk78TuAL/3n3f9PW2ikYvZVtCXYRBu6LoFlFqhCnArvmxWqhOZCBq8tEnfUB8ESXCKBOkK0Q8d584NeZ/+sj2XSeAibdJ37k4C3WDzGLaDmg8bC+Zxa8bMV8rm6vioRT5Lm/RxFDzkfN2qZXcB97EgbdKHAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAMAPgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAUFz+ALgvaDxrVbcRAAAAAElFTkSuQmCC",
+      "use_as_default": false
     }
   ]
 }

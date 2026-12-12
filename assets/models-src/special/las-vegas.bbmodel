@@ -1963,6 +1963,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2039,6 +2044,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -2364,6 +2374,11 @@
 					},
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2688,6 +2703,11 @@
 					},
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2764,6 +2784,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -2842,6 +2867,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2919,6 +2949,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2995,6 +3030,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -27020,6 +27060,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27101,6 +27146,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -27184,6 +27234,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27265,6 +27320,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -27348,6 +27408,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27429,6 +27494,11 @@
 						13.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -37613,6 +37683,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -37689,6 +37764,11 @@
 						22.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -64726,7 +64806,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.6
+					"strength": 0.6,
+					"gate": "owner"
 				},
 				"emissive_texture": "las_vegas_0p6_night_emissive"
 			}
@@ -64808,8 +64889,9 @@
 				"alpha": "mask",
 				"emission": {
 					"mode": "always",
-					"floor": 0.55,
-					"strength": 1.35
+					"floor": 0.7139423076923077,
+					"strength": 1.04,
+					"gate": "owner"
 				}
 			}
 		}

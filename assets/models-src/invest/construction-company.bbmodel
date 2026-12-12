@@ -55,7 +55,13 @@
             40,
             246
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -1991,7 +1997,13 @@
             79.225,
             11.05
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -2771,7 +2783,13 @@
             79.225,
             11.05
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4043,7 +4061,13 @@
             33.75,
             81.875
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4213,7 +4237,13 @@
             46.75,
             59
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -4374,7 +4404,13 @@
             46.75,
             59
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -23342,6 +23378,166 @@
         }
       },
       "uuid": "b5f6795e-6b2c-5040-b484-f215860e753f"
+    },
+    {
+      "name": "Scaffold work light",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.87,
+        11.06,
+        4.96
+      ],
+      "to": [
+        2.47,
+        12.12,
+        6.22
+      ],
+      "origin": [
+        0.8,
+        11.59,
+        5.59
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.47,
+            6.17,
+            4.53
+          ],
+          "aw_material": "lamp"
+        },
+        "west": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "down": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.37,
+            6.17,
+            4.63
+          ],
+          "aw_material": "lamp"
+        }
+      },
+      "aw_material": "steel",
+      "uuid": "07178d1f-1e0d-51d2-a9e5-58edaac34a45"
+    },
+    {
+      "name": "Scaffold work light",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -11.87,
+        35.06,
+        4.96
+      ],
+      "to": [
+        -8.53,
+        36.12,
+        6.22
+      ],
+      "origin": [
+        -10.2,
+        35.59,
+        5.59
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.47,
+            6.17,
+            4.53
+          ],
+          "aw_material": "lamp"
+        },
+        "west": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "down": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.37,
+            6.17,
+            4.63
+          ],
+          "aw_material": "lamp"
+        }
+      },
+      "aw_material": "steel",
+      "uuid": "16c25aff-0830-51c2-a71a-fdbb05843e2e"
     }
   ],
   "groups": [
@@ -23501,7 +23697,9 @@
             "9f711d46-4b04-5a07-830c-c4815ff0eca1",
             "e9a6fa72-3b41-5da8-9c2a-deff18b52b35",
             "1e6b0d09-26ad-5350-bc95-cf91d26e0ecb",
-            "27b5eaf3-2b02-5238-a41e-f281f6deaf48"
+            "27b5eaf3-2b02-5238-a41e-f281f6deaf48",
+            "07178d1f-1e0d-51d2-a9e5-58edaac34a45",
+            "16c25aff-0830-51c2-a71a-fdbb05843e2e"
           ]
         },
         {
@@ -23716,7 +23914,7 @@
       "name": "build_night_emissive.png",
       "id": "2",
       "uuid": "e39b1eb4-61b5-5c3f-93d3-e79dd54dd5fb",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAfElEQVR42u3V0QmAQAxEwT2xnOvPGuzv+okd3J8gZl4FYWDJqHVXXmrMK1/vSPMAAAAAoHVnh1e3vT9JmQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwix6UQwYjPNd1NAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAiUlEQVR42u3UoQ2AMBCG0ZuUKVAsg2IQdD22G7AA4kiaahwJKU98/r8nLrKu+VYR8f0A9LH7NrWuY8mzzC0AAAB4ggBGOPK5yJ8HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjNIN04WgXRsv8Y4AAAAASUVORK5CYII=",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -23753,6 +23951,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "construction_company_spill.png",
+      "id": "4",
+      "uuid": "b6394fad-f53c-53e1-b3c7-b8774b9a1d3b",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAEACAYAAAB7+X6nAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADt0lEQVR42u3aT0sUYRzA8b30Bym1UFBMK5FCK0k7lNSCRWCCEG5dwqBI8CBChy6x0KlDSIcuHbzXi+hF9J6e+g08w7iu2dGd+Ry+jDPuaX6feXZmd1utViup0TkJAOi/2l2bTfuvb6eDnaVi2+3cBKCpACIArAAANKmt9nQx9Bh+FCAAaFAb9yaLoQeCKEAA0KDa82PF0HMBAoAGNTM2VCCIwcd28eoIAE1qZOhMgSAGH8U+AA2FUJPhAyAnAAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASA6glg9MK5tDQ3njqP5tKHl8vp89uV9H1vtSz243j8P14XrzeQGgG4PjGcnty9kt49u1UO/+fHtbKMIP4fr4vXG4i3AAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAA6FQCGh86mhZlL6cXD2fT++Z306dVy+rr9oNjGfhyP/8frDMEKIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgJwAAJwEAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAnAAAnAQABIAAEAACQAAIAAEgAASAABAAAkAACAABcGxjI+f75iQ3AEAMen5mNLUXJw4VxyIQagwghpsH3mlfK9rZmC//zhAgqCGAPPw89O7W0qEyBAhqCCAv+9Xhf9tdOVIcryJw0msEIIZaHf6P7uMjxfG8ElgFagSgevXn4f/aXz9UBpDfDgIMADUAUF3+q1d/DP33wWZZFUEG4G2gpgDyVQ+AFQCAJgH41z1ABuAeoKY3gf2eAo67CcyPggAMCICpy3+v8qmLZbF/0odAvY+CvU8AHgMHBEAM/OnieNq8P5nerE4X29iP4/1WgX4fBvV+Gmj4AwIgrvQYdgy+27lRFvtxvLoSVL8EygiqVb8PMPwBA7C3PlsM/svWQrGN/V4A/b4JrA7dsl/zFaD3twD5699qhl/je4CTfhjiBNf4KUB+DyAABIAAEAACQAAIAAEgAASATn1/ABiGlAuY2QnvAAAAAElFTkSuQmCC",
+      "width": 128,
+      "height": 256,
+      "uv_width": 128,
+      "uv_height": 256,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

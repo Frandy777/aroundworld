@@ -3730,7 +3730,13 @@
             46.225,
             321.225
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4198,7 +4204,13 @@
             46.225,
             321.225
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4354,7 +4366,13 @@
             46.225,
             321.225
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4978,7 +4996,13 @@
             46.225,
             321.225
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -5602,7 +5626,13 @@
             46.225,
             321.225
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -13928,7 +13958,13 @@
             120.75,
             336.75
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "devils_island_spill"
+          }
         },
         "up": {
           "uv": [
@@ -14428,6 +14464,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "devils_island_spill.png",
+      "id": "2",
+      "uuid": "06bbb3c0-374b-5038-b00d-f3a0f0fe7e8b",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAIACAYAAABKEWQ6AAAACXBIWXMAAAPoAAAD6AG1e1JrAAADa0lEQVR42u3ZMQ0AIBRDwerDIK6wBBvz33vDGSgvhIQkuVQzggAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIACMIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAwggAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIACMIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABUB7A2etzeAJAAAgAj0AEgAAQAAJAAAgAASAABIAAEAACQAAIoMvg29xIbgAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACwAgCQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIACMIAAEQKcHtC0k1bFr2DgAAAAASUVORK5CYII=",
+      "width": 128,
+      "height": 512,
+      "uv_width": 128,
+      "uv_height": 512,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

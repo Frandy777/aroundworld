@@ -55,7 +55,13 @@
             39,
             36
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bbc_spill"
+          }
         },
         "down": {
           "uv": [
@@ -14060,7 +14066,7 @@
       "name": "bbc_night_emissive.png",
       "id": "2",
       "uuid": "271cf260-fe83-5a98-bcaf-8098b1c8fad2",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABhUlEQVR42u2bMUvDYBCGE+kkiIUOddCpYhfnrlbE3yApOLg62cX/4KSTa4dCswqCi4i66KiDg4J1qSBCBV1c4yKlCt95EJXc9z03Ba4k6cN7x73ftXH22MsiKV4H0V9H/+rWmastrzpz8Wwr97MnosADAAAAAACCjlIRXmJ+vSNkO8UHkB5d+6sAy19OBSA9uKAJ0gRzRtKouuf15p5tAK3t9GcAZ1tmFRBLbrB/eqy6SW1u2qwCmAQBAAAAMAfk9gIndygAAD6WwOHlg+om1cpk2G6wsTBDCQDAxx7Q3j8fXWc3O87PSautwgNIFkte2lxKAAAA+D8voB2YUAAAAGC3B0grsvGByZ4Z0h5mTJUpAQCE3AO+r8iyMZ8geYbC7waTlbrb5Q3eRtf33Q1KAAAAAAAAAMB5wKc3MLwPRAFaM/T88u7MWV6HoYDf6AGW94Eo4IsZWmu6s8MnlVFCAQAAAADsDkLCcbf0M/jg5wDL+0A1AOlAc3dziR7ghQI0/wjxOT4AMN1XdoNZP+oAAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACU0lEQVR42u2aTUtbQRSG8yu6sEXsQgQXglSDgWj9ip9I1CoNtEGq4CJ7N9YsRESxau2mRkWKMcUslBLctE2r0FJEFMSVKLgs+APc38JrItxAZqaTBO+cexbPauZ+zMPhzjl3jufyYM56aNKLg3kRXefxeAqHBWRutv0uaCP3Ye8j1eD7gtdKzTwDOnNYgFMFnOyN2ch92P5sHbjZbbeuE81AZ46xAjYnasBpzG/9WvEBnTkcAZQFJKO14CrebJ2t+4GKgKIspNQCRItbehsCvQ2PwGjXEysceAyyYyIcIeBwO2xDZ3FGCsi+xHB3tY1iLY6MgFLiCAGFcBkfycuDLq4YAlRuYrQA3f3ZtlezAOICpiO1YGfhOfg04wcswC0CtmYbwfluEBwleoFrBCxPeMHXWAB8WWkFHAGZ8aVIU15YAAUBq1Ef+BPvAen1zjuoC5h8VQ/aG8pAqOspeBGoANlxowWI0mBVAaIkiYQAGSyAqgBbxadZMzj/IyhIYmywAOICPk75wO+tHvBtrQOwALcI+LHRCW6PX4ObwxBQESDaIYwR8Hm+CVykBsBpsg+4RoDrI8D1AlIf2sDfny/B1f4gyI479mCj4EwwU7UFW8rB+FAVeNNfCe4rOxZAXIAUtwv4n+Mws36KCl5e9zTIVQJkKTQLoC5AlkCRFyCrITgCqAuQpdBkBahmkCzA5ExQVObqZpAsgIoA1QYqFmDy8bjKB1LWQMUCqAuQtc+QFyDrIOMIMLk/QEWArIGKrADV/iEyHSK5sADF/iEDfo3rXUhFwD9hWp4NnYLUogAAAABJRU5ErkJggg==",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -14093,10 +14099,27 @@
         "id": "lamp",
         "emission": {
           "mode": "always",
-          "floor": 0.55,
-          "strength": 1.35
+          "floor": 0.7004716981132075,
+          "strength": 1.06
         }
       }
+    },
+    {
+      "name": "bbc_spill.png",
+      "id": "4",
+      "uuid": "8349d430-99d5-56a5-b5ce-0f23a0701d6e",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACIElEQVR42u3ZwUobURiG4UCpaRusKCVFUcGW0oXppgSUFlcBERdZKrjPXvAOvILe8ZRv4EwnwcqEIp3WZ/EQZxLPIv974mQcDAaDimfNmyAABIAAEAACQAAIAAEgAASAABAAAkAAPNMAXm+8aPzuNW9Hw+pgvLUk5/5kTf5yABnO3var6uP4TSPH7aGVwR9/GFffvhwuybnVELqsSQ8CKIOa7G9WZ593GjkuAyvDz7AvTj9VV7NJtZhPa/k55/JciaDLmgbSkwC2Ry+bQc2/vm+UgeX59vAz9Lub70tyrh1BlzUNpGcBnE/e1UO6PtmtH3O8GkB2ewZ+v5hVP24va/k55/LcagCPrWkgPf0EKMP6tVuH9d/49u5/KIDyKZDX5nceX1MAvboGyAXa9Gir3qFFjnM+z6/7CdBlTQPp0beA7MgMJrszQ8pjjstOXfcaoMua9Ow+QHZlhpOr9Dw+9BWw67eALmvyj90JXPc+AP/preB17wTifwEIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIA3QADeBAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAuDJ/ARhFzRFZztQdwAAAABJRU5ErkJggg==",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

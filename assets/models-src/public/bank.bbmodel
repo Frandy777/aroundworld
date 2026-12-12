@@ -230,7 +230,13 @@
             63,
             129,
             69
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -308,7 +314,13 @@
             62,
             149.9,
             68
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -386,7 +398,13 @@
             111,
             124.8,
             117
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -542,7 +560,13 @@
             64,
             107,
             70
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -680,7 +704,13 @@
             107.925,
             166.9,
             120.075
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "west": {
           "texture": 0,
@@ -8041,7 +8071,13 @@
             125.15,
             175.85,
             125.85
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bank_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -12534,7 +12570,23 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAlklEQVR42mNkYGD4z0A9wEiqBiaGAQaDywEPlvoynOwzg7NxAZi673tSqOuA////M/z//x/OxgX+/fsHx1R1ALKh+AyHORSfI4kFLOSEgHLcNijrLFWyDcneuDXfneHly5cMenp6DPxei6iXDW/Oc2M41K4PZ9M9DRAbBTRLA8QmQs2UPVDW5YFJA8OqKGahpe9GATEAAEBQbWWaAFbmAAAAAElFTkSuQmCC"
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAxklEQVRIx2NgYGD4T0VMFhh1ANyAh0d6/p/aWAdn47Lo4dq0/6dmx/z/vq+Aug54cKT7/8kNtXA2LgfcX536/8Ss6P9f91DZAfcOdf0/vq4GzsblgHurUv8fnxn9/8uefOo64O7Brv/H1tbA2YM2Ed5ekfz/yPTI/x935lHXAbf2dfw/vLoKzsblgJvLk/8fmhrx//2OXOo64Oa+9v+HVlXC2bgccGNZ0v+DQAe8255DXQdc39P2/8CKCjh7tCQcbA4YBTQBAKpMTgLcWHFVAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "bank_spill.png",
+      "id": "3",
+      "uuid": "19f2ec28-7654-5379-b4df-fd756f7b9203",
+      "width": 256,
+      "height": 128,
+      "uv_width": 256,
+      "uv_height": 128,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAACACAYAAADktbcKAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAC6ElEQVR42u3YP2sTYRzA8SxS6JBAleLQVhBSCGYQLAQsTlIkdLNLhyxdugjZ3BwKDu55Dy7uvhXfziO/wIWn5931ov2Tq5/hA83d8zzQK7/vhfZ6vV4C/lseAggAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAALgIYAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgANyTq4ujND8bp9nJME0nB2ky2k3DvUHa6W9dWxef43rcj3WxPvbFfs9RALhji/nxctiKga0b1vKgFkMa4oy6c8sRqApA1fBXnYkAdNZg+0kav+in6Zvn6fLDy/T542H6OnuVFpevl+LnuBb3Yk2sjT13fd73L+8rh7UuAFWDGme0DUB+btPbXwAE4NEG4Pzd/mpgc3Et7q0bgH85ry4A5bd105u6LgD5uW0CkJ8pAALw6Ow/205vR09XQ1u8uYs3dTGssSbW3sd5TQGI4SzWNb2pqwJQdW5TANqciQB0/ltAeWhz+bA2vf1v8zzfABCAB4hAfCWP4czFtbbDf1vnlQf1b/4HYFgFwENYMwLF4OaK6w99HggAIACAAAACAAgAIACAAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAALABvr149NK/tmzEQBqzE6GaTo5WJqMdtNwb5B2+lt/rItrcS/WFOtj7yb9Lj+/na7kn/2dBYAa87PxKgLrBCD2xF4BQAA67Ori6MYI1A1/7BUABKDDFvPjaxG4KQD58MfeTQxA+Zq/swDQMgDFt4ByAKre/gKAAAgACADgAYAAAAIACAAgAIAAAAIACAAgAIAAAN31G7GQv283ZtctAAAAAElFTkSuQmCC",
+      "use_as_default": false
     }
   ]
 }

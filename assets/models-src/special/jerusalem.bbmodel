@@ -39251,6 +39251,11 @@
 					},
 					"texture": 0
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -133142,7 +133147,8 @@
 			"aw_material": {
 				"id": "glass",
 				"emission": {
-					"mode": "night"
+					"mode": "night",
+					"gate": "owner"
 				},
 				"emissive_texture": "jerusalem_1000_night_emissive"
 			}
@@ -133180,7 +133186,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.769
+					"strength": 0.769,
+					"gate": "owner"
 				},
 				"emissive_texture": "jerusalem_769_night_emissive"
 			}
@@ -133219,7 +133226,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.306
+					"strength": 0.306,
+					"gate": "owner"
 				},
 				"emissive_texture": "jerusalem_306_night_emissive"
 			}

@@ -153596,6 +153596,11 @@
 					},
 					"texture": 0
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -162040,7 +162045,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.435
+					"strength": 0.435,
+					"gate": "owner"
 				},
 				"emissive_texture": "rio_435_night_emissive"
 			}
@@ -162098,7 +162104,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.443
+					"strength": 0.443,
+					"gate": "owner"
 				},
 				"emissive_texture": "rio_443_night_emissive"
 			}
@@ -162137,7 +162144,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.553
+					"strength": 0.553,
+					"gate": "owner"
 				},
 				"emissive_texture": "rio_553_night_emissive"
 			}

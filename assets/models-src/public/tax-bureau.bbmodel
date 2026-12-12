@@ -230,7 +230,13 @@
             69,
             105.9,
             75
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "tax_bureau_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -308,7 +314,13 @@
             105,
             104.8,
             111
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "tax_bureau_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -386,7 +398,13 @@
             120,
             128.2,
             126
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "tax_bureau_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -542,7 +560,13 @@
             30.85,
             113,
             37.15
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "tax_bureau_spill"
+          }
         },
         "down": {
           "texture": 0,
@@ -679,7 +703,13 @@
             38.075,
             145.125,
             50.925
-          ]
+          ],
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "tax_bureau_spill"
+          }
         },
         "west": {
           "texture": 0,
@@ -6508,7 +6538,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42mNkYGD4z0B9wEisQiaGAQaDywH/d2cxPFngj8HGBtDVUsUB//7+Zfj39y8GGxtAV0sdB/z/z/Dv/38MNlYHoKmlJLUOnlzwY0syw92ZHhhsbABd7WgaGB5pYESWhKNgwAEAZ3Rx7+kDSE8AAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAqUlEQVRIx2NgYGD4TwNMEhh1AFzj/yMl/59uyMBgY8P/78////REH5xNFQf8PVT8//G6dAw2Nvz37rz/j4/1wtlUccDvg0X/H65Nw2Bjw7/vzP3/8EgPnD080sCP/YX/761KxWBjwz9uzv5/71AXnE0VB3zbW/D/zsoUDDY2/O36zP93DnTC2VRxwJc9+f9vLU/GYGPDX67N+H9rXwecPVoQDWkHjIIBBQBsM2uSOj2e6QAAAABJRU5ErkJggg==",
       "emissive_strength": 0.851
     },
     {
@@ -6533,6 +6563,22 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "tax_bureau_spill.png",
+      "id": "4",
+      "uuid": "7fd8f511-9410-541e-b658-3cf400996ee8",
+      "width": 256,
+      "height": 128,
+      "uv_width": 256,
+      "uv_height": 128,
+      "mode": "bitmap",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "clamp",
+      "saved": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAACACAYAAADktbcKAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADbElEQVR42u3dP2sTYRzA8UztYFCaoWQxQ4lLVQhURDRbO4QKTiWDk0vJoIPg0tlF3Jx9CTr7Vnw7j/wOnng5crRNUnKXfoYPNJf7A8/xfC9/yLXT6XQScG8ZBBAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABCALbm6OF4wmwzTdDwonI366WTYS0f9bjro7qWHD/bT48NH6fXzQZq8erIglsVzsU6sG9vEtrGPvL/Yd/V4zgECsEXfP4zmqhFYDMB+enp0WEz26emzdPnuRfry/k0h/o5l8VysE+tWA1Ce/OVjOgcIwBb9/PSycF0E8pU/JnpM+q+XpwtiWTyXXwlcN/nzcZ0DBKABAahGoBqAfPXPV/6Y9D8+nxdyAOK5/CpgWQCqk18AEIAt+301LpQjkK/Wi28Dbv4KINYtB6B89c/Hycd1DhCABgQgR2DZq4D8OcBNPwPI7//rrv7lYzoHCEBLApA/CMzfAsSkzxM/llU/ABQABGCnAvD/q8AQEz7kx9WvAAUAAQAEABAAtuDvr49z5cfGRgC4B/58eztXfmxsBAABQAAQAASAnQ5AdZmxEQAEAAHAWwAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQADu3GwyTNPxIJ2N+ulk2EtH/W466O7dah+xfmwX28d+Yn+xX+OLADRcTNa7CEAwvghAw8WEXWfy10UgGF8EoAUBKE/+dQJQjYDxRQAabhOTvy4CxhcBaLhNTf5lETC+CAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAO2Y2GRam40E6G/Xn/y68c4t/Bx7bxLaxj7w/Y4sAtCQAefKfDHsrByC2LUfA2CIALVCd/KsGoBoBY4sAtEBM2FWv/nWvAoKxRQBaEoB1Jn9dBIwtAtAC5cm/bgDKETC2CAAgAIAAAAIACAAgAIAAAAIACAAgALvg6uJ45V8c1v3SMPZpbAUAAUAAcL8BBIDG3m9g0wFwvwEBMAgtveHIJu43IAACYBBaer+BVQPgfgMIACAAcJ/9A7gx2ebv5fctAAAAAElFTkSuQmCC",
+      "use_as_default": false
     }
   ]
 }

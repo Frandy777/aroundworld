@@ -74,7 +74,13 @@
 						2,
 						39,
 						31
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -3970,7 +3976,13 @@
 						39.075,
 						93.925,
 						42.925
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"west": {
 					"texture": 0,
@@ -4060,7 +4072,13 @@
 						57.075,
 						126,
 						60.925
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"up": {
 					"texture": 0,
@@ -6241,7 +6259,13 @@
 						93.245,
 						117.7,
 						101.755
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"down": {
 					"texture": 0,
@@ -6994,7 +7018,13 @@
 						107.15,
 						32.85,
 						107.85
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"south": {
 					"texture": 0,
@@ -7066,7 +7096,13 @@
 						107.15,
 						32.85,
 						107.85
-					]
+					],
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "jail_spill"
+					}
 				},
 				"east": {
 					"texture": 0,
@@ -7511,6 +7547,22 @@
 					"strength": 1.35
 				}
 			}
+		},
+		{
+			"name": "jail_spill.png",
+			"id": "2",
+			"uuid": "f68269af-a171-508b-bc87-5af766b87a00",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADMUlEQVR42u3bQUsUYRjA8b2JIAshUqSnEkGECAljw4MHxYsdJOhU6K0gbx4iP4Ddunvt7Hfo2K0v0weYeIxned0dk9zdadv5Hf7UKM4r8/zmXd1dO51Op1KrcxEAGGhhYb56cP9etfr4Yb84jo+7YDMOoBz+0yeP+kHQIgA5/O0XG9X+3rOrfxMBADMOIO7ycvivDrevIYjPu2gzCiDv/nL4R2/2riGwC7QEQA7/w/uXfQQAtABAbPNxt+fwsziOj8fnAZhRAPn4XwL4ePp6CICfA2YcQG7/MfwsHwYAAACAtgAYfAgAwM8AAPgtwG8BrXoeIPM8QMueCs5nAjPbf0tfC8i8FtDSVwMzrwa26A0hf3o/gAvWoncEJYT8v7t/hgEsducGmr8qhp5N6psYXvt3htMggLXlbtVbX+oXx9Ekh5HnzrUG1zecBgEcbK0MVQ5j3Ahy8LlG3fqG0yCA493V6vRwo18cRwlhnAjK4cf5c63B9Q2nQQDnR5tD5SDGiaBu+LFO3fqG0yCAi5PeUDchGGXBm4Zft77hNAjg8mxnqDoEo+wCeffXDb9ufcNpGMC3z/v9EkAiKHeBUQCUd39559etbzgNAigvfg5gcBcYJ4C6u3/wezCcf7wDlAAmuQPUAbAD+OtgASAABIAAEAACQAAIAAHwf/Tz+6d+5TEALenH17f9ymMABIAAEAACQAAIAAEgAASAABAAAkAACAABIAA09ncnAdDydycBIAAEgFwAAFwEAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkDR5dnOVRcnver8aLM6PdyojndXq976UrW23K0Wu3N/fc74mvjaOEecK84Z5441cj0ApgjA4PAPtlauhneX4ZcI4hxxrjoEAExJ5fCjHP5d7/66XSDOmedPBABMSeWdP+rWf9tDQbkTADAl5WDGdeffthPkegBMSTn4SQy/DkFCAGBKisHk4Ccx/BJBQogAmJImOfQxrWlInggSAAJAAAgAAdBkX949NwQ7gAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAj9gtxmEBmtFBJXAAAAABJRU5ErkJggg==",
+			"use_as_default": false
 		}
 	]
 }

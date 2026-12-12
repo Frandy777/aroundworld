@@ -72593,7 +72593,8 @@
 			"aw_material": {
 				"id": "glass",
 				"emission": {
-					"mode": "night"
+					"mode": "night",
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_night_emissive"
 			}
@@ -72631,7 +72632,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.161
+					"strength": 0.161,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p161_night_emissive"
 			}
@@ -72670,7 +72672,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.282
+					"strength": 0.282,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p282_night_emissive"
 			}
@@ -72709,7 +72712,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.357
+					"strength": 0.357,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p357_night_emissive"
 			}
@@ -72748,7 +72752,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.384
+					"strength": 0.384,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p384_night_emissive"
 			}
@@ -72787,7 +72792,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.769
+					"strength": 0.769,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p769_night_emissive"
 			}
@@ -72826,7 +72832,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.796
+					"strength": 0.796,
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_0p796_night_emissive"
 			}
@@ -72865,7 +72872,8 @@
 				"id": "glass",
 				"alpha": "mask",
 				"emission": {
-					"mode": "night"
+					"mode": "night",
+					"gate": "owner"
 				},
 				"emissive_texture": "pyongyang_night_trans_emissive"
 			}

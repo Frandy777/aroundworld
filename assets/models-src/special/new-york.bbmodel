@@ -42014,7 +42014,8 @@
 			"aw_material": {
 				"id": "glass",
 				"emission": {
-					"mode": "night"
+					"mode": "night",
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_night_emissive"
 			}
@@ -42052,7 +42053,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.333
+					"strength": 0.333,
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_0p333_night_emissive"
 			}
@@ -42091,7 +42093,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.451
+					"strength": 0.451,
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_0p451_night_emissive"
 			}
@@ -42130,7 +42133,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.569
+					"strength": 0.569,
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_0p569_night_emissive"
 			}
@@ -42169,7 +42173,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.655
+					"strength": 0.655,
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_0p655_night_emissive"
 			}
@@ -42208,7 +42213,8 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.796
+					"strength": 0.796,
+					"gate": "owner"
 				},
 				"emissive_texture": "new_york_0p796_night_emissive"
 			}
