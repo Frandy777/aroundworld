@@ -605,6 +605,31 @@ function compile(model, modelName, targetGlbPath, sharedOutputs) {
     return { node, index };
   }
 
+  // Keep lights in their animated/level group even when the surrounding geometry is batched.
+  function lightNode(light, origin) {
+    const { position, end, color, radius, strength, direction, angle = 80, gate } = light;
+    const start = vector(position, 3, 'light position');
+    const halfSegment = end === undefined ? undefined : subtract(vector(end, 3, 'light end'), start).map((value) => value / 2);
+    const ownerTint = color === 'owner';
+    if (typeof color !== 'string' || (!ownerTint && !/^#[0-9a-f]{6}$/i.test(color)) || !Number.isFinite(radius) || radius <= 0 ||
+        (halfSegment && (direction !== undefined || !Math.hypot(...halfSegment))) ||
+        !Number.isFinite(angle) || angle <= 0 || angle > 90 || (light.angle !== undefined && !direction) ||
+        !Number.isFinite(strength) || strength <= 0 || (gate !== undefined && gate !== 'owner')) {
+      throw new Error(`Invalid aw_lights entry in "${modelName}": ${JSON.stringify(light)}`);
+    }
+    if (direction !== undefined && !Math.hypot(...vector(direction, 3, 'light direction'))) throw new Error('Empty light direction');
+    const center = halfSegment ? add(start, halfSegment) : start;
+    const rgb = ownerTint ? [0, 0, 0] : color.slice(1).match(/../g).map((c) => srgbByteToLinear(parseInt(c, 16)) * strength);
+    return append('nodes', {
+      name: 'keep_light', translation: world(subtract(center, origin)),
+      extras: { awLight: {
+        rgb, radius: radius / unitsPerWorld, halfSegment: halfSegment && world(halfSegment),
+        direction, cutoff: direction && Math.cos(angle * Math.PI / 180),
+        gate: ownerTint ? 'owner' : gate, ownerStrength: ownerTint ? strength : undefined,
+      } },
+    });
+  }
+
   function walk(entries, parentOrigin, batches, inheritedMaterial) {
     const children = [];
     for (const entry of entries) {
@@ -635,6 +660,7 @@ function compile(model, modelName, targetGlbPath, sharedOutputs) {
         const { node, index } = createNode(item, parentOrigin, origin, rotation);
         const geometry = new Map();
         const nested = walk(item.children ?? [], origin, geometry, nextMaterial);
+        for (const light of item.aw_lights ?? []) nested.push(lightNode(light, origin));
         attachMesh(node, geometry);
         if (nested.length) node.children = nested;
         children.push(index);

@@ -1,0 +1,17 @@
+{
+	"meta": {"format_version":"5.0","model_format":"free","box_uv":false},
+	"name": "marker",
+	"resolution": {"width":16,"height":16},
+	"elements": [
+		{"name":"Pointer","type":"mesh","uuid":"6758fd95-8e7a-41ed-aa4b-78b71b254288","origin":[0,0,0],"shading":"flat","vertices":{"a":[-5.09117,6.4,-5.09117],"b":[-5.09117,6.4,5.09117],"c":[5.09117,6.4,5.09117],"d":[5.09117,6.4,-5.09117],"tip":[0,-6.4,0]},"faces":{"f0":{"vertices":["a","b","c","d"],"texture":0,"uv":{"a":[0,0],"b":[16,0],"c":[16,16],"d":[0,16]}},"f1":{"vertices":["b","a","tip"],"texture":0,"uv":{"b":[0,0],"a":[16,0],"tip":[8,16]}},"f2":{"vertices":["c","b","tip"],"texture":0,"uv":{"c":[0,0],"b":[16,0],"tip":[8,16]}},"f3":{"vertices":["d","c","tip"],"texture":0,"uv":{"d":[0,0],"c":[16,0],"tip":[8,16]}},"f4":{"vertices":["a","d","tip"],"texture":0,"uv":{"a":[0,0],"d":[16,0],"tip":[8,16]}}}}
+	],
+	"groups": [
+		{"name":"Player marker","origin":[0,0,0],"uuid":"4dfa922b-f413-422a-bc1d-f822d3cc116a"}
+	],
+	"outliner": [
+		{"uuid":"4dfa922b-f413-422a-bc1d-f822d3cc116a","isOpen":true,"children":["6758fd95-8e7a-41ed-aa4b-78b71b254288"]}
+	],
+	"textures": [
+		{"name":"marker.png","id":"0","uuid":"fd4cea59-f7f1-478b-999e-2ac26e53f5c9","width":16,"height":16,"uv_width":16,"uv_height":16,"mode":"bitmap","render_mode":"default","render_sides":"auto","wrap_mode":"clamp","saved":false,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFklEQVR4nGP4TyFgGDVg1IBRA4aLAQBdePwur/3haQAAAABJRU5ErkJggg==","aw_material":{"id":"paint","tint":{"channel":"player"},"backlit":0.38}}
+	]
+}

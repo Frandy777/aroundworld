@@ -1,45 +1,21 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TEXEL_DENSITY } from '../../shared/materials';
-import { SURFACE_UNIFORMS } from './materials';
-import { configurePixelTexture, isSharedTexture } from './textures';
-import { OUTLINE_GLSL } from './art';
+import { BOARD_K, DENSITY } from './layout';
+import { SURFACE_LAYER } from './gbuffer';
+import { createPipeline } from './pipeline';
+import { SURFACE_UNIFORMS } from './toon';
+import { isSharedTexture } from './textures';
 import { sky, updateSky } from './sky';
 
-export const BOARD_K = 2;
-
-export const DENSITY = TEXEL_DENSITY;
-
 export const lod = { n: -1 };
-const later: (() => void)[] = [];
-const idle = (f: (d?: IdleDeadline) => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 16));
-function drain(d?: IdleDeadline) {
-  if (renderer) for (const end = performance.now() + (d?.timeRemaining() ?? 8); later.length && performance.now() < end;) later.shift()!();
-  if (later.length) idle(drain);
-}
-export const lodMap = <M extends THREE.Material & { map: THREE.Texture | null }>(mat: M, make: (L: number) => THREE.Texture, slot: 'map' | 'emissiveMap' = 'map'): M => {
-  const maps = (mat.userData.maps ??= []) as THREE.Texture[], was = mat.onBeforeRender;
-  const mine = <T extends THREE.Texture>(t: T) => (maps.push(t), t);
-  const drawn: THREE.Texture[] = [], get = (L: number) => (drawn[L] ??= mine(make(L)));
-  mat.onBeforeRender = (...a) => {
-    was.apply(mat, a);
-    if (lod.n >= 0) Object.assign(mat, { [slot]: get(lod.n) });
-  };
-  if (typeof document !== 'undefined') {
-    if (!later.length) idle(drain);
-    for (const L of [0, 1, 2]) later.push(() => renderer.initTexture(get(L)));
-  }
-  return mat;
-};
 
 const PX = 1;
 const VIEW_H = 50;
-const cssH = () => rt.height * PX;
-export const artH = () => rt.height;
-const texelPx = () => (cssH() * camera.zoom * Math.sin(ELEV)) / (VIEW_H * DENSITY);
+export const artH = () => pipeline.height;
 export const pxUnit = (zoom = camera.zoom) => VIEW_H / (zoom * artH());
 const levelNow = () => {
-  const t = texelPx(), step = [PX / 2, PX];
+  // Ground detail compresses along the view direction as the camera drops to player height.
+  const t = Math.cos(controls.getPolarAngle()) / (pxUnit() * DENSITY), step = [0.5, 1];
   let L = 0;
   while (L < step.length && t >= step[L] * (L < lod.n ? 0.92 : 1)) L++;
   return L;
@@ -47,13 +23,8 @@ const levelNow = () => {
 
 const kept = import.meta.hot?.data ?? {};
 export let renderer!: THREE.WebGLRenderer;
-export const dirtyShadow = () => { if (renderer) renderer.shadowMap.needsUpdate = true; };
 
 export const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x14213d);
-
-export const pixelTexture = (src: HTMLCanvasElement, repeat?: number) =>
-  configurePixelTexture(new THREE.CanvasTexture(src), { repeat });
 
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
 export const ELEV = THREE.MathUtils.degToRad(52);
@@ -68,148 +39,8 @@ Object.assign(controls, {
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
-const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
-rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
-const normRt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, stencilBuffer: false });
-normRt.texture.minFilter = normRt.texture.magFilter = THREE.NearestFilter;
-const normalMat = new THREE.ShaderMaterial({
-  vertexShader: 'varying vec3 vN; void main() { vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'varying vec3 vN; void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, 1.); }',
-});
-const hiddenForNormals: THREE.Object3D[] = [];
-const prevClear = new THREE.Color();
-function renderNormals() {
-  hiddenForNormals.length = 0;
-  scene.traverseVisible((o) => {
-    if (o.userData.noNormal || o instanceof THREE.Line || o instanceof THREE.Points || o instanceof THREE.Sprite) {
-      hiddenForNormals.push(o);
-      return;
-    }
-    if (o instanceof THREE.Mesh) {
-      const m = o.material;
-      const skip = Array.isArray(m) ? m.every((x) => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite);
-      if (skip) hiddenForNormals.push(o);
-    }
-  });
-  for (const o of hiddenForNormals) o.visible = false;
-  const prevBg = scene.background;
-  const prevOverride = scene.overrideMaterial;
-  renderer.getClearColor(prevClear);
-  const prevAlpha = renderer.getClearAlpha();
-  scene.background = null;
-  scene.overrideMaterial = normalMat;
-  renderer.setRenderTarget(normRt);
-  renderer.setClearColor(0x000000, 0);
-  renderer.render(scene, camera);
-  scene.overrideMaterial = prevOverride;
-  scene.background = prevBg;
-  renderer.setClearColor(prevClear, prevAlpha);
-  for (const o of hiddenForNormals) o.visible = true;
-  hiddenForNormals.length = 0;
-}
-
-const texel = new THREE.Vector2(), unit = { value: 0.07 }, depthLim = { value: 0.22 };
-const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tc: { value: rt.texture }, td: { value: rt.depthTexture }, tn: { value: normRt.texture }, texel: { value: texel }, unit, depthLim, span: { value: camera.far - camera.near }, uLamp: SURFACE_UNIFORMS.uLamp },
-  vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `
-    uniform sampler2D tc, td, tn; uniform vec2 texel; uniform float unit, depthLim, span, uLamp; varying vec2 v;
-    ${OUTLINE_GLSL}
-    const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
-    vec3 hdrExcess(vec2 uv) {
-      vec3 s = texture2D(tc, uv).rgb;
-      float m = max(s.r, max(s.g, s.b));
-      return m > 1.0 ? s * ((m - 1.0) / m) : vec3(0.0);
-    }
-    vec3 softTone(vec3 x) {
-      float m = max(x.r, max(x.g, x.b));
-      if (m <= 0.85) return x;
-      float d = (m - 0.85) / 0.35;
-      return x * ((0.85 + 0.15 * (d / (1.0 + d))) / m);
-    }
-    void main() {
-      vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
-      vec3 base = texture2D(tc, v).rgb;
-      float z0 = texture2D(td, v).x * span;
-      vec4 n0Raw = texture2D(tn, v);
-      bool has0 = n0Raw.a > 0.5;
-      vec3 n0 = has0 ? normalize(n0Raw.xyz) : vec3(0.0, 0.0, 1.0);
-
-      float bestJump = depthLim;
-      vec3 outlineCol = base;
-      bool isSilhouette = false;
-      float convexAmt = 0.0;
-      float concaveAmt = 0.0;
-
-      for (int i = 0; i < 4; i++) {
-        vec2 o = n[i];
-        vec2 u = v + o * texel;
-        float zi = texture2D(td, u).x * span;
-        vec4 niRaw = texture2D(tn, u);
-        bool hasI = niRaw.a > 0.5;
-        vec3 ni = hasI ? normalize(niRaw.xyz) : vec3(0.0, 0.0, 1.0);
-        float dz = zi - z0;
-
-        float slope0 = has0 ? (dot(n0.xy, o) / max(n0.z, 0.22)) * unit : 0.0;
-        float slopeI = hasI ? (dot(ni.xy, o) / max(ni.z, 0.22)) * unit : slope0;
-        float minExp = has0 && hasI ? min(slope0, slopeI) : slope0;
-        float maxExp = has0 && hasI ? max(slope0, slopeI) : slope0;
-        float stepCloser = minExp - dz;
-
-        if (hasI && stepCloser > bestJump) {
-          bestJump = stepCloser;
-          vec3 nc = texture2D(tc, u).rgb;
-          float nPeak = max(nc.r, max(nc.g, nc.b));
-          outlineCol = mix(nc, outlineOf(nc), smoothstep(1.35, 0.95, nPeak));
-          isSilhouette = true;
-        }
-
-        if (has0 && hasI) {
-          float gap = max(0.0, max(minExp - dz, dz - maxExp));
-          if (gap < depthLim) {
-            float nDiff = 1.0 - dot(n0, ni);
-            if (nDiff > 0.16) {
-              float div = dot(ni.xy - n0.xy, o);
-              float biasDiff = dot(n0 - ni, CREASE_BIAS);
-              bool mySide = biasDiff > 1e-4 || (abs(biasDiff) <= 1e-4 && (o.x + o.y) > 0.0);
-              if (mySide) {
-                if (div > 0.18) convexAmt = max(convexAmt, smoothstep(0.16, 0.55, nDiff));
-                else if (div < -0.18) concaveAmt = max(concaveAmt, smoothstep(0.16, 0.55, nDiff));
-              }
-            }
-          }
-        }
-      }
-
-      vec3 shaded = base;
-      if (isSilhouette) {
-        shaded = outlineCol;
-      } else {
-        float selfPeak = max(base.r, max(base.g, base.b));
-        float edgeMask = smoothstep(1.35, 0.95, selfPeak);
-        if (concaveAmt > 0.0) {
-          float aoStrength = mix(0.56, 0.42, uLamp) * concaveAmt * edgeMask;
-          shaded = mix(base, outlineOf(base), aoStrength);
-        } else if (convexAmt > 0.0) {
-          float hiMul = mix(1.18, 1.12, uLamp);
-          float hiAdd = mix(0.020, 0.008, uLamp);
-          shaded = mix(base, base * hiMul + vec3(hiAdd), convexAmt * edgeMask);
-        }
-      }
-      // Subtle pixel-grid HDR bloom from >1.0 emissives (zero contribution in LDR daytime).
-      vec3 glow = vec3(0.0);
-      for (int i = 0; i < 4; i++) {
-        glow += hdrExcess(v + n[i] * texel) * 0.16;
-        glow += hdrExcess(v + n[i] * texel * 2.0) * 0.06;
-      }
-      vec2 diag[4] = vec2[4](vec2(1, 1), vec2(-1, 1), vec2(1, -1), vec2(-1, -1));
-      for (int i = 0; i < 4; i++) glow += hdrExcess(v + diag[i] * texel) * 0.09;
-      gl_FragColor = vec4(softTone(shaded + glow * 0.55), 1.);
-      #include <colorspace_fragment>
-    }`,
-  depthTest: false, depthWrite: false,
-}));
-const postScene = new THREE.Scene().add(post), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const pipeline = createPipeline(camera, controls.target);
+export const preview = pipeline.preview;
 
 const snapped = new THREE.Vector3();
 const shake = { mag: 0, dur: 0, left: 0, sx: 0, sy: 0, tick: 0 };
@@ -229,24 +60,27 @@ function snap() {
   camera.updateMatrixWorld();
   const m = camera.matrixWorld.elements, p = camera.position, u = pxUnit();
   const a = p.x * m[0] + p.y * m[1] + p.z * m[2], b = p.x * m[4] + p.y * m[5] + p.z * m[6];
-  const ox = (rt.width & 1) / 2, oy = (rt.height & 1) / 2;
+  const ox = (pipeline.width & 1) / 2, oy = (pipeline.height & 1) / 2;
   const qx = shake.sx ? Math.round(shake.sx * SHAKE_ART_PX) * u : 0;
   const qy = shake.sy ? Math.round(shake.sy * SHAKE_ART_PX) * u : 0;
   const da = (Math.round(a / u - ox + 1e-6) + ox) * u - a + qx, db = (Math.round(b / u - oy + 1e-6) + oy) * u - b + qy;
   camera.position.add(snapped.set(m[0] * da + m[4] * db, m[1] * da + m[5] * db, m[2] * da + m[6] * db));
   camera.updateMatrixWorld();
-  unit.value = u;
-  depthLim.value = Math.max(0.22, 2.2 * u);
+  return u;
 }
+
 export function render() {
-  snap();
-  renderer.setRenderTarget(rt);
-  renderer.render(scene, camera);
-  renderNormals();
-  renderer.setRenderTarget(null);
-  renderer.render(postScene, postCam);
-  camera.position.sub(snapped);
-  camera.updateMatrixWorld();
+  if (renderer.getContext().isContextLost()) return;
+  updateSky();
+  SURFACE_UNIFORMS.uLamp.value = sky.lampK;
+  SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
+  const unit = snap();
+  try {
+    pipeline.render(renderer, scene, unit);
+  } finally {
+    camera.position.sub(snapped);
+    camera.updateMatrixWorld();
+  }
 }
 
 let framed = false;
@@ -259,9 +93,7 @@ function resize() {
   renderer.setPixelRatio(1 / PX);
   renderer.setSize(w, h, false);
   const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
-  rt.setSize(buf.x, buf.y);
-  normRt.setSize(buf.x, buf.y);
-  texel.set(1 / buf.x, 1 / buf.y);
+  pipeline.resize(buf.x, buf.y);
   const a = buf.x / buf.y;
   Object.assign(camera, { left: -VIEW_H * a / 2, right: VIEW_H * a / 2, top: VIEW_H / 2, bottom: -VIEW_H / 2 });
   const cr = framed ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cr')) || 0 : 0;
@@ -300,8 +132,6 @@ export function updateCamera(dt: number) {
   }
   controls.update();
   lod.n = levelNow();
-  daylight();
-  fitShadow();
 }
 
 export function overview(lift: number) {
@@ -328,7 +158,6 @@ export function jumpTo(x: number, z: number, zoom: number | 'fit' = camera.zoom,
   controls.enableDamping = false;
   updateCamera(0);
   controls.enableDamping = damp;
-  dirtyShadow();
 }
 
 const Q = Math.PI / 2;
@@ -355,10 +184,9 @@ function watch() {
     else if (!document.hidden && performance.now() - lastFrame > 1000) finishTweens();
   }, 500);
 }
-export const tween = (dur: number, fn: (k: number) => void, ease = (t: number) => t) =>
-  document.hidden ? (fn(ease(1)), dirtyShadow(), Promise.resolve()) : new Promise<void>((res) => { tweens.add({ t: 0, dur, fn, ease, res }); watch(); });
-const still = () => {};
-export const wait = (s: number) => tween(s, still);
+export const tween = (dur: number, fn: Tween['fn'], ease = (t: number) => t) =>
+  document.hidden ? (fn(ease(1)), Promise.resolve()) : new Promise<void>((res) => { tweens.add({ t: 0, dur, fn, ease, res }); watch(); });
+export const wait = (s: number) => tween(s, () => {});
 export function updateTweens(dt: number) {
   lastFrame = performance.now();
   if (shake.left > 0 && dt > 0) {
@@ -381,7 +209,6 @@ export function updateTweens(dt: number) {
   for (const tw of tweens) {
     tw.t = Math.min(1, tw.t + dt / tw.dur);
     tw.fn(tw.ease(tw.t));
-    if (tw.fn !== still) dirtyShadow();
     if (tw.t >= 1) { tweens.delete(tw); tw.res(); }
   }
 }
@@ -390,10 +217,10 @@ export function finishTweens() {
   for (const tw of tweens) { tw.fn(tw.ease(1)); tw.res(); }
   tweens.clear();
   shake.left = shake.sx = shake.sy = 0;
-  dirtyShadow();
 }
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+ray.layers.enable(SURFACE_LAYER);
 export function pick(x: number, y: number, objects: THREE.Object3D[]) {
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
@@ -410,84 +237,45 @@ export function toScreen(v: THREE.Vector3): [number, number] {
   return [(p.x + 1) / 2, (1 - p.y) / 2];
 }
 
-const hemi = new THREE.HemisphereLight();
-const DAYLIGHT = [0xd8ecff, 0x56648a, 1.6, 0xfff0d0, 2.4] as const;
-const SUN_AT = 100 * BOARD_K;
-const sun = new THREE.DirectionalLight();
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { near: 1, far: 220 * BOARD_K });
-sun.shadow.bias = -0.0006 / BOARD_K;
-sun.shadow.normalBias = 0.04;
-
-const LOW = 0.3;
-const SUN_X = new THREE.Vector3(), SUN_Y = new THREE.Vector3(), drawn = new THREE.Vector3();
-let shadowScale = 0, shadowX = 0, shadowY = 0, shadowH = 1;
-function fitShadow() {
-  const L = sky.light, turned = !L.equals(drawn);
-  if (turned) {
-    drawn.copy(L);
-    SUN_X.set(L.z, 0, -L.x).normalize(); SUN_Y.crossVectors(L, SUN_X);
-    shadowH = Math.max(L.y, LOW);
-  }
-  const t = controls.target, off = camera.position.clone().sub(t), half = 2048 / DENSITY;
-  const reach = Math.hypot(camera.right - camera.left, ((camera.top - camera.bottom) * off.length()) / off.y) / (2 * camera.zoom);
-  const s = reach > half ? 2 : 1, tx = s / DENSITY, ty = tx * shadowH, x = t.dot(SUN_X), y = t.dot(SUN_Y), i = Math.round(x / tx), j = Math.round(y / ty);
-  if (turned || s !== shadowScale || i !== shadowX || j !== shadowY) {
-    if (turned || s !== shadowScale) {
-      Object.assign(sun.shadow.camera, { left: -half * s, right: half * s, top: half * s * shadowH, bottom: -half * s * shadowH });
-      sun.shadow.camera.updateProjectionMatrix();
-    }
-    [shadowScale, shadowX, shadowY] = [s, i, j];
-    dirtyShadow();
-  }
-  sun.target.position.copy(t).addScaledVector(SUN_X, i * tx - x).addScaledVector(SUN_Y, j * ty - y);
-  sun.position.copy(sun.target.position).addScaledVector(L, SUN_AT);
-}
-
-function daylight() {
-  updateSky();
-  const [skyC, groundC, skyI, sunC, sunI] = DAYLIGHT;
-  hemi.color.set(skyC).multiply(sky.skyC); hemi.groundColor.set(groundC).multiply(sky.skyC); hemi.intensity = skyI * sky.skyK;
-  sun.color.set(sunC).multiply(sky.lightC); sun.intensity = sunI * sky.lightK;
-  SURFACE_UNIFORMS.uLamp.value = sky.lampK;
-  SURFACE_UNIFORMS.uSkyHorizon.value.copy(sky.horizon);
-  SURFACE_UNIFORMS.uSkyZenith.value.copy(sky.zenith);
-  SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
-  (scene.background as THREE.Color).copy(sky.horizon);
-}
-
-function disposeTree(root: THREE.Object3D) {
+function disposeTree(root: THREE.Object3D, includeShared = false) {
+  const materials = new Set<THREE.Material>();
   root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Line)) return;
     o.geometry.dispose();
-    for (const m of [o.material].flat()) {
-      for (const v of [...Object.values(m), ...(m.userData.maps ?? [])]) {
-        if (v instanceof THREE.Texture && !isSharedTexture(v)) v.dispose();
-      }
-    }
+    for (const m of [o.material].flat()) materials.add(m);
   });
+  for (const m of materials) {
+    for (const v of Object.values(m)) if (v instanceof THREE.Texture && (includeShared || !isSharedTexture(v))) v.dispose();
+    m.dispose();
+  }
 }
 export function initScene() {
   renderer = kept.renderer ??= new THREE.WebGLRenderer({ canvas: document.getElementById('gl') as HTMLCanvasElement, antialias: false });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.BasicShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  controls.connect(renderer.domElement);
-  scene.add(hemi, sun, sun.target);
-  daylight();
-  renderer.domElement.style.width = renderer.domElement.style.height = '';
+  const canvas = renderer.domElement;
+  // Three installs fresh WebGL caches on restore. Detach the old disposal callbacks
+  // while the context is lost, before replacing any batch, model or render target.
+  const release = () => {
+    disposeTree(scene, true);
+    pipeline.release();
+  };
+  const init = () => pipeline.init(renderer);
+  init();
+  canvas.addEventListener('webglcontextlost', release);
+  canvas.addEventListener('webglcontextrestored', init);
+  controls.connect(canvas);
+  canvas.style.width = canvas.style.height = '';
   const fit = new ResizeObserver(() => { resize(); render(); });
-  fit.observe(renderer.domElement);
+  fit.observe(canvas);
   resize();
   return () => {
+    canvas.removeEventListener('webglcontextlost', release);
+    canvas.removeEventListener('webglcontextrestored', init);
     fit.disconnect();
     controls.disconnect();
     finishTweens();
     goal = null;
-    later.length = 0;
     disposeTree(scene);
     scene.clear();
-    for (const o of [rt, normRt, normalMat, post.geometry, post.material, sun.shadow]) o.dispose();
+    pipeline.dispose();
   };
 }

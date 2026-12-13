@@ -241,7 +241,7 @@
 				}
 			},
 			"uuid": "92889676-677b-5f78-b49e-06bbdb751faa",
-			"aw_material": "asphalt"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Gold lane dash",
@@ -319,7 +319,7 @@
 				}
 			},
 			"uuid": "904d20df-0efe-5102-8447-85206da39d02",
-			"aw_material": "gold"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Gold lane dash",
@@ -397,7 +397,7 @@
 				}
 			},
 			"uuid": "e002487b-7c86-5602-aa10-38d3d0667525",
-			"aw_material": "gold"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Gold lane dash",
@@ -475,7 +475,7 @@
 				}
 			},
 			"uuid": "ba433410-d8de-541e-9bf0-3e9a7161e73d",
-			"aw_material": "gold"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Reinforced concrete apron",
@@ -1473,7 +1473,7 @@
 				}
 			},
 			"uuid": "326c84b2-b634-59da-b7d8-a7ed6bb5934d",
-			"aw_material": "asphalt"
+			"aw_material": "concrete"
 		},
 		{
 			"name": "Circular equipment slab",
@@ -8175,7 +8175,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "308c9d99-1db4-5f9c-9eda-a7d3afddd130"
+			"uuid": "308c9d99-1db4-5f9c-9eda-a7d3afddd130",
+			"aw_material": "steel"
 		},
 		{
 			"name": "Yellow guardrail",
@@ -8252,7 +8253,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "5dcae0b9-a8cb-5d3f-8666-6dcdd0051562"
+			"uuid": "5dcae0b9-a8cb-5d3f-8666-6dcdd0051562",
+			"aw_material": "paint"
 		},
 		{
 			"name": "Maintenance platform",
@@ -8329,7 +8331,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "a9d83813-5302-57ab-80ff-5949a73936e6"
+			"uuid": "a9d83813-5302-57ab-80ff-5949a73936e6",
+			"aw_material": "steel"
 		},
 		{
 			"name": "Yellow guardrail",
@@ -8406,7 +8409,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "fb047e83-5a44-5465-b730-f42909a30c45"
+			"uuid": "fb047e83-5a44-5465-b730-f42909a30c45",
+			"aw_material": "paint"
 		},
 		{
 			"name": "Maintenance platform",
@@ -8483,7 +8487,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "ef0aa741-468a-50fa-84b7-7990a39660a4"
+			"uuid": "ef0aa741-468a-50fa-84b7-7990a39660a4",
+			"aw_material": "steel"
 		},
 		{
 			"name": "Yellow guardrail",
@@ -8560,7 +8565,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "5befa8bf-37c5-5d51-bec5-ab16976452a9"
+			"uuid": "5befa8bf-37c5-5d51-bec5-ab16976452a9",
+			"aw_material": "paint"
 		},
 		{
 			"name": "Maintenance platform",
@@ -8637,7 +8643,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "87976c34-214a-52bd-aa02-26f5b33bf138"
+			"uuid": "87976c34-214a-52bd-aa02-26f5b33bf138",
+			"aw_material": "steel"
 		},
 		{
 			"name": "Yellow guardrail",
@@ -8714,7 +8721,8 @@
 					"texture": 0
 				}
 			},
-			"uuid": "a914f08a-3a4b-59ac-ae5e-2dfc4165bcf9"
+			"uuid": "a914f08a-3a4b-59ac-ae5e-2dfc4165bcf9",
+			"aw_material": "paint"
 		},
 		{
 			"name": "Swing-away umbilical arm",
@@ -18135,7 +18143,7 @@
 				}
 			},
 			"uuid": "d4ffd3a7-bbda-53dd-8219-d2fee53bc305",
-			"aw_material": "concrete"
+			"aw_material": "glass"
 		},
 		{
 			"name": "Bunker viewport",
@@ -18213,7 +18221,7 @@
 				}
 			},
 			"uuid": "bbd91411-e92d-5a0f-91e6-8111f582983c",
-			"aw_material": "concrete"
+			"aw_material": "glass"
 		},
 		{
 			"name": "Bunker viewport",
@@ -18291,7 +18299,7 @@
 				}
 			},
 			"uuid": "dddadf55-8d94-5f3a-8876-ef106841893b",
-			"aw_material": "concrete"
+			"aw_material": "glass"
 		},
 		{
 			"name": "Bunker door",
@@ -18369,7 +18377,7 @@
 				}
 			},
 			"uuid": "3c25e268-49ef-5eeb-9934-abb01239174d",
-			"aw_material": "wood"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Radar column",
@@ -20082,6 +20090,9 @@
 		},
 		{
 			"name": "Umbilical gantry tower",
+			"aw_lights": [
+				{"position": [-13.5, 59.5, -5.6], "color": "#37ffa8", "radius": 15, "strength": 0.87}
+			],
 			"origin": [
 				0,
 				0,
@@ -20122,6 +20133,10 @@
 		},
 		{
 			"name": "Fuel depot and command bunker",
+			"aw_lights": [
+				{"position": [13.1, 5.8, -4.35], "color": "#ffcb84", "radius": 14, "strength": 1.12, "direction": [0, -1, 0.3]},
+				{"position": [12.4, 15.7, 10.2], "color": "#56e7ac", "radius": 11, "strength": 0.74}
+			],
 			"origin": [
 				0,
 				0,
@@ -20355,7 +20370,7 @@
 			"name": "military_night_emissive.png",
 			"id": "3",
 			"uuid": "a2fc21f6-4a74-5b89-a052-5e5fefae3941",
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAc0lEQVR42u3SQRHAMAwEsXOYFE0xF02gOBz6dLQQNFvf7s6P3qcyoZXLAwAAAICrqyTtAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAhA7E5QV9SamIEAAAAABJRU5ErkJggg==",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAbUlEQVR42u3QMQEAMAjEwFdfT5WBIuqhI9wQAbnUPf1TkhkBAAAAAIDNAINGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLAR73bLsRHsAaIAAAAABJRU5ErkJggg==",
 			"width": 64,
 			"height": 64,
 			"uv_width": 64,

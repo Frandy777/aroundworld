@@ -1963,6 +1963,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2039,6 +2044,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -2364,6 +2374,11 @@
 					},
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2688,6 +2703,11 @@
 					},
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2764,6 +2784,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -2842,6 +2867,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2919,6 +2949,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -2995,6 +3030,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -3074,7 +3114,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 2",
@@ -3152,7 +3192,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 3",
@@ -3230,7 +3270,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 4",
@@ -3308,7 +3348,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 5",
@@ -3386,7 +3426,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 6",
@@ -7364,7 +7404,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 19",
@@ -7442,7 +7482,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 20",
@@ -7520,7 +7560,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 21",
@@ -7598,7 +7638,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 22",
@@ -7676,7 +7716,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 23",
@@ -11004,7 +11044,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 34",
@@ -11082,7 +11122,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 35",
@@ -11160,7 +11200,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 36",
@@ -11238,7 +11278,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 37",
@@ -11316,7 +11356,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Desert palms and rocks · block 38",
@@ -14644,7 +14684,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 49",
@@ -14969,7 +15009,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 50",
@@ -15294,7 +15334,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 51",
@@ -15372,7 +15412,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 52",
@@ -15697,7 +15737,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 53",
@@ -16022,7 +16062,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 54",
@@ -16100,7 +16140,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 55",
@@ -16425,7 +16465,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Desert palms and rocks · block 56",
@@ -16750,7 +16790,7 @@
 					"texture": 0
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Yellow taxi · block 1",
@@ -27020,6 +27060,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27101,6 +27146,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -27184,6 +27234,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27265,6 +27320,11 @@
 						4.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -27348,6 +27408,11 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
+				}
 			}
 		},
 		{
@@ -27429,6 +27494,11 @@
 						13.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner"
 				}
 			}
 		},
@@ -37613,6 +37683,12 @@
 					],
 					"texture": 1
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner",
+					"strength": 0.82
+				}
 			}
 		},
 		{
@@ -37689,6 +37765,12 @@
 						22.5
 					],
 					"texture": 1
+				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner",
+					"strength": 0.82
 				}
 			}
 		},
@@ -39873,7 +39955,7 @@
 			"uuid": "56788919-412b-58b5-a984-024f80474fc4",
 			"origin": [
 				-5.6864,
-				4.1664,
+				2.5344,
 				18.656
 			],
 			"rotation": [
@@ -39885,112 +39967,112 @@
 			"vertices": {
 				"v0": [
 					0,
-					2.5536,
-					9.8112
+					0.9216,
+					8.535744
 				],
 				"v1": [
 					0,
-					-2.5536,
-					9.8112
+					-0.9216,
+					8.535744
 				],
 				"v2": [
-					5.766879,
-					2.5536,
-					7.937428
+					5.017185,
+					0.9216,
+					6.905562
 				],
 				"v3": [
-					5.766879,
-					-2.5536,
-					7.937428
+					5.017185,
+					-0.9216,
+					6.905562
 				],
 				"v4": [
-					9.331006,
-					2.5536,
-					3.031828
+					8.117975,
+					0.9216,
+					2.63769
 				],
 				"v5": [
-					9.331006,
-					-2.5536,
-					3.031828
+					8.117975,
+					-0.9216,
+					2.63769
 				],
 				"v6": [
-					9.331006,
-					2.5536,
-					-3.031828
+					8.117975,
+					0.9216,
+					-2.63769
 				],
 				"v7": [
-					9.331006,
-					-2.5536,
-					-3.031828
+					8.117975,
+					-0.9216,
+					-2.63769
 				],
 				"v8": [
-					5.766879,
-					2.5536,
-					-7.937428
+					5.017185,
+					0.9216,
+					-6.905562
 				],
 				"v9": [
-					5.766879,
-					-2.5536,
-					-7.937428
+					5.017185,
+					-0.9216,
+					-6.905562
 				],
 				"va": [
 					0,
-					2.5536,
-					-9.8112
+					0.9216,
+					-8.535744
 				],
 				"vb": [
 					0,
-					-2.5536,
-					-9.8112
+					-0.9216,
+					-8.535744
 				],
 				"vc": [
-					-5.766879,
-					2.5536,
-					-7.937428
+					-5.017185,
+					0.9216,
+					-6.905562
 				],
 				"vd": [
-					-5.766879,
-					-2.5536,
-					-7.937428
+					-5.017185,
+					-0.9216,
+					-6.905562
 				],
 				"ve": [
-					-9.331006,
-					2.5536,
-					-3.031828
+					-8.117975,
+					0.9216,
+					-2.63769
 				],
 				"vf": [
-					-9.331006,
-					-2.5536,
-					-3.031828
+					-8.117975,
+					-0.9216,
+					-2.63769
 				],
 				"vg": [
-					-9.331006,
-					2.5536,
-					3.031828
+					-8.117975,
+					0.9216,
+					2.63769
 				],
 				"vh": [
-					-9.331006,
-					-2.5536,
-					3.031828
+					-8.117975,
+					-0.9216,
+					2.63769
 				],
 				"vi": [
-					-5.766879,
-					2.5536,
-					7.937428
+					-5.017185,
+					0.9216,
+					6.905562
 				],
 				"vj": [
-					-5.766879,
-					-2.5536,
-					7.937428
+					-5.017185,
+					-0.9216,
+					6.905562
 				],
 				"vk": [
 					0,
-					2.5536,
+					0.9216,
 					0
 				],
 				"vl": [
 					0,
-					-2.5536,
+					-0.9216,
 					0
 				]
 			},
@@ -64265,6 +64347,10 @@
 		},
 		{
 			"name": "Welcome to Fabulous Las Vegas",
+			"aw_lights": [
+				{"position": [-5.2, 17, 6.7], "color": "#ffcd8c", "radius": 32, "strength": 2.2, "direction": [0, -1, 0], "gate": "owner"},
+				{"position": [-6.8, 22, 1], "color": "#ffb96e", "radius": 17, "strength": 1.24, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64280,6 +64366,9 @@
 		},
 		{
 			"name": "Neon starburst",
+			"aw_lights": [
+				{"position": [-10, 33.6, 5.4], "color": "#ff4b3c", "radius": 12, "strength": 1.34, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64340,6 +64429,11 @@
 		},
 		{
 			"name": "STRAT podium and shaft",
+			"aw_lights": [
+				{"position": [14, 4, 4.5], "color": "#fffcf4", "radius": 60, "strength": 4.85, "direction": [-1.2, 14, -11], "angle": 75, "gate": "owner"},
+				{"position": [2, 4, -13.2], "color": "#dceaff", "radius": 58, "strength": 4.5, "direction": [10.8, 12, 5.2], "angle": 73, "gate": "owner"},
+				{"position": [23, 4, -15], "color": "#e3f2ff", "radius": 58, "strength": 3.8, "direction": [-10, 14, 6], "angle": 76, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64355,6 +64449,10 @@
 		},
 		{
 			"name": "STRAT observation decks",
+			"aw_lights": [
+				{"position": [16.4, 52.7, 0.6], "color": "#dcefff", "radius": 42, "strength": 3.3, "direction": [-2, -12, -6], "gate": "owner", "angle": 69},
+				{"position": [9, 52.3, -16], "color": "#c4e8ff", "radius": 34, "strength": 3.25, "direction": [3.8, -12.3, 7], "angle": 79, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64370,6 +64468,9 @@
 		},
 		{
 			"name": "STRAT antenna",
+			"aw_lights": [
+				{"position": [14.6, 72, -5.6], "color": "#ff422a", "radius": 13, "strength": 1.15, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -64415,6 +64516,12 @@
 		},
 		{
 			"name": "Sphere LED shell",
+			"aw_lights": [
+				{"position": [2.15, 6.5, 26.5], "color": "owner", "radius": 14, "strength": 2.45, "direction": [-2.83, -3.7, -2.83], "angle": 85},
+				{"position": [2.15, 6.5, 10.8], "color": "owner", "radius": 14, "strength": 2.45, "direction": [-2.83, -3.7, 2.83], "angle": 85},
+				{"position": [-13.55, 6.5, 26.5], "color": "owner", "radius": 14, "strength": 2.45, "direction": [2.83, -3.7, -2.83], "angle": 85},
+				{"position": [-13.55, 6.5, 10.8], "color": "owner", "radius": 14, "strength": 2.45, "direction": [2.83, -3.7, 2.83], "angle": 85}
+			],
 			"origin": [
 				0,
 				0,
@@ -64709,7 +64816,7 @@
 			}
 		},
 		{
-			"name": "las_vegas_0p6_night.png",
+			"name": "las_vegas_observation_deck.png",
 			"id": "2",
 			"uuid": "67ce5e94-d6b6-5155-98eb-3a66362676cc",
 			"width": 32,
@@ -64726,13 +64833,14 @@
 				"id": "glass",
 				"emission": {
 					"mode": "night",
-					"strength": 0.6
+					"strength": 0.2,
+					"gate": "owner"
 				},
-				"emissive_texture": "las_vegas_0p6_night_emissive"
+				"emissive_texture": "las_vegas_observation_deck_emissive"
 			}
 		},
 		{
-			"name": "las_vegas_0p6_night_emissive.png",
+			"name": "las_vegas_observation_deck_emissive.png",
 			"id": "3",
 			"uuid": "76bf05f2-8644-51ca-8d38-442aca830212",
 			"width": 32,
@@ -64802,16 +64910,33 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACy0lEQVR42u1ZvXIaMRD+lKEJDXkEF3RgP0JMh6nAjdNS2pVxk9eIXThuaePCw1XYne8VAHd5iNBwpVLcj3W6ldD9aMYJ+80wA1qddLv77Wq1CHjAr+c/Uv397eyLqCvzhU84cLAB2AAHjlaTiS4dG95eo7OcvwuVucPba+M6Jpm6dtMJkhlQx8u2uTbk2PGyJWXb0TS3ti92tGyKq1TejqZGJTvLeUERVQHM7qrJHEPRZhwOgbpJ0MUj29EUmN1lFteZcjHsZN8fkfe4TaavR4WHCxsbPQWMSn59xcXqNBkbA8ev5POqwlZZFOTWe5wF74pZjJ06g08BR4iqlxoAkLtFLP/9w+jxxrAeAN2b+KXbE1HmPSsbgILMaAn0f94DADYPPfSv3rB56GXz+ldvmUxFOq7LqPmmuYiC2OgAxElYqyDiECjl+e4N8Hls9BDlMXXMxgh9vitzsB40wgRa6d1CytVp/CHQu9zI3uVGVoXt2dLrpu+Z5iUOAccQUJNaocD5fpSv27XzVpepBYpJ1lnOye/Uc6b19u79dI7sdNIV1kKFLoSyI21qrAwpRUzGKn1B2qOk895daqewmX4A5Tn1paqs58o2570JBnAOKNwFkuqqCmVN8VslHMrMb3LvFkmT47FTYnNNgC4vqFOYUrL03qRzQw4B52PQ+wXHF6LA+RgUTuUvkCuBTSWuPkZdlPZdmowlr6VMVkvismUx/zFijY+TUIj2RIj2RCAKclZOPUF6Y4+MYpGJUem4ce56AERB/K7Jp9GeYGaMpAkhV4MkZ9w7KZcawkRf061RD5XC3NwtMOR+gPd+gLU7pPUJvLXEKiQ5rwYo9AfVY6fuEaq0vbw1PDgEPELuFjLrKJXp6iTP/RM5oHSuoEJDqdp80fxjMUPxsrUM/wiF0MFXgmwANgAbgMFgMBgMBoPBYDAYDAaDwWAwGP8T/gLOHapMiJpqWAAAAABJRU5ErkJggg==",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAByklEQVR42u2ZzW3DMAyFvU+H6LVb9NqlOkBvLdBD5yg6SE65qnAQG4TAX5mKneg9gIhg2RL1iZYpZZo66OPnVKhl1N2VAAAAAODxAXDOLuXTy2v5/npfjd4311Hz1B0SzhAArEFqA9EAeOp2hRN1KGOWe9QBQAaASKfSqyOFvFVH22uZjC4ApEGW82cpv8+r0YG1WN2eBedmETAEAG9icnHy6ujWAZtAZhDX/qJ+porOytPb38VmB5ffxWgdd91zv3QvjY6bJ0DDAlhCUHOQc5he04C0gusKgpLm3kvJWa9pz0bbXSOTWSMAwPtO11bn7dS4ujoh4eqkMvecdl3rm36danMB8HTElbUZsgBEAHv7XkEQSwPAzY40GG8ESACkaLH67hoBjwOACZOWMNwSvlYbrc+lREBNOzqTFpzIIhjtO2UNGBJA1o5uLwt9Bj3pb50CSylufY3bJ1h7gEjaLC146fn/sAC4tJgbiLYZ0gBoEKVy3X56/u9NnS0Anl3eFoi7nwcMC4D9gjBrRJcjsSMM2rN17nEoevh/hIcHkHFirJ383rW0yKCgphFEZ3mYQQMAAAAAAAAABEEQBEEQBEEQBEEQBEHQAfQPxcPMoToROQsAAAAASUVORK5CYII=",
 			"aw_material": {
 				"id": "lamp",
 				"alpha": "mask",
 				"emission": {
 					"mode": "always",
-					"floor": 0.55,
-					"strength": 1.35
-				}
+					"floor": 0.76,
+					"strength": 0.89,
+					"gate": "owner"
+				},
+				"emissive_texture": "las_vegas_marquee_emissive"
 			}
+		},
+		{
+			"name": "las_vegas_marquee_emissive.png",
+			"id": "7",
+			"uuid": "6847647a-dc71-44c4-9705-c376ffe67855",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAByUlEQVR42u2ZzW3DMAyFPUFOvfeeVTJDp+g23aA9JzP02hWyQ+8uXEABIfBXpmIneg8gali2RH6iFUqdpg46X75mahltDyUAAAAAeH4AnLPl+vd4mH++Lzejzy1t1Dxtu4QzBAArSC0QDYCnbVM4UYcyZrlHGwBkAIgMKn06UspbbbS/lsnoAkAKcr6+zx+nl5vRwFqs7s+Cc7cMGAKAtzBZnCyOrg3YsmWMMl7Uz1TRWXl9+/y3xcHytxht4+57npeepdlx9wJoWAAlBTUHOYfpPQ1IK7iuIChp7ruUnPWa9m603+Int0YAgPebrq2u26lxbXVBwrVJ19x72n1tbPrrVJsLgGcg7lqbIQtABLB37AKCWhoAbnakYLwZIAGQssUau2sGPA0ALk1a0nBN+lp9tL6XkgE17ehMWnAii2B07JQ1YEgAWTu6rSz0M+gpf+sSWCpx63vcPsHaA0TKZmnBS6//hwXAlcVcINpmSAOgQZSu6/7T639v6WwB8Ozy1kDc/DxgWAAcDG6N6HEktougPVvnHoeiu/+P8PAAMk6MtZPfh5aWGRTUNILoLA8TNAAAAAAAAABAEARBEARBEARBEARBEATtQH9ifvfg7zUO7gAAAABJRU5ErkJggg=="
 		}
 	]
 }

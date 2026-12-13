@@ -210,7 +210,13 @@
             83,
             43.25
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "maersk_spill"
+          }
         },
         "down": {
           "uv": [
@@ -1019,7 +1025,7 @@
         }
       },
       "uuid": "495dc517-e5c3-54e8-822a-d720e6d97e93",
-      "aw_material": "water"
+      "aw_material": "concrete"
     },
     {
       "name": "Harbor office fascia",
@@ -1097,7 +1103,7 @@
         }
       },
       "uuid": "01752caf-1a09-5054-99d4-1d710f5e8a9f",
-      "aw_material": "water"
+      "aw_material": "paint"
     },
     {
       "name": "Glazed bay",
@@ -1482,7 +1488,8 @@
           "texture": 0
         }
       },
-      "uuid": "c190fc38-fa3f-5dfa-90f6-9185fcd0b4ba"
+      "uuid": "c190fc38-fa3f-5dfa-90f6-9185fcd0b4ba",
+      "aw_material": "paint"
     },
     {
       "name": "Deep navy hull",
@@ -2471,7 +2478,8 @@
           "texture": 0
         }
       },
-      "uuid": "d4d49705-7a3e-561f-a6cb-d7fd10844cf6"
+      "uuid": "d4d49705-7a3e-561f-a6cb-d7fd10844cf6",
+      "aw_material": "paint"
     },
     {
       "name": "Cargo deck",
@@ -3121,7 +3129,8 @@
           "texture": 0
         }
       },
-      "uuid": "cb4b0d80-aeea-5510-bcad-56e46c4387ef"
+      "uuid": "cb4b0d80-aeea-5510-bcad-56e46c4387ef",
+      "aw_material": "paint"
     },
     {
       "name": "Wheelhouse bridge windows",
@@ -3198,7 +3207,8 @@
           "texture": 0
         }
       },
-      "uuid": "63d1b6f7-4b4e-5e90-9344-cf20ce5018d2"
+      "uuid": "63d1b6f7-4b4e-5e90-9344-cf20ce5018d2",
+      "aw_material": "glass"
     },
     {
       "name": "Wheelhouse bridge windows",
@@ -3275,7 +3285,8 @@
           "texture": 0
         }
       },
-      "uuid": "1493c9d0-3bde-5637-8726-364bcabce4c4"
+      "uuid": "1493c9d0-3bde-5637-8726-364bcabce4c4",
+      "aw_material": "glass"
     },
     {
       "name": "Wheelhouse wings",
@@ -3352,7 +3363,8 @@
           "texture": 0
         }
       },
-      "uuid": "28b2bfb4-3e7e-580d-8777-4f7ad08b5b1f"
+      "uuid": "28b2bfb4-3e7e-580d-8777-4f7ad08b5b1f",
+      "aw_material": "paint"
     },
     {
       "name": "Blue funnel",
@@ -3429,7 +3441,8 @@
           "texture": 0
         }
       },
-      "uuid": "38b79532-51d5-5aad-8782-95a7cf6b8ccf"
+      "uuid": "38b79532-51d5-5aad-8782-95a7cf6b8ccf",
+      "aw_material": "paint"
     },
     {
       "name": "Black funnel lip",
@@ -3506,7 +3519,8 @@
           "texture": 0
         }
       },
-      "uuid": "4833750d-924b-5289-aa09-ba30400c8280"
+      "uuid": "4833750d-924b-5289-aa09-ba30400c8280",
+      "aw_material": "steel"
     },
     {
       "name": "Funnel star",
@@ -3583,7 +3597,8 @@
           "texture": 0
         }
       },
-      "uuid": "5a902bca-df5c-5b2f-83a0-37e1919797d8"
+      "uuid": "5a902bca-df5c-5b2f-83a0-37e1919797d8",
+      "aw_material": "paint"
     },
     {
       "name": "Nav mast",
@@ -10444,7 +10459,7 @@
         0
       ],
       "uuid": "3835be7d-acbb-5c89-b709-76140499c7e8",
-      "aw_material": "wood"
+      "aw_material": "steel"
     },
     {
       "name": "Cantilever crane boom",
@@ -10610,7 +10625,7 @@
         0
       ],
       "uuid": "7fadc999-967b-5d77-9429-dbd4e0cd45bf",
-      "aw_material": "wood"
+      "aw_material": "steel"
     },
     {
       "name": "Container trolley",
@@ -10931,7 +10946,8 @@
           "texture": 0
         }
       },
-      "uuid": "7afe440d-34af-59cb-9844-9c8fcf874027"
+      "uuid": "7afe440d-34af-59cb-9844-9c8fcf874027",
+      "aw_material": "steel"
     },
     {
       "name": "Corrugated freight container",
@@ -11113,6 +11129,10 @@
     },
     {
       "name": "Quay and shipping office",
+      "aw_lights": [
+        {"position": [-10, 10.3, -8.2], "color": "#ffcb84", "radius": 18, "strength": 1.37, "direction": [0, -1, 0.3]},
+        {"position": [-12.6, 18.8, -9.8], "color": "#66ceff", "radius": 16, "strength": 1.05, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -11372,7 +11392,7 @@
       "name": "maersk_night_emissive.png",
       "id": "2",
       "uuid": "b1d309fe-a472-5157-855b-098ea26474ce",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAApklEQVR42u3YsQ3CMBQE0O8oEi3TpGfVNDR0qVHKTBE6ejYwG0DvezfC09lOrvXP3utP2vVWo2aq8AAAACA78/3x1AAAAILvgOXy1gAAAAAAiH0FtuOlAQAA5Kb92gRH3gI1AAAAAADKJqgBAOLvAJugIwAAAIDkV8Am6AgAiI5N0BEAAAAAgORP4XNbNQAAAAAAAKT+DVZV1wAAAAAAAAAAAIDAfAG/5xrNK53DrQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAA+UlEQVR42u3YIQpCQRCA4T2JUU9gMYqgYPIh8kSwmLyCgtWizSKIySMIBlEUg8kDWDyA4AFMI2/wteVt3/nDnybtl2bHPc9zCeWcizcA/o9cz2rafdeW06apAWAJ4LJtad/HUD63vmYKYL9qaO9rKq9DVzMBsJymktWpl7RxryKjpKzlMwAsABQFQMwAx0UioQCwAOBbhACwBODbBE0B+DZBEwCTQVWyfItQPgPAAkBRAFg9iUX9cAAAAAAAAAIHEQAAACD+zJ7CAAAAAAAACBxEAAAAAL7DAAAAAAAAAMBfAAAAAAAAAADizInxAAAAAAAAAAAAAGz2A2thlvzIw/d8AAAAAElFTkSuQmCC",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -11409,6 +11429,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "maersk_spill.png",
+      "id": "4",
+      "uuid": "e5b037e9-5b3e-55ba-bd13-56b55cef29b0",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAEACAYAAAB7+X6nAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACXElEQVR42u3ZMQ4BQRSA4W1UFDQi0YiIRoNCpVM4AL1KpecGruAKbkls8jaTXbUwvuJPNrab982wqyiK4qG/ziIAIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAALgk/U6rbLxoN0o7hl2hgBi6MtJt2wz75ft18PqOu4FBkPPBEA6/Bj6cTsqO++m1XVggCAzAOnwY+jXw6xRYEgRGPyPA4jdHzs/hn87LRoFgjgJnAKZAHi3+18Dv19WVSmA9BQAAADD9xUAwM8/BdRPgfoPwfjM7v+zx8A0j4GZvwmsQ6hn8F4FG74/gwSAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAsAgEUAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAANB39wQvyvFD43Y5qgAAAABJRU5ErkJggg==",
+      "width": 128,
+      "height": 256,
+      "uv_width": 128,
+      "uv_height": 256,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

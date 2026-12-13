@@ -55,7 +55,13 @@
             39,
             36
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "bbc_spill"
+          }
         },
         "down": {
           "uv": [
@@ -318,7 +324,11 @@
           "texture": 1
         }
       },
-      "uuid": "ec3ddba8-3543-520e-bf86-b45f4219d128"
+      "uuid": "ec3ddba8-3543-520e-bf86-b45f4219d128",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -395,7 +405,11 @@
           "texture": 1
         }
       },
-      "uuid": "aadde0ac-3f1e-5695-8bf6-fd632eb5ce8d"
+      "uuid": "aadde0ac-3f1e-5695-8bf6-fd632eb5ce8d",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -626,7 +640,11 @@
           "texture": 1
         }
       },
-      "uuid": "f90641db-79ac-5f10-9d6a-8a75da824bd1"
+      "uuid": "f90641db-79ac-5f10-9d6a-8a75da824bd1",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -1165,7 +1183,11 @@
           "texture": 1
         }
       },
-      "uuid": "7a5f4249-9667-5068-8fa7-8203b038f389"
+      "uuid": "7a5f4249-9667-5068-8fa7-8203b038f389",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Stone pilaster",
@@ -1398,7 +1420,11 @@
           "texture": 1
         }
       },
-      "uuid": "bc74a22a-3ebf-5cb8-8c2b-c04698c6f635"
+      "uuid": "bc74a22a-3ebf-5cb8-8c2b-c04698c6f635",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -1629,7 +1655,11 @@
           "texture": 1
         }
       },
-      "uuid": "5e21de72-a46f-5d77-b96a-063d30021004"
+      "uuid": "5e21de72-a46f-5d77-b96a-063d30021004",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -1783,7 +1813,11 @@
           "texture": 1
         }
       },
-      "uuid": "33d2745c-63d5-58e2-8ced-35eac7727ebf"
+      "uuid": "33d2745c-63d5-58e2-8ced-35eac7727ebf",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -1860,7 +1894,11 @@
           "texture": 1
         }
       },
-      "uuid": "34ed4886-4adc-51f8-905c-2542bb42ce96"
+      "uuid": "34ed4886-4adc-51f8-905c-2542bb42ce96",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -1937,7 +1975,11 @@
           "texture": 1
         }
       },
-      "uuid": "0afd29dd-4c99-5906-8e6e-9d4c9e79c462"
+      "uuid": "0afd29dd-4c99-5906-8e6e-9d4c9e79c462",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -2014,7 +2056,11 @@
           "texture": 1
         }
       },
-      "uuid": "dd2537da-8982-5e0f-9517-d06f43dff83d"
+      "uuid": "dd2537da-8982-5e0f-9517-d06f43dff83d",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -2168,7 +2214,11 @@
           "texture": 1
         }
       },
-      "uuid": "b5a99f4e-c194-5cad-bb80-e6d21ae60001"
+      "uuid": "b5a99f4e-c194-5cad-bb80-e6d21ae60001",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -2634,7 +2684,11 @@
           "texture": 1
         }
       },
-      "uuid": "03affd21-d3c8-5b6b-a466-e5538cdafda9"
+      "uuid": "03affd21-d3c8-5b6b-a466-e5538cdafda9",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -2865,7 +2919,11 @@
           "texture": 1
         }
       },
-      "uuid": "9609cff4-7e96-5ee1-91d5-0139608e4571"
+      "uuid": "9609cff4-7e96-5ee1-91d5-0139608e4571",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -2942,7 +3000,11 @@
           "texture": 1
         }
       },
-      "uuid": "7ee1902e-1da8-515f-b44d-6f78e9226e62"
+      "uuid": "7ee1902e-1da8-515f-b44d-6f78e9226e62",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -3173,7 +3235,11 @@
           "texture": 1
         }
       },
-      "uuid": "0e2f36fe-9691-5e35-82ba-22b031bdf1d7"
+      "uuid": "0e2f36fe-9691-5e35-82ba-22b031bdf1d7",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -3250,7 +3316,11 @@
           "texture": 1
         }
       },
-      "uuid": "2308978f-8323-5964-aefd-873309d774d6"
+      "uuid": "2308978f-8323-5964-aefd-873309d774d6",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -3716,7 +3786,11 @@
           "texture": 1
         }
       },
-      "uuid": "4e621ed1-77d7-5bcf-b7cd-6b2a3d12ec0f"
+      "uuid": "4e621ed1-77d7-5bcf-b7cd-6b2a3d12ec0f",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -3793,7 +3867,11 @@
           "texture": 1
         }
       },
-      "uuid": "70138035-b466-52be-9030-05c46eacd7dd"
+      "uuid": "70138035-b466-52be-9030-05c46eacd7dd",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -3947,7 +4025,11 @@
           "texture": 1
         }
       },
-      "uuid": "54d9fd50-9e9c-5c0a-b0db-c9ffca6c7b3c"
+      "uuid": "54d9fd50-9e9c-5c0a-b0db-c9ffca6c7b3c",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -4024,7 +4106,11 @@
           "texture": 1
         }
       },
-      "uuid": "d42f1082-17bd-514e-a00d-a24d2363a2ca"
+      "uuid": "d42f1082-17bd-514e-a00d-a24d2363a2ca",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Glazed bay",
@@ -4178,7 +4264,11 @@
           "texture": 1
         }
       },
-      "uuid": "5eb04bb1-08cb-54af-9b1d-85e50a2c82a7"
+      "uuid": "5eb04bb1-08cb-54af-9b1d-85e50a2c82a7",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Side studio window",
@@ -4255,7 +4345,11 @@
           "texture": 1
         }
       },
-      "uuid": "d9ddd174-677d-56ca-bb65-246d231bb24a"
+      "uuid": "d9ddd174-677d-56ca-bb65-246d231bb24a",
+      "aw_material": {
+        "emission": null,
+        "emissive_texture": null
+      }
     },
     {
       "name": "Stone pilaster",
@@ -4488,7 +4582,8 @@
           "texture": 0
         }
       },
-      "uuid": "b857ba12-16b9-58c0-9965-49ffcc17b5bb"
+      "uuid": "b857ba12-16b9-58c0-9965-49ffcc17b5bb",
+      "aw_material": "stone"
     },
     {
       "name": "Lobby glass door",
@@ -4797,7 +4892,8 @@
           "texture": 0
         }
       },
-      "uuid": "2761dc9e-7453-58d5-bb85-c8572d349d29"
+      "uuid": "2761dc9e-7453-58d5-bb85-c8572d349d29",
+      "aw_material": "paint"
     },
     {
       "name": "BBC B",
@@ -4874,7 +4970,8 @@
           "texture": 0
         }
       },
-      "uuid": "4df98b44-5636-5eab-a5f5-93eef5764b3b"
+      "uuid": "4df98b44-5636-5eab-a5f5-93eef5764b3b",
+      "aw_material": "paint"
     },
     {
       "name": "BBC C",
@@ -4951,7 +5048,8 @@
           "texture": 0
         }
       },
-      "uuid": "c76577c3-4840-58b8-b347-e3019b93b723"
+      "uuid": "c76577c3-4840-58b8-b347-e3019b93b723",
+      "aw_material": "paint"
     },
     {
       "name": "Roof sign support",
@@ -5145,7 +5243,8 @@
             27,
             9
           ],
-          "texture": 3
+          "texture": 3,
+          "aw_material": "lamp"
         },
         "up": {
           "uv": [
@@ -5185,7 +5284,7 @@
         }
       },
       "uuid": "9aae57f0-6164-58fc-b61c-c69c14b19187",
-      "aw_material": "lamp"
+      "aw_material": "paint"
     },
     {
       "name": "Mast footing",
@@ -5730,7 +5829,8 @@
           "texture": 0
         }
       },
-      "uuid": "15812e6e-fc05-54a9-95c1-cc9df17a6e8e"
+      "uuid": "15812e6e-fc05-54a9-95c1-cc9df17a6e8e",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5807,7 +5907,8 @@
           "texture": 0
         }
       },
-      "uuid": "c7c68817-4ebe-58b8-8a4b-f2fe97639c9d"
+      "uuid": "c7c68817-4ebe-58b8-8a4b-f2fe97639c9d",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5884,7 +5985,8 @@
           "texture": 0
         }
       },
-      "uuid": "3f348862-2f98-5724-8e3f-9ecfc099bbd2"
+      "uuid": "3f348862-2f98-5724-8e3f-9ecfc099bbd2",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -5961,7 +6063,8 @@
           "texture": 0
         }
       },
-      "uuid": "258162b9-2dbd-53d8-80d3-a9e48823edbf"
+      "uuid": "258162b9-2dbd-53d8-80d3-a9e48823edbf",
+      "aw_material": "steel"
     },
     {
       "name": "Yagi element",
@@ -6038,7 +6141,8 @@
           "texture": 0
         }
       },
-      "uuid": "41688afc-29cd-5534-8b87-b638c2e4f0b2"
+      "uuid": "41688afc-29cd-5534-8b87-b638c2e4f0b2",
+      "aw_material": "steel"
     },
     {
       "name": "Antenna whip",
@@ -8837,7 +8941,8 @@
           "texture": 0
         }
       },
-      "uuid": "7b638a42-b7d5-5821-a038-345a3e47e82d"
+      "uuid": "7b638a42-b7d5-5821-a038-345a3e47e82d",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -10184,7 +10289,8 @@
           "texture": 0
         }
       },
-      "uuid": "c1eefb95-e387-5a0d-9687-b06e56858e35"
+      "uuid": "c1eefb95-e387-5a0d-9687-b06e56858e35",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -11531,7 +11637,8 @@
           "texture": 0
         }
       },
-      "uuid": "54da5583-4c4c-5007-9541-86d9d09b58a7"
+      "uuid": "54da5583-4c4c-5007-9541-86d9d09b58a7",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -12878,7 +12985,8 @@
           "texture": 0
         }
       },
-      "uuid": "fbee511a-7d1f-58f6-ad21-b5d6c20e29ba"
+      "uuid": "fbee511a-7d1f-58f6-ad21-b5d6c20e29ba",
+      "aw_material": "steel"
     },
     {
       "name": "Studio camera pedestal",
@@ -12956,7 +13064,7 @@
         }
       },
       "uuid": "b10cd481-a1f9-5e33-82f1-1fdd2198eb99",
-      "aw_material": "stone"
+      "aw_material": "steel"
     },
     {
       "name": "Camera body",
@@ -13033,7 +13141,8 @@
           "texture": 0
         }
       },
-      "uuid": "fe05c3ae-8096-5378-a25d-79df285849c2"
+      "uuid": "fe05c3ae-8096-5378-a25d-79df285849c2",
+      "aw_material": "steel"
     },
     {
       "name": "Television lens",
@@ -13810,6 +13919,13 @@
     },
     {
       "name": "Portland stone studios",
+      "aw_lights": [
+        {"position": [0, 6.5, 2.7], "color": "#ffcb84", "radius": 18, "strength": 1.45, "direction": [0, -1, 0.3]},
+        {"position": [-10.5, 7.5, 2.2], "color": "#ffb45e", "radius": 14, "strength": 0.72, "direction": [0, -1, 0.3]},
+        {"position": [10.5, 7.5, 2.2], "color": "#ffb45e", "radius": 14, "strength": 0.72, "direction": [0, -1, 0.3]},
+        {"position": [0, 74.6, 0.5], "color": "#ff5144", "radius": 18, "strength": 1.05, "direction": [0, -1, 0], "angle": 78},
+        {"position": [0.4, 24.8, 8.2], "color": "#ffcc92", "radius": 18, "strength": 1.3, "direction": [-0.4, 8.2, -6.9], "angle": 54}
+      ],
       "origin": [
         0,
         0,
@@ -14036,7 +14152,8 @@
       "aw_material": {
         "id": "glass",
         "emission": {
-          "mode": "night"
+          "mode": "night",
+          "strength": 0.83
         },
         "emissive_texture": "bbc_night_emissive"
       }
@@ -14045,7 +14162,7 @@
       "name": "bbc_night_emissive.png",
       "id": "2",
       "uuid": "271cf260-fe83-5a98-bcaf-8098b1c8fad2",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABhUlEQVR42u2bMUvDYBCGE+kkiIUOddCpYhfnrlbE3yApOLg62cX/4KSTa4dCswqCi4i66KiDg4J1qSBCBV1c4yKlCt95EJXc9z03Ba4k6cN7x73ftXH22MsiKV4H0V9H/+rWmastrzpz8Wwr97MnosADAAAAAACCjlIRXmJ+vSNkO8UHkB5d+6sAy19OBSA9uKAJ0gRzRtKouuf15p5tAK3t9GcAZ1tmFRBLbrB/eqy6SW1u2qwCmAQBAAAAMAfk9gIndygAAD6WwOHlg+om1cpk2G6wsTBDCQDAxx7Q3j8fXWc3O87PSautwgNIFkte2lxKAAAA+D8voB2YUAAAAGC3B0grsvGByZ4Z0h5mTJUpAQCE3AO+r8iyMZ8geYbC7waTlbrb5Q3eRtf33Q1KAAAAAAAAAMB5wKc3MLwPRAFaM/T88u7MWV6HoYDf6AGW94Eo4IsZWmu6s8MnlVFCAQAAAADsDkLCcbf0M/jg5wDL+0A1AOlAc3dziR7ghQI0/wjxOT4AMN1XdoNZP+oAAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACU0lEQVR42u2aTUtbQRSG8yu6sEXsQgQXglSDgWj9ip9I1CoNtEGq4CJ7N9YsRESxau2mRkWKMcUslBLctE2r0FJEFMSVKLgs+APc38JrItxAZqaTBO+cexbPauZ+zMPhzjl3jufyYM56aNKLg3kRXefxeAqHBWRutv0uaCP3Ye8j1eD7gtdKzTwDOnNYgFMFnOyN2ch92P5sHbjZbbeuE81AZ46xAjYnasBpzG/9WvEBnTkcAZQFJKO14CrebJ2t+4GKgKIspNQCRItbehsCvQ2PwGjXEysceAyyYyIcIeBwO2xDZ3FGCsi+xHB3tY1iLY6MgFLiCAGFcBkfycuDLq4YAlRuYrQA3f3ZtlezAOICpiO1YGfhOfg04wcswC0CtmYbwfluEBwleoFrBCxPeMHXWAB8WWkFHAGZ8aVIU15YAAUBq1Ef+BPvAen1zjuoC5h8VQ/aG8pAqOspeBGoANlxowWI0mBVAaIkiYQAGSyAqgBbxadZMzj/IyhIYmywAOICPk75wO+tHvBtrQOwALcI+LHRCW6PX4ObwxBQESDaIYwR8Hm+CVykBsBpsg+4RoDrI8D1AlIf2sDfny/B1f4gyI479mCj4EwwU7UFW8rB+FAVeNNfCe4rOxZAXIAUtwv4n+Mws36KCl5e9zTIVQJkKTQLoC5AlkCRFyCrITgCqAuQpdBkBahmkCzA5ExQVObqZpAsgIoA1QYqFmDy8bjKB1LWQMUCqAuQtc+QFyDrIOMIMLk/QEWArIGKrADV/iEyHSK5sADF/iEDfo3rXUhFwD9hWp4NnYLUogAAAABJRU5ErkJggg==",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -14078,10 +14195,27 @@
         "id": "lamp",
         "emission": {
           "mode": "always",
-          "floor": 0.55,
-          "strength": 1.35
+          "floor": 0.7004716981132075,
+          "strength": 1.06
         }
       }
+    },
+    {
+      "name": "bbc_spill.png",
+      "id": "4",
+      "uuid": "8349d430-99d5-56a5-b5ce-0f23a0701d6e",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACIElEQVR42u3ZwUobURiG4UCpaRusKCVFUcGW0oXppgSUFlcBERdZKrjPXvAOvILe8ZRv4EwnwcqEIp3WZ/EQZxLPIv974mQcDAaDimfNmyAABIAAEAACQAAIAAEgAASAABAAAkAAPNMAXm+8aPzuNW9Hw+pgvLUk5/5kTf5yABnO3var6uP4TSPH7aGVwR9/GFffvhwuybnVELqsSQ8CKIOa7G9WZ593GjkuAyvDz7AvTj9VV7NJtZhPa/k55/JciaDLmgbSkwC2Ry+bQc2/vm+UgeX59vAz9Lub70tyrh1BlzUNpGcBnE/e1UO6PtmtH3O8GkB2ewZ+v5hVP24va/k55/LcagCPrWkgPf0EKMP6tVuH9d/49u5/KIDyKZDX5nceX1MAvboGyAXa9Gir3qFFjnM+z6/7CdBlTQPp0beA7MgMJrszQ8pjjstOXfcaoMua9Ow+QHZlhpOr9Dw+9BWw67eALmvyj90JXPc+AP/preB17wTifwEIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIA3QADeBAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAuDJ/ARhFzRFZztQdwAAAABJRU5ErkJggg==",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

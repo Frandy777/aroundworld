@@ -1,31 +1,13 @@
 import * as THREE from 'three';
-import { RAMPS, type RampId } from '../../shared/materials';
 
 export const SHARED_TEXTURE_ROOT = '/textures/shared/';
 
-const rampCache = new Map<RampId, THREE.DataTexture>();
 const sharedTexturePromises = new Map<string, Promise<THREE.Texture>>();
 const sharedTextureCache = new Map<string, THREE.Texture>();
 const linearMipmapCache = new Map<string, THREE.Texture>();
 
 export function isSharedTexture(tex: THREE.Texture): boolean {
   return !!tex.userData.shared;
-}
-
-export function getRampTexture(rampId: RampId): THREE.DataTexture {
-  let tex = rampCache.get(rampId);
-  if (!tex) {
-    const steps = RAMPS[rampId];
-    tex = new THREE.DataTexture(new Uint8Array(steps), steps.length, 1, THREE.RedFormat);
-    tex.name = `ramp:${rampId}`;
-    tex.minFilter = THREE.NearestFilter;
-    tex.magFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
-    tex.userData.shared = true;
-    tex.needsUpdate = true;
-    rampCache.set(rampId, tex);
-  }
-  return tex;
 }
 
 export interface PixelTextureOptions {

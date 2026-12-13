@@ -86,7 +86,7 @@
 					]
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Chamfered limestone cap",
@@ -4999,7 +4999,7 @@
 					}
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "gold"
 		},
 		{
 			"name": "Cloth attachment ring",
@@ -5575,7 +5575,397 @@
 					}
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "gold"
+		},
+		{
+			"name": "Pole socket",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-15.44,
+				2.3,
+				17.36
+			],
+			"to": [
+				-11.76,
+				4.68,
+				21.04
+			],
+			"origin": [
+				-13.6,
+				3.49,
+				19.2
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						3.15,
+						26.15,
+						3.85,
+						26.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "311b6a5b-30e9-5adb-a523-46e1d55631f4"
+		},
+		{
+			"name": "Socket rim",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-15.665,
+				4.68,
+				17.135
+			],
+			"to": [
+				-11.535,
+				5.34,
+				21.265
+			],
+			"origin": [
+				-13.6,
+				5.01,
+				19.2
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						10.15,
+						26.15,
+						10.85,
+						26.85
+					]
+				}
+			},
+			"aw_material": "gold",
+			"uuid": "c3a266e6-b392-5672-9610-ff9a37fafd78"
+		},
+		{
+			"name": "Halyard line",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-12.135,
+				10.23,
+				18.94
+			],
+			"to": [
+				-11.685,
+				41.84,
+				19.46
+			],
+			"origin": [
+				-11.91,
+				26.035,
+				19.2
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						17.15,
+						26.15,
+						17.85,
+						26.85
+					]
+				}
+			},
+			"aw_material": "steel",
+			"uuid": "ffb97794-1b6f-584e-a932-3f9f1cc10d32"
+		},
+		{
+			"name": "Belaying cleat",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-13.325,
+				10.13,
+				18.62
+			],
+			"to": [
+				-11.075,
+				11.04,
+				19.78
+			],
+			"origin": [
+				-12.2,
+				10.585,
+				19.2
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						24.15,
+						26.15,
+						24.85,
+						26.85
+					]
+				}
+			},
+			"aw_material": "gold",
+			"uuid": "f68b8de5-c0da-5598-a9e6-ca4e905fadae"
+		},
+		{
+			"name": "Pulley",
+			"type": "cube",
+			"box_uv": false,
+			"from": [
+				-13.45,
+				41.22,
+				18.47
+			],
+			"to": [
+				-11.03,
+				42.14,
+				19.93
+			],
+			"origin": [
+				-12.24,
+				41.68,
+				19.2
+			],
+			"faces": {
+				"north": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				},
+				"down": {
+					"texture": 0,
+					"uv": [
+						31.15,
+						26.15,
+						31.85,
+						26.85
+					]
+				}
+			},
+			"aw_material": "gold",
+			"uuid": "71de6374-de67-502f-bca9-4baa22157703"
 		}
 	],
 	"groups": [
@@ -5597,6 +5987,21 @@
 		{
 			"name": "Tintable double-sided linen",
 			"uuid": "d91cbdf2-ea46-50e4-9b74-e04e3441ead0",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"isOpen": false
+		},
+		{
+			"name": "Halyard",
+			"uuid": "7e55d98a-c600-599f-a775-08b96a7176be",
 			"origin": [
 				0,
 				0,
@@ -5630,6 +6035,16 @@
 				"ef8b8248-aabe-58ab-afa8-ac4724de9a70",
 				"e4fb0f61-c511-5758-b791-22cd74a569e3"
 			]
+		},
+		{
+			"uuid": "7e55d98a-c600-599f-a775-08b96a7176be",
+			"children": [
+				"311b6a5b-30e9-5adb-a523-46e1d55631f4",
+				"c3a266e6-b392-5672-9610-ff9a37fafd78",
+				"ffb97794-1b6f-584e-a932-3f9f1cc10d32",
+				"f68b8de5-c0da-5598-a9e6-ca4e905fadae",
+				"71de6374-de67-502f-bca9-4baa22157703"
+			]
 		}
 	],
 	"textures": [
@@ -5646,7 +6061,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAB2UlEQVR42u2XvW7bMBDH/xTLM2EubmBHRWrA79DH6Dt0aPtYfYbmFbply1R07ZAGDgxD0FDQkihQ6hJRVCUPBZIiie+mI4/gx0/3JXH17WuLe5FSAgCstSAitG0LIurM8HUd9NlsBiJCkiTw3g/W/RZvMSVpmk7O0/XHyfk6Oq+Tn+ZDf5/7c5VSAADn3OAeF9mXoC8WC1hrR/skOHE5eQCvDodDGDjnoJQCEaEoCkgpUVVVsJ8vl73bEsFaC6UUhBBwzvW7zh7mcvP5/PEBeO/DwBgT4kQIgbIsB4u7HBFD8N4jSZKR7dl4QAzAew9jTPCEtm3RNE2wx7qUMqz72/aY0p0X690bpJSI3/Nr8anXAcBMAMjzfLQhESHP89GGy7OzQbhorVGWJbTWg4xd5z8mL397ZB5RZv/vHrDZbPqMmCThS263W6zX68lS1MGSUoawib/MswqBoihGk0IINE2DLMtgjOEy+KLL4L8srqJwqOoaiEpodSRUnrqIm7s8tMK73Q5pmmK/32O1Wj2pcUiw2fega62htQ49SNwGz9+8Q/yuYwmaW2EGwABOW8TN5fs27u2n/rvZAxgAA2AAL7YVvn39mT2AATAABsAAGAADYAAMgAGcoPwBrk/pZjs42XwAAAAASUVORK5CYII=",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABlElEQVRo3u2WT0sCQRjG9/MVVJdOfYHuHYKOnYMIgk5FJRtm+AfxT5omllhWkhiSdOhQRBFEhz7A5LPwLK/rLnRYI9v38GPWGZyd57fvDGM1a0lDWmcZh9OibRrVI3NeSbh9oDnoI+1G1txdHZveTdl0W0XTv626XHf6vjy9fvrylpvz5Tk9PUK9HHfhOrk+73rl/75qC0NzM7OlAqIuoJKPGVJIb5uT3L4zOVq8QI4jKEFQSMAzRMixsAR8lOZHCF1AKbtrCCalBAqR4GsTCEDwzkXeCS3HJkqADIgJ+fXZSkEITGQFsArIOAXILRsGlr2zZkgituGQOdxy2uTBptsHEFiCr80WlUDCXuQ4sVBCBB18RmCUkRyX4eXBJysBTJQAlLkX7P/43rqzLeSeUwFRFzBJwX4sQJ7GPKnb3Yc/95tcDhZNcOCiAuXdhHhzERWgAlSAChgWkJoyxO+u/N9RASpABURcQFSCqoAgAYvLqyaIe3smkMfCSiAvqdlA3utLgagAFaACVIAKUAF6D1ABv8k3BcCQn8+rQXcAAAAASUVORK5CYII=",
 			"aw_material": {
 				"id": "concrete"
 			}
@@ -5664,7 +6079,7 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADcklEQVR42u2a3U7jMBCFT5w6aRug/LUIcQXc8/5vgHgBJMQtUiVKISVETZym3qtEtmMXF6RduoylSNT+Mk1Ox/Yci+Dx8VFCacPhELPZDJPJpO3L8xzbMLZx3zh7e3sw28vLCwBguVzi4OCg7R+NRt7s/f09bI3hl7dfL0Dv+PhY64jjGFJKLb3iON6KsY37xjGnCQCcnp62Y4eHh21/lmXerFMAxvQkYIyhrutO3zaMbdw3Due8c19RFGCM4eTk5MusU4CqqrQOKWXnYbdlbOO+ccIw1Ji6rsE5hxACRVFoY9uwTgHUX6BJ0aqqEEWRFli7qdfbyNjGfeOkaaoxSZLg4+PDuuK/v797s1dXV3YB1DRqHqTf70MI4Uy1KIo2Ms34dDrVUtEW5+LiQotjtmZNsE0pF8s598+A9XrdfhBCoCxLhGGIIAjafpXp9XrIsqxdbGyMEALD4RBlWTrjNIvY0dFR51d0vVi/3/cSoSgKL7azDXLOkec58jyHlLK9bIw6bjKr1crKqW0wGHwap3mhyWSCJElQFIV2fYe17gJBEIBz3qngbMxnK7yN84ljTgcpJYQQiKKokx1vb2/erFMA8wHDMOys1tsyPpxPnOYXtQnzHXbjNhiGYWf+mMWJD2PjfOI8PT1pIs3ncwCw7uvPz8/erFOAxWLRfijLEmmaYrVaOV/Oh3FxPnHIC/xtL/DTHshcGJfLZWdqfIV1tUA9D3D5eF+/DwC3t7favGwqO9Wbm4thmqbOcRdjLnSDwaD9+/r62hrHVhvQeQCdByjnAS4f7+v3zZo9jmOMx2PMZjOtMFFNTF3XLXN+fm5lmu9WY6jfk+d5x3h5ZwBjDOpV13V7rmaO+XA7lwFqIVRVFfb395FlGRhjmqrq6csmbtdaMJ1OpZnqr6+vuLy81FZa06e7uG22oB+RAZu8vmplVa6xtUmSoKoqjdu5XWC9XkO9pJStfVRtqsr42uKd2wYZY06b+hVuJ6aA7aR2PB5jPp9rlZcvt9O7AAAsFguMRqNPrayL2zkBVDvsa2V/mqWlUpgE+EYhdHd3Z927Hh4erDfc3Nx4W00AODs7s/Y3ZTRlAAlAApAAJMC/3AXMf5KiDCABSAASgAQgAUgAEoAEIAFIABKABCABSAASgAQgAUgAEoAEIAFIABKABCAB/s/2Bzcwlw7hQ+BmAAAAAElFTkSuQmCC",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAACiElEQVR42u2ZwWoCMRCGfXIPHj14EPTkSd/CuwdBwYMIgoKiCAqKXlQUTZmFhBhnshNLS5f+Cz+F5uuQfE2yTlsaj8fGz2q1Mr1ez6zXa5dUhhvX1jmfz2+ZTqdZBoOBWSwWLilsp9NhU4KA/y7gcDgYP9fr1SyXS3O73VxSGW5cW2e3273FLm6z2ZjH4+GSwooCTqeT8XO/3818Pn+ZVCrDjX9Sx4YWtt/vTfiksKKA0ODxeMwmFTOdx3Dj2jrhlrYL22637JbXsqIA2io2NCHKZDJ5seczlosx3PgndSg0ebobwt1ESWHD+8emRNvFhs6kPZf+b8VnLBdj7LimTrhLwkVRpMtRYukJWVFAuCVtoefz6cIx/jjHcFx4BLg60kLpa/iksCoBl8sl25IU6exaJu98c5ymDreg2IK1rPoIcJdXKiNxn9ShLU3f554UViWAXkt0bkN7qYzEpdbhBEmy8lhRgH+B0KT8bcTdzBpG4jR1hsOhy2g0Yi9TmxRWFEA/aDObzbKPpv5HSEoqI3GaOhDw3wVIE/2plDRdnLbbo9TrdZdGo2HK5XIW//scI41LTLVafUmz2XTp9/tsIAACGAGaPl7b71NqtZpLq9XKQpNvt9suPmO5GJM3HspJEsD157ZH929RLVc4AbEe3X+0XOEExHr0WJsqcb/9Gvv2azDW6/ttqs/E2uLCCdC0sdp2t5A7wF9UrE3VcoU/AnTD57WyMa5wAri/q+W1sjGucALCJkbTyMQ4CICAggnodruGS6VSYUML5sIJonD/vqJAAARAAARAwF8QULTXFgRAAARAAARAAARAAARAAARAAARAAARAAARAAARAAARAAARAAARAwGf5ArSkCN7ejneaAAAAAElFTkSuQmCC",
 			"aw_material": {
 				"id": "fabric",
 				"tint": {

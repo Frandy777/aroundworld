@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
-import { scene, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
-import { createSurfaceMaterial } from './materials';
+import { scene, tween, easeInOut, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
 import { TILES } from '../../shared/data';
 import { bake, freeBaked } from './builder';
-import { getGlb, instantiateGlb } from './model-loader';
+import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
 
 const TOKEN_GLBS = [
   '/models/actors/token_0.glb',
@@ -14,7 +13,10 @@ const TOKEN_GLBS = [
   '/models/actors/token_3.glb',
 ];
 const DIE_GLB = '/models/actors/die.glb';
-export const ACTOR_GLBS = [...TOKEN_GLBS, DIE_GLB];
+const MARKER_GLB = '/models/actors/marker.glb';
+const CURSOR_GLB = '/models/actors/cursor.glb';
+export const ACTOR_GLBS = [...TOKEN_GLBS, DIE_GLB, MARKER_GLB, CURSOR_GLB];
+export const hoverCursor = new THREE.Group(), selCursor = new THREE.Group();
 
 const SLOT: [number, number][] = [[-2.3, 2.35], [-1.0, 2.35], [-1.65, 0.75], [-0.35, 0.75]];
 const CAGE = ([[-0.6, -0.45], [0.6, -0.45], [-0.6, 0.45], [0.6, 0.45]] as [number, number][]).map(([x, z]): [number, number] => [LOT.x + x, LOT.z + z]);
@@ -23,7 +25,7 @@ const JAIL = TILES.findIndex((t) => t.kind === 'jail');
 
 export interface Token {
   idx: number; color: number; g: THREE.Group; visual: THREE.Group; base: THREE.Object3D | null;
-  marker: THREE.Mesh<THREE.ConeGeometry, THREE.MeshToonMaterial>;
+  marker: THREE.Group;
   tile: number; slot: number; active: boolean; jailed: boolean; busy: boolean; ry: number; squash: number;
 }
 export const tokens: Token[] = [];
@@ -36,16 +38,36 @@ const spot = (tok: Token, i: number) => {
   const [x, z] = (tok.jailed && i === JAIL ? CAGE : SLOT)[tok.slot];
   return new THREE.Vector3(x, 0, z).add(POS[i]);
 };
-const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); dirtyShadow(); };
+const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); };
+
+function buildIndicator(root: THREE.Group, url: string, accentColor?: number) {
+  freeBaked(root);
+  root.clear();
+  const asset = getGlb(url);
+  if (!asset) return;
+  root.add(instantiateGlb(asset, { state: { role: 'indicator', accentColor } }));
+  root.traverse((o) => { o.castShadow = o.receiveShadow = false; });
+}
+
+const pin = (t: Token) => {
+  applyGlbState(t.marker, { role: 'indicator', playerColor: t.active ? 0xffe066 : t.color });
+  t.marker.scale.setScalar(t.active ? 0.85 : 0.55);
+};
 
 function buildTokenVisual(tok: Token) {
+  buildIndicator(tok.marker, MARKER_GLB);
+  pin(tok);
+  freeBaked(tok.visual);
   tok.visual.clear();
   tok.base = null;
   const asset = getGlb(TOKEN_GLBS[tok.idx % TOKEN_GLBS.length]);
   if (!asset) return;
   const inst = instantiateGlb(asset, { state: { playerColor: tok.color } });
   tok.base = inst.getObjectByName('base') ?? null;
-  if (tok.base) tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+  if (tok.base) {
+    tok.base.userData.awFootprint = 'base';
+    tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+  }
   tok.visual.add(inst);
 }
 
@@ -60,6 +82,7 @@ function buildDice() {
   for (const d of dice) {
     freeBaked(d);
     d.clear();
+    d.userData.awFootprint = asset ? 'die' : null;
     if (!asset) continue;
     d.add(instantiateGlb(asset));
     bake(d);
@@ -67,59 +90,70 @@ function buildDice() {
 }
 
 export function hydrateActors() {
+  buildIndicator(hoverCursor, CURSOR_GLB);
+  buildIndicator(selCursor, CURSOR_GLB, 0xffe066);
   for (const tok of tokens) if (tok) buildTokenVisual(tok);
   buildDice();
-  dirtyShadow();
 }
 
 export function addToken(idx: number, color: number, tile: number) {
-  const g = new THREE.Group(), visual = new THREE.Group();
-  g.add(visual);
-  const marker = new THREE.Mesh(
-    new THREE.ConeGeometry(0.45, 0.8, 4),
-    createSurfaceMaterial({ version: 1, id: 'paint' }, { color, name: 'token_marker' }),
-  );
-  marker.rotation.set(Math.PI, Math.PI / 4, 0);
-  g.add(marker);
+  const g = new THREE.Group(), visual = new THREE.Group(), marker = new THREE.Group();
+  g.add(visual, marker);
   scene.add(g);
   const tok: Token = (tokens[idx] = { idx, color, g, visual, base: null, marker, tile, slot: 0, active: false, jailed: false, busy: false, ry: 0, squash: 0 });
   buildTokenVisual(tok);
-  pin(tok); place(tok, tile);
+  place(tok, tile);
   return tok;
 }
-const pin = (t: Token) => { t.marker.material.color.set(t.active ? 0xffe066 : t.color); t.marker.scale.setScalar(t.active ? 0.85 : 0.55); };
 
 export async function hop(tok: Token, to: number, dur = 0.22) {
-  const a = tok.g.position.clone();
+  const a = tok.g.position.clone(), from = POS[tok.tile], bounce = a.y - from.y;
   tok.tile = to; tok.slot = slot(tok, to); tok.busy = true;
   const b = spot(tok, to), dir = Math.atan2(b.x - a.x, b.z - a.z);
   tok.g.rotation.y = dir;
   playTokenHop(b);
   await tween(dur, (k) => {
     const s = Math.sin(k * Math.PI);
+    a.y = from.y + bounce;
+    b.y = POS[to].y;
     tok.g.position.lerpVectors(a, b, k); tok.g.position.y += s * 1.4;
     tok.g.scale.set(1 - 0.1 * s, 1 + 0.2 * s, 1 - 0.1 * s);
   }, easeInOut);
   tok.ry = dir; tok.squash = 1; tok.busy = false;
 }
 
+function scaleToken(tok: Token, duration: number, growing: boolean) {
+  const at = POS[tok.tile], bounce = tok.g.position.y - at.y;
+  return tween(duration, (k) => {
+    tok.g.position.y = at.y + bounce;
+    tok.g.scale.setScalar(growing ? k : 1 - k);
+  });
+}
+
 export async function jump(tok: Token, to: number) {
   tok.busy = true;
   playTokenTeleport('out', tok.g.position);
-  await tween(0.25, (k) => tok.g.scale.setScalar(1 - k));
+  await scaleToken(tok, 0.25, false);
   place(tok, to);
   playTokenTeleport('in', tok.g.position);
-  await tween(0.25, (k) => tok.g.scale.setScalar(k));
+  await scaleToken(tok, 0.25, true);
   tok.busy = false;
 }
 
 export const placeAt = place;
-export const clearTokens = () => { tokens.forEach((t) => t && scene.remove(t.g)); tokens.length = 0; };
+function detachToken(tok: Token) {
+  freeBaked(tok.g);
+  scene.remove(tok.g);
+}
+export const clearTokens = () => { tokens.forEach((t) => t && detachToken(t)); tokens.length = 0; };
 export const setActive = (idx: number) => tokens.forEach((t) => { t.active = t.idx === idx; pin(t); });
-export const removeToken = async (tok: Token) => { tok.busy = true; await tween(0.4, (k) => tok.g.scale.setScalar(1 - k)); scene.remove(tok.g); };
+export const removeToken = async (tok: Token) => { tok.busy = true; await scaleToken(tok, 0.4, false); detachToken(tok); };
 
 const UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0] };
-export const initActors = () => scene.add(...dice);
+export const initActors = () => {
+  hoverCursor.visible = selCursor.visible = false;
+  scene.add(...dice, hoverCursor, selCursor);
+};
 
 const DICE_BOUNCES = [0.2, 0.6, 1.0];
 export function rollDice(at: THREE.Vector3, values: number[]) {
@@ -165,6 +199,5 @@ export function updateActors(t: number, dt: number) {
     tok.squash *= Math.exp(-dt * 10);
     tok.g.scale.set(1 + 0.18 * tok.squash, 1 - 0.28 * tok.squash, 1 + 0.18 * tok.squash);
     tok.marker.position.y = act ? MARK_Y + Math.sin(t * 5) * 0.15 : PIN_Y;
-    if (tok.squash > 0.01 || Math.abs(tok.ry) > 0.01) dirtyShadow();
   }
 }

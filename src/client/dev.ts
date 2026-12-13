@@ -8,9 +8,10 @@ import { leaveRoom, quickGame } from './controller';
 import { busy } from './director';
 import { send, socketReadyState } from './net';
 import { LOT, PAD, POS } from './render/layout';
-import { SURFACE_UNIFORMS as U } from './render/materials';
+import { SURFACE_UNIFORMS as U } from './render/toon';
 import { modelsReady } from './render/models';
-import { camera, controls, dirtyShadow, finishTweens, fitZoom, jumpTo, lod, renderer, scene, viewAngles } from './render/scene';
+import type { BufferView } from './render/preview';
+import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
@@ -36,6 +37,7 @@ export interface ViewOpts {
   hour?: number | null; // 0..24 freezes the clock there; null returns to live wall time
   clean?: boolean; // hide Title / Lobby / HUD chrome while keeping the DEV button
   ui?: boolean; // false hides #root altogether for bare-canvas captures
+  buffer?: BufferView | null;
 }
 
 const mod24 = (h: number) => ((h % 24) + 24) % 24;
@@ -61,12 +63,15 @@ export function preBoot() {
 }
 
 async function setView(opts: ViewOpts = {}) {
+  if (opts.buffer !== undefined && preview) {
+    if (opts.buffer !== null && !preview.views.includes(opts.buffer)) throw new Error(`Unknown render buffer ${opts.buffer}. Choose ${preview.views.join(', ')}`);
+    preview.view = opts.buffer;
+  }
   if (opts.clean !== undefined) stageOnly.set(opts.clean);
   if (opts.ui !== undefined) document.getElementById('root')!.hidden = !opts.ui;
   if (opts.hour !== undefined) {
     clock.stop = opts.hour === null ? null : mod24(opts.hour);
     if (opts.hour === null) clock.shift = 0;
-    dirtyShadow();
   }
   const spatial = opts.focus || opts.tile !== undefined || opts.x !== undefined || opts.z !== undefined || opts.lift !== undefined || opts.zoom !== undefined || opts.elev !== undefined || opts.az !== undefined;
   if (spatial) {
@@ -87,7 +92,6 @@ async function setView(opts: ViewOpts = {}) {
   }
   if (opts.rotate !== undefined) controls.autoRotate = opts.rotate;
   finishTweens();
-  dirtyShadow();
   loop.draw();
   await nextFrame();
 }
@@ -102,6 +106,7 @@ function readState() {
     maxZoom: controls.maxZoom,
     lod: lod.n,
     lodName: (['far', 'mid', 'near'] as const)[lod.n] ?? 'init',
+    buffer: preview?.view,
     target: { x: +t.x.toFixed(2), y: +t.y.toFixed(2), z: +t.z.toFixed(2) },
     elev: +elev.toFixed(2),
     az: +az.toFixed(2),
@@ -127,6 +132,7 @@ function parseUrlView(): ViewOpts | null {
   if (az !== undefined) opts.az = az;
   if (q.get('focus') === '1') opts.focus = true;
   if (q.has('rot')) opts.rotate = q.get('rot') === '1';
+  if (q.has('buffer')) opts.buffer = q.get('buffer') as BufferView;
   return Object.keys(opts).length ? opts : null;
 }
 
@@ -257,6 +263,7 @@ export function initDev() {
   const api = {
     ready,
     state: readState,
+    buffers: preview?.views,
     setView,
     setHour: (hour: number | null) => setView({ hour }),
     setClean: (clean: boolean) => setView({ clean }),
@@ -295,7 +302,10 @@ export function initDev() {
     scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([k, s]) => [k, s.hint])),
     snapDataUrl: () => (loop.draw(), renderer.domElement.toDataURL('image/png')),
     audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
-    refs: { G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop },
+    refs: {
+      G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
+      targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion,
+    },
   };
   (window as unknown as { __aw?: typeof api }).__aw = api;
   return () => { live = false; delete (window as unknown as { __aw?: typeof api }).__aw; };

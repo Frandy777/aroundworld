@@ -69,7 +69,13 @@
 						43.2,
 						40
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "area_51_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -146,7 +152,13 @@
 						69.85,
 						14
 					],
-					"texture": 0
+					"texture": 0,
+					"aw_material": {
+						"emission": {
+							"mode": "night"
+						},
+						"emissive_texture": "area_51_spill"
+					}
 				},
 				"down": {
 					"uv": [
@@ -241,7 +253,7 @@
 				1.6,
 				0.89
 			],
-			"aw_material": "asphalt"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Runway centerline",
@@ -319,7 +331,7 @@
 				1.6,
 				3.61
 			],
-			"aw_material": "asphalt"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Runway centerline",
@@ -397,7 +409,7 @@
 				1.6,
 				6.31
 			],
-			"aw_material": "asphalt"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Runway centerline",
@@ -475,7 +487,7 @@
 				1.6,
 				8.53
 			],
-			"aw_material": "asphalt"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Hangar block",
@@ -2416,7 +2428,8 @@
 						]
 					}
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Vault reinforcing ribs",
@@ -3461,7 +3474,8 @@
 						]
 					}
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Vault reinforcing ribs",
@@ -4506,7 +4520,8 @@
 						]
 					}
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Vault reinforcing ribs",
@@ -5551,7 +5566,8 @@
 						]
 					}
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Vault reinforcing ribs",
@@ -6596,7 +6612,8 @@
 						]
 					}
 				}
-			}
+			},
+			"aw_material": "steel"
 		},
 		{
 			"name": "Hangar entry surround",
@@ -6750,7 +6767,8 @@
 				-15.075,
 				1.55,
 				1.44
-			]
+			],
+			"aw_material": "steel"
 		},
 		{
 			"name": "Hangar threshold",
@@ -6905,7 +6923,7 @@
 				1.43,
 				1.45
 			],
-			"aw_material": "wood"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Hangar door jamb",
@@ -6983,7 +7001,7 @@
 				1.43,
 				1.45
 			],
-			"aw_material": "wood"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Hazard-striped alien warning panel",
@@ -12365,7 +12383,13 @@
 					}
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": {
+				"id": "foliage",
+				"emission": {
+					"mode": "night"
+				},
+				"emissive_texture": "area_51_spill"
+			}
 		},
 		{
 			"name": "Fenceline timber",
@@ -13067,7 +13091,7 @@
 				2.25,
 				-4.46
 			],
-			"aw_material": "steel"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Pasture side rail",
@@ -13145,7 +13169,7 @@
 				2.25,
 				-4.425
 			],
-			"aw_material": "steel"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Pasture back rail",
@@ -13223,7 +13247,7 @@
 				3.6,
 				-4.46
 			],
-			"aw_material": "steel"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Pasture side rail",
@@ -13301,7 +13325,7 @@
 				3.6,
 				-4.425
 			],
-			"aw_material": "steel"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Rolled hay bale",
@@ -25231,7 +25255,8 @@
 				7.595,
 				38.64,
 				5.195
-			]
+			],
+			"aw_material": "steel"
 		},
 		{
 			"name": "Cockpit seat",
@@ -25308,7 +25333,8 @@
 				8.84,
 				38.69,
 				3.635
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Cockpit instrument bar",
@@ -28545,7 +28571,8 @@
 				0,
 				0,
 				-31
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling hoof",
@@ -28627,7 +28654,8 @@
 				0,
 				0,
 				-31
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling leg",
@@ -28709,7 +28737,8 @@
 				0,
 				0,
 				7
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling hoof",
@@ -28791,7 +28820,8 @@
 				0,
 				0,
 				7
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Holstein eye",
@@ -29117,7 +29147,8 @@
 				0,
 				0,
 				-15
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling hoof",
@@ -29199,7 +29230,8 @@
 				0,
 				0,
 				-15
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling leg",
@@ -29281,7 +29313,8 @@
 				0,
 				0,
 				29
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Dangling hoof",
@@ -29363,7 +29396,8 @@
 				0,
 				0,
 				29
-			]
+			],
+			"aw_material": "paint"
 		},
 		{
 			"name": "Holstein tail",
@@ -29535,6 +29569,11 @@
 	"groups": [
 		{
 			"name": "base",
+			"aw_lights": [
+				{"position": [-17.3, 6.55, 8.8], "color": "#ffb45e", "radius": 13, "strength": 1.16, "direction": [0, -1, 0]},
+				{"position": [-2.05, 6.55, 8.8], "color": "#ffb45e", "radius": 13, "strength": 1.16, "direction": [0, -1, 0]},
+				{"position": [-9.6, 9, 2.7], "color": "#44ffc7", "radius": 14, "strength": 0.74, "direction": [0, -1, 0]}
+			],
 			"origin": [
 				0,
 				0,
@@ -29544,6 +29583,9 @@
 		},
 		{
 			"name": "anim_ufo",
+			"aw_lights": [
+				{"position": [9.72, 31.8, 5], "color": "#42ffef", "radius": 55, "strength": 3.4, "direction": [0, -1, 0], "angle": 19}
+			],
 			"origin": [
 				9.72,
 				32.65,
@@ -29874,6 +29916,22 @@
 					"strength": 1.35
 				}
 			}
+		},
+		{
+			"name": "area_51_spill.png",
+			"id": "8",
+			"uuid": "d8347b4e-b97a-587f-bcfa-6c407f7fdc4d",
+			"width": 128,
+			"height": 64,
+			"uv_width": 128,
+			"uv_height": 64,
+			"mode": "bitmap",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"wrap_mode": "clamp",
+			"saved": false,
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAADD0lEQVR42u2cz2sTQRTHc5AaJODaWElAm6JGahSMP6kIoVARKSIiGDwpeCkKxatQCj14EXrwoAdFPHnSg2dP/mlr39i3vGx2t+tqwpj5HD6Hbee1kO9n3uzOTlur1WoxBA0fAgIAAsDfM7ew4Gj0zifo1xBgihw6Uo8bp1pxdG4pbt3sxyfXVuKle6vx2eHdEeRr8j0ZI2OlRmqrBK+Bz68OxrAyIMAUqDcjF+bx/vJI+MtPH4xgJZCxUiO1VcKXoFuPHiYsvtgYuVYRPJQgHAGsBOkuUEUACdMGL6H3Xu/E/Q/vEuTayiDjPZNgtsKPGof3qMfR/hJgJbAi6LWGL2NdjdTu/YyyM1+DtcH33r9NsCLoWM86wWwJcKl7IqHTjhIJZJ3PQsOXsbb2oN9j276GPxL81y9jIqgEuhwgwAR4sn7RcX/QjQeXF12Y0f6SoDeGesPnrpu/g5fxWiuUnf3S3m34EnwaK4EuBx51gdkSYPvZLcfm8FoiQqd9NHk6sEir1/BlvNYKZdd+O/s18Bs/fyRYCdJdAAEmwO7LtQQJUiRwXSBjXRcxpEvIGBlra8u2//Tst+FbCWwX8GwZmC0BPm2tO6wAEnKRADr7tVYoI4Bt/1mzP68LSF3QAszNHytk2gLYDqC1dIAJB984czqXfyXDJLd8uQeoELwNuXn9ai5pEXwUgKeACuHbkNt3bueSJYJvErAPUDF8DbnzeJiLFcFXCdgJ/MPw08F3n2/kYkXwXQLeBRQIkBW+hnxh61UmRRL4fD/A28CM8K0AWeFf2X0zhhUhSwJfnwo4D1Aw+9Ph28BXPn90FEnguwCcCCopgA1fg09zkAQcPfNcgKLwVQAb+OD7N0eeBAgwQwKkZ7+GnycBAgQmgJUAARAAAVgCEICbQATgMRAB2Aj6LzaCECDQrWAECPhlEAIE/DoYAQI+EIIAgR8JQ4CAD4UiQODHwhHA4z8MAf5BBCAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgAPABIAAgACAAIAAgACAAIAAgAATBL3/Z61a40f1sAAAAAElFTkSuQmCC",
+			"use_as_default": false
 		}
 	],
 	"animations": [

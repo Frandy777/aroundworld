@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
 import { parseAwMaterialMeta } from '../../shared/materials';
-import { cloneSurfaceMaterial, createSurfaceMaterial, surfaceOf } from './materials';
+import { FORWARD_LAYER, SURFACE_LAYER } from './gbuffer';
+import { SurfaceMaterial } from './materials';
 import { buildLinearMipmapTexture, configurePixelTexture, isSharedTexture, loadSharedTexture, sharedTextureKeyFromUri } from './textures';
 import { applySurfaceState, type SurfaceTintState } from './tinting';
 
@@ -50,7 +51,7 @@ function prepareEmissiveTexture(
   return buildLinearMipmapTexture(source, cacheKey);
 }
 
-function adaptMaterial(src: THREE.Material): THREE.MeshToonMaterial {
+function adaptMaterial(src: THREE.Material): SurfaceMaterial {
   const std = src as THREE.MeshStandardMaterial;
   const meta = parseAwMaterialMeta(src.userData.awMaterial, src.name || '(unnamed)');
   const map = prepareAlbedoTexture(std.map);
@@ -59,7 +60,7 @@ function adaptMaterial(src: THREE.Material): THREE.MeshToonMaterial {
   const emissive = std.emissive && std.emissive.getHex() !== 0 ? std.emissive.clone() : undefined;
   const isBlend = src.transparent;
 
-  return createSurfaceMaterial(meta, {
+  return new SurfaceMaterial(meta, {
     name: src.name,
     color,
     map,
@@ -75,14 +76,13 @@ function adaptMaterial(src: THREE.Material): THREE.MeshToonMaterial {
 }
 
 function cloneDynamicMaterials(root: THREE.Object3D, cloneAll = false) {
-  const map = new Map<THREE.Material, THREE.MeshToonMaterial>();
+  const map = new Map<THREE.Material, SurfaceMaterial>();
   const cloneOne = (m: THREE.Material) => {
-    if (!(m instanceof THREE.MeshToonMaterial)) return m;
-    const rec = surfaceOf(m);
-    if (!rec || (!cloneAll && !rec.dynamic)) return m;
+    if (!(m instanceof SurfaceMaterial)) return m;
+    if (!cloneAll && !m.dynamic) return m;
     let c = map.get(m);
     if (!c) {
-      c = cloneSurfaceMaterial(m);
+      c = m.clone();
       map.set(m, c);
     }
     return c;
@@ -107,7 +107,7 @@ function collectAnimatedTargets(clips: THREE.AnimationClip[]): Set<string> {
 function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip[]): GlbAsset {
   const animated = collectAnimatedTargets(clips);
   const fx: Record<string, THREE.Vector3> = {};
-  const matCache = new Map<THREE.Material, THREE.MeshToonMaterial>();
+  const matCache = new Map<THREE.Material, SurfaceMaterial>();
 
   const convertMat = (m: THREE.Material) => {
     let out = matCache.get(m);
@@ -129,9 +129,9 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
 
     if (node instanceof THREE.Mesh) {
       node.material = Array.isArray(node.material) ? node.material.map(convertMat) : convertMat(node.material);
-      const mats = [node.material].flat();
-      // Only genuinely translucent BLEND meshes skip shadow casting/receiving; OPAQUE & MASK cutouts cast shadows.
-      const blendOnly = mats.every((m) => m.transparent);
+      // GLTFLoader emits a separate mesh for each primitive, including BLEND parts of opaque models.
+      const blendOnly = [node.material].flat().every((m) => m.transparent);
+      node.layers.set(blendOnly ? FORWARD_LAYER : SURFACE_LAYER);
       node.castShadow = !blendOnly;
       node.receiveShadow = !blendOnly;
     }

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FORWARD_LAYER } from './gbuffer';
+import { UnlitMaterial } from './unlit';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { sky } from './sky';
+import { SEA_Y } from './layout';
 
-const SEA = -0.8;
 const RED = 0xd9423e, BLUE = 0x2447a8;
 
 export const ISLETS: [number, number, number][] = [[-33, -30, 4], [33, -30, 4], [-33, 30, 4], [33, 30, 4], [-82, -8, 7], [82, 10, 7]];
@@ -21,8 +22,9 @@ const CARGO_GLB = '/models/scenery/cargo.glb';
 const TRAWLER_GLB = '/models/scenery/trawler.glb';
 const SLOOP_GLB = '/models/scenery/sloop.glb';
 const DOLPHIN_GLB = '/models/scenery/dolphin.glb';
+const SMOKE_GLB = '/models/scenery/smoke.glb';
 
-export const SCENERY_GLBS = [...ISLAND_GLBS, CARGO_GLB, TRAWLER_GLB, SLOOP_GLB, DOLPHIN_GLB];
+export const SCENERY_GLBS = [...ISLAND_GLBS, CARGO_GLB, TRAWLER_GLB, SLOOP_GLB, DOLPHIN_GLB, SMOKE_GLB];
 
 const isles = new THREE.Group();
 let sails: THREE.Object3D | null = null;
@@ -62,9 +64,8 @@ const from = new THREE.Vector2(), to = new THREE.Vector2();
 let age = 99, wait = 5;
 
 const [vx, vz] = ISLETS[4];
-const PUFF = mergeGeometries([[0, 0, 0, 0.5], [0.3, -0.12, 0.1, 0.34], [-0.28, 0.1, -0.12, 0.36], [0.08, 0.3, -0.22, 0.3], [-0.1, -0.2, 0.3, 0.3], [0.2, 0.18, 0.28, 0.26]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
 const GREY = [0xa9a6bd, 0x948fab, 0xb8b6ca, 0x827e99, 0xa9a6bd, 0x9d9ab2].map((c) => new THREE.Color(c)), HOT = new THREE.Color(0xff8a3a);
-const smoke = GREY.map(() => new THREE.Mesh(PUFF, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
+const smoke = GREY.map(() => ({ g: new THREE.Group(), material: new UnlitMaterial(), heat: 0 }));
 
 function fillMoving(g: THREE.Group, url: string, accent?: number) {
   freeBaked(g);
@@ -92,25 +93,42 @@ export function hydrateScenery() {
   sails = isles.getObjectByName('sails') ?? null;
   fleet.forEach((b) => fillMoving(b.g, b.url, b.accent));
   fillMoving(dolphin, DOLPHIN_GLB);
+  const puff = getGlb(SMOKE_GLB);
+  for (const [i, particle] of smoke.entries()) {
+    const { g, material } = particle;
+    g.clear();
+    if (!puff) continue;
+    g.add(instantiateGlb(puff));
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.material = material;
+      // A paused time jump can change daylight without advancing the smoke simulation.
+      o.onBeforeRender = () => {
+        const dim = THREE.MathUtils.mapLinear(sky.lampK, 0.12, 1, 1, 0.3);
+        material.color.copy(GREY[i]).multiplyScalar(dim).lerp(HOT, particle.heat);
+      };
+      o.layers.set(FORWARD_LAYER);
+      o.castShadow = o.receiveShadow = false;
+    });
+  }
 }
 
-export const scenery = new THREE.Group().add(isles, ...smoke, dolphin, ...fleet.map((b) => b.g));
+export const scenery = new THREE.Group().add(isles, ...smoke.map((s) => s.g), dolphin, ...fleet.map((b) => b.g));
 
 export function updateScenery(t: number, dt: number) {
   if (sails) sails.rotation.z = t * 0.5;
-  const dim = THREE.MathUtils.mapLinear(sky.lampK, 0.12, 1, 1, 0.3);
-  smoke.forEach((g, i) => {
+  smoke.forEach(({ g, material }, i) => {
     const p = (t * 0.2 + i / smoke.length) % 1;
     g.position.set(vx + 1.6 * p, 3.6 + 4.8 * p, vz);
     g.rotation.y = i + t * 0.3;
     g.scale.setScalar((0.6 + 1.2 * p) * Math.min(1, 5 * p, 5 * (1 - p)));
-    g.material.color.copy(GREY[i]).multiplyScalar(dim).lerp(HOT, 1 - THREE.MathUtils.smoothstep(p, 0, 0.35));
-    g.material.opacity = 0.85 * Math.min(1, 6 * p) * (1 - p);
+    smoke[i].heat = 1 - THREE.MathUtils.smoothstep(p, 0, 0.35);
+    material.opacity = 0.85 * Math.min(1, 6 * p) * (1 - p);
   });
   fleet.forEach((b, i) => {
     b.s += b.v * dt;
     const [x, z, dx, dz] = b.lane(b.s), k = Math.sign(b.v), fx = dx * k, fz = dz * k;
-    b.g.position.set(x, SEA + 0.15 + Math.sin(t * 1.3 + i * 2) * 0.04, z);
+    b.g.position.set(x, SEA_Y + 0.15 + Math.sin(t * 1.3 + i * 2) * 0.04, z);
     b.g.rotation.set(Math.sin(t * 0.9 + i) * 0.03, Math.atan2(-fz, fx), Math.sin(t * 1.1 + i * 3) * 0.02);
     WAKES[i].set(x - fx * b.stern, z - fz * b.stern, fx, fz);
   });
@@ -123,7 +141,7 @@ export function updateScenery(t: number, dt: number) {
   const u = age / HOP, dx = to.x - from.x, dz = to.y - from.y;
   dolphin.visible = u < 1;
   if (u < 1) {
-    dolphin.position.set(from.x + dx * u, SEA - 0.6 + 4 * PEAK * u * (1 - u), from.y + dz * u);
+    dolphin.position.set(from.x + dx * u, SEA_Y - 0.6 + 4 * PEAK * u * (1 - u), from.y + dz * u);
     dolphin.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(4 * PEAK * (1 - 2 * u), Math.hypot(dx, dz)));
   }
   SPLASH[0].set(from.x, from.y, (age - 0.15) / 1.2); SPLASH[1].set(to.x, to.y, (age - 1.25) / 1.2);

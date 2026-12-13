@@ -55,7 +55,13 @@
             91,
             38
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "oil_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -5556,7 +5562,8 @@
         0,
         0
       ],
-      "uuid": "81fb146d-652a-57c9-b051-713703b8dcf6"
+      "uuid": "81fb146d-652a-57c9-b051-713703b8dcf6",
+      "aw_material": "steel"
     },
     {
       "name": "Travelling block",
@@ -5633,7 +5640,8 @@
           "texture": 0
         }
       },
-      "uuid": "93e08774-4836-5978-ad69-13f1aa37e867"
+      "uuid": "93e08774-4836-5978-ad69-13f1aa37e867",
+      "aw_material": "steel"
     },
     {
       "name": "Derrick crown block",
@@ -5944,7 +5952,7 @@
         }
       },
       "uuid": "093d747c-2124-560f-b05a-ba673b17c372",
-      "aw_material": "plaster"
+      "aw_material": "steel"
     },
     {
       "name": "Drill shack sight glass",
@@ -8169,7 +8177,8 @@
           "texture": 0
         }
       },
-      "uuid": "2cd5cb59-31c3-558d-b8f6-aeab10eadfb2"
+      "uuid": "2cd5cb59-31c3-558d-b8f6-aeab10eadfb2",
+      "aw_material": "steel"
     },
     {
       "name": "Red tank identification band",
@@ -8554,7 +8563,8 @@
           "texture": 0
         }
       },
-      "uuid": "d850668c-cf15-5bc1-b003-8ffcfd0de25e"
+      "uuid": "d850668c-cf15-5bc1-b003-8ffcfd0de25e",
+      "aw_material": "paint"
     },
     {
       "name": "Tank inspection cover",
@@ -8631,7 +8641,8 @@
           "texture": 0
         }
       },
-      "uuid": "1635de6a-9180-5523-91b0-717005e1d06d"
+      "uuid": "1635de6a-9180-5523-91b0-717005e1d06d",
+      "aw_material": "steel"
     },
     {
       "name": "Tank ladder stringer",
@@ -11526,7 +11537,8 @@
           "texture": 0
         }
       },
-      "uuid": "de7ff5c8-610d-5d9b-94d5-315c01d0652e"
+      "uuid": "de7ff5c8-610d-5d9b-94d5-315c01d0652e",
+      "aw_material": "steel"
     },
     {
       "name": "Red tank identification band",
@@ -11911,7 +11923,8 @@
           "texture": 0
         }
       },
-      "uuid": "84f5211c-6f74-5771-a66b-727a0f7d3a11"
+      "uuid": "84f5211c-6f74-5771-a66b-727a0f7d3a11",
+      "aw_material": "paint"
     },
     {
       "name": "Tank inspection cover",
@@ -11988,7 +12001,8 @@
           "texture": 0
         }
       },
-      "uuid": "0f8bb261-c2c2-5ec0-9591-58f171d25887"
+      "uuid": "0f8bb261-c2c2-5ec0-9591-58f171d25887",
+      "aw_material": "steel"
     },
     {
       "name": "Tank ladder stringer",
@@ -16473,7 +16487,8 @@
           "texture": 0
         }
       },
-      "uuid": "33f8eaaa-caf2-517b-a6ca-c48af15ee409"
+      "uuid": "33f8eaaa-caf2-517b-a6ca-c48af15ee409",
+      "aw_material": "steel"
     },
     {
       "name": "Valve stem",
@@ -16550,7 +16565,8 @@
           "texture": 0
         }
       },
-      "uuid": "83745eaf-bada-57f1-9900-600a8d7e8adb"
+      "uuid": "83745eaf-bada-57f1-9900-600a8d7e8adb",
+      "aw_material": "steel"
     },
     {
       "name": "Red handwheel",
@@ -17223,7 +17239,8 @@
           "texture": 0
         }
       },
-      "uuid": "4f10c03f-92fc-5b85-9dd0-3733e33b3b5b"
+      "uuid": "4f10c03f-92fc-5b85-9dd0-3733e33b3b5b",
+      "aw_material": "paint"
     },
     {
       "name": "Concrete pipe saddle",
@@ -17377,7 +17394,8 @@
           "texture": 0
         }
       },
-      "uuid": "24e11e74-58e6-52e2-bb7a-6527e515d862"
+      "uuid": "24e11e74-58e6-52e2-bb7a-6527e515d862",
+      "aw_material": "steel"
     },
     {
       "name": "Valve stem",
@@ -17454,7 +17472,8 @@
           "texture": 0
         }
       },
-      "uuid": "c969e4e0-d0f9-525c-8a52-3665a6371a96"
+      "uuid": "c969e4e0-d0f9-525c-8a52-3665a6371a96",
+      "aw_material": "steel"
     },
     {
       "name": "Red handwheel",
@@ -18127,7 +18146,8 @@
           "texture": 0
         }
       },
-      "uuid": "b7f74d63-2185-5f78-a3cf-02449334a1cd"
+      "uuid": "b7f74d63-2185-5f78-a3cf-02449334a1cd",
+      "aw_material": "paint"
     },
     {
       "name": "Concrete pipe saddle",
@@ -18281,7 +18301,8 @@
           "texture": 0
         }
       },
-      "uuid": "0ed3e4af-d3dd-5237-96fd-5ee0cc3eff0f"
+      "uuid": "0ed3e4af-d3dd-5237-96fd-5ee0cc3eff0f",
+      "aw_material": "steel"
     },
     {
       "name": "Valve stem",
@@ -18358,7 +18379,8 @@
           "texture": 0
         }
       },
-      "uuid": "42ad7a53-0864-555d-8512-f72bbaaf0246"
+      "uuid": "42ad7a53-0864-555d-8512-f72bbaaf0246",
+      "aw_material": "steel"
     },
     {
       "name": "Red handwheel",
@@ -19031,7 +19053,8 @@
           "texture": 0
         }
       },
-      "uuid": "85080cb2-92aa-5d08-af25-4dac04d11473"
+      "uuid": "85080cb2-92aa-5d08-af25-4dac04d11473",
+      "aw_material": "paint"
     },
     {
       "name": "Concrete pipe saddle",
@@ -19185,7 +19208,8 @@
           "texture": 0
         }
       },
-      "uuid": "4c15e64e-ec11-5f04-bde8-15dc57eee83f"
+      "uuid": "4c15e64e-ec11-5f04-bde8-15dc57eee83f",
+      "aw_material": "steel"
     },
     {
       "name": "Valve stem",
@@ -19262,7 +19286,8 @@
           "texture": 0
         }
       },
-      "uuid": "d6791e44-2d38-523c-a935-72e7911377b4"
+      "uuid": "d6791e44-2d38-523c-a935-72e7911377b4",
+      "aw_material": "steel"
     },
     {
       "name": "Red handwheel",
@@ -19935,7 +19960,8 @@
           "texture": 0
         }
       },
-      "uuid": "5aa81235-7367-5f42-94c6-488458d3ddd7"
+      "uuid": "5aa81235-7367-5f42-94c6-488458d3ddd7",
+      "aw_material": "paint"
     },
     {
       "name": "Flare stack foundation",
@@ -24567,7 +24593,8 @@
           "texture": 0
         }
       },
-      "uuid": "d89142eb-aaf3-5b4b-a34b-4b61c295c68f"
+      "uuid": "d89142eb-aaf3-5b4b-a34b-4b61c295c68f",
+      "aw_material": "steel"
     },
     {
       "name": "Outer scarlet flame",
@@ -25296,7 +25323,8 @@
         0,
         -12.24633
       ],
-      "uuid": "27115982-8dc3-54b2-a7fb-1d2704fc0237"
+      "uuid": "27115982-8dc3-54b2-a7fb-1d2704fc0237",
+      "aw_material": "steel"
     },
     {
       "name": "Samson post",
@@ -25378,7 +25406,8 @@
         0,
         16.41358
       ],
-      "uuid": "4e48404e-f6a4-517a-9bfc-b1ab039bcc5b"
+      "uuid": "4e48404e-f6a4-517a-9bfc-b1ab039bcc5b",
+      "aw_material": "steel"
     },
     {
       "name": "Samson post horizontal brace",
@@ -25460,7 +25489,8 @@
         0,
         -90
       ],
-      "uuid": "16f436f8-9133-5410-96cf-6c217dc04595"
+      "uuid": "16f436f8-9133-5410-96cf-6c217dc04595",
+      "aw_material": "steel"
     },
     {
       "name": "Pump skid rail",
@@ -25620,7 +25650,8 @@
         0,
         -12.24633
       ],
-      "uuid": "d9bc9ea6-d3e1-555a-b59f-2b6742e970ff"
+      "uuid": "d9bc9ea6-d3e1-555a-b59f-2b6742e970ff",
+      "aw_material": "steel"
     },
     {
       "name": "Samson post",
@@ -25702,7 +25733,8 @@
         0,
         16.41358
       ],
-      "uuid": "cd2687c0-92b5-581c-8336-58b47d17ede1"
+      "uuid": "cd2687c0-92b5-581c-8336-58b47d17ede1",
+      "aw_material": "steel"
     },
     {
       "name": "Samson post horizontal brace",
@@ -25784,7 +25816,8 @@
         0,
         -90
       ],
-      "uuid": "610359e2-3a7f-5338-bd76-88de7d756586"
+      "uuid": "610359e2-3a7f-5338-bd76-88de7d756586",
+      "aw_material": "steel"
     },
     {
       "name": "Bearing gearbox",
@@ -25861,7 +25894,8 @@
           "texture": 0
         }
       },
-      "uuid": "adfe0aa7-9603-5787-8cb0-d956e85a1a8f"
+      "uuid": "adfe0aa7-9603-5787-8cb0-d956e85a1a8f",
+      "aw_material": "steel"
     },
     {
       "name": "Drive axle",
@@ -26534,7 +26568,8 @@
           "texture": 0
         }
       },
-      "uuid": "eebdd909-45b7-5853-a675-e46211f78c85"
+      "uuid": "eebdd909-45b7-5853-a675-e46211f78c85",
+      "aw_material": "steel"
     },
     {
       "name": "Flanged motor bed",
@@ -26611,7 +26646,8 @@
           "texture": 0
         }
       },
-      "uuid": "22331048-6427-5772-8417-335ed8055757"
+      "uuid": "22331048-6427-5772-8417-335ed8055757",
+      "aw_material": "steel"
     },
     {
       "name": "Electric motor",
@@ -27284,7 +27320,8 @@
           "texture": 0
         }
       },
-      "uuid": "14c884cb-7729-5f9e-bd28-dc2570f2efc8"
+      "uuid": "14c884cb-7729-5f9e-bd28-dc2570f2efc8",
+      "aw_material": "steel"
     },
     {
       "name": "Pump wellhead",
@@ -27361,7 +27398,8 @@
           "texture": 0
         }
       },
-      "uuid": "acb8a977-73a4-57cc-9ab6-f3fce41aff59"
+      "uuid": "acb8a977-73a4-57cc-9ab6-f3fce41aff59",
+      "aw_material": "steel"
     },
     {
       "name": "Wellhead fitting",
@@ -27438,7 +27476,8 @@
           "texture": 0
         }
       },
-      "uuid": "25010ae6-58d4-5f7a-89f7-1134059d6d08"
+      "uuid": "25010ae6-58d4-5f7a-89f7-1134059d6d08",
+      "aw_material": "steel"
     },
     {
       "name": "Well shutoff wheel",
@@ -28111,7 +28150,8 @@
           "texture": 0
         }
       },
-      "uuid": "c869424c-26f3-56b3-9c95-4200ab0bff51"
+      "uuid": "c869424c-26f3-56b3-9c95-4200ab0bff51",
+      "aw_material": "paint"
     },
     {
       "name": "Control cabinet",
@@ -28188,7 +28228,8 @@
           "texture": 0
         }
       },
-      "uuid": "819b0d4b-ad69-59d8-8834-3e300ba13391"
+      "uuid": "819b0d4b-ad69-59d8-8834-3e300ba13391",
+      "aw_material": "steel"
     },
     {
       "name": "Pump control indicator",
@@ -29450,7 +29491,8 @@
           "texture": 0
         }
       },
-      "uuid": "b4d62bd4-fcb7-561e-b513-a7d4f7ffdb86"
+      "uuid": "b4d62bd4-fcb7-561e-b513-a7d4f7ffdb86",
+      "aw_material": "paint"
     },
     {
       "name": "Oil drum",
@@ -30635,7 +30677,8 @@
           "texture": 0
         }
       },
-      "uuid": "53d9c385-4923-57f1-b9ae-8e9b8fcbb3d2"
+      "uuid": "53d9c385-4923-57f1-b9ae-8e9b8fcbb3d2",
+      "aw_material": "paint"
     },
     {
       "name": "Oil drum",
@@ -31820,7 +31863,8 @@
           "texture": 0
         }
       },
-      "uuid": "986b2276-9c11-57b8-a750-5729871dec94"
+      "uuid": "986b2276-9c11-57b8-a750-5729871dec94",
+      "aw_material": "paint"
     },
     {
       "name": "Walking beam",
@@ -31898,7 +31942,7 @@
         }
       },
       "uuid": "fb6c434d-54df-5fde-84f4-b8fabbadc93d",
-      "aw_material": "lamp"
+      "aw_material": "paint"
     },
     {
       "name": "Rear pin",
@@ -31975,7 +32019,8 @@
           "texture": 0
         }
       },
-      "uuid": "812a027b-47cb-595c-b277-f87671b585eb"
+      "uuid": "812a027b-47cb-595c-b277-f87671b585eb",
+      "aw_material": "steel"
     },
     {
       "name": "Curved horsehead panel",
@@ -32192,7 +32237,8 @@
           "texture": 0
         }
       },
-      "uuid": "565e41ce-c56d-53de-a1df-e028e38e689d"
+      "uuid": "565e41ce-c56d-53de-a1df-e028e38e689d",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -32409,7 +32455,8 @@
           "texture": 0
         }
       },
-      "uuid": "6b57816c-9560-5fbd-bc87-26664a5704e0"
+      "uuid": "6b57816c-9560-5fbd-bc87-26664a5704e0",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -32626,7 +32673,8 @@
           "texture": 0
         }
       },
-      "uuid": "aad4845b-4c44-5864-960f-5458f10e8fd2"
+      "uuid": "aad4845b-4c44-5864-960f-5458f10e8fd2",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -32843,7 +32891,8 @@
           "texture": 0
         }
       },
-      "uuid": "54c4e58a-7b96-56ef-8c21-df6b36b44e80"
+      "uuid": "54c4e58a-7b96-56ef-8c21-df6b36b44e80",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -33060,7 +33109,8 @@
           "texture": 0
         }
       },
-      "uuid": "ef4e5b1c-0d11-59f1-9719-84d395c59e63"
+      "uuid": "ef4e5b1c-0d11-59f1-9719-84d395c59e63",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -33277,7 +33327,8 @@
           "texture": 0
         }
       },
-      "uuid": "993e9a50-34c2-547a-a66f-8e7fe4854957"
+      "uuid": "993e9a50-34c2-547a-a66f-8e7fe4854957",
+      "aw_material": "paint"
     },
     {
       "name": "Curved horsehead panel",
@@ -33494,7 +33545,8 @@
           "texture": 0
         }
       },
-      "uuid": "a4bfe004-44ee-5659-9716-60b8f8c0dd92"
+      "uuid": "a4bfe004-44ee-5659-9716-60b8f8c0dd92",
+      "aw_material": "paint"
     },
     {
       "name": "Crank arm",
@@ -33571,7 +33623,8 @@
           "texture": 0
         }
       },
-      "uuid": "b0394aea-d29c-5e59-93b3-ad53c7302ba4"
+      "uuid": "b0394aea-d29c-5e59-93b3-ad53c7302ba4",
+      "aw_material": "steel"
     },
     {
       "name": "Crank counterweight",
@@ -33648,7 +33701,8 @@
           "texture": 0
         }
       },
-      "uuid": "5ab2ead0-21c4-52a9-a487-2a4fb9550a78"
+      "uuid": "5ab2ead0-21c4-52a9-a487-2a4fb9550a78",
+      "aw_material": "steel"
     },
     {
       "name": "Crank arm",
@@ -33725,7 +33779,8 @@
           "texture": 0
         }
       },
-      "uuid": "24582c32-4248-5717-a50c-3bdbdf339561"
+      "uuid": "24582c32-4248-5717-a50c-3bdbdf339561",
+      "aw_material": "steel"
     },
     {
       "name": "Crank counterweight",
@@ -33802,7 +33857,8 @@
           "texture": 0
         }
       },
-      "uuid": "97eb5a9c-a3fa-5aca-a86e-99c5c79709f3"
+      "uuid": "97eb5a9c-a3fa-5aca-a86e-99c5c79709f3",
+      "aw_material": "steel"
     },
     {
       "name": "Crank pin",
@@ -33879,7 +33935,8 @@
           "texture": 0
         }
       },
-      "uuid": "7c3a7e73-81a5-526d-86e6-486a1ede812b"
+      "uuid": "7c3a7e73-81a5-526d-86e6-486a1ede812b",
+      "aw_material": "steel"
     },
     {
       "name": "Pitman connecting link",
@@ -33956,7 +34013,8 @@
           "texture": 0
         }
       },
-      "uuid": "84af544c-7b96-5e54-a495-958d5df7f93f"
+      "uuid": "84af544c-7b96-5e54-a495-958d5df7f93f",
+      "aw_material": "steel"
     },
     {
       "name": "Pitman connecting link",
@@ -34033,7 +34091,8 @@
           "texture": 0
         }
       },
-      "uuid": "54a4aa5a-6016-5ccf-8aec-40630d32d759"
+      "uuid": "54a4aa5a-6016-5ccf-8aec-40630d32d759",
+      "aw_material": "steel"
     },
     {
       "name": "Polished sucker rod",
@@ -34110,7 +34169,8 @@
           "texture": 0
         }
       },
-      "uuid": "432a2772-c21e-542f-b01c-cb1cc70f5146"
+      "uuid": "432a2772-c21e-542f-b01c-cb1cc70f5146",
+      "aw_material": "steel"
     },
     {
       "name": "Bridle carrier",
@@ -34187,7 +34247,8 @@
           "texture": 0
         }
       },
-      "uuid": "d46af473-464d-58c1-b77e-da6df10bc035"
+      "uuid": "d46af473-464d-58c1-b77e-da6df10bc035",
+      "aw_material": "steel"
     },
     {
       "name": "Wireline bridle",
@@ -34264,7 +34325,8 @@
           "texture": 0
         }
       },
-      "uuid": "700ae9d1-2e98-505e-b041-2da6e7923dcf"
+      "uuid": "700ae9d1-2e98-505e-b041-2da6e7923dcf",
+      "aw_material": "steel"
     },
     {
       "name": "Wireline bridle",
@@ -34341,7 +34403,8 @@
           "texture": 0
         }
       },
-      "uuid": "43ae049b-838b-5ab8-a51a-a92324584699"
+      "uuid": "43ae049b-838b-5ab8-a51a-a92324584699",
+      "aw_material": "steel"
     }
   ],
   "groups": [
@@ -34367,6 +34430,9 @@
     },
     {
       "name": "Lattice drilling derrick",
+      "aw_lights": [
+        {"position": [-10.4, 4, 2.7], "color": "#ffb963", "radius": 12, "strength": 1.06, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -34427,6 +34493,9 @@
     },
     {
       "name": "anim_flame",
+      "aw_lights": [
+        {"position": [15.9, 46, -10.8], "color": "#ff691c", "radius": 29, "strength": 1.91}
+      ],
       "origin": [
         15.9,
         44.25,
@@ -34884,11 +34953,28 @@
       "name": "oil_night_emissive.png",
       "id": "3",
       "uuid": "96012ce2-e098-5045-8b33-3e74b483b774",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAc0lEQVR42u3SQRHAMAwEsXPwlF8xlF/4OBz6dLQQNFu9v86P6nkzoZXLAwAAAICrqyTtAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAhA63/QV9Pu49wgAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAbUlEQVR42u3QMQEAMAjEwHdfV/WBGuqhI9wQAbnUPf1TkhkBAAAAAIDNAINGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLAR6qLsBtb08VYQAAAABJRU5ErkJggg==",
       "width": 64,
       "height": 64,
       "uv_width": 64,
       "uv_height": 64,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
+    },
+    {
+      "name": "oil_company_spill.png",
+      "id": "4",
+      "uuid": "b70978ff-a366-5b08-b9b3-6ee7e1ef4d19",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAB+klEQVR42u3asUrDQBzA4WirbQWFFkW0KCjFQdDNuomDIG7qJg6+gE/gC/jYJxc5iSERh4gh+YYfZM7/u+slaZZlWVCvcxMAEAD6fZPBSpiNVsN8YxAWm8O8s+lauNj+7Gp3vTIAOjL8MoA0/DTo2/1RZQB0cPWXV34a9v3h+FsAdBzAT8NPAdCh7b9u9RcH/nQ0+QqAnq3+4vBTAAAAAAAAdBJA+QxQHr4zgKcAAPqyC9QhAKDjr4G9CezxLlBGUIbgW0AHAdQhqPsgBEBPEBQhFAOgBwiK54JyALSkrckw7y8QpIoYUgC0YPDLxTTcnO/kxev5bNzoR6IqDCkAWjD8l+uD8Hp3nBevI4Qmd4MqDCkA/rG40uOw4+Dfn0/z4vXD5V4ju0AdhGIAtGQHeHs8yYsAIoqmAfhTaIt3gYggrvqY4ffwKSA9AcTBN/XbD4AAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIDcAADcBAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgABQm/oABCYk6pMYOgIAAAAASUVORK5CYII=",
+      "width": 128,
+      "height": 128,
+      "uv_width": 128,
+      "uv_height": 128,
       "use_as_default": false,
       "visible": true,
       "render_mode": "normal",

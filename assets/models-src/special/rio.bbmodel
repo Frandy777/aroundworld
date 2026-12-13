@@ -2186,7 +2186,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Guanabara Bay and Copacabana · tier 5",
@@ -3197,7 +3197,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 1",
@@ -4208,7 +4208,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 2",
@@ -5219,7 +5219,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 3",
@@ -6230,7 +6230,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 4",
@@ -7241,7 +7241,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 5",
@@ -8252,7 +8252,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 6",
@@ -9263,7 +9263,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 7",
@@ -10274,7 +10274,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "stone"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Corcovado terraces and steps · tier 8",
@@ -16187,7 +16187,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 2",
@@ -17198,7 +17198,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 3",
@@ -18209,7 +18209,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 4",
@@ -19220,7 +19220,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 5",
@@ -20231,7 +20231,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 6",
@@ -21242,7 +21242,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · tier 7",
@@ -22253,7 +22253,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Sugarloaf and cable car · block 8",
@@ -22331,7 +22331,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "steel"
+			"aw_material": "paint"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 1",
@@ -22409,7 +22409,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 2",
@@ -22492,7 +22492,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 3",
@@ -22570,7 +22570,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 4",
@@ -22653,7 +22653,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 5",
@@ -22731,7 +22731,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 6",
@@ -22814,7 +22814,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · tier 7",
@@ -68387,7 +68387,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Corcovado trees and boulders · block 53",
@@ -68465,7 +68465,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "foliage"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Christ the Redeemer terrace · block 1",
@@ -72646,7 +72646,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 2",
@@ -72724,7 +72724,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 3",
@@ -72802,7 +72802,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 4",
@@ -72885,7 +72885,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 5",
@@ -72968,7 +72968,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 6",
@@ -73051,7 +73051,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 7",
@@ -73134,7 +73134,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 8",
@@ -73217,7 +73217,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 9",
@@ -73295,7 +73295,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 10",
@@ -73373,7 +73373,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 11",
@@ -73451,7 +73451,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "wood"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 12",
@@ -73534,7 +73534,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 13",
@@ -73617,7 +73617,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 14",
@@ -73700,7 +73700,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 15",
@@ -73783,7 +73783,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 16",
@@ -73866,7 +73866,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "foliage"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · block 17",
@@ -73944,7 +73944,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "fabric"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Copacabana palms and Brazilian flag · pixel panel 18",
@@ -74419,7 +74419,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "steel"
 		},
 		{
 			"name": "Sailboat and wakes · pixel panel 6",
@@ -74504,7 +74504,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Sailboat and wakes · pixel panel 7",
@@ -74589,7 +74589,7 @@
 					"texture": 4
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "fabric"
 		},
 		{
 			"name": "Sailboat and wakes · block 8",
@@ -74667,7 +74667,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Sailboat and wakes · block 9",
@@ -74745,7 +74745,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Sailboat and wakes · block 10",
@@ -74823,7 +74823,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "paint"
+			"aw_material": "water"
 		},
 		{
 			"name": "Guanabara Bay and Copacabana · block 6",
@@ -74901,7 +74901,7 @@
 					"texture": 1
 				}
 			},
-			"aw_material": "water"
+			"aw_material": "stone"
 		},
 		{
 			"name": "Maracana stadium shell and colonnade · profile 1",
@@ -128640,7 +128640,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"west": {
 					"uv": [
@@ -128649,7 +128649,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"up": {
 					"uv": [
@@ -128658,7 +128658,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"down": {
 					"uv": [
@@ -128667,7 +128667,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"south": {
 					"uv": [
@@ -128676,7 +128676,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"north": {
 					"uv": [
@@ -128685,7 +128685,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				}
 			},
 			"aw_material": "concrete"
@@ -128796,7 +128796,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"west": {
 					"uv": [
@@ -128805,7 +128805,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"up": {
 					"uv": [
@@ -128814,7 +128814,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"down": {
 					"uv": [
@@ -128823,7 +128823,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"south": {
 					"uv": [
@@ -128832,7 +128832,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"north": {
 					"uv": [
@@ -128841,7 +128841,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				}
 			},
 			"aw_material": "concrete"
@@ -128952,7 +128952,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"west": {
 					"uv": [
@@ -128961,7 +128961,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"up": {
 					"uv": [
@@ -128970,7 +128970,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"down": {
 					"uv": [
@@ -128979,7 +128979,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"south": {
 					"uv": [
@@ -128988,7 +128988,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"north": {
 					"uv": [
@@ -128997,7 +128997,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				}
 			},
 			"aw_material": "concrete"
@@ -129108,7 +129108,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"west": {
 					"uv": [
@@ -129117,7 +129117,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"up": {
 					"uv": [
@@ -129126,7 +129126,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"down": {
 					"uv": [
@@ -129135,7 +129135,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"south": {
 					"uv": [
@@ -129144,7 +129144,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				},
 				"north": {
 					"uv": [
@@ -129153,7 +129153,7 @@
 						4.5,
 						4.5
 					],
-					"texture": 7
+					"texture": 3
 				}
 			},
 			"aw_material": "concrete"
@@ -153596,6 +153596,13 @@
 					},
 					"texture": 0
 				}
+			},
+			"aw_material": {
+				"emission": {
+					"gate": "owner",
+					"strength": 0.84,
+					"floor": 0.9
+				}
 			}
 		},
 		{
@@ -161397,6 +161404,9 @@
 		},
 		{
 			"name": "Christ the Redeemer terrace",
+			"aw_lights": [
+				{"position": [4.8, 25.7, 4.4], "color": "#fcdfbc", "radius": 12, "strength": 1.6, "direction": [-3.8, 1.3, -3.4], "angle": 72, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -161412,6 +161422,13 @@
 		},
 		{
 			"name": "Christ the Redeemer",
+			"aw_lights": [
+				{"position": [-10, 29, 9], "color": "#fffdf6", "radius": 51, "strength": 4.8, "direction": [10, 21, -11], "angle": 52, "gate": "owner"},
+				{"position": [13, 29, 6], "color": "#d6eaff", "radius": 48, "strength": 3.7, "direction": [-12, 20, -8], "angle": 50, "gate": "owner"},
+				{"position": [1, 30, -15], "color": "#eaf2ff", "radius": 55, "strength": 4.6, "direction": [-1, 18, 13], "angle": 62, "gate": "owner"},
+				{"position": [-5, 54, 9], "color": "#fffaf0", "radius": 29, "strength": 3.2, "direction": [5, 4, -11], "angle": 55, "gate": "owner"},
+				{"position": [8, 54, -9], "color": "#dcf3ff", "radius": 24, "strength": 2.12, "direction": [-5, 4, 8], "angle": 60, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -161502,6 +161519,9 @@
 		},
 		{
 			"name": "Maracana striped pitch",
+			"aw_lights": [
+				{"position": [-8, 7, 22.4], "color": "#ecf5ff", "radius": 13, "strength": 2.8, "direction": [0, -1, 0], "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -161547,6 +161567,10 @@
 		},
 		{
 			"name": "Escadaria lanterns and planters",
+			"aw_lights": [
+				{"position": [6.9, 6.2, 28.2], "color": "#ffcb84", "radius": 12, "strength": 0.94},
+				{"position": [16.8, 6.2, 28.2], "color": "#ffcb84", "radius": 12, "strength": 0.94}
+			],
 			"origin": [
 				0,
 				0,
@@ -162023,7 +162047,7 @@
 			}
 		},
 		{
-			"name": "rio_435_night.png",
+			"name": "rio_christ_soapstone.png",
 			"id": "2",
 			"uuid": "3b979a45-7f0f-53d4-9429-ff232d5a837a",
 			"width": 32,
@@ -162037,29 +162061,26 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAUUlEQVR42mM8dfXMfwYCQE1egZASBh5OXoJqWJjZGdHFmBgGGIw6YNQBow4YcAewnLl0jqAiM20TxtEoGHXAqANGHTAKRsEoGAWjYBSMAloBAOBQByj0FtjFAAAAAElFTkSuQmCC",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.435
-				},
-				"emissive_texture": "rio_435_night_emissive"
+				"id": "stone"
 			}
 		},
 		{
-			"name": "rio_435_night_emissive.png",
+			"name": "rio_turf_light.png",
 			"id": "3",
-			"uuid": "6ea54e69-5e8a-5f06-9060-8cea5a441d3b",
-			"width": 32,
-			"height": 32,
-			"uv_width": 32,
-			"uv_height": 32,
+			"uuid": "1bdfa0a4-7706-5b4c-880b-0fbd0ebddaff",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
 			"mode": "bitmap",
 			"render_mode": "default",
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR42u3UsQkAIAxFQSMO4TbO7jZuob2liDZ3ZaoHHxJz9Jkeidpiv+X0mQABAr4HlNMHYgIBAgQAALcsEBMEf2FXH24AAAAASUVORK5CYII=",
-			"emissive_strength": 0.435
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mMMPVX6n4EAWG3WzYhLjomBQjBqwLAwYBQMCwAAOnQEErEWuoIAAAAASUVORK5CYII=",
+			"aw_material": {
+				"id": "foliage"
+			}
 		},
 		{
 			"name": "rio_trans.png",
@@ -162081,7 +162102,7 @@
 			}
 		},
 		{
-			"name": "rio_443_night.png",
+			"name": "rio_turf_dark.png",
 			"id": "5",
 			"uuid": "26838bfc-3fd9-5f4e-a917-1677d5fd0c1d",
 			"width": 16,
@@ -162095,68 +162116,8 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mO0Xhz1n4EAOBq7jBGXHBMDhWDUgGFhwCgYFgAALYQEEnEcFegAAAAASUVORK5CYII=",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.443
-				},
-				"emissive_texture": "rio_443_night_emissive"
+				"id": "foliage"
 			}
-		},
-		{
-			"name": "rio_443_night_emissive.png",
-			"id": "6",
-			"uuid": "d4f18f2d-d88c-51a8-be95-2bdb3fe7c171",
-			"width": 16,
-			"height": 16,
-			"uv_width": 16,
-			"uv_height": 16,
-			"mode": "bitmap",
-			"render_mode": "default",
-			"render_sides": "auto",
-			"wrap_mode": "clamp",
-			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mMM+9/1n4EAWMVYxohLjomBQjBqwLAwYBQMCwAARQAEEsz6tioAAAAASUVORK5CYII=",
-			"emissive_strength": 0.443
-		},
-		{
-			"name": "rio_553_night.png",
-			"id": "7",
-			"uuid": "1bdfa0a4-7706-5b4c-880b-0fbd0ebddaff",
-			"width": 16,
-			"height": 16,
-			"uv_width": 16,
-			"uv_height": 16,
-			"mode": "bitmap",
-			"render_mode": "default",
-			"render_sides": "auto",
-			"wrap_mode": "clamp",
-			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mMMPVX6n4EAWG3WzYhLjomBQjBqwLAwYBQMCwAAOnQEErEWuoIAAAAASUVORK5CYII=",
-			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.553
-				},
-				"emissive_texture": "rio_553_night_emissive"
-			}
-		},
-		{
-			"name": "rio_553_night_emissive.png",
-			"id": "8",
-			"uuid": "efaaa5cb-e16d-5ed7-b6d2-8b4cd4c02368",
-			"width": 16,
-			"height": 16,
-			"uv_width": 16,
-			"uv_height": 16,
-			"mode": "bitmap",
-			"render_mode": "default",
-			"render_sides": "auto",
-			"wrap_mode": "clamp",
-			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mNM/z/xPwMBMJMxnxGXHBMDhWDUgGFhwCgYFgAASGAEEmHODGsAAAAASUVORK5CYII=",
-			"emissive_strength": 0.553
 		}
 	]
 }

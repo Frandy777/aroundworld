@@ -55,7 +55,13 @@
             40,
             246
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -1991,7 +1997,13 @@
             79.225,
             11.05
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -2771,7 +2783,13 @@
             79.225,
             11.05
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4043,7 +4061,13 @@
             33.75,
             81.875
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "up": {
           "uv": [
@@ -4213,7 +4237,13 @@
             46.75,
             59
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -4374,7 +4404,13 @@
             46.75,
             59
           ],
-          "texture": 0
+          "texture": 0,
+          "aw_material": {
+            "emission": {
+              "mode": "night"
+            },
+            "emissive_texture": "construction_company_spill"
+          }
         },
         "down": {
           "uv": [
@@ -5472,7 +5508,8 @@
         0,
         0
       ],
-      "uuid": "2dd9a104-c949-5de2-89e0-5aa6ca528af1"
+      "uuid": "2dd9a104-c949-5de2-89e0-5aa6ca528af1",
+      "aw_material": "steel"
     },
     {
       "name": "Tower chord",
@@ -5554,7 +5591,8 @@
         0,
         0
       ],
-      "uuid": "d683a6d5-b7a5-5506-90ec-85e07b060c67"
+      "uuid": "d683a6d5-b7a5-5506-90ec-85e07b060c67",
+      "aw_material": "steel"
     },
     {
       "name": "Tower chord",
@@ -5636,7 +5674,8 @@
         0,
         0
       ],
-      "uuid": "11183b39-3c28-50b8-9da4-e7783d3e5300"
+      "uuid": "11183b39-3c28-50b8-9da4-e7783d3e5300",
+      "aw_material": "steel"
     },
     {
       "name": "Tower chord",
@@ -5718,7 +5757,8 @@
         0,
         0
       ],
-      "uuid": "a38d95f3-c029-58d5-9eb7-df25280efcb4"
+      "uuid": "a38d95f3-c029-58d5-9eb7-df25280efcb4",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -5800,7 +5840,8 @@
         0,
         -25.79603
       ],
-      "uuid": "f8ae339e-715c-5f25-b705-1c65379c47c8"
+      "uuid": "f8ae339e-715c-5f25-b705-1c65379c47c8",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -5882,7 +5923,8 @@
         0,
         -90
       ],
-      "uuid": "081e5c32-94d8-5707-9ff5-3b8c375b45b7"
+      "uuid": "081e5c32-94d8-5707-9ff5-3b8c375b45b7",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -5964,7 +6006,8 @@
         0,
         -25.79603
       ],
-      "uuid": "8858dbb2-0ae1-5ad3-98dd-49907eb1734a"
+      "uuid": "8858dbb2-0ae1-5ad3-98dd-49907eb1734a",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -6046,7 +6089,8 @@
         0,
         -90
       ],
-      "uuid": "dda4492d-95d6-5534-b08e-f8cd6365cdf9"
+      "uuid": "dda4492d-95d6-5534-b08e-f8cd6365cdf9",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -6128,7 +6172,8 @@
         0,
         0
       ],
-      "uuid": "52c19ade-3ca3-5e22-a4b0-c7b94e61d1d9"
+      "uuid": "52c19ade-3ca3-5e22-a4b0-c7b94e61d1d9",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -6210,7 +6255,8 @@
         0,
         0
       ],
-      "uuid": "f802c5ff-959f-55e6-8c5e-48f8bd019448"
+      "uuid": "f802c5ff-959f-55e6-8c5e-48f8bd019448",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -6292,7 +6338,8 @@
         0,
         -25.79603
       ],
-      "uuid": "fd14fdbe-1b2e-5cd1-afb6-364789af3507"
+      "uuid": "fd14fdbe-1b2e-5cd1-afb6-364789af3507",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -6374,7 +6421,8 @@
         0,
         -90
       ],
-      "uuid": "64bd6381-c2ef-5071-9384-1b073452cd6e"
+      "uuid": "64bd6381-c2ef-5071-9384-1b073452cd6e",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -6456,7 +6504,8 @@
         0,
         -25.79603
       ],
-      "uuid": "1aeab298-0057-5438-bbed-ec72b13a5436"
+      "uuid": "1aeab298-0057-5438-bbed-ec72b13a5436",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -6538,7 +6587,8 @@
         0,
         -90
       ],
-      "uuid": "a43f3f86-ab45-5e1d-8df4-4fcb200cf489"
+      "uuid": "a43f3f86-ab45-5e1d-8df4-4fcb200cf489",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -6620,7 +6670,8 @@
         0,
         0
       ],
-      "uuid": "6d0afcb4-38ed-5231-9a38-1732690da92f"
+      "uuid": "6d0afcb4-38ed-5231-9a38-1732690da92f",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -6702,7 +6753,8 @@
         0,
         0
       ],
-      "uuid": "beb68736-6d5c-592f-903a-9f4d9275b967"
+      "uuid": "beb68736-6d5c-592f-903a-9f4d9275b967",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -6784,7 +6836,8 @@
         0,
         -25.79603
       ],
-      "uuid": "a9810f61-ca68-5a5c-8b3a-a133b62c36c8"
+      "uuid": "a9810f61-ca68-5a5c-8b3a-a133b62c36c8",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -6866,7 +6919,8 @@
         0,
         -90
       ],
-      "uuid": "4b95c60c-e75d-58cf-8ba2-8f9f683cba1e"
+      "uuid": "4b95c60c-e75d-58cf-8ba2-8f9f683cba1e",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -6948,7 +7002,8 @@
         0,
         -25.79603
       ],
-      "uuid": "6fbc52b8-a494-56b2-9455-1f08e7f320ca"
+      "uuid": "6fbc52b8-a494-56b2-9455-1f08e7f320ca",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -7030,7 +7085,8 @@
         0,
         -90
       ],
-      "uuid": "09f593a2-81cb-5d17-b067-b63b0b29d7c5"
+      "uuid": "09f593a2-81cb-5d17-b067-b63b0b29d7c5",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -7112,7 +7168,8 @@
         0,
         0
       ],
-      "uuid": "dedba8fb-5e63-54a5-9bd6-0cd2235f12c9"
+      "uuid": "dedba8fb-5e63-54a5-9bd6-0cd2235f12c9",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -7194,7 +7251,8 @@
         0,
         0
       ],
-      "uuid": "227c7e4c-fba5-5a22-b4a1-743d24485210"
+      "uuid": "227c7e4c-fba5-5a22-b4a1-743d24485210",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -7276,7 +7334,8 @@
         0,
         -25.79603
       ],
-      "uuid": "fe375733-8203-5a16-a166-ba931039eeb0"
+      "uuid": "fe375733-8203-5a16-a166-ba931039eeb0",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -7358,7 +7417,8 @@
         0,
         -90
       ],
-      "uuid": "6cc2b934-709a-5f75-aefb-cb69cfdf32b7"
+      "uuid": "6cc2b934-709a-5f75-aefb-cb69cfdf32b7",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -7440,7 +7500,8 @@
         0,
         -25.79603
       ],
-      "uuid": "036a7d58-4654-5c9e-b0e6-d30b00bf01de"
+      "uuid": "036a7d58-4654-5c9e-b0e6-d30b00bf01de",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -7522,7 +7583,8 @@
         0,
         -90
       ],
-      "uuid": "d3415cd2-8a68-5845-b7bc-efe9efc5989f"
+      "uuid": "d3415cd2-8a68-5845-b7bc-efe9efc5989f",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -7604,7 +7666,8 @@
         0,
         0
       ],
-      "uuid": "bc16faf4-62d4-5bd8-993e-70c59badc6d1"
+      "uuid": "bc16faf4-62d4-5bd8-993e-70c59badc6d1",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -7686,7 +7749,8 @@
         0,
         0
       ],
-      "uuid": "b762589a-3b1c-56a0-af06-5a9ba3005767"
+      "uuid": "b762589a-3b1c-56a0-af06-5a9ba3005767",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -7768,7 +7832,8 @@
         0,
         -25.79603
       ],
-      "uuid": "730851a7-c7db-58be-8254-012c002ac0c0"
+      "uuid": "730851a7-c7db-58be-8254-012c002ac0c0",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -7850,7 +7915,8 @@
         0,
         -90
       ],
-      "uuid": "41727d62-67a0-595b-865b-b44e7dfa3e76"
+      "uuid": "41727d62-67a0-595b-865b-b44e7dfa3e76",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -7932,7 +7998,8 @@
         0,
         -25.79603
       ],
-      "uuid": "ee232422-ccd6-5f78-845b-d8610fedbe3d"
+      "uuid": "ee232422-ccd6-5f78-845b-d8610fedbe3d",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -8014,7 +8081,8 @@
         0,
         -90
       ],
-      "uuid": "04bc705c-1d04-57f5-ab9e-eeae591dc0cc"
+      "uuid": "04bc705c-1d04-57f5-ab9e-eeae591dc0cc",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -8096,7 +8164,8 @@
         0,
         0
       ],
-      "uuid": "1331bc57-7217-55b6-9d73-dfc7805190ad"
+      "uuid": "1331bc57-7217-55b6-9d73-dfc7805190ad",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -8178,7 +8247,8 @@
         0,
         0
       ],
-      "uuid": "95a83186-a436-5ab7-af5c-f7f39e260232"
+      "uuid": "95a83186-a436-5ab7-af5c-f7f39e260232",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -8260,7 +8330,8 @@
         0,
         -25.79603
       ],
-      "uuid": "de1c1679-83e8-581a-b092-db89211d9a4b"
+      "uuid": "de1c1679-83e8-581a-b092-db89211d9a4b",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -8342,7 +8413,8 @@
         0,
         -90
       ],
-      "uuid": "a1499f8e-5fb4-5a4c-832c-397a44b54682"
+      "uuid": "a1499f8e-5fb4-5a4c-832c-397a44b54682",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -8424,7 +8496,8 @@
         0,
         -25.79603
       ],
-      "uuid": "05ed21af-aab1-525f-9ad5-82ece3a4b2bb"
+      "uuid": "05ed21af-aab1-525f-9ad5-82ece3a4b2bb",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -8506,7 +8579,8 @@
         0,
         -90
       ],
-      "uuid": "3ebb9cbe-7514-5137-add0-0df6e611234b"
+      "uuid": "3ebb9cbe-7514-5137-add0-0df6e611234b",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -8588,7 +8662,8 @@
         0,
         0
       ],
-      "uuid": "ae83fdfc-aa14-504c-88e6-efe183336b9a"
+      "uuid": "ae83fdfc-aa14-504c-88e6-efe183336b9a",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -8670,7 +8745,8 @@
         0,
         0
       ],
-      "uuid": "ec7a92de-a68f-5e04-9efb-2a7ba141cd04"
+      "uuid": "ec7a92de-a68f-5e04-9efb-2a7ba141cd04",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -8752,7 +8828,8 @@
         0,
         -25.79603
       ],
-      "uuid": "61cf201a-8344-5da8-b9f5-2f69f37e5078"
+      "uuid": "61cf201a-8344-5da8-b9f5-2f69f37e5078",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -8834,7 +8911,8 @@
         0,
         -90
       ],
-      "uuid": "ab30ef49-fb32-52ad-b5cf-65a9f34e069b"
+      "uuid": "ab30ef49-fb32-52ad-b5cf-65a9f34e069b",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -8916,7 +8994,8 @@
         0,
         -25.79603
       ],
-      "uuid": "4c665dec-5ed1-521c-ab36-f6fee2b22155"
+      "uuid": "4c665dec-5ed1-521c-ab36-f6fee2b22155",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -8998,7 +9077,8 @@
         0,
         -90
       ],
-      "uuid": "097b1822-83fe-5473-9439-372a656e7e2c"
+      "uuid": "097b1822-83fe-5473-9439-372a656e7e2c",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -9080,7 +9160,8 @@
         0,
         0
       ],
-      "uuid": "bb3c1ef1-8734-5c21-88a8-042bf3c295a0"
+      "uuid": "bb3c1ef1-8734-5c21-88a8-042bf3c295a0",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -9162,7 +9243,8 @@
         0,
         0
       ],
-      "uuid": "df108874-c860-5cf5-9e82-74cf127f1f15"
+      "uuid": "df108874-c860-5cf5-9e82-74cf127f1f15",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -9244,7 +9326,8 @@
         0,
         -25.79603
       ],
-      "uuid": "8bd3463a-18c9-5dd5-8c9a-66b98e450309"
+      "uuid": "8bd3463a-18c9-5dd5-8c9a-66b98e450309",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -9326,7 +9409,8 @@
         0,
         -90
       ],
-      "uuid": "09827b5d-3283-5dd8-b028-c1de2215bee1"
+      "uuid": "09827b5d-3283-5dd8-b028-c1de2215bee1",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -9408,7 +9492,8 @@
         0,
         -25.79603
       ],
-      "uuid": "fbca0d43-1d81-5f82-acbf-4388680f975a"
+      "uuid": "fbca0d43-1d81-5f82-acbf-4388680f975a",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -9490,7 +9575,8 @@
         0,
         -90
       ],
-      "uuid": "bd911ad5-27b7-5484-a5eb-74c73dfc2c0e"
+      "uuid": "bd911ad5-27b7-5484-a5eb-74c73dfc2c0e",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -9572,7 +9658,8 @@
         0,
         0
       ],
-      "uuid": "554cf472-95fc-5789-9bdd-f0b417db605a"
+      "uuid": "554cf472-95fc-5789-9bdd-f0b417db605a",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -9654,7 +9741,8 @@
         0,
         0
       ],
-      "uuid": "21a85fa2-9032-57c6-822c-a73d4575e405"
+      "uuid": "21a85fa2-9032-57c6-822c-a73d4575e405",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -9736,7 +9824,8 @@
         0,
         -25.79603
       ],
-      "uuid": "f0af3687-7053-580f-adae-f924479d602e"
+      "uuid": "f0af3687-7053-580f-adae-f924479d602e",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -9818,7 +9907,8 @@
         0,
         -90
       ],
-      "uuid": "b037ae55-232e-5c41-a5d0-2c961ec4d058"
+      "uuid": "b037ae55-232e-5c41-a5d0-2c961ec4d058",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -9900,7 +9990,8 @@
         0,
         -25.79603
       ],
-      "uuid": "799c8ec5-3b67-51c4-af65-677a3ac3b0ed"
+      "uuid": "799c8ec5-3b67-51c4-af65-677a3ac3b0ed",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -9982,7 +10073,8 @@
         0,
         -90
       ],
-      "uuid": "d1e6e7db-cae0-5e23-b38d-30027784aa2b"
+      "uuid": "d1e6e7db-cae0-5e23-b38d-30027784aa2b",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -10064,7 +10156,8 @@
         0,
         0
       ],
-      "uuid": "3b31c8c8-6d0b-538e-841a-0e7c5d583430"
+      "uuid": "3b31c8c8-6d0b-538e-841a-0e7c5d583430",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -10146,7 +10239,8 @@
         0,
         0
       ],
-      "uuid": "f092e0a0-0cf5-584a-9ad9-422af2aed1f1"
+      "uuid": "f092e0a0-0cf5-584a-9ad9-422af2aed1f1",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -10228,7 +10322,8 @@
         0,
         -25.79603
       ],
-      "uuid": "3a7d4bd8-2191-5263-bd93-b5904b29e05a"
+      "uuid": "3a7d4bd8-2191-5263-bd93-b5904b29e05a",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -10310,7 +10405,8 @@
         0,
         -90
       ],
-      "uuid": "5309197e-40f6-59df-90d5-7c287c7bcc6a"
+      "uuid": "5309197e-40f6-59df-90d5-7c287c7bcc6a",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -10392,7 +10488,8 @@
         0,
         -25.79603
       ],
-      "uuid": "c576d80c-a5e5-5cdd-bf1d-2ecaea40ca84"
+      "uuid": "c576d80c-a5e5-5cdd-bf1d-2ecaea40ca84",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -10474,7 +10571,8 @@
         0,
         -90
       ],
-      "uuid": "eb2873af-9d0a-5dd8-8879-2605fd3188d0"
+      "uuid": "eb2873af-9d0a-5dd8-8879-2605fd3188d0",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -10556,7 +10654,8 @@
         0,
         0
       ],
-      "uuid": "6295d135-dada-5c13-874f-719e328c9d48"
+      "uuid": "6295d135-dada-5c13-874f-719e328c9d48",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -10638,7 +10737,8 @@
         0,
         0
       ],
-      "uuid": "3c661cb9-8839-566c-9490-85c8736c3db6"
+      "uuid": "3c661cb9-8839-566c-9490-85c8736c3db6",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -10720,7 +10820,8 @@
         0,
         -25.79603
       ],
-      "uuid": "f1842515-93c8-58ae-a19a-a99b3c5e5ba4"
+      "uuid": "f1842515-93c8-58ae-a19a-a99b3c5e5ba4",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -10802,7 +10903,8 @@
         0,
         -90
       ],
-      "uuid": "8078b637-9a51-5a79-a402-9a9a3991e278"
+      "uuid": "8078b637-9a51-5a79-a402-9a9a3991e278",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -10884,7 +10986,8 @@
         0,
         -25.79603
       ],
-      "uuid": "aed2eb01-4429-5b36-99dd-958a93d366a4"
+      "uuid": "aed2eb01-4429-5b36-99dd-958a93d366a4",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -10966,7 +11069,8 @@
         0,
         -90
       ],
-      "uuid": "be3fef74-dd82-58e8-aeea-17653ed7b93d"
+      "uuid": "be3fef74-dd82-58e8-aeea-17653ed7b93d",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -11048,7 +11152,8 @@
         0,
         0
       ],
-      "uuid": "417a51ed-07d9-5919-81d3-7ac0bea90261"
+      "uuid": "417a51ed-07d9-5919-81d3-7ac0bea90261",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -11130,7 +11235,8 @@
         0,
         0
       ],
-      "uuid": "07ef8b9d-9f2c-5a29-aaf2-b29f1273ff86"
+      "uuid": "07ef8b9d-9f2c-5a29-aaf2-b29f1273ff86",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -11212,7 +11318,8 @@
         0,
         -25.79603
       ],
-      "uuid": "fdac1efd-d923-5c2f-b570-c9378c3ee62d"
+      "uuid": "fdac1efd-d923-5c2f-b570-c9378c3ee62d",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -11294,7 +11401,8 @@
         0,
         -90
       ],
-      "uuid": "900fa5ef-11d3-51a3-b362-58f327c31c58"
+      "uuid": "900fa5ef-11d3-51a3-b362-58f327c31c58",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -11376,7 +11484,8 @@
         0,
         -25.79603
       ],
-      "uuid": "19da556d-8324-51c1-bd09-927cd78d18aa"
+      "uuid": "19da556d-8324-51c1-bd09-927cd78d18aa",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -11458,7 +11567,8 @@
         0,
         -90
       ],
-      "uuid": "5d0218aa-a02d-534c-9ef4-fd337530b57d"
+      "uuid": "5d0218aa-a02d-534c-9ef4-fd337530b57d",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -11540,7 +11650,8 @@
         0,
         0
       ],
-      "uuid": "624b056d-1341-5adb-a965-bfbaa9cb2c00"
+      "uuid": "624b056d-1341-5adb-a965-bfbaa9cb2c00",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -11622,7 +11733,8 @@
         0,
         0
       ],
-      "uuid": "b2b53dec-354f-5b92-8ab5-3ee76f097b8e"
+      "uuid": "b2b53dec-354f-5b92-8ab5-3ee76f097b8e",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -11704,7 +11816,8 @@
         0,
         -25.79603
       ],
-      "uuid": "93ce2f5c-1e30-50b1-9be8-1a80c077cce6"
+      "uuid": "93ce2f5c-1e30-50b1-9be8-1a80c077cce6",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -11786,7 +11899,8 @@
         0,
         -90
       ],
-      "uuid": "ac5f02c6-e55e-5b67-a962-3771a1c4b8ca"
+      "uuid": "ac5f02c6-e55e-5b67-a962-3771a1c4b8ca",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -11868,7 +11982,8 @@
         0,
         -25.79603
       ],
-      "uuid": "8d368272-af79-585a-bed1-2c8e7c77c017"
+      "uuid": "8d368272-af79-585a-bed1-2c8e7c77c017",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -11950,7 +12065,8 @@
         0,
         -90
       ],
-      "uuid": "8c857b48-6c6e-54ba-a3e1-5074d6159e93"
+      "uuid": "8c857b48-6c6e-54ba-a3e1-5074d6159e93",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -12032,7 +12148,8 @@
         0,
         0
       ],
-      "uuid": "5304e6d2-7ad6-5f71-8895-7fec6bc6b655"
+      "uuid": "5304e6d2-7ad6-5f71-8895-7fec6bc6b655",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -12114,7 +12231,8 @@
         0,
         0
       ],
-      "uuid": "d4f540d7-54f6-5667-bb32-21a3a08c1032"
+      "uuid": "d4f540d7-54f6-5667-bb32-21a3a08c1032",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -12196,7 +12314,8 @@
         0,
         -25.79603
       ],
-      "uuid": "5c998645-b12c-513d-8de0-35710b5040ff"
+      "uuid": "5c998645-b12c-513d-8de0-35710b5040ff",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -12278,7 +12397,8 @@
         0,
         -90
       ],
-      "uuid": "9c51aa8e-411a-5eec-b026-ba32fb8d7482"
+      "uuid": "9c51aa8e-411a-5eec-b026-ba32fb8d7482",
+      "aw_material": "steel"
     },
     {
       "name": "Tower cross brace",
@@ -12360,7 +12480,8 @@
         0,
         -25.79603
       ],
-      "uuid": "fce0593a-4e46-51b8-a5f5-6bf59f10fb45"
+      "uuid": "fce0593a-4e46-51b8-a5f5-6bf59f10fb45",
+      "aw_material": "steel"
     },
     {
       "name": "Tower belt",
@@ -12442,7 +12563,8 @@
         0,
         -90
       ],
-      "uuid": "360abe7c-b024-5eb8-a543-880f26874605"
+      "uuid": "360abe7c-b024-5eb8-a543-880f26874605",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -12524,7 +12646,8 @@
         0,
         0
       ],
-      "uuid": "5e4bc4ce-3e39-5e86-8ff9-1a260f933766"
+      "uuid": "5e4bc4ce-3e39-5e86-8ff9-1a260f933766",
+      "aw_material": "steel"
     },
     {
       "name": "Side cross brace",
@@ -12606,7 +12729,8 @@
         0,
         0
       ],
-      "uuid": "ed423f53-5f31-52cd-945a-81bfe8982e3b"
+      "uuid": "ed423f53-5f31-52cd-945a-81bfe8982e3b",
+      "aw_material": "steel"
     },
     {
       "name": "Crane jib chord",
@@ -15417,7 +15541,8 @@
           "texture": 0
         }
       },
-      "uuid": "a496cd10-c9ff-5f11-a3d8-03fdfbb4ac09"
+      "uuid": "a496cd10-c9ff-5f11-a3d8-03fdfbb4ac09",
+      "aw_material": "paint"
     },
     {
       "name": "Operator cab glazing",
@@ -16288,7 +16413,7 @@
         }
       },
       "uuid": "0f702708-50a6-516b-8cb0-20205d849d60",
-      "aw_material": "plaster"
+      "aw_material": "steel"
     },
     {
       "name": "Site office window",
@@ -16442,7 +16567,8 @@
           "texture": 0
         }
       },
-      "uuid": "fea5df42-a3ef-5162-8ed0-371d388c56d9"
+      "uuid": "fea5df42-a3ef-5162-8ed0-371d388c56d9",
+      "aw_material": "steel"
     },
     {
       "name": "Tilting concrete mixer",
@@ -17627,7 +17753,8 @@
           "texture": 0
         }
       },
-      "uuid": "c3b9c075-bc85-5b89-b406-140b5d4ec4e9"
+      "uuid": "c3b9c075-bc85-5b89-b406-140b5d4ec4e9",
+      "aw_material": "paint"
     },
     {
       "name": "Rubber tire",
@@ -18974,7 +19101,8 @@
           "texture": 0
         }
       },
-      "uuid": "235d9f40-98fe-5a7e-a12d-86f23c0676bf"
+      "uuid": "235d9f40-98fe-5a7e-a12d-86f23c0676bf",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -20321,7 +20449,8 @@
           "texture": 0
         }
       },
-      "uuid": "7f7cfc81-92c9-583a-b65e-ababd353b473"
+      "uuid": "7f7cfc81-92c9-583a-b65e-ababd353b473",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -21668,7 +21797,8 @@
           "texture": 0
         }
       },
-      "uuid": "5de12a8a-6c1a-57a0-8b4a-946469c98537"
+      "uuid": "5de12a8a-6c1a-57a0-8b4a-946469c98537",
+      "aw_material": "steel"
     },
     {
       "name": "Rubber tire",
@@ -23015,7 +23145,8 @@
           "texture": 0
         }
       },
-      "uuid": "1274fa16-707e-5efd-b6b1-77987b80c318"
+      "uuid": "1274fa16-707e-5efd-b6b1-77987b80c318",
+      "aw_material": "steel"
     },
     {
       "name": "Palletized block",
@@ -23247,6 +23378,166 @@
         }
       },
       "uuid": "b5f6795e-6b2c-5040-b484-f215860e753f"
+    },
+    {
+      "name": "Scaffold work light",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.87,
+        11.06,
+        4.96
+      ],
+      "to": [
+        2.47,
+        12.12,
+        6.22
+      ],
+      "origin": [
+        0.8,
+        11.59,
+        5.59
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.47,
+            6.17,
+            4.53
+          ],
+          "aw_material": "lamp"
+        },
+        "west": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "down": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.37,
+            6.17,
+            4.63
+          ],
+          "aw_material": "lamp"
+        }
+      },
+      "aw_material": "steel",
+      "uuid": "07178d1f-1e0d-51d2-a9e5-58edaac34a45"
+    },
+    {
+      "name": "Scaffold work light",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -11.87,
+        35.06,
+        4.96
+      ],
+      "to": [
+        -8.53,
+        36.12,
+        6.22
+      ],
+      "origin": [
+        -10.2,
+        35.59,
+        5.59
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.47,
+            6.17,
+            4.53
+          ],
+          "aw_material": "lamp"
+        },
+        "west": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            110.25,
+            61.25,
+            110.75,
+            61.75
+          ],
+          "texture": 0
+        },
+        "down": {
+          "texture": 1,
+          "uv": [
+            2.83,
+            3.37,
+            6.17,
+            4.63
+          ],
+          "aw_material": "lamp"
+        }
+      },
+      "aw_material": "steel",
+      "uuid": "16c25aff-0830-51c2-a71a-fdbb05843e2e"
     }
   ],
   "groups": [
@@ -23272,6 +23563,10 @@
     },
     {
       "name": "Steel frame and scaffold",
+      "aw_lights": [
+        {"position": [0.8, 11, 6], "color": "#ffcb84", "radius": 22, "strength": 2, "direction": [0, -1, 0]},
+        {"position": [-10.2, 35, 6], "color": "#ffcb84", "radius": 23, "strength": 1.98, "direction": [0, -1, 0]}
+      ],
       "origin": [
         0,
         0,
@@ -23312,6 +23607,9 @@
     },
     {
       "name": "Site equipment and materials",
+      "aw_lights": [
+        {"position": [-12, 5.8, 12.65], "color": "#ffb45e", "radius": 14, "strength": 1.15, "direction": [0, -1, 0.3]}
+      ],
       "origin": [
         0,
         0,
@@ -23406,7 +23704,9 @@
             "9f711d46-4b04-5a07-830c-c4815ff0eca1",
             "e9a6fa72-3b41-5da8-9c2a-deff18b52b35",
             "1e6b0d09-26ad-5350-bc95-cf91d26e0ecb",
-            "27b5eaf3-2b02-5238-a41e-f281f6deaf48"
+            "27b5eaf3-2b02-5238-a41e-f281f6deaf48",
+            "07178d1f-1e0d-51d2-a9e5-58edaac34a45",
+            "16c25aff-0830-51c2-a71a-fdbb05843e2e"
           ]
         },
         {
@@ -23621,7 +23921,7 @@
       "name": "build_night_emissive.png",
       "id": "2",
       "uuid": "e39b1eb4-61b5-5c3f-93d3-e79dd54dd5fb",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAfElEQVR42u3V0QmAQAxEwT2xnOvPGuzv+okd3J8gZl4FYWDJqHVXXmrMK1/vSPMAAAAAoHVnh1e3vT9JmQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwix6UQwYjPNd1NAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAiUlEQVR42u3UoQ2AMBCG0ZuUKVAsg2IQdD22G7AA4kiaahwJKU98/r8nLrKu+VYR8f0A9LH7NrWuY8mzzC0AAAB4ggBGOPK5yJ8HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjNIN04WgXRsv8Y4AAAAASUVORK5CYII=",
       "width": 64,
       "height": 64,
       "uv_width": 64,
@@ -23658,6 +23958,23 @@
           "strength": 1.35
         }
       }
+    },
+    {
+      "name": "construction_company_spill.png",
+      "id": "4",
+      "uuid": "b6394fad-f53c-53e1-b3c7-b8774b9a1d3b",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAEACAYAAAB7+X6nAAAACXBIWXMAAAPoAAAD6AG1e1JrAAADt0lEQVR42u3aT0sUYRzA8b30Bym1UFBMK5FCK0k7lNSCRWCCEG5dwqBI8CBChy6x0KlDSIcuHbzXi+hF9J6e+g08w7iu2dGd+Ry+jDPuaX6feXZmd1utViup0TkJAOi/2l2bTfuvb6eDnaVi2+3cBKCpACIArAAANKmt9nQx9Bh+FCAAaFAb9yaLoQeCKEAA0KDa82PF0HMBAoAGNTM2VCCIwcd28eoIAE1qZOhMgSAGH8U+AA2FUJPhAyAnAAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASA6glg9MK5tDQ3njqP5tKHl8vp89uV9H1vtSz243j8P14XrzeQGgG4PjGcnty9kt49u1UO/+fHtbKMIP4fr4vXG4i3AAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAA6FQCGh86mhZlL6cXD2fT++Z306dVy+rr9oNjGfhyP/8frDMEKIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgJwAAJwEAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAnAAAnAQABIAAEAACQAAIAAEgAASAABAAAkAACAABcGxjI+f75iQ3AEAMen5mNLUXJw4VxyIQagwghpsH3mlfK9rZmC//zhAgqCGAPPw89O7W0qEyBAhqCCAv+9Xhf9tdOVIcryJw0msEIIZaHf6P7uMjxfG8ElgFagSgevXn4f/aXz9UBpDfDgIMADUAUF3+q1d/DP33wWZZFUEG4G2gpgDyVQ+AFQCAJgH41z1ABuAeoKY3gf2eAo67CcyPggAMCICpy3+v8qmLZbF/0odAvY+CvU8AHgMHBEAM/OnieNq8P5nerE4X29iP4/1WgX4fBvV+Gmj4AwIgrvQYdgy+27lRFvtxvLoSVL8EygiqVb8PMPwBA7C3PlsM/svWQrGN/V4A/b4JrA7dsl/zFaD3twD5699qhl/je4CTfhjiBNf4KUB+DyAABIAAEAACQAAIAAEgAASATn1/ABiGlAuY2QnvAAAAAElFTkSuQmCC",
+      "width": 128,
+      "height": 256,
+      "uv_width": 128,
+      "uv_height": 256,
+      "use_as_default": false,
+      "visible": true,
+      "render_mode": "normal",
+      "render_sides": "auto",
+      "mode": "bitmap",
+      "internal": true,
+      "saved": true
     }
   ]
 }

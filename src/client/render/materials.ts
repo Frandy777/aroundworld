@@ -1,205 +1,81 @@
 import * as THREE from 'three';
 import { MATERIALS, type AwMaterialMeta } from '../../shared/materials';
-import { getRampTexture } from './textures';
+import { surfaceKey, WRITE_LIGHT_GLSL, WRITE_SURFACE_GLSL, type SurfaceRole } from './gbuffer';
+import { FORWARD_LAMPS_GLSL, FORWARD_LIGHTS } from './night-lights';
+import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
+import { SHADOW_GLSL, SHADOW_UNIFORMS, SHADOW_VERTEX } from './shadow-sampling';
 
-// Global lighting/atmosphere uniforms updated each frame from sky.ts via scene.ts.
-export const SURFACE_UNIFORMS = {
-  uLamp: { value: 1 },
-  uSkyHorizon: { value: new THREE.Color(0xadc8f1) },
-  uSkyZenith: { value: new THREE.Color(0x5981bf) },
-  uSkyK: { value: 1 },
-};
-
-const BLACK = new THREE.Color(0);
-
-export interface SurfaceUniformSet {
-  uDiffuseWrap: THREE.IUniform<number>;
-  uMetallic: THREE.IUniform<number>;
-  uAmbientScale: THREE.IUniform<number>;
-  uShadowTint: THREE.IUniform<THREE.Vector3>;
-  uHighlightTint: THREE.IUniform<THREE.Vector3>;
-  uSpecIntensity: THREE.IUniform<number>;
-  uSpecPower: THREE.IUniform<number>;
-  uSpecSteps: THREE.IUniform<number>;
-  uFresnelIntensity: THREE.IUniform<number>;
-  uFresnelPower: THREE.IUniform<number>;
-  uFresnelSkyTint: THREE.IUniform<number>;
-  uBacklit: THREE.IUniform<number>;
-  uNight: THREE.IUniform<THREE.Color>;
-  uEmitFloor: THREE.IUniform<number>;
-  uSwitch: THREE.IUniform<number>;
-  uFlat: THREE.IUniform<number>;
-}
-
-export interface SurfaceRecord {
-  meta: AwMaterialMeta;
-  baseColor: THREE.Color;
-  baseEmissive: THREE.Color;
-  uniforms: SurfaceUniformSet;
-  dynamic: boolean;
-  owned: boolean;
-}
-
-export function isDynamicMeta(meta: AwMaterialMeta): boolean {
-  return !!meta.tint || meta.emission?.gate === 'owner';
-}
-
-export function surfaceOf(mat: THREE.Material): SurfaceRecord | undefined {
-  return mat.userData.awSurface as SurfaceRecord | undefined;
-}
-
-function createUniformSet(meta: AwMaterialMeta, nightColor?: THREE.Color): SurfaceUniformSet {
-  const spec = MATERIALS[meta.id];
-  const emitFloor = meta.emission?.mode === 'always' ? (meta.emission.floor ?? 0.55) : 0;
-  const initialSwitch = meta.emission?.gate === 'owner' ? 0 : 1;
-  return {
-    uDiffuseWrap: { value: spec.diffuseWrap },
-    uMetallic: { value: spec.metallic },
-    uAmbientScale: { value: spec.ambientScale },
-    uShadowTint: { value: new THREE.Vector3(...spec.shadowTint) },
-    uHighlightTint: { value: new THREE.Vector3(...spec.highlightTint) },
-    uSpecIntensity: { value: spec.specular.intensity },
-    uSpecPower: { value: spec.specular.power },
-    uSpecSteps: { value: spec.specular.steps },
-    uFresnelIntensity: { value: spec.fresnel.intensity },
-    uFresnelPower: { value: spec.fresnel.power },
-    uFresnelSkyTint: { value: spec.fresnel.skyTint },
-    uBacklit: { value: meta.backlit ?? 0 },
-    uNight: { value: nightColor ? nightColor.clone() : BLACK.clone() },
-    uEmitFloor: { value: emitFloor },
-    uSwitch: { value: initialSwitch },
-    uFlat: { value: meta.flat ?? -1 },
-  };
-}
-
-const COMMON_UNIFORMS_GLSL = /* glsl */`
-uniform float uLamp, uSkyK;
-uniform vec3 uSkyHorizon, uSkyZenith;
-uniform float uDiffuseWrap, uMetallic, uAmbientScale;
-uniform vec3 uShadowTint, uHighlightTint;
-uniform float uSpecIntensity, uSpecPower, uSpecSteps;
-uniform float uFresnelIntensity, uFresnelPower, uFresnelSkyTint;
-uniform float uBacklit, uEmitFloor, uSwitch, uFlat;
-uniform vec3 uNight;
+export const SURFACE_VERTEX = /* glsl */`
+  ${SHADOW_VERTEX}
+  out vec2 vUv, vWorldXZ;
+  out vec3 vNormal;
+  void main() {
+    vUv = uv;
+    vec3 transformedNormal = normalMatrix * normal;
+    #ifdef FLIP_SIDED
+      transformedNormal = -transformedNormal;
+    #endif
+    vNormal = normalize(transformedNormal);
+    vec4 worldPosition = modelMatrix * vec4(position, 1.);
+    vWorldXZ = worldPosition.xz;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+    gl_Position = projectionMatrix * mvPosition;
+    #ifdef WORLD_SEA
+      // Match the old receiver just above the waterline.
+      worldPosition.y += 0.01;
+    #endif
+    projectShadow(worldPosition.xyz, vNormal);
+  }
 `;
 
-const GRADIENT_PARS_GLSL = /* glsl */`
-#ifdef USE_GRADIENTMAP
-  uniform sampler2D gradientMap;
-#endif
-
-float getGradientBand( vec3 normal, vec3 lightDirection ) {
-  float dotNL = ( dot( normal, lightDirection ) + uDiffuseWrap ) / ( 1.0 + uDiffuseWrap );
-  vec2 coord = vec2( clamp( dotNL * 0.5 + 0.5, 0.0, 1.0 ), 0.0 );
-  #ifdef USE_GRADIENTMAP
-    return texture2D( gradientMap, coord ).r;
+const SURFACE_FRAGMENT = /* glsl */`
+  ${SHADOW_GLSL}
+  #ifdef FORWARD
+    ${WRITE_LIGHT_GLSL}
+    ${TOON_GLSL}
+    ${FORWARD_LAMPS_GLSL}
   #else
-    return smoothstep( 0.65, 0.75, coord.x );
+    ${WRITE_SURFACE_GLSL}
+    uniform float uLamp;
   #endif
-}
-
-vec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {
-  return vec3( getGradientBand( normal, lightDirection ) );
-}
-`;
-
-const TOON_LIGHTS_PARS_GLSL = /* glsl */`
-varying vec3 vViewPosition;
-
-struct ToonMaterial {
-  vec3 diffuseColor;
-};
-
-void RE_Direct_Toon(
-  const in IncidentLight directLight,
-  const in vec3 geometryPosition,
-  const in vec3 geometryNormal,
-  const in vec3 geometryViewDir,
-  const in vec3 geometryClearcoatNormal,
-  const in ToonMaterial material,
-  inout ReflectedLight reflectedLight
-) {
-  float band = getGradientBand( geometryNormal, directLight.direction );
-  vec3 tone = mix( uShadowTint, uHighlightTint, band );
-  reflectedLight.directDiffuse += ( band * tone ) * directLight.color * BRDF_Lambert( material.diffuseColor );
-
-  if ( uSpecIntensity > 0.001 ) {
-    float ndl = dot( geometryNormal, directLight.direction );
-    if ( ndl > 0.0 ) {
-      vec3 halfDir = normalize( directLight.direction + geometryViewDir );
-      float ndh = max( dot( geometryNormal, halfDir ), 0.0 );
-      float rawSpec = pow( ndh, uSpecPower ) * smoothstep( 0.0, 0.18, ndl );
-      float steppedSpec = floor( rawSpec * uSpecSteps + 0.35 ) / uSpecSteps;
-      vec3 specColor = mix( directLight.color, material.diffuseColor * directLight.color * 1.45, uMetallic );
-      reflectedLight.directSpecular += steppedSpec * uSpecIntensity * specColor * RECIPROCAL_PI;
-    }
+  in vec2 vUv;
+  in vec3 vNormal;
+  uniform highp sampler2D uMap, uEmissiveMap;
+  uniform mat3 uMapMatrix, uEmissiveMatrix;
+  uniform vec3 uColor, uEmissive;
+  uniform float uOpacity, uAlphaTest, uEmissiveIntensity, uBacklit, uFlat, uEmitFloor, uSwitch;
+  uniform int uKey;
+  void main() {
+    vec4 base = vec4(uColor, uOpacity);
+    #ifdef USE_MAP
+      base *= texture(uMap, (uMapMatrix * vec3(vUv, 1.)).xy);
+    #endif
+    float visibility = sunVisibility();
+    #ifdef USE_ALPHATEST
+      if (base.a < uAlphaTest) discard;
+    #endif
+    vec3 normal = normalize(vNormal);
+    #ifdef DOUBLE_SIDED
+      if (!gl_FrontFacing) normal = -normal;
+    #endif
+    float night = smoothstep(0.12, 1., uLamp);
+    vec3 emission = uEmissive * uEmissiveIntensity;
+    #ifdef USE_EMISSIVEMAP
+      emission *= texture(uEmissiveMap, (uEmissiveMatrix * vec3(vUv, 1.)).xy).rgb;
+    #endif
+    emission *= mix(uEmitFloor, 1., night) * uSwitch;
+    float nightFactor = (uKey & FLAT) != 0 ? uFlat : uBacklit;
+    #ifdef FORWARD
+      Surface surface = Surface(uKey, base.rgb, normal, 1., visibility, nightFactor);
+      Toon material = materialOf(uKey);
+      vec3 local = forwardLamps(material, base.rgb, normal);
+      vec3 lit = shadeSurface(surface, material, emission, local);
+      writeLight(lit, emission, base.a);
+    #else
+      writeSurface(uKey, base.rgb, octEncode(normal), visibility, nightFactor, emission);
+    #endif
   }
-}
-
-void RE_IndirectDiffuse_Toon(
-  const in vec3 irradiance,
-  const in vec3 geometryPosition,
-  const in vec3 geometryNormal,
-  const in vec3 geometryViewDir,
-  const in vec3 geometryClearcoatNormal,
-  const in ToonMaterial material,
-  inout ReflectedLight reflectedLight
-) {
-  vec3 ambTint = mix( vec3( 1.0 ), uShadowTint, 0.45 );
-  reflectedLight.indirectDiffuse += irradiance * uAmbientScale * ambTint * BRDF_Lambert( material.diffuseColor );
-
-  if ( uFresnelIntensity > 0.001 ) {
-    float ndv = clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 );
-    float rawFres = pow( 1.0 - ndv, uFresnelPower );
-    float steppedFres = floor( rawFres * 3.0 + 0.25 ) / 3.0;
-    vec3 skyRefl = mix( uSkyHorizon, uSkyZenith, clamp( geometryNormal.y * 0.5 + 0.5, 0.0, 1.0 ) );
-    vec3 fresColor = mix( mix( material.diffuseColor, vec3( 1.0 ), 0.4 ), skyRefl, uFresnelSkyTint );
-    fresColor = mix( fresColor, fresColor * material.diffuseColor * 1.4, uMetallic );
-    reflectedLight.indirectSpecular += steppedFres * uFresnelIntensity * max( 0.28, uSkyK ) * fresColor;
-  }
-}
-
-#define RE_Direct RE_Direct_Toon
-#define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
 `;
-
-const NIGHT_EMISSION_GLSL = /* glsl */`
-float night = smoothstep( 0.12, 1.0, uLamp );
-float emit = mix( uEmitFloor, 1.0, night ) * uSwitch;
-#ifdef USE_EMISSIVEMAP
-  totalEmissiveRadiance *= emit;
-#endif
-totalEmissiveRadiance += uNight * emit;
-totalEmissiveRadiance += diffuseColor.rgb * uBacklit * uLamp;
-`;
-
-const OUTGOING_LIGHT_GLSL = /* glsl */`
-vec3 litSurface = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-float litPeak = max( litSurface.r, max( litSurface.g, litSurface.b ) );
-if ( litPeak > 0.94 ) litSurface *= 0.94 / litPeak;
-vec3 outgoingLight = litSurface + totalEmissiveRadiance;
-`;
-
-export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms) {
-  const rec = surfaceOf(this);
-  if (!rec) return;
-  Object.assign(shader.uniforms, SURFACE_UNIFORMS, rec.uniforms);
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${COMMON_UNIFORMS_GLSL}`)
-    .replace('#include <gradientmap_pars_fragment>', GRADIENT_PARS_GLSL)
-    .replace('#include <lights_toon_pars_fragment>', TOON_LIGHTS_PARS_GLSL)
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${NIGHT_EMISSION_GLSL}`)
-    .replace(
-      'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-      OUTGOING_LIGHT_GLSL,
-    )
-    .replace(
-      '#include <opaque_fragment>',
-      'if ( uFlat >= 0.0 ) outgoingLight = diffuseColor.rgb * mix( 1.0, uFlat, uLamp );\n#include <opaque_fragment>',
-    );
-}
-
-const SURFACE_CACHE_KEY = () => 'aw-surface-v1';
 
 export interface SurfaceMaterialParams {
   color?: THREE.ColorRepresentation;
@@ -215,88 +91,89 @@ export interface SurfaceMaterialParams {
   name?: string;
 }
 
-export function createSurfaceMaterial(meta: AwMaterialMeta, params: SurfaceMaterialParams = {}): THREE.MeshToonMaterial {
-  const spec = MATERIALS[meta.id];
-  const color = new THREE.Color(params.color ?? 0xffffff);
-  const hasEmission = !!params.emissiveMap || !!meta.emission;
-  const emissiveStrength = meta.emission?.strength
-    ?? (params.emissiveIntensity !== undefined && params.emissiveIntensity > 0 ? params.emissiveIntensity : undefined)
-    ?? (meta.emission?.mode === 'always' ? 1.35 : 1);
+export class SurfaceMaterial extends THREE.ShaderMaterial {
+  readonly meta: AwMaterialMeta;
+  readonly color: THREE.Color;
+  readonly emissive: THREE.Color;
+  private readonly baseColor: THREE.Color;
+  private readonly baseEmissive: THREE.Color;
+  readonly map: THREE.Texture | null;
+  readonly emissiveMap: THREE.Texture | null;
+  readonly dynamic: boolean;
+  owned = false;
 
-  const usesFactorEmission = hasEmission && !params.emissiveMap;
-  const rawEmissive = params.emissive !== undefined ? new THREE.Color(params.emissive) : color.clone();
-  const nightColor = usesFactorEmission ? rawEmissive.clone().multiplyScalar(emissiveStrength) : undefined;
-
-  const mat = new THREE.MeshToonMaterial({
-    color,
-    gradientMap: getRampTexture(spec.ramp),
-    map: params.map,
-    ...(params.emissiveMap
-      ? {
-          emissive: meta.tint?.channel === 'owner' && meta.emission
-            ? new THREE.Color(0)
-            : new THREE.Color(params.emissive ?? 0xffffff),
-          emissiveMap: params.emissiveMap,
-          emissiveIntensity: emissiveStrength,
-        }
-      : {}),
-    transparent: params.transparent ?? false,
-    opacity: params.opacity ?? 1,
-    depthWrite: params.depthWrite ?? !(params.transparent ?? false),
-    alphaTest: params.alphaTest ?? 0,
-    side: params.side ?? (spec.doubleSided ? THREE.DoubleSide : THREE.FrontSide),
-  });
-
-  const uniforms = createUniformSet(meta, nightColor);
-  const record: SurfaceRecord = {
-    meta,
-    baseColor: color.clone(),
-    baseEmissive: mat.emissive.clone(),
-    uniforms,
-    dynamic: isDynamicMeta(meta),
-    owned: false,
-  };
-  mat.userData.awSurface = record;
-  mat.onBeforeCompile = patchSurfaceShader;
-  mat.customProgramCacheKey = SURFACE_CACHE_KEY;
-  if (params.name) mat.name = params.name;
-  return mat;
-}
-
-export function cloneSurfaceMaterial(src: THREE.MeshToonMaterial): THREE.MeshToonMaterial {
-  const rec = surfaceOf(src);
-  const clone = src.clone();
-  clone.onBeforeCompile = patchSurfaceShader;
-  clone.customProgramCacheKey = SURFACE_CACHE_KEY;
-  if (rec) {
-    const u = rec.uniforms;
-    const clonedUniforms: SurfaceUniformSet = {
-      uDiffuseWrap: { value: u.uDiffuseWrap.value },
-      uMetallic: { value: u.uMetallic.value },
-      uAmbientScale: { value: u.uAmbientScale.value },
-      uShadowTint: { value: u.uShadowTint.value.clone() },
-      uHighlightTint: { value: u.uHighlightTint.value.clone() },
-      uSpecIntensity: { value: u.uSpecIntensity.value },
-      uSpecPower: { value: u.uSpecPower.value },
-      uSpecSteps: { value: u.uSpecSteps.value },
-      uFresnelIntensity: { value: u.uFresnelIntensity.value },
-      uFresnelPower: { value: u.uFresnelPower.value },
-      uFresnelSkyTint: { value: u.uFresnelSkyTint.value },
-      uBacklit: { value: u.uBacklit.value },
-      uNight: { value: u.uNight.value.clone() },
-      uEmitFloor: { value: u.uEmitFloor.value },
-      uSwitch: { value: u.uSwitch.value },
-      uFlat: { value: u.uFlat.value },
-    };
-    const clonedRec: SurfaceRecord = {
-      meta: rec.meta,
-      baseColor: rec.baseColor.clone(),
-      baseEmissive: rec.baseEmissive.clone(),
-      uniforms: clonedUniforms,
-      dynamic: rec.dynamic,
-      owned: true,
-    };
-    clone.userData = { ...src.userData, awSurface: clonedRec };
+  constructor(meta: AwMaterialMeta, params: SurfaceMaterialParams) {
+    const color = new THREE.Color(params.color ?? 0xffffff);
+    const map = params.map ?? null, emissiveMap = params.emissiveMap ?? null;
+    const strength = meta.emission?.strength
+      ?? (params.emissiveIntensity !== undefined && params.emissiveIntensity > 0 ? params.emissiveIntensity : undefined)
+      ?? (meta.emission?.mode === 'always' ? 1.35 : 1);
+    const emissive = new THREE.Color(0);
+    if (emissiveMap) {
+      if (!(meta.tint?.channel === 'owner' && meta.emission)) emissive.set(params.emissive ?? 0xffffff);
+    } else if (meta.emission) emissive.set(params.emissive ?? color);
+    const transparent = params.transparent ?? false;
+    map?.updateMatrix();
+    emissiveMap?.updateMatrix();
+    super({
+      name: params.name ?? '', glslVersion: THREE.GLSL3,
+      vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE_FRAGMENT,
+      transparent, depthWrite: params.depthWrite ?? !transparent, forceSinglePass: false,
+      side: params.side ?? (MATERIALS[meta.id].doubleSided ? THREE.DoubleSide : THREE.FrontSide),
+      opacity: params.opacity ?? 1, alphaTest: params.alphaTest ?? 0,
+      defines: transparent ? { FORWARD: 1 } : {},
+      uniforms: {
+        ...SHADOW_UNIFORMS, ...(transparent ? { ...SURFACE_UNIFORMS, ...FORWARD_LIGHTS } : { uLamp: SURFACE_UNIFORMS.uLamp }),
+        uKey: { value: surfaceKey(meta.id, meta.flat !== undefined) },
+        uMap: { value: map }, uMapMatrix: { value: map?.matrix },
+        uColor: { value: color }, uOpacity: { value: params.opacity ?? 1 }, uAlphaTest: { value: params.alphaTest ?? 0 },
+        uEmissiveMap: { value: emissiveMap }, uEmissiveMatrix: { value: emissiveMap?.matrix },
+        uEmissive: { value: emissive }, uEmissiveIntensity: { value: strength },
+        uEmitFloor: { value: meta.emission?.mode === 'always' ? (meta.emission.floor ?? 0.55) : 0 },
+        uSwitch: { value: meta.emission?.gate === 'owner' ? 0 : 1 },
+        uBacklit: { value: meta.backlit ?? 0 }, uFlat: { value: meta.flat ?? -1 },
+      },
+    });
+    this.meta = meta;
+    this.dynamic = !!meta.tint || meta.emission?.gate === 'owner';
+    this.color = color;
+    this.emissive = emissive;
+    this.baseColor = color.clone();
+    this.baseEmissive = emissive.clone();
+    this.map = map;
+    this.emissiveMap = emissiveMap;
   }
-  return clone;
+
+  onBeforeRender() {
+    this.uniforms.uOpacity.value = this.opacity;
+    this.uniforms.uAlphaTest.value = this.alphaTest;
+  }
+
+  // Repeated ownership, selection and mortgage changes all start from the authored colours.
+  resetTint(ownerLit: boolean, role?: SurfaceRole) {
+    this.color.copy(this.baseColor);
+    this.emissive.copy(this.baseEmissive);
+    this.uniforms.uBacklit.value = this.meta.backlit ?? 0;
+    this.uniforms.uSwitch.value = this.meta.emission?.gate === 'owner' && !ownerLit ? 0 : 1;
+    this.uniforms.uKey.value = surfaceKey(this.meta.id, this.meta.flat !== undefined, role);
+  }
+
+  set backlit(amount: number) { this.uniforms.uBacklit.value = amount; }
+
+  // Share atlas textures and frame uniforms. Only the instance's mutable colours and gates are private.
+  clone(): this {
+    const mat = new SurfaceMaterial(this.meta, {
+      name: this.name, color: this.baseColor, emissive: this.baseEmissive,
+      map: this.map ?? undefined, emissiveMap: this.emissiveMap ?? undefined,
+      emissiveIntensity: this.uniforms.uEmissiveIntensity.value,
+      transparent: this.transparent, opacity: this.opacity, depthWrite: this.depthWrite, alphaTest: this.alphaTest, side: this.side,
+    });
+    mat.color.copy(this.color);
+    mat.emissive.copy(this.emissive);
+    mat.uniforms.uSwitch.value = this.uniforms.uSwitch.value;
+    mat.uniforms.uBacklit.value = this.uniforms.uBacklit.value;
+    mat.uniforms.uKey.value = this.uniforms.uKey.value;
+    mat.owned = true;
+    return mat as this;
+  }
 }

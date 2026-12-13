@@ -3177,7 +3177,8 @@
             13.63636
           ]
         }
-      }
+      },
+      "aw_material": "gold"
     },
     {
       "name": "Velvet crown insert",
@@ -3878,7 +3879,8 @@
             36.72727
           ]
         }
-      }
+      },
+      "aw_material": "glass"
     },
     {
       "name": "Sapphires · right",
@@ -3955,7 +3957,1437 @@
             36.72727
           ]
         }
-      }
+      },
+      "aw_material": "glass"
+    },
+    {
+      "name": "Velvet cape",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -5.08,
+        6.93,
+        -4.58
+      ],
+      "to": [
+        5.08,
+        16.81,
+        -2.96
+      ],
+      "origin": [
+        0,
+        11.87,
+        -3.77
+      ],
+      "rotation": [
+        -6,
+        0,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            2.42,
+            44.06,
+            12.58,
+            53.94
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            18.15,
+            45.15,
+            18.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            18.15,
+            45.15,
+            18.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            18.15,
+            45.15,
+            18.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            18.15,
+            45.15,
+            18.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            18.15,
+            45.15,
+            18.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "4e32f236-56d5-5c33-a26b-70dc82bbc2ae"
+    },
+    {
+      "name": "Gold cape border",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -5.205,
+        6.44,
+        -4.18
+      ],
+      "to": [
+        5.205,
+        7.52,
+        -2.32
+      ],
+      "origin": [
+        0,
+        6.98,
+        -3.25
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "95d33b97-d5fe-5cfd-b9e5-78e9958b0036"
+    },
+    {
+      "name": "Ermine collar",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -5.28,
+        15.47,
+        -4.76
+      ],
+      "to": [
+        5.28,
+        17.39,
+        -2.74
+      ],
+      "origin": [
+        0,
+        16.43,
+        -3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            32.15,
+            45.15,
+            32.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "31e70e16-1842-5512-b211-abffde2eeca2"
+    },
+    {
+      "name": "Gilt epaulette",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -6.935,
+        15.5,
+        -1.295
+      ],
+      "to": [
+        -3.845,
+        16.93,
+        2.075
+      ],
+      "origin": [
+        -5.39,
+        16.215,
+        0.39
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "3f13e871-d849-584e-84aa-e91e74997df0"
+    },
+    {
+      "name": "Epaulette fringe",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -6.815,
+        14.83,
+        -1.09
+      ],
+      "to": [
+        -4.085,
+        15.69,
+        1.87
+      ],
+      "origin": [
+        -5.45,
+        15.26,
+        0.39
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "de736b9d-7be2-5caf-aebe-45e4c9e142f9"
+    },
+    {
+      "name": "Velvet lapel",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -2.88,
+        14.66,
+        3.13
+      ],
+      "to": [
+        -1.86,
+        19.21,
+        3.61
+      ],
+      "origin": [
+        -2.37,
+        16.935,
+        3.37
+      ],
+      "rotation": [
+        0,
+        0,
+        55
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "01065409-a79b-594e-b2f0-b26ae5b381ba"
+    },
+    {
+      "name": "Gilt button",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -2.25,
+        11.63,
+        3.155
+      ],
+      "to": [
+        -1.39,
+        12.6,
+        3.465
+      ],
+      "origin": [
+        -1.82,
+        12.115,
+        3.31
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "6dd2ad0c-d3ff-5543-9b10-19a87d17f351"
+    },
+    {
+      "name": "Gilt epaulette",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        3.845,
+        15.5,
+        -1.295
+      ],
+      "to": [
+        6.935,
+        16.93,
+        2.075
+      ],
+      "origin": [
+        5.39,
+        16.215,
+        0.39
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            25.15,
+            45.15,
+            25.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "b81743e3-0989-5b3f-ac0b-eaec8d994570"
+    },
+    {
+      "name": "Epaulette fringe",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        4.085,
+        14.83,
+        -1.09
+      ],
+      "to": [
+        6.815,
+        15.69,
+        1.87
+      ],
+      "origin": [
+        5.45,
+        15.26,
+        0.39
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            39.15,
+            45.15,
+            39.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "fc00689b-7ed5-5e99-804c-8568a04053ac"
+    },
+    {
+      "name": "Velvet lapel",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.86,
+        14.66,
+        3.13
+      ],
+      "to": [
+        2.88,
+        19.21,
+        3.61
+      ],
+      "origin": [
+        2.37,
+        16.935,
+        3.37
+      ],
+      "rotation": [
+        0,
+        0,
+        -55
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            46.15,
+            45.15,
+            46.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "fabric",
+      "uuid": "21319a87-b086-5674-9ad5-8a3daf79e041"
+    },
+    {
+      "name": "Gilt button",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        1.39,
+        11.63,
+        3.155
+      ],
+      "to": [
+        2.25,
+        12.6,
+        3.465
+      ],
+      "origin": [
+        1.82,
+        12.115,
+        3.31
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "a40dfe53-4e7f-5403-98fc-04710aa0a815"
+    },
+    {
+      "name": "Brooch setting",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -1.105,
+        14.35,
+        3.415
+      ],
+      "to": [
+        1.105,
+        16.56,
+        4.165
+      ],
+      "origin": [
+        0,
+        15.455,
+        3.79
+      ],
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            53.15,
+            45.15,
+            53.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "dfc569a7-9ebc-51ef-92e3-a8a4c5cfd013"
+    },
+    {
+      "name": "Sapphire brooch",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -0.73,
+        14.75,
+        4.05
+      ],
+      "to": [
+        0.73,
+        16.21,
+        4.47
+      ],
+      "origin": [
+        0,
+        15.48,
+        4.26
+      ],
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            60.15,
+            45.15,
+            60.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "glass",
+      "uuid": "21570779-bf5c-5774-9830-3aeced4a2486"
+    },
+    {
+      "name": "Crown tip",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -6.895,
+        33,
+        -0.81
+      ],
+      "to": [
+        -5.285,
+        35.64,
+        0.81
+      ],
+      "origin": [
+        -6.09,
+        34.32,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "4924903b-26a1-56b4-bea0-8d9733ef95e4"
+    },
+    {
+      "name": "Crown side jewel",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -7.73,
+        31.18,
+        -0.975
+      ],
+      "to": [
+        -6.83,
+        32.75,
+        0.975
+      ],
+      "origin": [
+        -7.28,
+        31.965,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "glass",
+      "uuid": "61dbc846-3790-5f75-989c-3c7013a07976"
+    },
+    {
+      "name": "Crown tip",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        5.285,
+        33,
+        -0.81
+      ],
+      "to": [
+        6.895,
+        35.64,
+        0.81
+      ],
+      "origin": [
+        6.09,
+        34.32,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            67.15,
+            45.15,
+            67.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "23aa4ad1-df17-57ca-a29a-810f6f2872d0"
+    },
+    {
+      "name": "Crown side jewel",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        6.83,
+        31.18,
+        -0.975
+      ],
+      "to": [
+        7.73,
+        32.75,
+        0.975
+      ],
+      "origin": [
+        7.28,
+        31.965,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            74.15,
+            45.15,
+            74.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "glass",
+      "uuid": "5d8ecee4-ca2f-53a5-8a49-159b98af96c5"
+    },
+    {
+      "name": "Crown piping",
+      "type": "cube",
+      "box_uv": false,
+      "from": [
+        -7.405,
+        30.8,
+        -5.95
+      ],
+      "to": [
+        7.405,
+        31.38,
+        5.95
+      ],
+      "origin": [
+        0,
+        31.09,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            81.15,
+            45.15,
+            81.85,
+            45.85
+          ]
+        }
+      },
+      "aw_material": "gold",
+      "uuid": "cf56f3b4-1295-54bf-844b-180bc42a55a9"
     }
   ],
   "groups": [
@@ -4018,7 +5450,20 @@
         "c5116f76-ad1b-5d2b-96e9-0ebe6505a4cf",
         "ef972494-05a6-5acc-af90-9f757021ee76",
         "f7833460-29d6-571a-ae6f-90f48856522c",
-        "86733791-2b7f-5da9-b6d2-0b2089933cd0"
+        "86733791-2b7f-5da9-b6d2-0b2089933cd0",
+        "4e32f236-56d5-5c33-a26b-70dc82bbc2ae",
+        "95d33b97-d5fe-5cfd-b9e5-78e9958b0036",
+        "31e70e16-1842-5512-b211-abffde2eeca2",
+        "3f13e871-d849-584e-84aa-e91e74997df0",
+        "de736b9d-7be2-5caf-aebe-45e4c9e142f9",
+        "01065409-a79b-594e-b2f0-b26ae5b381ba",
+        "6dd2ad0c-d3ff-5543-9b10-19a87d17f351",
+        "b81743e3-0989-5b3f-ac0b-eaec8d994570",
+        "fc00689b-7ed5-5e99-804c-8568a04053ac",
+        "21319a87-b086-5674-9ad5-8a3daf79e041",
+        "a40dfe53-4e7f-5403-98fc-04710aa0a815",
+        "dfc569a7-9ebc-51ef-92e3-a8a4c5cfd013",
+        "21570779-bf5c-5774-9830-3aeced4a2486"
       ]
     },
     {
@@ -4036,7 +5481,12 @@
         "bb7cf89c-bb42-5177-b05c-339c132cdfe9",
         "a107b212-2c76-5dd2-8344-db9dcc91f60e",
         "d0fcac9d-185d-579e-b576-5299bbb0ab92",
-        "b35e0e47-fa28-5938-a3dc-287cf2b1698b"
+        "b35e0e47-fa28-5938-a3dc-287cf2b1698b",
+        "4924903b-26a1-56b4-bea0-8d9733ef95e4",
+        "61dbc846-3790-5f75-989c-3c7013a07976",
+        "23aa4ad1-df17-57ca-a29a-810f6f2872d0",
+        "5d8ecee4-ca2f-53a5-8a49-159b98af96c5",
+        "cf56f3b4-1295-54bf-844b-180bc42a55a9"
       ]
     }
   ],
@@ -4100,7 +5550,7 @@
       "render_sides": "auto",
       "wrap_mode": "clamp",
       "saved": false,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAE6ElEQVR42u2aQWgcVRiA/4RNyi4TurKKkINI0UVKPRZ7aEgCggULKTn0UgJSQdqLSKiiB1taDz20FC+SglAqkotCqLaFFrGSNoeVUCkSStmqB5FKkIGuu91l00A81NnObt+8ebM7Mzu7+30Qksx7O/P2/d/88968N3TlwM4t8SCdTkutVnvmbx3TRw5LmPx0/sIzx8ZzGREReWBXPcu8ysPm7VMvhHauq8f/CeU8+y/dNa47LDDQIMCAk9IVulO+SfqPiwd2VcZzGRnPZTzTvEn6d3/e/ejwOo/u0SMiItmsyMOH5l9EU191LdXjzbdNfgKk0+lEBtkvaF6BCdIR7romn/OtEyT4PvVV1zI9FkiAXgi67s7VHddliCADV9VANApU7Yj62qkglcvlsoyNjTV+JyX9d3IXTB85LJlde33qxBMQVTuca0d13UCDQCfo7uC7HyFxShDWFM/p9In9n3rWeevj65LZtddXlLikSNQsIMmPEFNJ8pPzcmv1G8lPzgcqi5rq2kpk71eMBOjG3d0tJnYfbKssjrs/yiwwbHJ3l8tlTym6Jcm99Xrbx1opLp+T9fIjKS6f8yy788Vs1+R0Z4KuDALdz/xardb0WrgbjwCToJrWKy0VGoFu3PH/jwduXfmsUVZaKkipWIjtOzrtGslvRjoINJ4FuEf+7qCbrhHELcK99bq89uI233OM5DflcTElpaWCbJ/dIyIiZ/e9IXPf3lAH40b0QXe3LeqZR0oVZFVQvaZ9cQff7652l5tIsHByQY6eONqUal+fysqdqdnG/yP5p3VNpGoXJ+Ct7YvymsOqIPfiyyFoMwPYtt34Z3R0VDY2Njo6oft80AMCJL2BQda22+XYvmPtf/hSmC1Zjr1/WQ4ecIZ0O4KCsFl8xbOsUqmIZVnKMsuy5D37vvbcUxNT2vJfb+unZ8tnZvQvXCxL3jzzl7b9OizL0tYpfHk/OQHfcZUMAAgAqkFg6+4Srw2Wne5CCZJe46BaqTS1w2+5u7Xc9zsk4DsaCdAa0E62W/Uyfnsdgu6FSPLUuK1poGpp8of5mwObRm3bllwu1//vAZzAq5cnbyY6QJ3U6dXgRpIBurErptd5fnqt9wVwp/3q2spAifDzj5/71vltEDKAboeKX5qt1zWreFa0X/KlQ6dJQ2EIENWd/8fvqx2VQ/sYvwhyNiVU11ae7I5ZKtB7fUDgtQBnLPC42Jw8su9/QG/2cwZwWDi5ICJPdq+4f2BABAAEgH4aA2ytnPceA4xfVh7ePfOv0cn91uFFRCY//E5bvrqodrT00cvK43OHLiqPf734jlHdd0/PxNb58/W/QznPL6/uDNQXl+eGyACAACAiqapmrTqT4HVsCEkA3Svc2javsufouX4RgC5o5sDd73uuzVmvV+XXvvKfBfy5+InnLCDjMQtI8vImBJwGisgW3cAsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAABAAFgcPkP4vPfzTGmtYgAAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAD20lEQVR42u3aPWsUQRyA8fsWV2mRi4ingYDJSdRg4hFUwhkLGwVRzBewERTyEVKolY2FqChaqPiCRTRgRK6ysLOxiJZCtLAQi9E9M8feOv/Znb25vb3dp3iIZhf33Pnt7O1L5fmpupJ6fWa/8c+2fr5a9ZppGx+WpzrZlknLfac+HvGWr89UqVSSBwAAAAAA/soCgA2By+CH1wvDkRCZftcziJtLboMeWT9uW6bPZVrPCUBwZOtGAUC/g84MMOIzQNIjQ8KS5jNnBcB125kDuN/c0fMzj98BXAEE21Bf29Zsn8cnANu2czsDRE8dWX0HcD3Hi0fw9o4+PLkgAggvyxqARsApYFDn8L87eFftoFK/t/79jOz86LIsAejZyXVfDOQysOgAgqNcAhBeNowZwHUW8D4DhM/5URTDOgWsztRS/850CjANfniZPhqHdQoYKgCXmSELAMGgJhlsab1w329c6xQ950e/E+j1sgKgt5ebL4HSN/9hzAB6YE0lPfLDnzeKoH1lpWdGCA/GIAHo7fQz+H0B0IPcz02hQQOwDb4NhO1UkvSzmP69Qd8HSAq5NFcBAPAM4PZsVemCGSD89zRt3rvqNQCUHIDTf4bcA0DJ83Xuf1I/KXZ351Fx2VrjrBqrTVu7eOGytamJWWtxU7t6d1M1l1bEDjQvWYtbR31ezE0AAAAAACAAkN42SfJmTFoAQcMGEBQesHpj2Tqgccv/A+DzbmGf5W4GyCMA331b35ebvAAw7cAyAxifPFcOAN1zpuGJVZ4BJLncDAZRCgAJXp8CgLy8EPcBwke/CUKRAXAjKMHLk7eqh1I3aADc8fM8A/gGwECMyK1gjcD0Fg0ASvIsIIpAx84sCQDp+Tk7EwAEABq5gidhYsITpbjLLpdbsHH/hvgG7fHzxlp3lLGk69ruV/gu7vI3aa77AgAAAAAAtrO+KCHsfAAUCIDt/rj0RAkAACgsgNJdBaQBwOVToWInlLpne08o3ZvGafV0z7FOj2rznb8/HJtTLyYWu8sf717o9mC8KabWZuS22nI/Pom9rM+L/dpoiU23NsTU2zmx6vp7MfXluhgAAAAAAAAAAAAAAAAAAAAAFBQA19Elvw/ADgQAAYAAQAAgABCPgwkABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACALEDAMBOAAABgABAACAAEAAIAAQAAgABgArdH1Zs24YbD1XgAAAAAElFTkSuQmCC",
       "aw_material": {
         "id": "paint"
       }

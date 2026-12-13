@@ -70,9 +70,10 @@ Output:   [--crop=WxH] [--dx=px] [--dy=px] [--scale=N] [--cols=N] [--raw[=dir]] 
 Tiles take an index, a name or a kind (--tile=rio|"Las Vegas"|bank, slug-matched); names resolve in --tile(s),
 --iso, --lots' first field and the --list shot's tile/iso/lots too.
 
-Shot object (--list): {name, tile, focus, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, scene,
+Shot object (--list): {name, tile, focus, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, scene, buffer,
   setlot:{owner,level,mortgaged,sign}, lots:[[t,owner,level,mortgaged,sign]], strike:[from,to,sec], crop:[x,y,w,h]|{w,h,dx,dy}, scale}
   focus: defaults to true when tile is set (in-game FOCUS_VIEW: az=45, elev=20, zoom=2); set false or explicit zoom/elev/az to override
+  buffer: inspect a render attachment (see __aw.buffers), null returns to final colour
   scene: a named HUD scene (see __aw.scenarios) run before the shot's view is posed`);
   process.exit(0);
 }
@@ -427,7 +428,7 @@ async function capture(base, dir, quiet = false) {
         await evalJs(`(async () => { const a = window.__aw, s = ${JSON.stringify(s)};
           ${freeze ? `await ${HOLD};` : ''}
           const useFocus = s.focus ?? (s.tile !== undefined);
-          const v = { hour: s.hour ?? 12, rotate: !!s.rotate, ui: s.ui ?? (${autostart} || !!s.scene) };
+          const v = { hour: s.hour ?? 12, rotate: !!s.rotate, ui: s.ui ?? (${autostart} || !!s.scene), buffer: s.buffer };
           if (useFocus) v.focus = true;
           if (s.zoom !== undefined) v.zoom = s.zoom;
           else if (!useFocus) v.zoom = 'fit';

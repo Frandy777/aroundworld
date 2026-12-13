@@ -8,7 +8,7 @@ import { quickGame } from '../controller';
 import { catalog, tileName, useLocale } from '../i18n';
 import { devUrl, send } from '../net';
 import { POS } from '../render/layout';
-import { camera, controls, dirtyShadow, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
+import { camera, controls, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
 import { clock, wallHour } from '../render/sky';
 import { FOCUS_VIEW, loop, playStrike } from '../stage';
 import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
@@ -66,7 +66,7 @@ function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: (
   const { ui: copy } = useLocale();
   const bare = useCell(stageOnly), { elev } = viewAngles();
   const wall = wallHour(), hour = clock.stop ?? mod24(wall + clock.shift);
-  const setClock = (shift: number, stop: number | null) => { clock.shift = shift; clock.stop = stop; dirtyShadow(); loop.draw(); bump(); };
+  const setClock = (shift: number, stop: number | null) => { clock.shift = shift; clock.stop = stop; loop.draw(); bump(); };
   const seek = (h: number) => setClock(clock.stop === null ? mod24(h - wall) : clock.shift, clock.stop === null ? null : mod24(h));
   const toggleStop = () => setClock(clock.stop === null ? clock.shift : mod24(clock.stop - wall), clock.stop === null ? hour : null);
   const setPace = (paused: boolean, scale = loop.scale) => { loop.paused = paused; loop.scale = scale; loop.draw(); bump(); };
