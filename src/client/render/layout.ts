@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { BOARD_K, DENSITY } from './scene';
+import { TEXEL_DENSITY } from '../../shared/materials';
+
+export const BOARD_K = 2, DENSITY = TEXEL_DENSITY, SEA_Y = -0.8;
 
 const S = 3 * BOARD_K, SZ = 92 / DENSITY, TOP = 0.6;
 const DIRS: Record<string, [number, number]> = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
-import { scene, tween, easeInOut, dirtyShadow, shakeCamera } from './scene';
+import { scene, tween, easeInOut, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
 import { TILES } from '../../shared/data';
 import { bake, freeBaked } from './builder';
@@ -38,7 +38,7 @@ const spot = (tok: Token, i: number) => {
   const [x, z] = (tok.jailed && i === JAIL ? CAGE : SLOT)[tok.slot];
   return new THREE.Vector3(x, 0, z).add(POS[i]);
 };
-const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); dirtyShadow(); };
+const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); };
 
 function buildIndicator(root: THREE.Group, url: string) {
   freeBaked(root);
@@ -91,7 +91,6 @@ export function hydrateActors() {
   applyGlbState(selCursor, { accentColor: 0xffe066 });
   for (const tok of tokens) if (tok) buildTokenVisual(tok);
   buildDice();
-  dirtyShadow();
 }
 
 export function addToken(idx: number, color: number, tile: number) {
@@ -197,6 +196,5 @@ export function updateActors(t: number, dt: number) {
     tok.squash *= Math.exp(-dt * 10);
     tok.g.scale.set(1 + 0.18 * tok.squash, 1 - 0.28 * tok.squash, 1 + 0.18 * tok.squash);
     tok.marker.position.y = act ? MARK_Y + Math.sin(t * 5) * 0.15 : PIN_Y;
-    if (tok.squash > 0.01 || Math.abs(tok.ry) > 0.01) dirtyShadow();
   }
 }

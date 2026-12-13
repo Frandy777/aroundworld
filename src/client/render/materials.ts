@@ -3,12 +3,10 @@ import { MATERIALS, type AwMaterialMeta } from '../../shared/materials';
 import { surfaceKey, WRITE_LIGHT_GLSL, WRITE_SURFACE_GLSL } from './gbuffer';
 import { FORWARD_LAMPS_GLSL, FORWARD_LIGHTS } from './night-lights';
 import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
+import { SHADOW_GLSL, SHADOW_UNIFORMS, SHADOW_VERTEX } from './shadow-sampling';
 
-// Three updates the shadow samplers and matrices after rendering the light's cached depth map.
-export const SHADOW_UNIFORMS = THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
 export const SURFACE_VERTEX = /* glsl */`
-  #include <common>
-  #include <shadowmap_pars_vertex>
+  ${SHADOW_VERTEX}
   out vec2 vUv, vWorldXZ;
   out vec3 vNormal;
   void main() {
@@ -26,24 +24,7 @@ export const SURFACE_VERTEX = /* glsl */`
       // Match the old receiver just above the waterline.
       worldPosition.y += 0.01;
     #endif
-    #include <shadowmap_vertex>
-  }
-`;
-
-export const SHADOW_GLSL = /* glsl */`
-  #include <common>
-  #include <packing>
-  #include <shadowmap_pars_fragment>
-  uniform bool receiveShadow;
-  float sunVisibility() {
-    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-      if (receiveShadow) {
-        DirectionalLightShadow shadow = directionalLightShadows[0];
-        return getShadow(directionalShadowMap[0], shadow.shadowMapSize, shadow.shadowIntensity,
-                         shadow.shadowBias, shadow.shadowRadius, vDirectionalShadowCoord[0]);
-      }
-    #endif
-    return 1.;
+    projectShadow(worldPosition.xyz, vNormal);
   }
 `;
 
@@ -69,6 +50,7 @@ const SURFACE_FRAGMENT = /* glsl */`
     #ifdef USE_MAP
       base *= texture(uMap, (uMapMatrix * vec3(vUv, 1.)).xy);
     #endif
+    float visibility = sunVisibility();
     #ifdef USE_ALPHATEST
       if (base.a < uAlphaTest) discard;
     #endif
@@ -84,13 +66,13 @@ const SURFACE_FRAGMENT = /* glsl */`
     emission *= mix(uEmitFloor, 1., night) * uSwitch;
     float nightFactor = (uKey & FLAT) != 0 ? uFlat : uBacklit;
     #ifdef FORWARD
-      Surface surface = Surface(uKey, base.rgb, normal, sunVisibility(), nightFactor);
+      Surface surface = Surface(uKey, base.rgb, normal, visibility, nightFactor);
       Toon material = materialOf(uKey);
       vec3 local = forwardLamps(material, base.rgb, normal);
       vec3 lit = shadeSurface(surface, material, emission, local);
       writeLight(lit, emission, base.a);
     #else
-      writeSurface(uKey, base.rgb, octEncode(normal), sunVisibility(), nightFactor, emission);
+      writeSurface(uKey, base.rgb, octEncode(normal), visibility, nightFactor, emission);
     #endif
   }
 `;
@@ -134,7 +116,7 @@ export class SurfaceMaterial extends THREE.ShaderMaterial {
     map?.updateMatrix();
     emissiveMap?.updateMatrix();
     super({
-      name: params.name ?? '', glslVersion: THREE.GLSL3, lights: true,
+      name: params.name ?? '', glslVersion: THREE.GLSL3,
       vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE_FRAGMENT,
       transparent, depthWrite: params.depthWrite ?? !transparent, forceSinglePass: false,
       side: params.side ?? (MATERIALS[meta.id].doubleSided ? THREE.DoubleSide : THREE.FrontSide),
@@ -158,7 +140,6 @@ export class SurfaceMaterial extends THREE.ShaderMaterial {
     this.emissive = emissive;
     this.baseColor = color.clone();
     this.baseEmissive = emissive.clone();
-    // WebGLShadowMap copies map and alphaTest from the material itself, even with custom depth shaders.
     this.map = map;
     this.emissiveMap = emissiveMap;
   }

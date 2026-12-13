@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { UnlitMaterial } from './unlit';
-import { scene, camera, controls, dirtyShadow, pxUnit, DENSITY, artH } from './scene';
+import { scene, camera, controls, pxUnit, artH } from './scene';
 import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
-import { LOT, PAD, PLATE, POS, TOP } from './layout';
+import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import {
   buildLevels,
@@ -22,6 +22,7 @@ import {
   updateLotPadState,
   updateTerrainState,
 } from './models';
+import { applyGlbState } from './model-loader';
 import { MISSILE_NAME } from './models/missile';
 
 export function createBoard() {
@@ -59,7 +60,7 @@ export function createBoard() {
     if (pad) { sign(bld); bake(bld); }
     return {
       g, terrain, plate, letters, props, rocket, pad, bld,
-      key: '', ownerColor: null as number | null, mortgaged: false, pop: 1, redo: () => {},
+      level: null as number | null, ownerColor: null as number | null, mortgaged: false, pop: 1, redo: () => {},
     };
   });
   const liveOf = (g: THREE.Group) => { const l: THREE.Object3D[] = []; g.traverse((c) => c.userData.tick && l.push(c)); return l; };
@@ -85,21 +86,26 @@ export function createBoard() {
     live[i] = liveOf(o.g);
   };
 
-  function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }) {
+  function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }, reload = false) {
     const t = TILES[i], o = tiles[i];
     if (t.type === 'public') return;
-    o.redo = () => setOwner(i, st, opts);
-    const key = st ? `${st.color}|${st.level}` : '';
-    if (st && key !== o.key) { o.pop = 0; squash(o); }
-    o.key = key;
+    o.redo = () => setOwner(i, st, opts, true);
+    const sameLevel = st && st.level === o.level;
+    if (st && (!sameLevel || st.color !== o.ownerColor)) { o.pop = 0; squash(o); }
+    o.level = st?.level ?? null;
     o.ownerColor = st ? st.color : null;
     o.mortgaged = !!st?.mortgaged;
     syncTerrain(i);
     if (o.pad) updateLotPadState(o.pad, o.ownerColor, o.mortgaged);
-    freeBaked(o.bld);
-    o.bld.clear();
     updateLabel(o, t);
     modelOwner(t, o.ownerColor, o.mortgaged, o.props);
+    // A mortgage only retints existing geometry. Retain its shadow and animation pose.
+    if (sameLevel && !reload) {
+      applyGlbState(o.bld, { regionColor: t.color, ownerColor: o.ownerColor, mortgaged: o.mortgaged });
+      return;
+    }
+    freeBaked(o.bld);
+    o.bld.clear();
     if (!st) {
       if (opts?.sign !== false) sign(o.bld);
     } else if (t.type === 'special-city') {
@@ -109,7 +115,6 @@ export function createBoard() {
       else flag(o.bld, st.color, o.mortgaged);
     }
     bake(o.bld); live[i] = liveOf(o.g);
-    dirtyShadow();
   }
 
   const rebuild = (i: number) => {
@@ -123,7 +128,6 @@ export function createBoard() {
     o.rocket = rocket;
     live[i] = liveOf(o.g);
     o.redo();
-    dirtyShadow();
   };
   setModelHandler((keys) => {
     const labelsChanged = keys.includes('__labels__');
@@ -135,7 +139,6 @@ export function createBoard() {
       if (keys.includes(modelKey(TILES[i]) ?? '')) rebuild(i);
       else if (cityChanged && TILES[i].type === 'city') o.redo();
     });
-    if (terrainChanged || labelsChanged) dirtyShadow();
   });
   void preloadModels().then(() => {
     hydrateLabels(tiles);
@@ -144,7 +147,6 @@ export function createBoard() {
       if (defOf(TILES[i])?.glb) rebuild(i);
       else if (TILES[i].type === 'city') o.redo();
     });
-    dirtyShadow();
   });
 
   let bounds: THREE.LineSegments<THREE.EdgesGeometry, UnlitMaterial> | null = null;
@@ -161,7 +163,6 @@ export function createBoard() {
       bounds.position.set(PAD.x, TOP + PAD.h + 0.02, PAD.z);
       tiles[i].g.add(bounds);
     }
-    dirtyShadow();
   };
 
   const place = (r: THREE.Group, i: number, hop: number) => {
@@ -178,7 +179,7 @@ export function createBoard() {
       if (!rocket) return undefined;
       rocket.updateWorldMatrix(true, false);
       const point = rocket.getWorldPosition(new THREE.Vector3());
-      rocket.visible = visible; dirtyShadow();
+      rocket.visible = visible;
       return point;
     },
     impact(i: number) {
@@ -203,7 +204,6 @@ export function createBoard() {
         o.g.position.y += rise * Math.min(1, dt * 14);
         POS[i].y = TOP + o.g.position.y;
         if (popping) { o.pop = Math.min(1, o.pop + dt / 0.45); squash(o); }
-        if (popping || Math.abs(rise) > 1e-3) dirtyShadow();
       });
       const px = (camera.top - camera.bottom) / (camera.zoom * artH() * Math.sin(controls.getPolarAngle()));
       const hop = [0, 2, 4, 2][Math.floor(t * 3) % 4] * px;

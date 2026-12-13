@@ -11,7 +11,7 @@ import { LOT, PAD, POS } from './render/layout';
 import { SURFACE_UNIFORMS as U } from './render/toon';
 import { modelsReady } from './render/models';
 import type { BufferView } from './render/preview';
-import { camera, controls, dirtyShadow, finishTweens, fitZoom, jumpTo, lod, preview, renderer, scene, viewAngles } from './render/scene';
+import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
@@ -72,7 +72,6 @@ async function setView(opts: ViewOpts = {}) {
   if (opts.hour !== undefined) {
     clock.stop = opts.hour === null ? null : mod24(opts.hour);
     if (opts.hour === null) clock.shift = 0;
-    dirtyShadow();
   }
   const spatial = opts.focus || opts.tile !== undefined || opts.x !== undefined || opts.z !== undefined || opts.lift !== undefined || opts.zoom !== undefined || opts.elev !== undefined || opts.az !== undefined;
   if (spatial) {
@@ -93,7 +92,6 @@ async function setView(opts: ViewOpts = {}) {
   }
   if (opts.rotate !== undefined) controls.autoRotate = opts.rotate;
   finishTweens();
-  dirtyShadow();
   loop.draw();
   await nextFrame();
 }
@@ -304,7 +302,7 @@ export function initDev() {
     scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([k, s]) => [k, s.hint])),
     snapDataUrl: () => (loop.draw(), renderer.domElement.toDataURL('image/png')),
     audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
-    refs: { G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop, targets: preview?.targets },
+    refs: { G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop, targets: preview?.targets, shadows: preview?.shadows },
   };
   (window as unknown as { __aw?: typeof api }).__aw = api;
   return () => { live = false; delete (window as unknown as { __aw?: typeof api }).__aw; };

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { scene, lod, DENSITY, BOARD_K } from './scene';
+import { scene, lod } from './scene';
 import { SURFACE_LAYER, WRITE_SURFACE_GLSL } from './gbuffer';
-import { SHADOW_GLSL, SHADOW_UNIFORMS, SURFACE_VERTEX } from './materials';
-import { FOOT, POS, SZ, TOP } from './layout';
+import { SURFACE_VERTEX } from './materials';
+import { SHADOW_GLSL, SHADOW_UNIFORMS } from './shadow-sampling';
+import { BOARD_K, DENSITY, FOOT, POS, SEA_Y, SZ, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { ISLETS, WAKES, SPLASH, scenery, updateScenery } from './scenery';
 
-export const SEA_Y = -0.8;
 const SHORE = 100, GRID = 400, DAIS = 3.75, RANGE = 8;
 const PALETTE = ['#1b3f8e', '#20469a', '#264ea6', '#2c57b2', '#3170c0', '#3a92d0', '#5ec2dc'].map((c) => new THREE.Color(c));
 
@@ -37,7 +37,7 @@ paintShore(0, 0, SHORE);
 
 const U = { uShore: { value: shore }, uPal: { value: PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: { value: 0 }, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
 const mat = new THREE.ShaderMaterial({
-  name: 'world_sea', glslVersion: THREE.GLSL3, lights: true, defines: { WORLD_SEA: 1 },
+  name: 'world_sea', glslVersion: THREE.GLSL3, defines: { WORLD_SEA: 1 },
   uniforms: { ...SHADOW_UNIFORMS, ...U },
   vertexShader: SURFACE_VERTEX,
   fragmentShader: /* glsl */`

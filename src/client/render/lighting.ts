@@ -15,27 +15,13 @@ export function createLighting(g: GBuffer, lights: NightLights) {
       ...SURFACE_UNIFORMS, uSourceCount: lights.count,
       uSurface: { value: g.surface }, uGeometry: { value: g.geometry },
       uEmission: { value: g.emission }, uReflected: { value: lights.reflected },
-      uSeaShadow: { value: new THREE.Color(0x0a1a5c) },
     },
     vertexShader: FULLSCREEN_VERTEX,
     fragmentShader: /* glsl */`
       ${TOON_GLSL}
       ${WRITE_LIGHT_GLSL}
       uniform highp sampler2D uSurface, uGeometry, uEmission, uReflected;
-      uniform vec3 uSeaShadow;
-      uniform float uLightK;
       uniform int uSourceCount;
-
-      vec3 oceanLight(vec3 albedo, vec4 geometry) {
-        // Keep the flat procedural ocean palette crisp while retaining subtle sky Fresnel and sun sheen.
-        Toon water = materialOf(WATER);
-        water.fresnelIntensity = 0.14;
-        water.specIntensity = 0.22;
-        vec3 sea = sunAndSky(water, albedo, viewMatrix[1].xyz, 1.);
-        // Keep warm sunset colours on the glints and cool twilight in the wave bands.
-        sea += uSkyHorizon * geometry.x + uSkyZenith * uLamp * (0.009 + geometry.y * 0.009);
-        return mix(sea, uSeaShadow * uSkyK, (1. - geometry.z) * 0.34 * uLightK);
-      }
 
       void main() {
         ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -47,7 +33,10 @@ export function createLighting(g: GBuffer, lights: NightLights) {
         }
         vec4 geometry = texelFetch(uGeometry, pixel, 0);
         if ((key & OCEAN) != 0) {
-          writeLight(oceanLight(surface.rgb, geometry), vec3(0.), 0.);
+          vec3 sea = sunAndSky(readSurface(surface, geometry), materialOf(key));
+          // Glints and wave bands reflect the sky independently of direct illumination.
+          sea += uSkyHorizon * geometry.x + uSkyZenith * uLamp * (0.009 + geometry.y * 0.009);
+          writeLight(sea, vec3(0.), 0.);
           return;
         }
         vec3 emission = texelFetch(uEmission, pixel, 0).rgb;

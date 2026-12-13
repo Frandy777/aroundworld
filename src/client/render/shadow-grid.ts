@@ -1,0 +1,144 @@
+import * as THREE from 'three';
+import { DENSITY, SEA_Y, TOP } from './layout';
+import { lightAt, MIN_ELEVATION_DEG, type DaylightSample } from './sky';
+
+export const SHADOW_BOTTOM = -4, SHADOW_TOP = 28;
+const BASE_STEP_DEG = 0.2, MIN_STEP_DEG = 0.025, REFERENCE_HEIGHT = 9.3;
+const MAX_SLOPE = 1 / Math.tan(THREE.MathUtils.degToRad(MIN_ELEVATION_DEG));
+const direction = new THREE.Vector3();
+function slopeAt(angleDeg: number, moon: boolean, out: THREE.Vector2) {
+  lightAt(angleDeg, moon, direction);
+  return out.set(direction.x / direction.y, direction.z / direction.y);
+}
+
+export class ShadowInterval {
+  startDeg = Infinity;
+  endDeg = Infinity;
+  start = new THREE.Vector2();
+  end = new THREE.Vector2();
+  moon = false;
+  weight = 0;
+  private middle = new THREE.Vector2();
+
+  sample({ hourAngleDeg, moon }: DaylightSample) {
+    const angle = Math.round(hourAngleDeg * 1e9) / 1e9;
+    if (moon !== this.moon || angle < this.startDeg || angle >= this.endDeg) {
+      this.moon = moon;
+      // Anchor subdivisions to absolute time. A scrub, a reverse step and live playback
+      // must all choose the same two projections for a given instant.
+      for (let divisions = 1 / BASE_STEP_DEG; ; divisions *= 2) {
+        const index = Math.floor(angle * divisions + 1e-10);
+        this.startDeg = index / divisions;
+        this.endDeg = (index + 1) / divisions;
+        slopeAt(this.startDeg, moon, this.start);
+        slopeAt(this.endDeg, moon, this.end);
+        slopeAt((index + 0.5) / divisions, moon, this.middle);
+        const travel = this.start.distanceTo(this.middle) + this.middle.distanceTo(this.end);
+        if (travel * REFERENCE_HEIGHT <= 1 / DENSITY || divisions >= 1 / MIN_STEP_DEG) break;
+      }
+    }
+    this.weight = THREE.MathUtils.clamp((angle - this.startDeg) / (this.endDeg - this.startDeg), 0, 1);
+  }
+}
+
+const RADII = [64, 80, 96, 128, 160, 192, 256];
+export class ShadowView {
+  private corners = Array.from({ length: 8 }, () => new THREE.Vector3());
+  private bounds = new THREE.Box2();
+  private point = new THREE.Vector2();
+  private pivot = new THREE.Vector2();
+  private lowRadius = 0;
+  private highRadius = 0;
+  private highY = 0;
+  radius = 0;
+
+  fit(camera: THREE.OrthographicCamera, target: THREE.Vector3, size: number, maxY: number) {
+    // Unproject the snapped viewport including any off-centre HUD crop. The opaque
+    // ocean hides submerged geometry. Allow higher receivers during jumps and upgrades.
+    const m = camera.matrixWorld.elements;
+    this.pivot.set(target.x, target.z);
+    this.highY = maxY;
+    this.lowRadius = this.highRadius = 0;
+    for (let i = 0; i < 8; i++) {
+      const p = this.corners[i].set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).unproject(camera);
+      const y = i & 4 ? maxY : SEA_Y, distance = (y - p.y) / m[9];
+      p.set(p.x + m[8] * distance, y, p.z + m[10] * distance);
+      const reach = Math.hypot(p.x - target.x, p.z - target.z);
+      if (i & 4) this.highRadius = Math.max(this.highRadius, reach);
+      else this.lowRadius = Math.max(this.lowRadius, reach);
+    }
+    // During a pure orbit the corners sweep two discs. In shadow space their centres
+    // can separate by at most height * cot(min elevation). Cover both at a fixed pitch.
+    const diameter = this.lowRadius + this.highRadius + (maxY - SEA_Y) * MAX_SLOPE;
+    const reach = Math.max(this.lowRadius, this.highRadius, diameter / 2);
+    const required = (reach + 0.2) / (1 - 6 / size);
+    // Hysteresis can retain the next larger tier, never an entire overview scale.
+    const padded = required < this.radius ? Math.min(this.radius, required + 0.25) : required;
+    this.radius = RADII.find((r) => r >= padded) ?? Math.ceil(padded / 32) * 32;
+  }
+
+  orbitCenter(slope: THREE.Vector2, center: THREE.Vector2) {
+    const bounds = this.bounds.makeEmpty();
+    this.point.copy(this.pivot).addScaledVector(slope, TOP - SEA_Y);
+    bounds.min.copy(this.point).addScalar(-this.lowRadius);
+    bounds.max.copy(this.point).addScalar(this.lowRadius);
+    this.point.copy(this.pivot).addScaledVector(slope, TOP - this.highY);
+    bounds.expandByPoint(this.point.addScalar(-this.highRadius));
+    bounds.expandByPoint(this.point.addScalar(2 * this.highRadius));
+    return bounds.getCenter(center);
+  }
+
+  footprint(slope: THREE.Vector2, size: number) {
+    const bounds = this.bounds.makeEmpty();
+    for (const p of this.corners) bounds.expandByPoint(this.point.set(p.x, p.z).addScaledVector(slope, TOP - p.y));
+    // Include receiver normal offset, filter taps and snapping to a whole world texel.
+    return bounds.expandByScalar(0.2 + 4 * this.radius / size);
+  }
+}
+
+export class ShadowGrid {
+  readonly center = new THREE.Vector2();
+  readonly slope = new THREE.Vector2();
+  readonly matrix = new THREE.Matrix4();
+  radius = 0;
+  angleDeg = NaN;
+  moon = false;
+
+  // Exact screen-aligned bounds of a world box under this shear. Only Y contributes
+  // to both axes. It suffices to compare the two end heights.
+  project(box: THREE.Box3, size: number, result: THREE.Box2) {
+    const { min, max } = box, m = this.matrix.elements, scale = size / 2;
+    const x0 = m[4] * min.y, x1 = m[4] * max.y, y0 = m[5] * min.y, y1 = m[5] * max.y;
+    result.min.set((1 + m[12] + min.x * m[0] + Math.min(x0, x1)) * scale, (1 + m[13] + max.z * m[9] + Math.min(y0, y1)) * scale);
+    result.max.set((1 + m[12] + max.x * m[0] + Math.max(x0, x1)) * scale, (1 + m[13] + min.z * m[9] + Math.max(y0, y1)) * scale);
+    return result;
+  }
+
+  matches(angleDeg: number, moon: boolean) {
+    return this.moon === moon && (this.angleDeg === angleDeg || Math.abs(this.angleDeg - angleDeg) === 360);
+  }
+
+  fit(view: ShadowView, size: number, angleDeg: number, moon: boolean, slope: THREE.Vector2) {
+    const r = view.radius, bounds = view.footprint(slope, size), c = this.center;
+    if (this.matches(angleDeg, moon) && this.radius === r
+      && bounds.min.x >= c.x - r && bounds.max.x <= c.x + r
+      && bounds.min.y >= c.y - r && bounds.max.y <= c.y + r) return false;
+
+    this.angleDeg = angleDeg;
+    this.moon = moon;
+    this.radius = r;
+    this.slope.copy(slope);
+    const texel = 2 * r / size;
+    view.orbitCenter(slope, c).divideScalar(texel).round().multiplyScalar(texel);
+    // One world-to-clip transform for rasterization and receivers. Project along L onto
+    // the board's XZ grid, with -Z up and the highest point on a ray nearest in depth.
+    const { x, y: z } = slope, depth = SHADOW_TOP - SHADOW_BOTTOM;
+    this.matrix.set(
+      1 / r, -x / r, 0, (x * TOP - c.x) / r,
+      0, z / r, -1 / r, (c.y - z * TOP) / r,
+      0, -2 / depth, 0, 2 * SHADOW_TOP / depth - 1,
+      0, 0, 0, 1,
+    );
+    return true;
+  }
+}

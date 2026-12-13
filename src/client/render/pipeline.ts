@@ -4,15 +4,17 @@ import { createLighting } from './lighting';
 import { createNightLights } from './night-lights';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
+import { createShadows } from './shadows';
+import { sky } from './sky';
 import { SURFACE_UNIFORMS } from './toon';
 
-export function createPipeline(camera: THREE.OrthographicCamera) {
+export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
-  const g = createGBuffer();
+  const g = createGBuffer(), shadows = createShadows(orbitTarget);
   const lights = createNightLights(g, camera, unit, texel);
   const lighting = createLighting(g, lights);
   const post = createPost(g, lights, lighting, camera, texel, unit, depthLim);
-  const preview = import.meta.env.DEV ? createBufferPreview(g, lights, lighting) : null;
+  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows) : null;
   const targets = [g.target, lights.target, lighting.target];
 
   function selectFormats(renderer: THREE.WebGLRenderer) {
@@ -51,6 +53,7 @@ export function createPipeline(camera: THREE.OrthographicCamera) {
     get height() { return g.target.height; },
     init(renderer: THREE.WebGLRenderer) {
       selectFormats(renderer);
+      shadows.init(renderer, preview?.shadowSize);
       renderer.setClearColor(0, 0);
     },
     resize(w: number, h: number) {
@@ -64,6 +67,11 @@ export function createPipeline(camera: THREE.OrthographicCamera) {
       const previous = renderer.getRenderTarget(), layers = camera.layers.mask;
       const autoClear = renderer.autoClear, updateWorld = scene.matrixWorldAutoUpdate;
       try {
+        // Freeze a single world pose across the two projections, G-buffer, lamps and glass.
+        if (updateWorld) scene.updateMatrixWorld();
+        scene.matrixWorldAutoUpdate = false;
+        if (preview?.redrawShadows) shadows.invalidate();
+        shadows.render(renderer, scene, camera, sky);
         renderer.autoClear = true;
         camera.layers.set(SURFACE_LAYER);
         renderer.setRenderTarget(g.target);
@@ -77,7 +85,6 @@ export function createPipeline(camera: THREE.OrthographicCamera) {
         // against the original surface and blends into the same colour and emission targets.
         renderer.autoClear = false;
         lighting.render(renderer, camera);
-        scene.matrixWorldAutoUpdate = false;
         renderer.render(scene, camera);
 
         renderer.autoClear = true;
@@ -96,6 +103,7 @@ export function createPipeline(camera: THREE.OrthographicCamera) {
       lighting.dispose();
       lights.dispose();
       g.target.dispose();
+      shadows.dispose();
       SURFACE_UNIFORMS.uMaterials.value.dispose();
     },
   };

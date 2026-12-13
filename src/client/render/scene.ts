@@ -1,15 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TEXEL_DENSITY } from '../../shared/materials';
+import { BOARD_K, DENSITY } from './layout';
 import { SURFACE_LAYER } from './gbuffer';
 import { createPipeline } from './pipeline';
 import { SURFACE_UNIFORMS } from './toon';
 import { isSharedTexture } from './textures';
 import { sky, updateSky } from './sky';
-
-export const BOARD_K = 2;
-
-export const DENSITY = TEXEL_DENSITY;
 
 export const lod = { n: -1 };
 
@@ -27,7 +23,6 @@ const levelNow = () => {
 
 const kept = import.meta.hot?.data ?? {};
 export let renderer!: THREE.WebGLRenderer;
-export const dirtyShadow = () => { if (renderer) renderer.shadowMap.needsUpdate = true; };
 
 export const scene = new THREE.Scene();
 
@@ -44,7 +39,7 @@ Object.assign(controls, {
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
-const pipeline = createPipeline(camera);
+const pipeline = createPipeline(camera, controls.target);
 export const preview = pipeline.preview;
 
 const snapped = new THREE.Vector3();
@@ -75,6 +70,9 @@ function snap() {
 }
 
 export function render() {
+  updateSky();
+  SURFACE_UNIFORMS.uLamp.value = sky.lampK;
+  SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
   const unit = snap();
   try {
     pipeline.render(renderer, scene, unit);
@@ -133,8 +131,6 @@ export function updateCamera(dt: number) {
   }
   controls.update();
   lod.n = levelNow();
-  daylight();
-  fitShadow();
 }
 
 export function overview(lift: number) {
@@ -161,7 +157,6 @@ export function jumpTo(x: number, z: number, zoom: number | 'fit' = camera.zoom,
   controls.enableDamping = false;
   updateCamera(0);
   controls.enableDamping = damp;
-  dirtyShadow();
 }
 
 const Q = Math.PI / 2;
@@ -170,7 +165,7 @@ function orbitTo(pickAngle: (a: number) => number, pickY: (r: number, y: number)
   const t = controls.target, off = camera.position.clone().sub(t);
   const a0 = Math.atan2(off.x, off.z), a1 = pickAngle(a0), r = Math.hypot(off.x, off.z);
   const y0 = off.y, y1 = pickY(r, y0);
-  return scheduleTween(0.5, (k) => {
+  return tween(0.5, (k) => {
     const a = a0 + (a1 - a0) * k;
     camera.position.set(t.x + Math.sin(a) * r, t.y + y0 + (y1 - y0) * k, t.z + Math.cos(a) * r);
   }, easeInOut);
@@ -188,12 +183,9 @@ function watch() {
     else if (!document.hidden && performance.now() - lastFrame > 1000) finishTweens();
   }, 500);
 }
-const scheduleTween = (dur: number, fn: Tween['fn'], ease = (t: number) => t) =>
+export const tween = (dur: number, fn: Tween['fn'], ease = (t: number) => t) =>
   document.hidden ? (fn(ease(1)), Promise.resolve()) : new Promise<void>((res) => { tweens.add({ t: 0, dur, fn, ease, res }); watch(); });
-// Only moving casters invalidate shadows here. fitShadow handles camera-dependent coverage.
-export const tween = (dur: number, fn: Tween['fn'], ease?: Tween['ease']) =>
-  scheduleTween(dur, (k) => { fn(k); dirtyShadow(); }, ease);
-export const wait = (s: number) => scheduleTween(s, () => {});
+export const wait = (s: number) => tween(s, () => {});
 export function updateTweens(dt: number) {
   lastFrame = performance.now();
   if (shake.left > 0 && dt > 0) {
@@ -244,57 +236,6 @@ export function toScreen(v: THREE.Vector3): [number, number] {
   return [(p.x + 1) / 2, (1 - p.y) / 2];
 }
 
-const DAYLIGHT = [0xd8ecff, 0x56648a, 1.6, 0xfff0d0, 2.4] as const;
-const SUN_AT = 100 * BOARD_K;
-const sun = new THREE.DirectionalLight();
-sun.layers.enable(SURFACE_LAYER);
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { near: 1, far: 220 * BOARD_K });
-sun.shadow.bias = -0.0006 / BOARD_K;
-sun.shadow.normalBias = 0.04;
-
-const LOW = 0.3;
-const SUN_X = new THREE.Vector3(), SUN_Y = new THREE.Vector3(), drawn = new THREE.Vector3();
-let shadowScale = 0, shadowX = 0, shadowY = 0, shadowH = 1;
-function fitShadow() {
-  const L = sky.shadowDirection, turned = !L.equals(drawn);
-  if (turned) {
-    drawn.copy(L);
-    SUN_X.set(L.z, 0, -L.x).normalize(); SUN_Y.crossVectors(L, SUN_X);
-    shadowH = Math.max(L.y, LOW);
-  }
-  const t = controls.target, off = camera.position.clone().sub(t), half = 2048 / DENSITY;
-  const reach = Math.hypot(camera.right - camera.left, ((camera.top - camera.bottom) * off.length()) / off.y) / (2 * camera.zoom);
-  const s = reach > half ? 2 : 1, tx = s / DENSITY, ty = tx * shadowH, x = t.dot(SUN_X), y = t.dot(SUN_Y), i = Math.round(x / tx), j = Math.round(y / ty);
-  if (turned || s !== shadowScale || i !== shadowX || j !== shadowY) {
-    if (turned || s !== shadowScale) {
-      Object.assign(sun.shadow.camera, { left: -half * s, right: half * s, top: half * s * shadowH, bottom: -half * s * shadowH });
-      sun.shadow.camera.updateProjectionMatrix();
-    }
-    [shadowScale, shadowX, shadowY] = [s, i, j];
-    dirtyShadow();
-  }
-  sun.target.position.copy(t).addScaledVector(SUN_X, i * tx - x).addScaledVector(SUN_Y, j * ty - y);
-  sun.position.copy(sun.target.position).addScaledVector(L, SUN_AT);
-}
-
-function daylight() {
-  updateSky();
-  const [skyC, groundC, skyI, sunC, sunI] = DAYLIGHT;
-  const hemi = skyI * sky.skyK * (1 - 0.12 * THREE.MathUtils.smoothstep(-sky.sun.y, 0, 0.2));
-  sun.color.set(sunC).multiply(sky.lightC); sun.intensity = sunI * sky.lightK;
-  SURFACE_UNIFORMS.uLightDirection.value.copy(sky.light);
-  SURFACE_UNIFORMS.uLamp.value = sky.lampK;
-  SURFACE_UNIFORMS.uSkyHorizon.value.copy(sky.horizon);
-  SURFACE_UNIFORMS.uSkyZenith.value.copy(sky.zenith);
-  SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
-  SURFACE_UNIFORMS.uDirect.value.copy(sun.color).multiplyScalar(sun.intensity);
-  SURFACE_UNIFORMS.uHemiSky.value.set(skyC).multiply(sky.skyC).multiplyScalar(hemi);
-  SURFACE_UNIFORMS.uHemiGround.value.set(groundC).multiply(sky.skyC).multiplyScalar(hemi);
-  SURFACE_UNIFORMS.uLightK.value = sky.lightK;
-}
-
 function disposeTree(root: THREE.Object3D) {
   const materials = new Set<THREE.Material>();
   root.traverse((o) => {
@@ -310,12 +251,7 @@ function disposeTree(root: THREE.Object3D) {
 export function initScene() {
   renderer = kept.renderer ??= new THREE.WebGLRenderer({ canvas: document.getElementById('gl') as HTMLCanvasElement, antialias: false });
   pipeline.init(renderer);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.BasicShadowMap;
-  renderer.shadowMap.autoUpdate = false;
   controls.connect(renderer.domElement);
-  scene.add(sun, sun.target);
-  daylight();
   renderer.domElement.style.width = renderer.domElement.style.height = '';
   const fit = new ResizeObserver(() => { resize(); render(); });
   fit.observe(renderer.domElement);
@@ -328,6 +264,5 @@ export function initScene() {
     disposeTree(scene);
     scene.clear();
     pipeline.dispose();
-    sun.shadow.dispose();
   };
 }
