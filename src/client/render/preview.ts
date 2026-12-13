@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { FULLSCREEN_VERTEX, type GBuffer } from './gbuffer';
 import type { Lighting } from './lighting';
+import { INDIRECT_GLSL } from './indirect';
+import type { LocalVolume } from './local-volume';
 import type { NightLights } from './night-lights';
 import { OCCLUSION_GLSL, type Occlusion } from './occlusion';
+import { REFLECTION_GLSL, type Reflection } from './reflection';
 import { SHADOW_TILES } from './shadow-grid';
 import { SHADOW_UNIFORMS } from './shadow-sampling';
 import type { createShadows } from './shadows';
@@ -24,6 +27,8 @@ const channels = {
   ambientVisibility: 'vec3(receiver.ambientVisibility)',
   directVisibility: 'vec3(receiver.directVisibility)',
   ambient: 'terms.ambient',
+  irradiance: 'incoming',
+  indirect: 'indirectDiffuse(receiver, materialOf(key), incoming)',
   diffuse: 'terms.diffuse',
   specular: 'terms.specular',
   fresnel: 'terms.fresnel',
@@ -31,15 +36,22 @@ const channels = {
   fill: '(key & ROLE_MASK) != OCEAN && (key & FLAT) == 0 ? surface.rgb * geometry.w * uLamp : vec3(0.)',
   reflected: 'uSourceCount == 0 ? vec3(0.) : texelFetch(uReflected, pixel, 0).rgb',
   core: 'uSourceCount == 0 ? vec3(0.) : texelFetch(uCore, pixel, 0).rgb',
+  mirror: 'uReflect ? textureLod(uMirrorMap, mirrorAt(v), 0.).rgb : vec3(0.)',
+  reflection: '(key & ROLE_MASK) == OCEAN ? seaReflection(v, geometry.w, uUnit).rgb : vec3(0.)',
   coverage: 'vec3(texelFetch(uLit, pixel, 0).a)',
   optical: 'texelFetch(uOptical, pixel, 0).rgb',
   lit: 'texelFetch(uLit, pixel, 0).rgb',
 };
 export type BufferView = keyof typeof channels;
 
-export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>, occlusion: Occlusion) {
+export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>, occlusion: Occlusion, volume: LocalVolume, reflection: Reflection) {
   const query = new URLSearchParams(location.search);
+  reflection.enabled = query.get('reflection') !== '0';
+  volume.enabled = query.get('localOcclusion') !== '0';
   occlusion.enabled = query.get('occlusion') !== '0';
+  const source = query.get('indirect');
+  occlusion.indirect.enabled = source !== '0';
+  if (source === 'surfaces' || source === 'environment' || source === 'emitters') occlusion.indirect.source = source;
   if (shadows.debug) shadows.debug.reference = query.get('shadowCache') === '0';
   const views = Object.keys(channels) as BufferView[];
   const channel = { value: 0 };
@@ -51,7 +63,7 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: FULLSCREEN_VERTEX,
     uniforms: {
-      channel, ...SURFACE_UNIFORMS, ...SHADOW_UNIFORMS, ...occlusion.resolveUniforms, uSourceCount: lights.count,
+      channel, ...SURFACE_UNIFORMS, ...SHADOW_UNIFORMS, ...reflection.uniforms, ...occlusion.resolveUniforms, uSourceCount: lights.count,
       uStartWindow: { value: shadows.first.tiles.window }, uEndWindow: { value: shadows.last.tiles.window },
       uStartPages: { value: start }, uEndPages: { value: end },
       uDepth: { value: g.depth }, uWorldFromClip: { value: new THREE.Matrix4() },
@@ -62,6 +74,8 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
     fragmentShader: /* glsl */`
       ${TOON_GLSL}
       ${OCCLUSION_GLSL}
+      ${INDIRECT_GLSL}
+      ${REFLECTION_GLSL}
       uniform highp sampler2D uSurface, uGeometry, uEmission, uReflected, uCore, uLit, uOptical;
       uniform highp sampler2D uDepth, uShadowStart, uShadowEnd;
       uniform highp isampler2D uStartPages, uEndPages;
@@ -112,7 +126,8 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
         vec4 surface = texelFetch(uSurface, pixel, 0), geometry = texelFetch(uGeometry, pixel, 0);
         int key = surfaceKey(surface);
         Daylight terms = Daylight(vec3(0.), vec3(0.), vec3(0.), vec3(0.));
-        vec3 occlusion = occlusionAt(pixel);
+        vec3 incoming;
+        vec3 occlusion = occlusionAt(pixel, incoming);
         Surface receiver = readSurface(surface, geometry);
         applyOcclusion(receiver, occlusion);
         if (key != 0 && (key & FLAT) == 0) terms = daylight(receiver, materialOf(key));
@@ -124,10 +139,10 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
   quad.frustumCulled = false;
   return {
     views,
-    shadows, occlusion,
+    shadows, occlusion, volume, reflection,
     shadowSize: THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096),
     halfFloat: query.get('mrt') === 'half',
-    targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target },
+    targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target, reflection: reflection.target },
     view: null as BufferView | null,
     render(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
       if (!this.view) return;

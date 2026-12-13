@@ -4,6 +4,7 @@ import { scene, tween, easeInOut, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
 import { TILES } from '../../shared/data';
 import { bake, freeBaked } from './builder';
+import { excludeFromMirror } from './gbuffer';
 import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
 
 const TOKEN_GLBS = [
@@ -46,7 +47,10 @@ function buildIndicator(root: THREE.Group, url: string, accentColor?: number) {
   const asset = getGlb(url);
   if (!asset) return;
   root.add(instantiateGlb(asset, { state: { role: 'indicator', accentColor } }));
-  root.traverse((o) => { o.castShadow = o.receiveShadow = false; });
+  root.traverse((o) => {
+    o.castShadow = o.receiveShadow = false;
+    excludeFromMirror(o);
+  });
 }
 
 const pin = (t: Token) => {

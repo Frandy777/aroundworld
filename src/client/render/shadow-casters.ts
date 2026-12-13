@@ -45,6 +45,9 @@ export function createShadowCasters() {
   const cutouts = new Map<Source, { depth: Depth; version: number; uv: THREE.Matrix3; frame: number }>();
   let frame = 0, motionFrame = 0;
   const staticChanges: THREE.Box3[] = [], motionChanges: THREE.Box3[] = [];
+  // Local light rays need the individual surfaces, even when the directional
+  // shadow maps combine them into one draw. Batch transitions don't change a surface.
+  const changed: ShadowObject[] = [], removed: ShadowObject[] = [];
 
   function depthFor(source: Source) {
     if (!source.visible) return hidden;
@@ -131,6 +134,7 @@ export function createShadowCasters() {
       caster.drawCount = drawRange.count;
       caster.groups = groups;
       bounds.copy(geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+      changed.push(caster);
       if (added) {
         caster.cell = batches.add(caster);
         staticChanges.push(bounds);
@@ -143,17 +147,19 @@ export function createShadowCasters() {
   }
 
   return {
-    staticChanges, motionChanges, moving, stationary: batches.objects, elevated,
+    staticChanges, motionChanges, moving, stationary: batches.objects, elevated, changed, removed,
     *unbatched() {
       for (const caster of casters.values()) if (!moving.has(caster)) yield caster;
     },
     sync(root: THREE.Scene) {
       frame++;
+      changed.length = removed.length = 0;
       staticChanges.length = motionChanges.length = 0;
       elevatedCount = 0;
       root.traverseVisible(visit);
       elevated.length = elevatedCount;
       for (const [object, caster] of casters) if (caster.frame !== frame) {
+        removed.push(caster);
         if (moving.delete(caster)) motionChanges.push(caster.bounds);
         else {
           batches.remove(caster, caster.cell);
@@ -182,6 +188,7 @@ export function createShadowCasters() {
       for (const { depth } of cutouts.values()) depth.dispose();
     },
     clear() {
+      changed.length = removed.length = 0;
       staticChanges.length = motionChanges.length = elevated.length = 0;
       batches.clear();
       moving.clear();

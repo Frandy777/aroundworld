@@ -103,25 +103,6 @@ export function createPost(
         float d = (m - 0.85) / 0.35;
         return x * ((0.85 + 0.15 * (d / (1.0 + d))) / m);
       }
-      vec3 waterLight(float depth, vec2 up, float ripple) {
-        // In orthographic view a light h above water projects 2h*cos(elevation) above its reflection.
-        // The depth match is screen-space, so only visible sources can be reflected.
-        vec3 light = vec3(0.);
-        float slope = 1. / up.y - 2. * up.y;
-        float shift = (floor(ripple * 8.) + 0.5) / 8. - 0.5;
-        for (int i = 0; i < 5; i++) {
-          float h = 0.65 + float(i) * 1.1 + shift;
-          vec2 uv = v + vec2(shift * 0.85, 2. * h * up.x) * texel / unit;
-          if (uv.y >= 1. || uv.x < 0. || uv.x >= 1.) break;
-          float gap = textureLod(uDepth, uv, 0.).x * span - depth - h * slope;
-          float hit = 1. - smoothstep(0.2, 0.9, abs(gap) * up.y);
-          if (hit == 0.) continue;
-          vec3 source = textureLod(uOptical, uv, 0.).rgb + stripCore(uv) * (1. - textureLod(uLit, uv, 0.).a);
-          vec3 colour = max(source - 0.25, 0.);
-          light = max(light, colour * hit);
-        }
-        return light * ripple * 0.2;
-      }
       void main() {
         vec2 n[4] = vec2[4](vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1));
         ivec2 pixel = ivec2(gl_FragCoord.xy), limit = textureSize(uSurface, 0) - 1;
@@ -194,9 +175,7 @@ export function createPost(
             shaded += (base * 0.12 + 0.008) * convexAmt * edgeMask;
           }
         }
-        if ((key & ROLE_MASK) == OCEAN) {
-          if (night > 0. && geometry.w > 0.) shaded += waterLight(z0, n0.yz, geometry.w) * night * (1. - lit.a);
-        } else {
+        if ((key & ROLE_MASK) != OCEAN) {
           // At night allow ordinary lit windows, as well as HDR signs, to spill onto adjacent pixels.
           vec3 glow = vec3(0.0);
           for (int i = 0; i < 4; i++) {

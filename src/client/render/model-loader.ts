@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
 import { parseAwMaterialMeta } from '../../shared/materials';
-import { FORWARD_LAYER, SURFACE_LAYER } from './gbuffer';
+import { prepareEmission } from './emissive-patches';
+import { FORWARD_LAYER, MIRROR_GLASS_LAYER, MIRROR_SURFACE_LAYER, SURFACE_LAYER } from './gbuffer';
 import { SurfaceMaterial } from './materials';
 import { buildLinearMipmapTexture, configurePixelTexture, isSharedTexture, loadSharedTexture, sharedTextureKeyFromUri } from './textures';
 import { applySurfaceState, type SurfaceTintState } from './tinting';
@@ -130,8 +131,10 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
     if (node instanceof THREE.Mesh) {
       node.material = Array.isArray(node.material) ? node.material.map(convertMat) : convertMat(node.material);
       // GLTFLoader emits a separate mesh for each primitive, including BLEND parts of opaque models.
+      if (node.material instanceof SurfaceMaterial) prepareEmission(node.geometry, node.material);
       const blendOnly = [node.material].flat().every((m) => m.transparent);
       node.layers.set(blendOnly ? FORWARD_LAYER : SURFACE_LAYER);
+      node.layers.enable(blendOnly ? MIRROR_GLASS_LAYER : MIRROR_SURFACE_LAYER);
       node.castShadow = !blendOnly;
       node.receiveShadow = !blendOnly;
     }

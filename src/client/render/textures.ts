@@ -71,7 +71,7 @@ export function loadSharedTexture(key: string): Promise<THREE.Texture> {
 
 export const getSharedTexture = (key: string) => sharedTextureCache.get(key);
 
-const SRGB_TO_LIN = Float32Array.from({ length: 256 }, (_, i) => {
+export const SRGB_TO_LIN = Float32Array.from({ length: 256 }, (_, i) => {
   const s = i / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 });
@@ -79,6 +79,24 @@ const linToSrgb = (v: number) => {
   const c = v <= 0 ? 0 : v >= 1 ? 1 : v <= 0.0031308 ? v * 12.92 : 1.055 * (v ** (1 / 2.4)) - 0.055;
   return Math.round(c * 255);
 };
+
+export function texturePixels(tex: THREE.Texture) {
+  const img = tex.image as { width?: number; height?: number; data?: Uint8Array } | undefined;
+  const width = img?.width ?? 0;
+  const height = img?.height ?? 0;
+  if (!width || !height) return null;
+  if (img?.data) return { data: img.data, width, height };
+  if (typeof document === 'undefined') return null;
+
+  const cv = document.createElement('canvas');
+  cv.width = width;
+  cv.height = height;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img as CanvasImageSource, 0, 0);
+
+  return { data: new Uint8Array(ctx.getImageData(0, 0, width, height).data), width, height };
+}
 
 // Standard GPU mipmap generation averages sRGB bytes directly, which destroys sparse emissive
 // energy at distance (gamma-incorrect). Averaging in linear space with premultiplied alpha
@@ -88,20 +106,9 @@ export function buildLinearMipmapTexture(tex: THREE.Texture, cacheKey?: string):
     const cached = linearMipmapCache.get(cacheKey);
     if (cached) return cached;
   }
-  if (typeof document === 'undefined') return tex;
-  const img = tex.image as { width?: number; height?: number } | undefined;
-  const w0 = img?.width ?? 0;
-  const h0 = img?.height ?? 0;
-  if (w0 <= 1 && h0 <= 1) return tex;
-
-  const cv = document.createElement('canvas');
-  cv.width = w0;
-  cv.height = h0;
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return tex;
-  ctx.drawImage(img as CanvasImageSource, 0, 0);
-
-  const raw0 = new Uint8Array(ctx.getImageData(0, 0, w0, h0).data);
+  const pixels = texturePixels(tex);
+  if (!pixels || (pixels.width <= 1 && pixels.height <= 1)) return tex;
+  const { data: raw0, width: w0, height: h0 } = pixels;
   const mipmaps: { data: Uint8Array; width: number; height: number }[] = [{ data: raw0, width: w0, height: h0 }];
 
   let prev = new Float32Array(w0 * h0 * 4);

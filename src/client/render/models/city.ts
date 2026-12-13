@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { excludeFromMirror } from '../gbuffer';
 import { getGlb, instantiateGlb } from '../model-loader';
 
 const LEVEL_GLB: Record<number, string> = {
@@ -26,5 +27,8 @@ export function flag(g: THREE.Group, ownerColor: number, mortgaged = false) {
 
 export function sign(g: THREE.Group) {
   const asset = getGlb(SIGN_GLB);
-  if (asset) g.add(instantiateGlb(asset));
+  if (!asset) return;
+  const saleSign = instantiateGlb(asset);
+  saleSign.traverse(excludeFromMirror);
+  g.add(saleSign);
 }

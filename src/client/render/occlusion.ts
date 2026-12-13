@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { MAX_PLAYERS } from '../../shared/data';
-import { FULLSCREEN_VERTEX, SURFACE_GLSL, type GBuffer } from './gbuffer';
+import { FULLSCREEN_VERTEX, renderTarget, SURFACE_GLSL, type GBuffer } from './gbuffer';
+import { TRANSPORT_GLSL, type Indirect } from './indirect';
 import { DENSITY } from './layout';
-import { SURFACE_UNIFORMS } from './toon';
 
 export type Occlusion = ReturnType<typeof createOcclusion>;
 
@@ -21,7 +21,7 @@ const HORIZONS = /* glsl */`
     ivec2(1,0), ivec2(0,1), ivec2(1,1), ivec2(-1,1),
     ivec2(2,1), ivec2(-2,1), ivec2(1,2), ivec2(-1,2));
 
-  float sampleHorizon(ivec2 p, vec2 projected, float r, float tangent, float top) {
+  float sampleHorizon(ivec2 p, vec2 projected, float r, float tangent, float top, inout ivec2 hit) {
     if (outside(p)) return top;
     float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
     float d2 = r * r + z * z;
@@ -30,7 +30,9 @@ const HORIZONS = /* glsl */`
     float inv = inversesqrt(d2);
     float weight = smoothstep(0.012, 0.11, rise * inv) * (1. - smoothstep(0.01, 0.85, d2 / (RADIUS * RADIUS)));
     float a = mix(tangent, z * inv, weight);
-    return a > top && solid(p) ? a : top;
+    if (a <= top || !solid(p)) return top;
+    hit = p;
+    return a;
   }
 
   float integrate(vec2 n, vec2 tangent, float top) {
@@ -42,34 +44,40 @@ const HORIZONS = /* glsl */`
     return max(0., n.x * (angle + radial * top) + n.y * top * top);
   }
 
-  float slice(ivec2 axis, vec3 n) {
+  vec4 slice(ivec2 axis, vec3 n) {
     float stride = length(vec2(axis)) * uUnit;
     vec2 projected = vec2(dot(n.xy, normalize(vec2(axis))), max(n.z, 0.001));
     vec2 opposite = projected * vec2(-1., 1.);
     vec2 tangent = normalize(vec2(projected.y, -projected.x));
     vec2 top = vec2(tangent.y, -tangent.y);
+    ivec2 front = pixel, back = pixel;
     #pragma unroll_loop_start
     for (int i = 0; i < 10; i++) {
       if (stride * float(STEPS[i]) < RADIUS) {
         float r = stride * float(STEPS[i]);
         ivec2 offset = STEPS[i] * axis;
-        top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x);
-        top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y);
+        top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x, front);
+        top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y, back);
       }
     }
     #pragma unroll_loop_end
-    return integrate(projected, tangent, top.x) + integrate(opposite, vec2(tangent.x, -tangent.y), top.y);
+    float a = integrate(projected, tangent, top.x);
+    float b = integrate(opposite, vec2(tangent.x, -tangent.y), top.y);
+    vec3 bounce = vec3(0.);
+    if (uSurfaceBounce && a > 0.) bounce += a * outgoing(front);
+    if (uSurfaceBounce && b > 0.) bounce += b * outgoing(back);
+    return vec4(bounce, a + b);
   }
 
-  float ambientOcclusion(vec3 normal) {
+  vec4 horizons(vec3 normal) {
     // The integer lattice spans 26.565 degrees on the axes and 18.435
     // on the diagonals. Weight by those arcs to avoid an azimuth bias.
-    float sum = 0.;
+    vec4 sum = vec4(0.);
     for (int i = 0; i < 8; i++) {
       float arc = i < 2 ? 1.18067 : i < 4 ? 0.81933 : 1.;
       sum += arc * slice(AXES[i], normal);
     }
-    return min(0.74, 1.12 * sum / 16.);
+    return sum / 16.;
   }
 
   int filterEdges(vec3 n) {
@@ -144,18 +152,15 @@ const GROUNDING = /* glsl */`
   };
   uniform Footprint uFootprints[${MAX_FOOTPRINTS}];
   uniform int uFootprintCount;
-  uniform mat4 uWorldFromClip;
 
   float grounding(vec3 normal) {
     if (uFootprintCount == 0 || dot(normal, viewMatrix[1].xyz) < 0.9) return 0.;
-    vec2 uv = gl_FragCoord.xy / vec2(size);
-    vec4 world = uWorldFromClip * vec4(vec3(uv, depth) * 2. - 1., 1.);
     float amount = 0.;
     for (int i = 0; i < uFootprintCount; i++) {
       Footprint f = uFootprints[i];
       vec3 delta = (f.origin - world.xyz) / f.scale;
       if (dot(delta, delta) > ${FOOTPRINT_RADIUS ** 2} || delta.y < -0.08) continue;
-      vec3 local = (f.fromWorld * world).xyz;
+      vec3 local = (f.fromWorld * vec4(world, 1.)).xyz;
       float weight;
       if (f.die) {
         // A tumbling cube can touch at a corner long before a whole face lands.
@@ -178,9 +183,10 @@ const GROUNDING = /* glsl */`
 // instead of sampling that depth while it is bound for writing.
 export const OCCLUSION_GLSL = /* glsl */`
   ${NEIGHBOURS}
-  uniform highp sampler2D uOcclusion;
+  uniform highp sampler2D uOcclusion, uIrradiance;
   uniform float uUnit;
-  vec3 occlusionAt(ivec2 pixel) {
+  vec3 occlusionAt(ivec2 pixel, out vec3 incoming) {
+    incoming = texelFetch(uIrradiance, pixel, 0).rgb;
     vec4 raw = texelFetch(uOcclusion, pixel, 0);
     // A fixed pixel filter exposes bands at high zoom. Walk the connected
     // surface up to half an art texel, stopping before any depth break.
@@ -192,10 +198,12 @@ export const OCCLUSION_GLSL = /* glsl */`
         if (float(j) >= radius + 1. || (int(round(tap.a * 255.)) & (1 << i)) == 0) break;
         tap = texelFetch(uOcclusion, pixel + j * NEIGHBOURS[i], 0);
         float w = (1. - float(j) / (radius + 1.)) * (1. - smoothstep(0.08, 0.3, abs(tap.r - raw.r)));
+        incoming += w * texelFetch(uIrradiance, pixel + j * NEIGHBOURS[i], 0).rgb;
         sum += w * tap.r;
         weight += w;
       }
     }
+    incoming /= weight;
     return vec3(sum / weight, raw.gb);
   }
   void applyOcclusion(inout Surface s, vec3 occlusion) {
@@ -206,17 +214,17 @@ export const OCCLUSION_GLSL = /* glsl */`
   }
 `;
 
-export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>) {
+export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>) {
   const footprints = Array.from({ length: MAX_FOOTPRINTS }, () => ({
     fromWorld: new THREE.Matrix4(), origin: new THREE.Vector3(), scale: 1, die: false,
   }));
   const projected = new THREE.Vector3();
-  const target = new THREE.WebGLRenderTarget(1, 1, {
-    depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
-  });
+  const target = renderTarget(2);
+  const [occlusion, irradiance] = target.textures;
   const uniforms = {
     uSurface: { value: g.surface }, uGeometry: { value: g.geometry }, uDepth: { value: g.depth },
-    uUnit: unit, uSpan: { value: camera.far - camera.near }, uLightDirection: SURFACE_UNIFORMS.uLightDirection,
+    ...indirect.uniforms, uOcclude: { value: true },
+    uUnit: unit, uSpan: { value: camera.far - camera.near },
     uFootprints: { value: footprints }, uFootprintCount: { value: 0 }, uWorldFromClip: { value: new THREE.Matrix4() },
   };
   function collect(node: THREE.Object3D) {
@@ -239,10 +247,14 @@ export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, un
       ${SURFACE_GLSL}
       uniform highp sampler2D uDepth, uGeometry, uSurface;
       uniform float uSpan, uUnit;
+      uniform bool uOcclude;
       uniform vec3 uLightDirection;
-      out vec4 result;
+      layout(location = 0) out vec4 result;
+      layout(location = 1) out vec4 irradiance;
       ivec2 pixel, size;
+      uniform mat4 uWorldFromClip;
       float depth;
+      vec3 world;
       bool outside(ivec2 p) { return any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)); }
       bool solid(ivec2 p) {
         int key = surfaceKey(texelFetch(uSurface, p, 0));
@@ -252,6 +264,7 @@ export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, un
         int key = surfaceKey(texelFetch(uSurface, p, 0));
         return key != 0 && (key & (ROLE_MASK | FLAT)) == 0;
       }
+      ${TRANSPORT_GLSL}
       ${HORIZONS}
       ${CONTACT}
       ${GROUNDING}
@@ -259,16 +272,24 @@ export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, un
         pixel = ivec2(gl_FragCoord.xy);
         size = textureSize(uDepth, 0);
         result = vec4(0.);
+        irradiance = vec4(0.);
         if (!receiver(pixel)) return;
         vec4 geometry = texelFetch(uGeometry, pixel, 0);
         vec3 n = octDecode(geometry.xy);
         depth = texelFetch(uDepth, pixel, 0).r;
-        result.b = grounding(n);
+        vec2 uv = gl_FragCoord.xy / vec2(size);
+        world = (uWorldFromClip * vec4(vec3(uv, depth) * 2. - 1., 1.)).xyz;
+        if (uEnvironment) irradiance.rgb = environmentReturn(n, geometry.z);
+        if (uOcclude) result.b = grounding(n);
         // Fade subpixel detail before it collapses to a one-pixel outline.
         float detail = 1. - smoothstep(1., 3., uUnit * ${DENSITY}.);
         if (detail <= 0.) return;
         result.a = float(filterEdges(n)) / 255.;
-        result.r = detail * ambientOcclusion(n);
+        if (!(uOcclude || uSurfaceBounce)) return;
+        vec4 gathered = horizons(n);
+        irradiance.rgb += detail * gathered.rgb;
+        if (!uOcclude) return;
+        result.r = detail * min(0.74, 1.12 * gathered.a);
         // The short ray cannot lower visibility further in a deeper mapped shadow.
         if (geometry.z > 1. - detail * CONTACT_STRENGTH) result.g = detail * contactShadow(n);
       }
@@ -276,13 +297,15 @@ export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, un
   }));
   quad.frustumCulled = false;
   return {
-    target, enabled: true,
-    resolveUniforms: { uOcclusion: { value: target.texture }, uUnit: unit },
-    render(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
-      renderer.setRenderTarget(target);
-      if (import.meta.env?.DEV && !this.enabled) return renderer.clearColor();
+    target, irradiance, indirect, enabled: true,
+    resolveUniforms: { uOcclusion: { value: occlusion }, uIrradiance: { value: irradiance }, uUnit: unit },
+    collect,
+    begin() {
       uniforms.uFootprintCount.value = 0;
-      scene.traverseVisible(collect);
+    },
+    render(renderer: THREE.WebGLRenderer) {
+      renderer.setRenderTarget(target);
+      uniforms.uOcclude.value = this.enabled;
       uniforms.uWorldFromClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       renderer.render(quad, camera);
     },

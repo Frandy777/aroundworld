@@ -4,11 +4,10 @@ import { UnlitMaterial } from './unlit';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { sky } from './sky';
+import { ISLETS } from './shore';
 import { SEA_Y } from './layout';
 
 const RED = 0xd9423e, BLUE = 0x2447a8;
-
-export const ISLETS: [number, number, number][] = [[-33, -30, 4], [33, -30, 4], [-33, 30, 4], [33, 30, 4], [-82, -8, 7], [82, 10, 7]];
 
 const ISLAND_GLBS = [
   '/models/scenery/island_palm.glb',

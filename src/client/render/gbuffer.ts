@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { MATERIAL_IDS, type MaterialId } from '../../shared/materials';
 
-export const FORWARD_LAYER = 0, SURFACE_LAYER = 1;
+export const FORWARD_LAYER = 0, SURFACE_LAYER = 1, MIRROR_SURFACE_LAYER = 2, MIRROR_GLASS_LAYER = 3;
+export const mirrorPass = { value: false };
+
+// Keep gameplay markings out of the water independently of shading and shadow casting.
+export function excludeFromMirror({ layers }: THREE.Object3D) {
+  layers.disable(MIRROR_SURFACE_LAYER);
+  layers.disable(MIRROR_GLASS_LAYER);
+}
+
 const FLAT = 32, LETTER = 64, OCEAN = 128;
 const ROLES = { letter: LETTER, indicator: LETTER | OCEAN };
 export type SurfaceRole = keyof typeof ROLES;
@@ -10,6 +18,8 @@ export const materialIndex = (id: MaterialId) => MATERIAL_IDS.indexOf(id) + 1;
 if (MATERIAL_IDS.length >= FLAT) throw new Error('Surface keys have room for 31 materials plus the sky');
 export const surfaceKey = (id: MaterialId, flat: boolean, role?: SurfaceRole) =>
   materialIndex(id) | (flat ? FLAT : 0) | (role ? ROLES[role] : 0);
+
+export const isShadedSurface = (key: number) => key > 0 && key < FLAT;
 
 export const SURFACE_GLSL = /* glsl */`
   const int MAT_MASK = ${FLAT - 1}, FLAT = ${FLAT}, LETTER = ${LETTER}, OCEAN = ${OCEAN};
@@ -57,7 +67,7 @@ export const WRITE_SURFACE_GLSL = /* glsl */`
 `;
 
 // Both outputs blend with identical coverage. The accumulated opacity on the first target
-// lets post attenuate any lamp strips and sea reflections behind glass.
+// lets post attenuate lamp strips behind glass.
 export const WRITE_LIGHT_GLSL = /* glsl */`
   layout(location = 0) out vec4 litOut;
   layout(location = 1) out vec4 opticalOut;

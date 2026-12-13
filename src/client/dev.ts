@@ -304,7 +304,7 @@ export function initDev() {
     audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
     refs: {
       G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
-      targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion,
+      targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion, volume: preview?.volume, reflection: preview?.reflection,
     },
   };
   (window as unknown as { __aw?: typeof api }).__aw = api;

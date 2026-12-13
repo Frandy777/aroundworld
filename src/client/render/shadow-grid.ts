@@ -3,8 +3,9 @@ import { DENSITY, SEA_Y, TOP } from './layout';
 import { lightAt, MIN_ELEVATION_DEG, type DaylightSample } from './sky';
 
 export const SHADOW_BOTTOM = -4, SHADOW_TOP = 28;
-// Reserve the usual skyline for the whole orbit, even when the board is empty.
-export const ORBIT_TOP = 9;
+// The mirror image of this height reaches the original nine-unit skyline
+// below the orbit target. Reserve the rest only where a tall receiver exists.
+export const ORBIT_TOP = 9 + 2 * SEA_Y;
 export const SHADOW_TILES = 128;
 const ORBIT_PADDING = 0.35;
 const BASE_STEP_DEG = 0.2, MIN_STEP_DEG = 0.025, REFERENCE_HEIGHT = 9.3;
@@ -47,37 +48,42 @@ export class ShadowInterval {
 
 const RADII = [64, 80, 96, 128, 160, 192, 256];
 export class ShadowView {
-  private corners = Array.from({ length: 8 }, () => new THREE.Vector3());
+  private corners = Array.from({ length: 16 }, () => new THREE.Vector3());
   private bounds = new THREE.Box2();
   private point = new THREE.Vector2();
   private pivot = new THREE.Vector2();
   private lowRadius = 0;
   private highRadius = 0;
   private elevated: THREE.Box3[] = [];
-  private frustum = new THREE.Frustum();
-  private fromWorld = new THREE.Matrix4();
   radius = 0;
 
-  fit(camera: THREE.OrthographicCamera, target: THREE.Vector3, size: number, elevated: THREE.Box3[], interval: ShadowInterval) {
+  fit(camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, target: THREE.Vector3, size: number, elevated: THREE.Box3[], interval: ShadowInterval) {
     // Unproject the snapped viewport including any off-centre HUD crop. The opaque
     // ocean hides submerged geometry. Allow higher receivers during jumps and upgrades.
-    const m = camera.matrixWorld.elements;
     this.pivot.set(target.x, target.z);
-    this.elevated.length = 0;
-    if (elevated.length) {
-      // Cull only high receivers. A caster outside the viewport can still shadow
-      // the ground, but its height must not lower resolution everywhere else.
-      this.frustum.setFromProjectionMatrix(this.fromWorld.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      for (const box of elevated) if (this.frustum.intersectsBox(box)) this.elevated.push(box);
-    }
     this.lowRadius = this.highRadius = 0;
-    for (let i = 0; i < 8; i++) {
-      const p = this.corners[i].set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).unproject(camera);
+    // The mirrored view may see an off-screen rooftop. Test both frusta
+    // against the same world heights before selecting the shared shadow pitch.
+    for (let i = 0; i < this.corners.length; i++) {
+      const view = i & 8 ? mirror : camera;
+      const m = view.matrixWorld.elements;
+      const p = this.corners[i].set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).unproject(view);
       const y = i & 4 ? ORBIT_TOP : SEA_Y, distance = (y - p.y) / m[9];
       p.set(p.x + m[8] * distance, y, p.z + m[10] * distance);
       const reach = Math.hypot(p.x - target.x, p.z - target.z);
       if (i & 4) this.highRadius = Math.max(this.highRadius, reach);
       else this.lowRadius = Math.max(this.lowRadius, reach);
+    }
+    // Cull taller receivers against the whole orbit. A fixed building
+    // entering either view during a turn must not move the shadow grid.
+    this.elevated.length = 0;
+    const eye = camera.matrixWorld.elements;
+    const run = Math.hypot(eye[8], eye[10]) / Math.abs(eye[9]);
+    for (const box of elevated) {
+      const dx = Math.max(0, box.min.x - target.x, target.x - box.max.x);
+      const dz = Math.max(0, box.min.z - target.z, target.z - box.max.z);
+      const radius = this.highRadius + run * (box.max.y - ORBIT_TOP) + ORBIT_PADDING;
+      if (dx * dx + dz * dz <= radius * radius) this.elevated.push(box);
     }
     // During a pure orbit the corners sweep two discs. In shadow space their centres
     // can separate by at most height * cot(min elevation). Cover both at a fixed pitch.
