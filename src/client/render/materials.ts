@@ -167,6 +167,12 @@ void RE_IndirectDiffuse_Toon(
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
 `;
 
+// The toon ramp stays bright on grazing and back faces, exposing stretched shadow texels.
+const LIGHTS_FRAGMENT_BEGIN_GLSL = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'directionalLightShadow.shadowIntensity',
+  'directionalLightShadow.shadowIntensity * smoothstep(0.0, 0.12, dot(geometryNormal, directLight.direction))',
+);
+
 const NIGHT_EMISSION_GLSL = /* glsl */`
 float night = smoothstep( 0.12, 1.0, uLamp );
 float emit = mix( uEmitFloor, 1.0, night ) * uSwitch;
@@ -195,6 +201,7 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     .replace('#include <common>', `#include <common>\n${COMMON_UNIFORMS_GLSL}`)
     .replace('#include <gradientmap_pars_fragment>', GRADIENT_PARS_GLSL)
     .replace('#include <lights_toon_pars_fragment>', TOON_LIGHTS_PARS_GLSL)
+    .replace('#include <lights_fragment_begin>', LIGHTS_FRAGMENT_BEGIN_GLSL)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${NIGHT_EMISSION_GLSL}`)
     .replace(
       'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
@@ -210,7 +217,7 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     );
 }
 
-const SURFACE_CACHE_KEY = () => 'aw-surface-v2';
+const SURFACE_CACHE_KEY = () => 'aw-surface-v3';
 
 export interface SurfaceMaterialParams {
   color?: THREE.ColorRepresentation;
