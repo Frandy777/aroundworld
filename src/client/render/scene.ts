@@ -366,7 +366,7 @@ function orbitTo(pickAngle: (a: number) => number, pickY: (r: number, y: number)
   const t = controls.target, off = camera.position.clone().sub(t);
   const a0 = Math.atan2(off.x, off.z), a1 = pickAngle(a0), r = Math.hypot(off.x, off.z);
   const y0 = off.y, y1 = pickY(r, y0);
-  return tween(0.5, (k) => {
+  return scheduleTween(0.5, (k) => {
     const a = a0 + (a1 - a0) * k;
     camera.position.set(t.x + Math.sin(a) * r, t.y + y0 + (y1 - y0) * k, t.z + Math.cos(a) * r);
   }, easeInOut);
@@ -384,10 +384,12 @@ function watch() {
     else if (!document.hidden && performance.now() - lastFrame > 1000) finishTweens();
   }, 500);
 }
-export const tween = (dur: number, fn: (k: number) => void, ease = (t: number) => t) =>
-  document.hidden ? (fn(ease(1)), dirtyShadow(), Promise.resolve()) : new Promise<void>((res) => { tweens.add({ t: 0, dur, fn, ease, res }); watch(); });
-const still = () => {};
-export const wait = (s: number) => tween(s, still);
+const scheduleTween = (dur: number, fn: Tween['fn'], ease = (t: number) => t) =>
+  document.hidden ? (fn(ease(1)), Promise.resolve()) : new Promise<void>((res) => { tweens.add({ t: 0, dur, fn, ease, res }); watch(); });
+// Only moving casters invalidate shadows here. fitShadow handles camera-dependent coverage.
+export const tween = (dur: number, fn: Tween['fn'], ease?: Tween['ease']) =>
+  scheduleTween(dur, (k) => { fn(k); dirtyShadow(); }, ease);
+export const wait = (s: number) => scheduleTween(s, () => {});
 export function updateTweens(dt: number) {
   lastFrame = performance.now();
   if (shake.left > 0 && dt > 0) {
@@ -410,7 +412,6 @@ export function updateTweens(dt: number) {
   for (const tw of tweens) {
     tw.t = Math.min(1, tw.t + dt / tw.dur);
     tw.fn(tw.ease(tw.t));
-    if (tw.fn !== still) dirtyShadow();
     if (tw.t >= 1) { tweens.delete(tw); tw.res(); }
   }
 }
@@ -419,7 +420,6 @@ export function finishTweens() {
   for (const tw of tweens) { tw.fn(tw.ease(1)); tw.res(); }
   tweens.clear();
   shake.left = shake.sx = shake.sy = 0;
-  dirtyShadow();
 }
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();

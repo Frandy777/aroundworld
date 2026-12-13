@@ -166,7 +166,8 @@ void RE_IndirectDiffuse_Toon(
     float ndv = clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 );
     float rawFres = pow( 1.0 - ndv, uFresnelPower );
     float steppedFres = floor( rawFres * 3.0 + 0.25 ) / 3.0;
-    vec3 skyRefl = mix( uSkyHorizon, uSkyZenith, clamp( geometryNormal.y * 0.5 + 0.5, 0.0, 1.0 ) );
+    float worldNormalY = dot( geometryNormal, viewMatrix[ 1 ].xyz );
+    vec3 skyRefl = mix( uSkyHorizon, uSkyZenith, clamp( worldNormalY * 0.5 + 0.5, 0.0, 1.0 ) );
     vec3 fresColor = mix( mix( material.diffuseColor, vec3( 1.0 ), 0.4 ), skyRefl, uFresnelSkyTint );
     fresColor = mix( fresColor, fresColor * material.diffuseColor * 1.4, uMetallic );
     reflectedLight.indirectSpecular += steppedFres * uFresnelIntensity * max( 0.28, uSkyK ) * fresColor;
@@ -227,7 +228,7 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     );
 }
 
-const SURFACE_CACHE_KEY = () => 'aw-surface-v4';
+const SURFACE_CACHE_KEY = () => 'aw-surface-v5';
 
 export interface SurfaceMaterialParams {
   color?: THREE.ColorRepresentation;
