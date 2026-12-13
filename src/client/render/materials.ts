@@ -4,6 +4,7 @@ import { getRampTexture } from './textures';
 
 // Global lighting/atmosphere uniforms updated each frame from sky.ts via scene.ts.
 export const SURFACE_UNIFORMS = {
+  uLightDirection: { value: new THREE.Vector3() },
   uLamp: { value: 1 },
   uSkyHorizon: { value: new THREE.Color(0xadc8f1) },
   uSkyZenith: { value: new THREE.Color(0x5981bf) },
@@ -76,7 +77,7 @@ function createUniformSet(meta: AwMaterialMeta, nightColor?: THREE.Color): Surfa
 
 const COMMON_UNIFORMS_GLSL = /* glsl */`
 uniform float uLamp, uSkyK;
-uniform vec3 uSkyHorizon, uSkyZenith;
+uniform vec3 uLightDirection, uSkyHorizon, uSkyZenith;
 uniform float uDiffuseWrap, uMetallic, uAmbientScale;
 uniform vec3 uShadowTint, uHighlightTint;
 uniform float uSpecIntensity, uSpecPower, uSpecSteps;
@@ -90,13 +91,21 @@ const GRADIENT_PARS_GLSL = /* glsl */`
   uniform sampler2D gradientMap;
 #endif
 
+// A whole sea or facade crosses a band at once. Feather only the boundary to keep the flat tones.
+float softFloor( float x, float halfWidth ) {
+  float edge = floor( x + 0.5 );
+  return edge - 1.0 + smoothstep( -halfWidth, halfWidth, x - edge );
+}
+
 float getGradientBand( vec3 normal, vec3 lightDirection ) {
   float dotNL = ( dot( normal, lightDirection ) + uDiffuseWrap ) / ( 1.0 + uDiffuseWrap );
-  vec2 coord = vec2( clamp( dotNL * 0.5 + 0.5, 0.0, 1.0 ), 0.0 );
+  float coord = clamp( dotNL * 0.5 + 0.5, 0.0, 1.0 );
   #ifdef USE_GRADIENTMAP
-    return texture2D( gradientMap, coord ).r;
+    float bands = float( textureSize( gradientMap, 0 ).x );
+    float band = softFloor( coord * bands, 0.05 );
+    return texture2D( gradientMap, vec2( ( band + 0.5 ) / bands, 0.5 ) ).r;
   #else
-    return smoothstep( 0.65, 0.75, coord.x );
+    return smoothstep( 0.65, 0.75, coord );
   #endif
 }
 
@@ -133,7 +142,8 @@ void RE_Direct_Toon(
       vec3 halfDir = normalize( directLight.direction + geometryViewDir );
       float ndh = max( dot( geometryNormal, halfDir ), 0.0 );
       float rawSpec = pow( ndh, uSpecPower ) * smoothstep( 0.0, 0.18, ndl );
-      float steppedSpec = floor( rawSpec * uSpecSteps + 0.35 ) / uSpecSteps;
+      // The specular power sweeps through a band much faster than diffuse lighting.
+      float steppedSpec = softFloor( rawSpec * uSpecSteps + 0.35, 0.15 ) / uSpecSteps;
       vec3 specColor = mix( directLight.color, material.diffuseColor * directLight.color * 1.45, uMetallic );
       reflectedLight.directSpecular += steppedSpec * uSpecIntensity * specColor * RECIPROCAL_PI;
     }
@@ -167,11 +177,11 @@ void RE_IndirectDiffuse_Toon(
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
 `;
 
-// The toon ramp stays bright on grazing and back faces, exposing stretched shadow texels.
-const LIGHTS_FRAGMENT_BEGIN_GLSL = THREE.ShaderChunk.lights_fragment_begin.replace(
-  'directionalLightShadow.shadowIntensity',
-  'directionalLightShadow.shadowIntensity * smoothstep(0.0, 0.12, dot(geometryNormal, directLight.direction))',
-);
+const LIGHTS_FRAGMENT_BEGIN_GLSL = THREE.ShaderChunk.lights_fragment_begin
+  // Three's light follows the cached shadow map. Surface shading follows the continuous sun or moon.
+  .replace('getDirectionalLightInfo( directionalLight, directLight );', '$&\n directLight.direction = mat3( viewMatrix ) * uLightDirection;')
+  // The toon ramp stays bright on grazing and back faces, exposing stretched shadow texels.
+  .replace('directionalLightShadow.shadowIntensity', 'directionalLightShadow.shadowIntensity * smoothstep(0.0, 0.12, dot(geometryNormal, directLight.direction))');
 
 const NIGHT_EMISSION_GLSL = /* glsl */`
 float night = smoothstep( 0.12, 1.0, uLamp );
@@ -217,7 +227,7 @@ export function patchSurfaceShader(this: THREE.Material, shader: THREE.WebGLProg
     );
 }
 
-const SURFACE_CACHE_KEY = () => 'aw-surface-v3';
+const SURFACE_CACHE_KEY = () => 'aw-surface-v4';
 
 export interface SurfaceMaterialParams {
   color?: THREE.ColorRepresentation;

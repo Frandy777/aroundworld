@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const LAT = THREE.MathUtils.degToRad(38), DECL = 0;
 const DAY = 600;
-const STEP = THREE.MathUtils.degToRad(0.2);
+const SHADOW_STEP = THREE.MathUtils.degToRad(0.2);
 const FLIP = -3;
 const FLOOR = Math.sin(THREE.MathUtils.degToRad(3));
 
@@ -26,6 +26,7 @@ const RAMP: Row[] = [
 export const sky = {
   sun: new THREE.Vector3(),
   light: new THREE.Vector3(),
+  shadowDirection: new THREE.Vector3(),
   lightC: new THREE.Color(), lightK: 1,
   skyC: new THREE.Color(), skyK: 1,
   lampK: 1,
@@ -41,14 +42,18 @@ const between = (alt: number) => {
   return [a, b, THREE.MathUtils.clamp((alt - a[0]) / (b[0] - a[0]), 0, 1)] as const;
 };
 
+function orientLight(direction: THREE.Vector3, alt: number) {
+  if (alt < FLIP) direction.negate();
+  else if (direction.y < FLOOR) direction.setY(FLOOR).normalize();
+}
+
 export function updateSky(now = Date.now()) {
   const hour = clock.stop ?? (wallHour(now) + clock.shift) % 24;
   const h = (hour / 24 - 0.5) * 2 * Math.PI;
   sunAt(h, sky.sun);
-  sunAt(Math.round(h / STEP) * STEP, sky.light);
   const alt = THREE.MathUtils.radToDeg(Math.asin(sky.sun.y));
-  if (alt < FLIP) sky.light.negate();
-  else if (sky.light.y < FLOOR) sky.light.setY(FLOOR).normalize();
+  orientLight(sky.light.copy(sky.sun), alt);
+  orientLight(sunAt(Math.round(h / SHADOW_STEP) * SHADOW_STEP, sky.shadowDirection), alt);
   const [a, b, t] = between(alt);
   mix(sky.lightC, a[1], b[1], t); mix(sky.skyC, a[3], b[3], t); mix(sky.zenith, a[5], b[5], t); mix(sky.horizon, a[6], b[6], t);
   sky.lightK = THREE.MathUtils.lerp(a[2], b[2], t); sky.skyK = THREE.MathUtils.lerp(a[4], b[4], t);

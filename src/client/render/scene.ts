@@ -453,7 +453,7 @@ const LOW = 0.3;
 const SUN_X = new THREE.Vector3(), SUN_Y = new THREE.Vector3(), drawn = new THREE.Vector3();
 let shadowScale = 0, shadowX = 0, shadowY = 0, shadowH = 1;
 function fitShadow() {
-  const L = sky.light, turned = !L.equals(drawn);
+  const L = sky.shadowDirection, turned = !L.equals(drawn);
   if (turned) {
     drawn.copy(L);
     SUN_X.set(L.z, 0, -L.x).normalize(); SUN_Y.crossVectors(L, SUN_X);
@@ -480,6 +480,7 @@ function daylight() {
   hemi.color.set(skyC).multiply(sky.skyC); hemi.groundColor.set(groundC).multiply(sky.skyC);
   hemi.intensity = skyI * sky.skyK * (1 - 0.12 * THREE.MathUtils.smoothstep(-sky.sun.y, 0, 0.2));
   sun.color.set(sunC).multiply(sky.lightC); sun.intensity = sunI * sky.lightK;
+  SURFACE_UNIFORMS.uLightDirection.value.copy(sky.light);
   SURFACE_UNIFORMS.uLamp.value = sky.lampK;
   SURFACE_UNIFORMS.uSkyHorizon.value.copy(sky.horizon);
   SURFACE_UNIFORMS.uSkyZenith.value.copy(sky.zenith);

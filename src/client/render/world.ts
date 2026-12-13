@@ -105,7 +105,8 @@ mat.onBeforeCompile = (sh) => {
       float row = floor(dot(vW, along) * 4.);
       gl_FragColor.a = 1. - smoothstep(0.05, 0.7, coast) * (0.5 + 0.48 * sin(row * 2.4 + warp * 0.3 + t * 0.7));`);
 };
-mat.customProgramCacheKey = () => `${SHORE} ${WAKES.length} ${mat.onBeforeCompile}`;
+const surfaceProgramKey = mat.customProgramCacheKey();
+mat.customProgramCacheKey = () => `${surfaceProgramKey} ${SHORE} ${WAKES.length} ${mat.onBeforeCompile}`;
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mat);
 sea.rotation.x = -Math.PI / 2;
 sea.position.y = SEA_Y;

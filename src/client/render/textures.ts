@@ -18,8 +18,8 @@ export function getRampTexture(rampId: RampId): THREE.DataTexture {
     const steps = RAMPS[rampId];
     tex = new THREE.DataTexture(new Uint8Array(steps), steps.length, 1, THREE.RedFormat);
     tex.name = `ramp:${rampId}`;
-    tex.minFilter = THREE.NearestFilter;
-    tex.magFilter = THREE.NearestFilter;
+    // The shader holds each band at its texel centre except near a lighting threshold.
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
     tex.userData.shared = true;
     tex.needsUpdate = true;
