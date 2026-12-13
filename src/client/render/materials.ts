@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS, type AwMaterialMeta } from '../../shared/materials';
-import { surfaceKey, WRITE_LIGHT_GLSL, WRITE_SURFACE_GLSL } from './gbuffer';
+import { surfaceKey, WRITE_LIGHT_GLSL, WRITE_SURFACE_GLSL, type SurfaceRole } from './gbuffer';
 import { FORWARD_LAMPS_GLSL, FORWARD_LIGHTS } from './night-lights';
 import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
 import { SHADOW_GLSL, SHADOW_UNIFORMS, SHADOW_VERTEX } from './shadow-sampling';
@@ -66,7 +66,7 @@ const SURFACE_FRAGMENT = /* glsl */`
     emission *= mix(uEmitFloor, 1., night) * uSwitch;
     float nightFactor = (uKey & FLAT) != 0 ? uFlat : uBacklit;
     #ifdef FORWARD
-      Surface surface = Surface(uKey, base.rgb, normal, visibility, nightFactor);
+      Surface surface = Surface(uKey, base.rgb, normal, 1., visibility, nightFactor);
       Toon material = materialOf(uKey);
       vec3 local = forwardLamps(material, base.rgb, normal);
       vec3 lit = shadeSurface(surface, material, emission, local);
@@ -124,7 +124,7 @@ export class SurfaceMaterial extends THREE.ShaderMaterial {
       defines: transparent ? { FORWARD: 1 } : {},
       uniforms: {
         ...SHADOW_UNIFORMS, ...(transparent ? { ...SURFACE_UNIFORMS, ...FORWARD_LIGHTS } : { uLamp: SURFACE_UNIFORMS.uLamp }),
-        uKey: { value: surfaceKey(meta.id, meta.flat !== undefined, false) },
+        uKey: { value: surfaceKey(meta.id, meta.flat !== undefined) },
         uMap: { value: map }, uMapMatrix: { value: map?.matrix },
         uColor: { value: color }, uOpacity: { value: params.opacity ?? 1 }, uAlphaTest: { value: params.alphaTest ?? 0 },
         uEmissiveMap: { value: emissiveMap }, uEmissiveMatrix: { value: emissiveMap?.matrix },
@@ -150,12 +150,12 @@ export class SurfaceMaterial extends THREE.ShaderMaterial {
   }
 
   // Repeated ownership, selection and mortgage changes all start from the authored colours.
-  resetTint(ownerLit: boolean, isLetter: boolean) {
+  resetTint(ownerLit: boolean, role?: SurfaceRole) {
     this.color.copy(this.baseColor);
     this.emissive.copy(this.baseEmissive);
     this.uniforms.uBacklit.value = this.meta.backlit ?? 0;
     this.uniforms.uSwitch.value = this.meta.emission?.gate === 'owner' && !ownerLit ? 0 : 1;
-    this.uniforms.uKey.value = surfaceKey(this.meta.id, this.meta.flat !== undefined, isLetter);
+    this.uniforms.uKey.value = surfaceKey(this.meta.id, this.meta.flat !== undefined, role);
   }
 
   set backlit(amount: number) { this.uniforms.uBacklit.value = amount; }

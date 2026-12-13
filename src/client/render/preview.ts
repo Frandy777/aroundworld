@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FULLSCREEN_VERTEX, type GBuffer } from './gbuffer';
 import type { Lighting } from './lighting';
 import type { NightLights } from './night-lights';
+import { OCCLUSION_GLSL, type Occlusion } from './occlusion';
 import { SHADOW_TILES } from './shadow-grid';
 import { SHADOW_UNIFORMS } from './shadow-sampling';
 import type { createShadows } from './shadows';
@@ -17,12 +18,17 @@ const channels = {
   shadowEnd: 'heightMap(uShadowEnd, uEndWindow)',
   shadowBounds: 'key == 0 ? vec3(0.) : bounds(pixel, geometry.z)',
   shadowMotion: 'key == 0 ? vec3(0.) : motion(pixel, surface.rgb, geometry.z)',
+  ao: 'vec3(1. - occlusion.r)',
+  contact: 'vec3(1. - occlusion.g)',
+  grounding: 'vec3(1. - occlusion.b)',
+  ambientVisibility: 'vec3(receiver.ambientVisibility)',
+  directVisibility: 'vec3(receiver.directVisibility)',
   ambient: 'terms.ambient',
   diffuse: 'terms.diffuse',
   specular: 'terms.specular',
   fresnel: 'terms.fresnel',
   emission: 'texelFetch(uEmission, pixel, 0).rgb',
-  fill: '(key & (OCEAN | FLAT)) == 0 ? surface.rgb * geometry.w * uLamp : vec3(0.)',
+  fill: '(key & ROLE_MASK) != OCEAN && (key & FLAT) == 0 ? surface.rgb * geometry.w * uLamp : vec3(0.)',
   reflected: 'uSourceCount == 0 ? vec3(0.) : texelFetch(uReflected, pixel, 0).rgb',
   core: 'uSourceCount == 0 ? vec3(0.) : texelFetch(uCore, pixel, 0).rgb',
   coverage: 'vec3(texelFetch(uLit, pixel, 0).a)',
@@ -31,8 +37,9 @@ const channels = {
 };
 export type BufferView = keyof typeof channels;
 
-export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>) {
+export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>, occlusion: Occlusion) {
   const query = new URLSearchParams(location.search);
+  occlusion.enabled = query.get('occlusion') !== '0';
   if (shadows.debug) shadows.debug.reference = query.get('shadowCache') === '0';
   const views = Object.keys(channels) as BufferView[];
   const channel = { value: 0 };
@@ -44,7 +51,7 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: FULLSCREEN_VERTEX,
     uniforms: {
-      channel, ...SURFACE_UNIFORMS, ...SHADOW_UNIFORMS, uSourceCount: lights.count,
+      channel, ...SURFACE_UNIFORMS, ...SHADOW_UNIFORMS, ...occlusion.resolveUniforms, uSourceCount: lights.count,
       uStartWindow: { value: shadows.first.tiles.window }, uEndWindow: { value: shadows.last.tiles.window },
       uStartPages: { value: start }, uEndPages: { value: end },
       uDepth: { value: g.depth }, uWorldFromClip: { value: new THREE.Matrix4() },
@@ -54,6 +61,7 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
     },
     fragmentShader: /* glsl */`
       ${TOON_GLSL}
+      ${OCCLUSION_GLSL}
       uniform highp sampler2D uSurface, uGeometry, uEmission, uReflected, uCore, uLit, uOptical;
       uniform highp sampler2D uDepth, uShadowStart, uShadowEnd;
       uniform highp isampler2D uStartPages, uEndPages;
@@ -104,7 +112,10 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
         vec4 surface = texelFetch(uSurface, pixel, 0), geometry = texelFetch(uGeometry, pixel, 0);
         int key = surfaceKey(surface);
         Daylight terms = Daylight(vec3(0.), vec3(0.), vec3(0.), vec3(0.));
-        if (key != 0 && (key & FLAT) == 0) terms = daylight(readSurface(surface, geometry), materialOf(key));
+        vec3 occlusion = occlusionAt(pixel);
+        Surface receiver = readSurface(surface, geometry);
+        applyOcclusion(receiver, occlusion);
+        if (key != 0 && (key & FLAT) == 0) terms = daylight(receiver, materialOf(key));
         vec3 value = vec3(0.);
         ${views.map((view, i) => `if (channel == ${i}) value = ${channels[view]};`).join('\n')}
         result = linearToOutputTexel(vec4(value, 1.));
@@ -113,10 +124,10 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
   quad.frustumCulled = false;
   return {
     views,
-    shadows,
+    shadows, occlusion,
     shadowSize: THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096),
     halfFloat: query.get('mrt') === 'half',
-    targets: { gBuffer: g.target, lights: lights.target, lighting: lit.target },
+    targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target },
     view: null as BufferView | null,
     render(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
       if (!this.view) return;

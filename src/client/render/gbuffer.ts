@@ -3,20 +3,25 @@ import { MATERIAL_IDS, type MaterialId } from '../../shared/materials';
 
 export const FORWARD_LAYER = 0, SURFACE_LAYER = 1;
 const FLAT = 32, LETTER = 64, OCEAN = 128;
+const ROLES = { letter: LETTER, indicator: LETTER | OCEAN };
+export type SurfaceRole = keyof typeof ROLES;
 // The clear colour encodes sky. Material IDs and presentation flags must never overlap.
 export const materialIndex = (id: MaterialId) => MATERIAL_IDS.indexOf(id) + 1;
 if (MATERIAL_IDS.length >= FLAT) throw new Error('Surface keys have room for 31 materials plus the sky');
-export const surfaceKey = (id: MaterialId, flat: boolean, letter: boolean) =>
-  materialIndex(id) | (flat ? FLAT : 0) | (letter ? LETTER : 0);
+export const surfaceKey = (id: MaterialId, flat: boolean, role?: SurfaceRole) =>
+  materialIndex(id) | (flat ? FLAT : 0) | (role ? ROLES[role] : 0);
 
 export const SURFACE_GLSL = /* glsl */`
   const int MAT_MASK = ${FLAT - 1}, FLAT = ${FLAT}, LETTER = ${LETTER}, OCEAN = ${OCEAN};
+  // Letters, ocean and player indicators are mutually exclusive. Keep the
+  // shading flag independent so an overlay can still use its authored material.
+  const int ROLE_MASK = LETTER | OCEAN;
   const int WATER = ${materialIndex('water')}, LAMP = ${materialIndex('lamp')};
   int surfaceKey(vec4 surface) { return int(round(surface.a * 255.)); }
   struct Surface {
     int key;
     vec3 albedo, normal;
-    float visibility, nightFactor;
+    float ambientVisibility, directVisibility, nightFactor;
   };
 
   // Signed octahedral coordinates keep the front hemisphere centred around zero.
@@ -31,11 +36,11 @@ export const SURFACE_GLSL = /* glsl */`
     return normalize(n);
   }
   vec3 surfaceNormal(int key, vec4 geometry) {
-    return (key & OCEAN) != 0 ? viewMatrix[1].xyz : octDecode(geometry.xy);
+    return (key & ROLE_MASK) == OCEAN ? viewMatrix[1].xyz : octDecode(geometry.xy);
   }
   Surface readSurface(vec4 base, vec4 geometry) {
     int key = surfaceKey(base);
-    return Surface(key, base.rgb, surfaceNormal(key, geometry), geometry.z, geometry.w);
+    return Surface(key, base.rgb, surfaceNormal(key, geometry), 1., geometry.z, geometry.w);
   }
 `;
 

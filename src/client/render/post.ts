@@ -89,7 +89,7 @@ export function createPost(
       const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
       vec3 inkNormal(int key, vec4 geometry) {
         // Letter strokes should not create creases against the horizontal plate underneath.
-        return (key & LETTER) != 0 ? viewMatrix[1].xyz : surfaceNormal(key, geometry);
+        return (key & ROLE_MASK) == LETTER ? viewMatrix[1].xyz : surfaceNormal(key, geometry);
       }
       vec3 glowSource(vec2 uv) {
         vec3 source = texture(uOptical, uv).rgb;
@@ -188,13 +188,13 @@ export function createPost(
           float selfPeak = max(base.r, max(base.g, base.b));
           float edgeMask = (1. - smoothstep(0.65, 1.24, selfPeak)) * (1. - smoothstep(0.04, 0.14, unit));
           if (concaveAmt > 0.0) {
-            float aoStrength = mix(0.38, 0.28, uLamp) * concaveAmt * edgeMask;
-            shaded = mix(base, outlineOf(base), aoStrength);
+            float creaseInk = mix(0.38, 0.28, uLamp) * concaveAmt * edgeMask;
+            shaded = mix(base, outlineOf(base), creaseInk);
           } else if (convexAmt > 0.0) {
             shaded += (base * 0.12 + 0.008) * convexAmt * edgeMask;
           }
         }
-        if ((key & OCEAN) != 0) {
+        if ((key & ROLE_MASK) == OCEAN) {
           if (night > 0. && geometry.w > 0.) shaded += waterLight(z0, n0.yz, geometry.w) * night * (1. - lit.a);
         } else {
           // At night allow ordinary lit windows, as well as HDR signs, to spill onto adjacent pixels.

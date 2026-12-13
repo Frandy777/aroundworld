@@ -63,7 +63,7 @@ interface LabelPlot {
 export function updateLabel({ plate, letters, mortgaged }: LabelPlot, t: Tile) {
   const surface = plateColor(t);
   applyGlbState(plate, { accentColor: surface, mortgaged });
-  applyGlbState(letters, { accentColor: lightInk(surface), isLetter: true, mortgaged });
+  applyGlbState(letters, { accentColor: lightInk(surface), role: 'letter', mortgaged });
 }
 
 export function hydrateLabels(plots: LabelPlot[]) {

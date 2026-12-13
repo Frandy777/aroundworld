@@ -168,7 +168,8 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
         }
         vec3 light = vec3(0.);
         vec3 offset = closestOffset(beam, delta);
-        if (key > 0 && (key & (OCEAN | LETTER | FLAT)) == 0 && length(delta + offset) < lamp.w) {
+        int role = key & ROLE_MASK;
+        if (key > 0 && (key & FLAT) == 0 && role != OCEAN && role != LETTER && length(delta + offset) < lamp.w) {
           light = lampResponse(materialOf(key), surface.albedo, normal, delta + offset, beam, lamp.w);
           if (any(greaterThan(light, vec3(0.)))) {
             light *= visibility(position, lamp.xyz + offset * vec3(uTexel / uUnit, -1. / uSpan));

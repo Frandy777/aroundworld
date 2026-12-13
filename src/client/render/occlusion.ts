@@ -1,0 +1,295 @@
+import * as THREE from 'three';
+import { MAX_PLAYERS } from '../../shared/data';
+import { FULLSCREEN_VERTEX, SURFACE_GLSL, type GBuffer } from './gbuffer';
+import { DENSITY } from './layout';
+import { SURFACE_UNIFORMS } from './toon';
+
+export type Occlusion = ReturnType<typeof createOcclusion>;
+
+// The connection mask must use the same bit order during estimation and resolve.
+const NEIGHBOURS = /* glsl */`
+  const ivec2 NEIGHBOURS[4] = ivec2[4](ivec2(1,0), ivec2(-1,0), ivec2(0,1), ivec2(0,-1));
+`;
+
+// Integer offsets follow the snapped image without jitter or history. Use
+// world distances for the horizon falloff across orthographic zoom levels.
+const HORIZONS = /* glsl */`
+  ${NEIGHBOURS}
+  const float RADIUS = 14. / ${DENSITY}.;
+  const int STEPS[10] = int[10](1, 2, 4, 7, 11, 17, 26, 40, 61, 93);
+  const ivec2 AXES[8] = ivec2[8](
+    ivec2(1,0), ivec2(0,1), ivec2(1,1), ivec2(-1,1),
+    ivec2(2,1), ivec2(-2,1), ivec2(1,2), ivec2(-1,2));
+
+  float sampleHorizon(ivec2 p, vec2 projected, float r, float tangent, float top) {
+    if (outside(p)) return top;
+    float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
+    float d2 = r * r + z * z;
+    float rise = dot(projected, vec2(r, z));
+    if (d2 >= RADIUS * RADIUS || rise <= 0.001) return top;
+    float inv = inversesqrt(d2);
+    float weight = smoothstep(0.012, 0.11, rise * inv) * (1. - smoothstep(0.01, 0.85, d2 / (RADIUS * RADIUS)));
+    float a = mix(tangent, z * inv, weight);
+    return a > top && solid(p) ? a : top;
+  }
+
+  float integrate(vec2 n, vec2 tangent, float top) {
+    if (top <= tangent.y) return 0.;
+    // Integrate (N dot L) * sin(theta) from the visible horizon to the
+    // receiver tangent in this slice. A flat slope has exactly zero area.
+    float radial = sqrt(max(0., 1. - top * top));
+    float angle = acos(clamp(dot(tangent, vec2(radial, top)), -1., 1.));
+    return max(0., n.x * (angle + radial * top) + n.y * top * top);
+  }
+
+  float slice(ivec2 axis, vec3 n) {
+    float stride = length(vec2(axis)) * uUnit;
+    vec2 projected = vec2(dot(n.xy, normalize(vec2(axis))), max(n.z, 0.001));
+    vec2 opposite = projected * vec2(-1., 1.);
+    vec2 tangent = normalize(vec2(projected.y, -projected.x));
+    vec2 top = vec2(tangent.y, -tangent.y);
+    #pragma unroll_loop_start
+    for (int i = 0; i < 10; i++) {
+      if (stride * float(STEPS[i]) < RADIUS) {
+        float r = stride * float(STEPS[i]);
+        ivec2 offset = STEPS[i] * axis;
+        top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x);
+        top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y);
+      }
+    }
+    #pragma unroll_loop_end
+    return integrate(projected, tangent, top.x) + integrate(opposite, vec2(tangent.x, -tangent.y), top.y);
+  }
+
+  float ambientOcclusion(vec3 normal) {
+    // The integer lattice spans 26.565 degrees on the axes and 18.435
+    // on the diagonals. Weight by those arcs to avoid an azimuth bias.
+    float sum = 0.;
+    for (int i = 0; i < 8; i++) {
+      float arc = i < 2 ? 1.18067 : i < 4 ? 0.81933 : 1.;
+      sum += arc * slice(AXES[i], normal);
+    }
+    return min(0.74, 1.12 * sum / 16.);
+  }
+
+  int filterEdges(vec3 n) {
+    // At grazing angles two pixels on the same plane can be far apart in depth.
+    int edges = 0;
+    for (int i = 0; i < 4; i++) {
+      ivec2 offset = NEIGHBOURS[i];
+      ivec2 p = pixel + offset;
+      if (outside(p)) continue;
+      float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
+      vec3 delta = vec3(vec2(offset) * uUnit, z);
+      if (abs(dot(n, delta)) > 0.22 * uUnit || !receiver(p)) continue;
+      vec3 other = octDecode(texelFetch(uGeometry, p, 0).xy);
+      if (dot(n, other) > 0.92 && abs(dot(other, delta)) <= 0.22 * uUnit) edges |= 1 << i;
+    }
+    return edges;
+  }
+`;
+
+const CONTACT = /* glsl */`
+  const float REACH = 6. / ${DENSITY}.;
+  const float CONTACT_STRENGTH = 0.82;
+  float blocker(ivec2 offset, vec3 n, float expected) {
+    ivec2 p = pixel + offset;
+    if (outside(p)) return 0.;
+    float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
+    float gap = z - expected;
+    if (gap <= 0. || gap >= 0.28 || !solid(p)) return 0.;
+    // Reject the receiver's own plane, distant foreground and thickness
+    // beyond the short segment. The shadow maps handle long projections.
+    float rise = dot(n, vec3(vec2(offset) * uUnit, z));
+    float bias = max(0.003, 0.12 * uUnit);
+    return smoothstep(bias, 3. * bias, rise) * smoothstep(bias, 3. * bias, gap) * (1. - smoothstep(0.14, 0.28, gap));
+  }
+  float contactShadow(vec3 normal) {
+    vec3 light = mat3(viewMatrix) * uLightDirection;
+    float ndl = dot(normal, light);
+    float major = max(abs(light.x), abs(light.y));
+    if (ndl <= 0. || major * REACH <= uUnit) return 0.;
+    // Sample both sides of the projected ray instead of rounding a shallow
+    // diagonal onto a different row as the sun moves.
+    bool horizontal = abs(light.x) > abs(light.y);
+    ivec2 across = horizontal ? ivec2(0, 1) : ivec2(1, 0);
+    float blocked = 0.;
+    for (int i = 1; i <= 32; i++) {
+      // Higher resolutions need the same world reach. Only thin the far taps.
+      int stepPixels = i + 2 * max(i - 16, 0);
+      float t = float(stepPixels) * uUnit / major;
+      if (t >= REACH) break;
+      float at = (horizontal ? light.y : light.x) * float(stepPixels) / major;
+      int along = (horizontal ? light.x : light.y) > 0. ? stepPixels : -stepPixels;
+      ivec2 offset = across * int(floor(at)) + across.yx * along;
+      float f = fract(at);
+      float a = blocker(offset, normal, t * light.z);
+      float b = blocker(offset + across, normal, t * light.z);
+      blocked = max(blocked, mix(a, b, f) * (1. - smoothstep(0.06, REACH, t)));
+    }
+    return blocked * CONTACT_STRENGTH * smoothstep(0., 0.2, ndl);
+  }
+`;
+
+// The undersides disappear behind the actors in the gameplay view. Use the
+// actual receiver height and the pose of each base or die to fill this gap.
+const MAX_FOOTPRINTS = MAX_PLAYERS + 2;
+const FOOTPRINT_RADIUS = 1.8;
+const GROUNDING = /* glsl */`
+  struct Footprint {
+    mat4 fromWorld;
+    vec3 origin;
+    float scale;
+    bool die;
+  };
+  uniform Footprint uFootprints[${MAX_FOOTPRINTS}];
+  uniform int uFootprintCount;
+  uniform mat4 uWorldFromClip;
+
+  float grounding(vec3 normal) {
+    if (uFootprintCount == 0 || dot(normal, viewMatrix[1].xyz) < 0.9) return 0.;
+    vec2 uv = gl_FragCoord.xy / vec2(size);
+    vec4 world = uWorldFromClip * vec4(vec3(uv, depth) * 2. - 1., 1.);
+    float amount = 0.;
+    for (int i = 0; i < uFootprintCount; i++) {
+      Footprint f = uFootprints[i];
+      vec3 delta = (f.origin - world.xyz) / f.scale;
+      if (dot(delta, delta) > ${FOOTPRINT_RADIUS ** 2} || delta.y < -0.08) continue;
+      vec3 local = (f.fromWorld * world).xyz;
+      float weight;
+      if (f.die) {
+        // A tumbling cube can touch at a corner long before a whole face lands.
+        float gap = length(max(abs(local) - 0.6, 0.));
+        weight = 1. - smoothstep(0., 0.49, gap);
+      } else {
+        vec2 p = abs(local.xz);
+        float edge = max(max(p.x, p.y), (p.x + p.y) * 0.707107) - 0.56;
+        float lift = smoothstep(0., 0.82, delta.y);
+        weight = (1. - lift) * (1. - smoothstep(0., 0.38 + lift * 0.22, edge));
+      }
+      amount = max(amount, weight * smoothstep(-0.08, 0., delta.y) * smoothstep(0., 0.35, f.scale));
+    }
+    return 0.72 * amount;
+  }
+`;
+
+// R = ambient occlusion, G = direct contact, B = grounding, A = filter connections.
+// The lighting target has the scene depth attached, so reuse these connections
+// instead of sampling that depth while it is bound for writing.
+export const OCCLUSION_GLSL = /* glsl */`
+  ${NEIGHBOURS}
+  uniform highp sampler2D uOcclusion;
+  uniform float uUnit;
+  vec3 occlusionAt(ivec2 pixel) {
+    vec4 raw = texelFetch(uOcclusion, pixel, 0);
+    // A fixed pixel filter exposes bands at high zoom. Walk the connected
+    // surface up to half an art texel, stopping before any depth break.
+    float radius = clamp(0.5 / (${DENSITY}. * uUnit), 1., 4.);
+    float sum = raw.r, weight = 1.;
+    for (int i = 0; i < 4; i++) {
+      vec4 tap = raw;
+      for (int j = 1; j <= 4; j++) {
+        if (float(j) >= radius + 1. || (int(round(tap.a * 255.)) & (1 << i)) == 0) break;
+        tap = texelFetch(uOcclusion, pixel + j * NEIGHBOURS[i], 0);
+        float w = (1. - float(j) / (radius + 1.)) * (1. - smoothstep(0.08, 0.3, abs(tap.r - raw.r)));
+        sum += w * tap.r;
+        weight += w;
+      }
+    }
+    return vec3(sum / weight, raw.gb);
+  }
+  void applyOcclusion(inout Surface s, vec3 occlusion) {
+    // Each pair estimates the same obstruction. Multiplying would darken
+    // the same contact twice wherever both estimates resolve it.
+    s.ambientVisibility = 1. - max(occlusion.r, occlusion.b);
+    s.directVisibility = min(s.directVisibility, 1. - occlusion.g);
+  }
+`;
+
+export function createOcclusion(g: GBuffer, camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>) {
+  const footprints = Array.from({ length: MAX_FOOTPRINTS }, () => ({
+    fromWorld: new THREE.Matrix4(), origin: new THREE.Vector3(), scale: 1, die: false,
+  }));
+  const projected = new THREE.Vector3();
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+  });
+  const uniforms = {
+    uSurface: { value: g.surface }, uGeometry: { value: g.geometry }, uDepth: { value: g.depth },
+    uUnit: unit, uSpan: { value: camera.far - camera.near }, uLightDirection: SURFACE_UNIFORMS.uLightDirection,
+    uFootprints: { value: footprints }, uFootprintCount: { value: 0 }, uWorldFromClip: { value: new THREE.Matrix4() },
+  };
+  function collect(node: THREE.Object3D) {
+    const shape = node.userData.awFootprint;
+    if (!shape || uniforms.uFootprintCount.value >= MAX_FOOTPRINTS) return;
+    const footprint = footprints[uniforms.uFootprintCount.value];
+    footprint.scale = projected.setFromMatrixColumn(node.matrixWorld, 0).length();
+    if (footprint.scale < 0.001) return;
+    footprint.origin.setFromMatrixPosition(node.matrixWorld);
+    projected.copy(footprint.origin).project(camera);
+    const diameter = 2 * FOOTPRINT_RADIUS * footprint.scale / unit.value;
+    if (Math.abs(projected.x) > 1 + diameter / target.width || Math.abs(projected.y) > 1 + diameter / target.height) return;
+    footprint.fromWorld.copy(node.matrixWorld).invert();
+    footprint.die = shape === 'die';
+    uniforms.uFootprintCount.value++;
+  }
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms, glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: FULLSCREEN_VERTEX,
+    fragmentShader: /* glsl */`
+      ${SURFACE_GLSL}
+      uniform highp sampler2D uDepth, uGeometry, uSurface;
+      uniform float uSpan, uUnit;
+      uniform vec3 uLightDirection;
+      out vec4 result;
+      ivec2 pixel, size;
+      float depth;
+      bool outside(ivec2 p) { return any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)); }
+      bool solid(ivec2 p) {
+        int key = surfaceKey(texelFetch(uSurface, p, 0));
+        return key != 0 && (key & ROLE_MASK) == 0;
+      }
+      bool receiver(ivec2 p) {
+        int key = surfaceKey(texelFetch(uSurface, p, 0));
+        return key != 0 && (key & (ROLE_MASK | FLAT)) == 0;
+      }
+      ${HORIZONS}
+      ${CONTACT}
+      ${GROUNDING}
+      void main() {
+        pixel = ivec2(gl_FragCoord.xy);
+        size = textureSize(uDepth, 0);
+        result = vec4(0.);
+        if (!receiver(pixel)) return;
+        vec4 geometry = texelFetch(uGeometry, pixel, 0);
+        vec3 n = octDecode(geometry.xy);
+        depth = texelFetch(uDepth, pixel, 0).r;
+        result.b = grounding(n);
+        // Fade subpixel detail before it collapses to a one-pixel outline.
+        float detail = 1. - smoothstep(1., 3., uUnit * ${DENSITY}.);
+        if (detail <= 0.) return;
+        result.a = float(filterEdges(n)) / 255.;
+        result.r = detail * ambientOcclusion(n);
+        // The short ray cannot lower visibility further in a deeper mapped shadow.
+        if (geometry.z > 1. - detail * CONTACT_STRENGTH) result.g = detail * contactShadow(n);
+      }
+    `,
+  }));
+  quad.frustumCulled = false;
+  return {
+    target, enabled: true,
+    resolveUniforms: { uOcclusion: { value: target.texture }, uUnit: unit },
+    render(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+      renderer.setRenderTarget(target);
+      if (import.meta.env?.DEV && !this.enabled) return renderer.clearColor();
+      uniforms.uFootprintCount.value = 0;
+      scene.traverseVisible(collect);
+      uniforms.uWorldFromClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+      renderer.render(quad, camera);
+    },
+    dispose() {
+      quad.geometry.dispose();
+      quad.material.dispose();
+      target.dispose();
+    },
+  };
+}

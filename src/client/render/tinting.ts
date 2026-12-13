@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { TintTone } from '../../shared/materials';
+import type { SurfaceRole } from './gbuffer';
 import { SurfaceMaterial } from './materials';
 
 export const VACANT_PAD_COLOR = 0xb9b2a0;
@@ -10,7 +11,7 @@ export interface SurfaceTintState {
   ownerColor?: number | null;
   playerColor?: number;
   accentColor?: number;
-  isLetter?: boolean;
+  role?: SurfaceRole;
   mortgaged?: boolean;
   selected?: boolean;
 }
@@ -152,14 +153,14 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
     for (const raw of list) {
       if (!(raw instanceof SurfaceMaterial)) continue;
       const meta = raw.meta;
-      const tinted = raw.dynamic || state.playerColor !== undefined || state.isLetter;
+      const tinted = raw.dynamic || state.playerColor !== undefined || state.role !== undefined;
       if (!tinted && state.mortgaged === undefined && state.selected === undefined) continue;
 
       // Lazy clone-on-write guarantees static GLB materials are never cross-contaminated across tiles.
       if (!raw.owned && !state.mortgaged && !state.selected && !tinted) continue;
       const mat = raw.owned ? raw : ensureOwned(obj, raw);
 
-      mat.resetTint(ownerLit, !!state.isLetter);
+      mat.resetTint(ownerLit, state.role);
       // Faces use plain materials and need the same night fill as player-coloured outfits.
       if (state.playerColor !== undefined && !meta.emission) mat.backlit = meta.backlit ?? 0.22;
 

@@ -107,7 +107,7 @@ export const TOON_GLSL = /* glsl */`
     vec3 base = (1. - 0.5 * up * up) * bandColor(m, bands.y);
     vec3 ambient = albedo * m.ambient * (hemi + base * horizon);
     vec3 diffuse = albedo * max(bandColor(m, bands.x) - base, vec3(0.)) * smoothstep(0., 0.18, ndl);
-    if ((s.key & OCEAN) != 0) {
+    if ((s.key & ROLE_MASK) == OCEAN) {
       // At grazing angles sky dominates the open sea. Model water keeps its authored response.
       float incidence = smoothstep(0., 0.79, ndl);
       ambient += (1. - incidence) * 0.5 * albedo * uHemiSky;
@@ -115,8 +115,8 @@ export const TOON_GLSL = /* glsl */`
       m.fresnelIntensity = 0.14;
       m.specIntensity = 0.22;
     }
-    vec3 direct = s.visibility * uDirect * INV_PI;
-    Daylight terms = Daylight(ambient * INV_PI, diffuse * direct, specular(m, albedo, normal, light, ndl) * direct, vec3(0.));
+    vec3 direct = s.directVisibility * uDirect * INV_PI;
+    Daylight terms = Daylight(ambient * (s.ambientVisibility * INV_PI), diffuse * direct, specular(m, albedo, normal, light, ndl) * direct, vec3(0.));
     if (m.fresnelIntensity > 0.001) {
       float raw = pow(1. - clamp(normal.z, 0., 1.), m.fresnelPower);
       float stepped = floor(raw * 3. + 0.25) / 3.;

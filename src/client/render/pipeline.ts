@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createGBuffer, FORWARD_LAYER, SURFACE_LAYER } from './gbuffer';
 import { createLighting } from './lighting';
 import { createNightLights } from './night-lights';
+import { createOcclusion } from './occlusion';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
 import { createShadows } from './shadows';
@@ -11,10 +12,11 @@ import { SURFACE_UNIFORMS } from './toon';
 export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
   const g = createGBuffer(), shadows = createShadows(orbitTarget);
+  const occlusion = createOcclusion(g, camera, unit);
   const lights = createNightLights(g, camera, unit, texel);
-  const lighting = createLighting(g, lights);
+  const lighting = createLighting(g, lights, occlusion);
   const post = createPost(g, lights, lighting, camera, texel, unit, depthLim);
-  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows) : null;
+  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion) : null;
   const targets = [g.target, lights.target, lighting.target];
 
   const radiance = [g.emission, lights.core, lighting.optical];
@@ -63,6 +65,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     },
     resize(w: number, h: number) {
       for (const target of targets) target.setSize(w, h);
+      occlusion.target.setSize(w, h);
       post.resize(w, h);
       texel.set(1 / w, 1 / h);
     },
@@ -83,6 +86,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
 
         // Sample the shared depth only while it is detached from the current framebuffer.
         camera.layers.set(FORWARD_LAYER);
+        occlusion.render(renderer, scene);
         lights.render(renderer, scene);
 
         // Resolve every pixel without disturbing depth. Forward geometry then depth-tests
@@ -106,6 +110,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
       post.dispose();
       lighting.dispose();
       lights.dispose();
+      occlusion.dispose();
       g.target.dispose();
       shadows.release();
       SURFACE_UNIFORMS.uMaterials.value.dispose();

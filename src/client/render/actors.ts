@@ -40,17 +40,17 @@ const spot = (tok: Token, i: number) => {
 };
 const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); };
 
-function buildIndicator(root: THREE.Group, url: string) {
+function buildIndicator(root: THREE.Group, url: string, accentColor?: number) {
   freeBaked(root);
   root.clear();
   const asset = getGlb(url);
   if (!asset) return;
-  root.add(instantiateGlb(asset));
+  root.add(instantiateGlb(asset, { state: { role: 'indicator', accentColor } }));
   root.traverse((o) => { o.castShadow = o.receiveShadow = false; });
 }
 
 const pin = (t: Token) => {
-  applyGlbState(t.marker, { playerColor: t.active ? 0xffe066 : t.color });
+  applyGlbState(t.marker, { role: 'indicator', playerColor: t.active ? 0xffe066 : t.color });
   t.marker.scale.setScalar(t.active ? 0.85 : 0.55);
 };
 
@@ -64,7 +64,10 @@ function buildTokenVisual(tok: Token) {
   if (!asset) return;
   const inst = instantiateGlb(asset, { state: { playerColor: tok.color } });
   tok.base = inst.getObjectByName('base') ?? null;
-  if (tok.base) tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+  if (tok.base) {
+    tok.base.userData.awFootprint = 'base';
+    tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+  }
   tok.visual.add(inst);
 }
 
@@ -79,6 +82,7 @@ function buildDice() {
   for (const d of dice) {
     freeBaked(d);
     d.clear();
+    d.userData.awFootprint = asset ? 'die' : null;
     if (!asset) continue;
     d.add(instantiateGlb(asset));
     bake(d);
@@ -87,8 +91,7 @@ function buildDice() {
 
 export function hydrateActors() {
   buildIndicator(hoverCursor, CURSOR_GLB);
-  buildIndicator(selCursor, CURSOR_GLB);
-  applyGlbState(selCursor, { accentColor: 0xffe066 });
+  buildIndicator(selCursor, CURSOR_GLB, 0xffe066);
   for (const tok of tokens) if (tok) buildTokenVisual(tok);
   buildDice();
 }
