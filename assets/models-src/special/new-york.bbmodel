@@ -6817,12 +6817,13 @@
 				},
 				"south": {
 					"uv": [
-						22.5,
-						114.5,
-						22.5,
-						114.5
+						0,
+						0,
+						13,
+						7
 					],
-					"texture": 0
+					"texture": 5,
+					"aw_material": "glass"
 				},
 				"north": {
 					"uv": [
@@ -40305,7 +40306,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f1": {
 					"vertices": [
@@ -40327,7 +40328,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f2": {
 					"vertices": [
@@ -40349,7 +40350,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f3": {
 					"vertices": [
@@ -40371,7 +40372,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f4": {
 					"vertices": [
@@ -40393,7 +40394,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f5": {
 					"vertices": [
@@ -40415,7 +40416,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f6": {
 					"vertices": [
@@ -40437,7 +40438,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f7": {
 					"vertices": [
@@ -40459,7 +40460,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f8": {
 					"vertices": [
@@ -40481,7 +40482,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f9": {
 					"vertices": [
@@ -40503,7 +40504,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fa": {
 					"vertices": [
@@ -40525,7 +40526,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fb": {
 					"vertices": [
@@ -40547,7 +40548,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fc": {
 					"vertices": [
@@ -40569,7 +40570,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fd": {
 					"vertices": [
@@ -40591,7 +40592,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fe": {
 					"vertices": [
@@ -40613,7 +40614,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"ff": {
 					"vertices": [
@@ -40635,7 +40636,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fg": {
 					"vertices": [
@@ -40657,7 +40658,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fh": {
 					"vertices": [
@@ -40679,7 +40680,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fi": {
 					"vertices": [
@@ -40701,7 +40702,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fj": {
 					"vertices": [
@@ -40723,7 +40724,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fk": {
 					"vertices": [
@@ -40745,7 +40746,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fl": {
 					"vertices": [
@@ -40767,7 +40768,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fm": {
 					"vertices": [
@@ -40789,7 +40790,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fn": {
 					"vertices": [
@@ -40811,7 +40812,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fo": {
 					"vertices": [
@@ -40833,7 +40834,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fp": {
 					"vertices": [
@@ -40855,7 +40856,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fq": {
 					"vertices": [
@@ -40877,7 +40878,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fr": {
 					"vertices": [
@@ -40899,7 +40900,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fs": {
 					"vertices": [
@@ -40921,7 +40922,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"ft": {
 					"vertices": [
@@ -40943,7 +40944,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fu": {
 					"vertices": [
@@ -40965,7 +40966,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fv": {
 					"vertices": [
@@ -40987,7 +40988,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fw": {
 					"vertices": [
@@ -41009,7 +41010,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fx": {
 					"vertices": [
@@ -41031,7 +41032,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fy": {
 					"vertices": [
@@ -41053,7 +41054,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"fz": {
 					"vertices": [
@@ -41075,7 +41076,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f10": {
 					"vertices": [
@@ -41097,7 +41098,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f11": {
 					"vertices": [
@@ -41119,7 +41120,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f12": {
 					"vertices": [
@@ -41141,7 +41142,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				},
 				"f13": {
 					"vertices": [
@@ -41163,7 +41164,7 @@
 							0.5
 						]
 					},
-					"texture": 12
+					"texture": 11
 				}
 			},
 			"aw_material": "steel"
@@ -41435,6 +41436,12 @@
 		},
 		{
 			"name": "Liberty Island and pedestal",
+			"aw_lights": [
+				{"position": [-5, 13, 20], "color": "#ffbd70", "radius": 29, "strength": 2.65, "direction": [4, 10, -9], "angle": 66, "gate": "owner"},
+				{"position": [14, 12, 9], "color": "#ffd392", "radius": 30, "strength": 2.05, "direction": [-8, 9, -3], "angle": 69, "gate": "owner"},
+				{"position": [-10, 13, -6.5], "color": "#ffd397", "radius": 29, "strength": 2.1, "direction": [7, 10, 8.5], "angle": 76, "gate": "owner"},
+				{"position": [0, 23.7, 14.5], "color": "#ffc66b", "radius": 12, "strength": 1.25, "gate": "owner"}
+			],
 			"origin": [
 				0,
 				0,
@@ -41451,7 +41458,12 @@
 		{
 			"name": "Statue of Liberty",
 			"aw_lights": [
-				{"position": [-4.1, 76.6, 5.1], "color": "#ffb13a", "radius": 14, "strength": 0.91}
+				{"position": [-3, 75.7, 8.9], "color": "#ffba42", "radius": 13, "strength": 7},
+				{"position": [11, 33, 20], "color": "#f8fff5", "radius": 37, "strength": 7.15, "direction": [-12, 18, -14], "angle": 56, "gate": "owner"},
+				{"position": [-14, 39, 11], "color": "#ffeabc", "radius": 33, "strength": 5.65, "direction": [13, 14, -5], "angle": 55, "gate": "owner"},
+				{"position": [5, 34, -8], "color": "#ddefff", "radius": 36, "strength": 5.6, "direction": [-5, 14, 13], "angle": 55, "gate": "owner"},
+				{"position": [-6.2, 57.3, 17], "color": "#fff8df", "radius": 25, "strength": 4.8, "direction": [5.2, 2.7, -12], "angle": 51, "gate": "owner"},
+				{"position": [7.8, 59, 6.5], "color": "#dafff8", "radius": 18, "strength": 2.2, "direction": [-7.8, 3, -1.5], "angle": 52, "gate": "owner"}
 			],
 			"origin": [
 				0,
@@ -42048,7 +42060,7 @@
 			"source": "data:image/png;base64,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"
 		},
 		{
-			"name": "new_york_0p333_night.png",
+			"name": "new_york_liberty_recess.png",
 			"id": "4",
 			"uuid": "44a180b9-2722-5179-8f35-9d3c0d7ceca8",
 			"width": 2,
@@ -42062,33 +42074,36 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR42mPULUv6z8DAwMDEAAUAHkMCCCzVin4AAAAASUVORK5CYII=",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.333,
-					"gate": "owner"
-				},
-				"emissive_texture": "new_york_0p333_night_emissive"
+				"id": "copper"
 			}
 		},
 		{
-			"name": "new_york_0p333_night_emissive.png",
+			"name": "new_york_pedestal_gallery.png",
 			"id": "5",
 			"uuid": "46605255-2f93-5bbc-9a20-bc3ae280e034",
-			"width": 2,
-			"height": 2,
-			"uv_width": 2,
-			"uv_height": 2,
+			"width": 16,
+			"height": 8,
+			"uv_width": 16,
+			"uv_height": 8,
 			"mode": "bitmap",
 			"render_mode": "default",
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mOM+n/pPwMDAwMTAxQAADBgAy7ucHNkAAAAAElFTkSuQmCC",
-			"emissive_strength": 0.333
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFklEQVQokWOwt9T7TwlmGDXg/zAIAwBLQ9KBMK53ggAAAABJRU5ErkJggg==",
+			"emissive_strength": 0.333,
+			"aw_material": {
+				"id": "glass",
+				"emission": {
+					"mode": "night",
+					"strength": 0.54,
+					"gate": "owner"
+				},
+				"emissive_texture": "new_york_pedestal_gallery_emissive"
+			}
 		},
 		{
-			"name": "new_york_0p451_night.png",
+			"name": "new_york_liberty_patina.png",
 			"id": "6",
 			"uuid": "e2a4945d-7fff-5aae-84c0-15d5f63dc004",
 			"width": 2,
@@ -42102,33 +42117,27 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR42mN0nNf8n4GBgYGJAQoAJAYCZT7DkgEAAAAASUVORK5CYII=",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.451,
-					"gate": "owner"
-				},
-				"emissive_texture": "new_york_0p451_night_emissive"
+				"id": "copper"
 			}
 		},
 		{
-			"name": "new_york_0p451_night_emissive.png",
+			"name": "new_york_pedestal_gallery_emissive.png",
 			"id": "7",
 			"uuid": "bc33a062-231c-5a81-b1f3-e9e723aefc10",
-			"width": 2,
-			"height": 2,
-			"uv_width": 2,
-			"uv_height": 2,
+			"width": 16,
+			"height": 8,
+			"uv_width": 16,
+			"uv_height": 8,
 			"mode": "bitmap",
 			"render_mode": "default",
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mNM+X/5PwMDAwMTAxQAADEZAzmNIZAzAAAAAElFTkSuQmCC",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAZ0lEQVQokWNgYGD4TyFmADPCbBXhuD7aEI7TPNXhGK8BPalmcHxhagAcLyt3gGO8Biwtc4DjL+vj4fhIjw8c4zVgbqEtHL9YFgXHu1o94BivAVOzLeH4zrxQON5Q5wLHeA2gOBbIxQD3Ib5y9j+RxAAAAABJRU5ErkJggg==",
 			"emissive_strength": 0.451
 		},
 		{
-			"name": "new_york_0p569_night.png",
+			"name": "new_york_liberty_robe.png",
 			"id": "8",
 			"uuid": "8e3716e0-a84c-5294-b065-7d061a7b2607",
 			"width": 2,
@@ -42142,19 +42151,13 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mOMObbsPwMDAwMTAxQAACpeAssedXVwAAAAAElFTkSuQmCC",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.569,
-					"gate": "owner"
-				},
-				"emissive_texture": "new_york_0p569_night_emissive"
+				"id": "copper"
 			}
 		},
 		{
-			"name": "new_york_0p569_night_emissive.png",
+			"name": "new_york_0p796_night_emissive.png",
 			"id": "9",
-			"uuid": "a1c52927-a107-56e9-85bd-a7e1a997f381",
+			"uuid": "ba285a9e-8222-590a-ab02-46f47bf06461",
 			"width": 2,
 			"height": 2,
 			"uv_width": 2,
@@ -42164,11 +42167,11 @@
 			"render_sides": "auto",
 			"wrap_mode": "clamp",
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mMs+n/1PwMDAwMTAxQAADIlA0kTRGglAAAAAElFTkSuQmCC",
-			"emissive_strength": 0.569
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQI12PYefLafxBmgDEAdpANXau58LUAAAAASUVORK5CYII=",
+			"emissive_strength": 0.796
 		},
 		{
-			"name": "new_york_0p655_night.png",
+			"name": "new_york_liberty_highlight.png",
 			"id": "10",
 			"uuid": "78522bd2-c771-52a8-9800-aa8a66e1ea41",
 			"width": 2,
@@ -42182,34 +42185,12 @@
 			"saved": false,
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mPsf3LmPwMDAwMTAxQAADHbA0Iv6EZzAAAAAElFTkSuQmCC",
 			"aw_material": {
-				"id": "glass",
-				"emission": {
-					"mode": "night",
-					"strength": 0.655,
-					"gate": "owner"
-				},
-				"emissive_texture": "new_york_0p655_night_emissive"
+				"id": "copper"
 			}
 		},
 		{
-			"name": "new_york_0p655_night_emissive.png",
-			"id": "11",
-			"uuid": "0b2b40e6-8af3-5d77-a624-fd53f53a47fc",
-			"width": 2,
-			"height": 2,
-			"uv_width": 2,
-			"uv_height": 2,
-			"mode": "bitmap",
-			"render_mode": "default",
-			"render_sides": "auto",
-			"wrap_mode": "clamp",
-			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mOc///JfwYGBgYmBigAADYDA4XedVB0AAAAAElFTkSuQmCC",
-			"emissive_strength": 0.655
-		},
-		{
 			"name": "new_york_0p796_night.png",
-			"id": "12",
+			"id": "11",
 			"uuid": "f54085ea-1caf-5eb1-8b50-3028857febd5",
 			"width": 2,
 			"height": 2,
@@ -42230,22 +42211,6 @@
 				},
 				"emissive_texture": "new_york_0p796_night_emissive"
 			}
-		},
-		{
-			"name": "new_york_0p796_night_emissive.png",
-			"id": "13",
-			"uuid": "ba285a9e-8222-590a-ab02-46f47bf06461",
-			"width": 2,
-			"height": 2,
-			"uv_width": 2,
-			"uv_height": 2,
-			"mode": "bitmap",
-			"render_mode": "default",
-			"render_sides": "auto",
-			"wrap_mode": "clamp",
-			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQI12PYefLafxBmgDEAdpANXau58LUAAAAASUVORK5CYII=",
-			"emissive_strength": 0.796
 		}
 	]
 }

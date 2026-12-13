@@ -121,7 +121,8 @@ export function resolvePlayerColor(
 
 export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState) {
   const cloned = new Map<THREE.Material, THREE.MeshToonMaterial>();
-  const ownerLit = state.ownerColor != null && !state.mortgaged;
+  const { ownerColor } = state;
+  const ownerLit = ownerColor != null && !state.mortgaged;
 
   const ensureOwned = (mesh: THREE.Mesh, mat: THREE.Material): THREE.MeshToonMaterial | null => {
     if (!(mat instanceof THREE.MeshToonMaterial)) return null;
@@ -142,7 +143,13 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
   };
 
   root.traverse((obj) => {
-    if (obj.userData.awLight?.gate === 'owner') obj.visible = ownerLit;
+    const light = obj.userData.awLight;
+    if (light?.gate === 'owner') {
+      obj.visible = ownerLit;
+      if (ownerLit && light.ownerStrength !== undefined) {
+        tmpColor.setHex(ownerColor).multiplyScalar(light.ownerStrength).toArray(light.rgb);
+      }
+    }
     if (!(obj instanceof THREE.Mesh)) return;
     const list = Array.isArray(obj.material) ? [...obj.material] : [obj.material];
     for (const raw of list) {

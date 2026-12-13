@@ -6366,6 +6366,12 @@
     },
     {
       "name": "Clay roof and clock lantern",
+      "aw_lights": [
+        {"position": [-2, 33, 9], "color": "#ffcf99", "radius": 16, "strength": 1.37, "direction": [2, 3.2, -12], "angle": 72},
+        {"position": [12, 33, -1], "color": "#ffcf99", "radius": 16, "strength": 0.83, "direction": [-12, 3.2, -2], "angle": 72},
+        {"position": [2, 33, -15], "color": "#ffcf99", "radius": 16, "strength": 1.22, "direction": [-2, 3.2, 12], "angle": 72},
+        {"position": [-12, 33, -5], "color": "#ffcf99", "radius": 16, "strength": 0.79, "direction": [12, 3.2, 2], "angle": 72}
+      ],
       "uuid": "5b18e790-2761-531f-abfe-24676827834a",
       "origin": [
         0,

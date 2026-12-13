@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Covers all fixtures even with a full board of four-lamp cottages and all landmarks upgraded.
-const MAX_LIGHTS = 512;
+const MAX_LIGHTS = 576;
 
 export function createNightLights(
   hdr: THREE.WebGLRenderTarget, normals: THREE.Texture, camera: THREE.OrthographicCamera,
