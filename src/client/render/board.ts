@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UnlitMaterial } from './unlit';
 import { scene, camera, controls, dirtyShadow, pxUnit, DENSITY, artH } from './scene';
 import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
@@ -38,7 +39,6 @@ export function createBoard() {
 
     const plate = new THREE.Group(), letters = new THREE.Group();
     plate.position.set(PLATE.x, TOP, PLATE.z);
-    letters.userData.noNormal = true;
 
     const pad = t.type === 'public' ? null : new THREE.Group();
     if (pad) {
@@ -147,12 +147,17 @@ export function createBoard() {
     dirtyShadow();
   });
 
-  let bounds: THREE.Object3D | null = null;
+  let bounds: THREE.LineSegments<THREE.EdgesGeometry, UnlitMaterial> | null = null;
   const isolate = (i: number | null) => {
     tiles.forEach((o, k) => (o.g.visible = i === null || k === i));
-    if (i === null) { bounds?.removeFromParent(); bounds = null; }
+    if (i === null) {
+      bounds?.removeFromParent();
+      bounds?.geometry.dispose();
+      bounds?.material.dispose();
+      bounds = null;
+    }
     else {
-      bounds ??= new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PAD.w, 0.02, PAD.d)), new THREE.LineBasicMaterial({ color: 0xff3b3b }));
+      bounds ??= new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PAD.w, 0.02, PAD.d)), new UnlitMaterial(0xff3b3b));
       bounds.position.set(PAD.x, TOP + PAD.h + 0.02, PAD.z);
       tiles[i].g.add(bounds);
     }

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { FORWARD_LAYER } from './gbuffer';
+import { UnlitMaterial } from './unlit';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { sky } from './sky';
@@ -63,7 +65,7 @@ let age = 99, wait = 5;
 
 const [vx, vz] = ISLETS[4];
 const GREY = [0xa9a6bd, 0x948fab, 0xb8b6ca, 0x827e99, 0xa9a6bd, 0x9d9ab2].map((c) => new THREE.Color(c)), HOT = new THREE.Color(0xff8a3a);
-const smoke = GREY.map(() => ({ g: new THREE.Group(), material: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }) }));
+const smoke = GREY.map(() => ({ g: new THREE.Group(), material: new UnlitMaterial() }));
 
 function fillMoving(g: THREE.Group, url: string, accent?: number) {
   freeBaked(g);
@@ -96,7 +98,12 @@ export function hydrateScenery() {
     g.clear();
     if (!puff) continue;
     g.add(instantiateGlb(puff));
-    g.traverse((o) => { if (o instanceof THREE.Mesh) o.material = material; });
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.material = material;
+      o.layers.set(FORWARD_LAYER);
+      o.castShadow = o.receiveShadow = false;
+    });
   }
 }
 

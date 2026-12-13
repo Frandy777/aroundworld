@@ -63,7 +63,7 @@ interface LabelPlot {
 export function updateLabel({ plate, letters, mortgaged }: LabelPlot, t: Tile) {
   const surface = plateColor(t);
   applyGlbState(plate, { accentColor: surface, mortgaged });
-  applyGlbState(letters, { accentColor: lightInk(surface), mortgaged });
+  applyGlbState(letters, { accentColor: lightInk(surface), isLetter: true, mortgaged });
 }
 
 export function hydrateLabels(plots: LabelPlot[]) {
@@ -89,6 +89,7 @@ export function hydrateLabels(plots: LabelPlot[]) {
     const t = TILES[i], { plate, letters } = plot;
     const asset = getGlb(t.type === 'special-city' ? SPECIAL : STANDARD);
     if (!asset) return;
+    freeBaked(plate);
     plate.clear().add(instantiateGlb(asset));
     freeBaked(letters);
     letters.clear();

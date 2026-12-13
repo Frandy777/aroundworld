@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UnlitMaterial } from './unlit';
 import { playStrikeImpact, startStrikeFlight } from '../audio';
 import { exhaust } from './exhaust';
 import { flight } from './flight';
@@ -24,8 +25,8 @@ export async function strike(from: number, to: number, start = launchPoint(from)
   const flame = exhaust(rocket, MISSILE_LENGTH);
   const effects = new THREE.Group(), owned: THREE.Material[] = [];
   const material = (color: number, additive = false) => {
-    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false,
-      side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const m = new UnlitMaterial(color, THREE.DoubleSide, additive);
+    m.opacity = 0;
     owned.push(m); return m;
   };
   const puffs = (count: number, color: number) => Array.from({ length: count }, (_, i) => {

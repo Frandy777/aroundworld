@@ -41,6 +41,7 @@ const spot = (tok: Token, i: number) => {
 const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); dirtyShadow(); };
 
 function buildIndicator(root: THREE.Group, url: string) {
+  freeBaked(root);
   root.clear();
   const asset = getGlb(url);
   if (!asset) return;
@@ -56,6 +57,7 @@ const pin = (t: Token) => {
 function buildTokenVisual(tok: Token) {
   buildIndicator(tok.marker, MARKER_GLB);
   pin(tok);
+  freeBaked(tok.visual);
   tok.visual.clear();
   tok.base = null;
   const asset = getGlb(TOKEN_GLBS[tok.idx % TOKEN_GLBS.length]);
@@ -137,9 +139,13 @@ export async function jump(tok: Token, to: number) {
 }
 
 export const placeAt = place;
-export const clearTokens = () => { tokens.forEach((t) => t && scene.remove(t.g)); tokens.length = 0; };
+function detachToken(tok: Token) {
+  freeBaked(tok.g);
+  scene.remove(tok.g);
+}
+export const clearTokens = () => { tokens.forEach((t) => t && detachToken(t)); tokens.length = 0; };
 export const setActive = (idx: number) => tokens.forEach((t) => { t.active = t.idx === idx; pin(t); });
-export const removeToken = async (tok: Token) => { tok.busy = true; await scaleToken(tok, 0.4, false); scene.remove(tok.g); };
+export const removeToken = async (tok: Token) => { tok.busy = true; await scaleToken(tok, 0.4, false); detachToken(tok); };
 
 const UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0] };
 export const initActors = () => {

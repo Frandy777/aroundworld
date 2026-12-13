@@ -239,7 +239,7 @@ export const lum = (c: number) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) 
 export const inkOn = (color: number) => lum(color) > 0.5 ? '#1a1c2c' : '#fff';
 export const shade = (c: number, k: number, t = 0) => hex([16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k + t)) << s), 0));
 
-// Selective outline: the fill's own hue, darker and nudged toward cool, so no outline is a shared near-black. OUTLINE_GLSL mirrors outline() for the depth-edge pass in scene.ts.
+// Selective outline: the fill's own hue, darker and nudged toward cool, so no outline is a shared near-black. OUTLINE_GLSL mirrors outline() for the depth-edge pass in post.ts.
 const SELOUT = { valueScale: 0.38, saturationScale: 1.5, saturationFloor: 0.5, valueFloor: 0.17, coolPull: 0.1, coolHueDegrees: 235 };
 export const outline = (color: string) => {
   const { valueScale, saturationScale, saturationFloor, valueFloor, coolPull, coolHueDegrees } = SELOUT;

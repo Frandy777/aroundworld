@@ -1,14 +1,16 @@
 import * as THREE from 'three';
+import { WRITE_LIGHT_GLSL } from './gbuffer';
 
 const PLUME = new THREE.PlaneGeometry(0.8, 1).translate(0, -0.5, 0);
 
 export function exhaust(parent: THREE.Group, nozzle: number) {
   const material = new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, power: { value: 0 }, plumeLength: { value: 1 } },
+    glslVersion: THREE.GLSL3, premultipliedAlpha: true,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `
       uniform float plumeLength;
-      varying vec2 vUv;
+      out vec2 vUv;
       void main() {
         vUv = uv;
         vec3 axis = normalize(mat3(modelViewMatrix) * vec3(0., 1., 0.));
@@ -20,8 +22,9 @@ export function exhaust(parent: THREE.Group, nozzle: number) {
       }
     `,
     fragmentShader: `
+      ${WRITE_LIGHT_GLSL}
       uniform float time, power;
-      varying vec2 vUv;
+      in vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -39,9 +42,8 @@ export function exhaust(parent: THREE.Group, nozzle: number) {
         float diamonds = pow(.5 + .5 * cos(t * 48. - time * 9.), 5.) * core;
         vec3 color = mix(vec3(.18, .5, 1.), vec3(1., .72, .28), smoothstep(.08, .6, t));
         color = mix(color, vec3(1., .98, .87), clamp(core + diamonds * .5, 0., 1.));
-        gl_FragColor = vec4(color * 1.15, envelope * (.65 + flow * .35) * power);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
+        vec3 emission = color * 1.15 * envelope * (.65 + flow * .35) * power;
+        writeLight(emission, emission, 0.);
       }
     `,
   });

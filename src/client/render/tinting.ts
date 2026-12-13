@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TintTone } from '../../shared/materials';
-import { cloneSurfaceMaterial, surfaceOf } from './materials';
+import { SurfaceMaterial } from './materials';
 
 export const VACANT_PAD_COLOR = 0xb9b2a0;
 export const UNOWNED_INK_COLOR = 0x23263a;
@@ -10,6 +10,7 @@ export interface SurfaceTintState {
   ownerColor?: number | null;
   playerColor?: number;
   accentColor?: number;
+  isLetter?: boolean;
   mortgaged?: boolean;
   selected?: boolean;
 }
@@ -120,18 +121,14 @@ export function resolvePlayerColor(
 }
 
 export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState) {
-  const cloned = new Map<THREE.Material, THREE.MeshToonMaterial>();
+  const cloned = new Map<THREE.Material, SurfaceMaterial>();
   const { ownerColor } = state;
   const ownerLit = ownerColor != null && !state.mortgaged;
 
-  const ensureOwned = (mesh: THREE.Mesh, mat: THREE.Material): THREE.MeshToonMaterial | null => {
-    if (!(mat instanceof THREE.MeshToonMaterial)) return null;
-    const rec = surfaceOf(mat);
-    if (!rec) return null;
-    if (rec.owned) return mat;
+  const ensureOwned = (mesh: THREE.Mesh, mat: SurfaceMaterial) => {
     let copy = cloned.get(mat);
     if (!copy) {
-      copy = cloneSurfaceMaterial(mat);
+      copy = mat.clone();
       cloned.set(mat, copy);
     }
     if (Array.isArray(mesh.material)) {
@@ -153,40 +150,26 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
     if (!(obj instanceof THREE.Mesh)) return;
     const list = Array.isArray(obj.material) ? [...obj.material] : [obj.material];
     for (const raw of list) {
-      const rec0 = surfaceOf(raw);
-      if (!rec0) continue;
-      const meta = rec0.meta;
-      const tinted = rec0.dynamic || state.playerColor !== undefined;
+      if (!(raw instanceof SurfaceMaterial)) continue;
+      const meta = raw.meta;
+      const tinted = raw.dynamic || state.playerColor !== undefined || state.isLetter;
       if (!tinted && state.mortgaged === undefined && state.selected === undefined) continue;
 
       // Lazy clone-on-write guarantees static GLB materials are never cross-contaminated across tiles.
-      const mat = rec0.owned
-        ? (raw as THREE.MeshToonMaterial)
-        : (state.mortgaged || state.selected || tinted ? ensureOwned(obj, raw) : null);
-      if (!mat) continue;
-      const rec = surfaceOf(mat)!;
+      if (!raw.owned && !state.mortgaged && !state.selected && !tinted) continue;
+      const mat = raw.owned ? raw : ensureOwned(obj, raw);
 
-      if (meta.emission?.gate === 'owner') rec.uniforms.uSwitch.value = ownerLit ? 1 : 0;
-
-      // Reset from immutable baseColor/baseEmissive before applying semantic tinting (idempotent!).
-      mat.color.copy(rec.baseColor);
-      mat.emissive.copy(rec.baseEmissive);
+      mat.resetTint(ownerLit, !!state.isLetter);
       // Faces use plain materials and need the same night fill as player-coloured outfits.
-      if (state.playerColor !== undefined && !meta.emission) rec.uniforms.uBacklit.value = meta.backlit ?? 0.22;
+      if (state.playerColor !== undefined && !meta.emission) mat.backlit = meta.backlit ?? 0.22;
 
       if (meta.tint?.channel === 'owner') {
         if (state.ownerColor !== undefined) {
-          if (!meta.emission && meta.backlit === undefined) rec.uniforms.uBacklit.value = ownerLit ? 0.11 : 0;
+          if (!meta.emission && meta.backlit === undefined) mat.backlit = ownerLit ? 0.11 : 0;
           const tint = resolveOwnerColor(state.ownerColor, meta.tint.tone ?? 'main', { mortgaged: state.mortgaged }, tmpColor);
           mat.color.multiply(tint);
           if (meta.emission) {
-            const em = resolveOwnerColor(state.ownerColor, 'beacon', { mortgaged: state.mortgaged }, tmpColor);
-            if (mat.emissiveMap) {
-              mat.emissive.copy(em);
-            } else {
-              const strength = meta.emission.strength ?? (meta.emission.mode === 'always' ? 1.35 : 1);
-              rec.uniforms.uNight.value.copy(em).multiplyScalar(strength);
-            }
+            resolveOwnerColor(state.ownerColor, 'beacon', { mortgaged: state.mortgaged }, mat.emissive);
           }
         }
       } else if (meta.tint?.channel === 'region') {
@@ -213,14 +196,7 @@ export function applySurfaceState(root: THREE.Object3D, state: SurfaceTintState)
           if (state.mortgaged && meta.emission?.mode !== 'always') applyMortgageTone(tmpColor);
           mat.color.multiply(tmpColor);
           if (meta.emission) {
-            const em = tmpColor.setHex(state.accentColor);
-            if (state.mortgaged && meta.emission.mode !== 'always') em.setHex(0x000000);
-            if (mat.emissiveMap) {
-              mat.emissive.copy(em);
-            } else {
-              const strength = meta.emission.strength ?? (meta.emission.mode === 'always' ? 1.35 : 1);
-              rec.uniforms.uNight.value.copy(em).multiplyScalar(strength);
-            }
+            mat.emissive.setHex(state.mortgaged && meta.emission.mode !== 'always' ? 0 : state.accentColor);
           }
         }
       } else {

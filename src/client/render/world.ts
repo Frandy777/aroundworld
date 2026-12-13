@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene, lod, DENSITY, BOARD_K } from './scene';
-import { createSurfaceMaterial, patchSurfaceShader, surfaceOf } from './materials';
-import { sky } from './sky';
+import { SURFACE_LAYER, WRITE_SURFACE_GLSL } from './gbuffer';
+import { SHADOW_GLSL, SHADOW_UNIFORMS, SURFACE_VERTEX } from './materials';
 import { FOOT, POS, SZ, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
@@ -36,28 +36,24 @@ function paintShore(x: number, z: number, radius: number) {
 paintShore(0, 0, SHORE);
 
 const U = { uShore: { value: shore }, uPal: { value: PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: { value: 0 }, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
-const mat = createSurfaceMaterial({ version: 1, id: 'water' }, { name: 'world_sea' });
-// Keep the flat procedural ocean palette crisp while retaining subtle sky Fresnel and sun sheen.
-const seaSurface = surfaceOf(mat);
-if (seaSurface) {
-  seaSurface.uniforms.uFresnelIntensity.value = 0.14;
-  seaSurface.uniforms.uSpecIntensity.value = 0.22;
-}
-mat.onBeforeCompile = (sh) => {
-  patchSurfaceShader.call(mat, sh);
-  Object.assign(sh.uniforms, U);
-  sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vW;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xz;');
-  sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', `#include <common>
-      varying vec2 vW; uniform sampler2D uShore; uniform vec3 uPal[7], uSplash[2]; uniform vec4 uWake[${WAKES.length}]; uniform float uTexel, uTime;
-      float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }`)
-    .replace('#include <color_fragment>', `#include <color_fragment>
+const mat = new THREE.ShaderMaterial({
+  name: 'world_sea', glslVersion: THREE.GLSL3, lights: true, defines: { WORLD_SEA: 1 },
+  uniforms: { ...SHADOW_UNIFORMS, ...U },
+  vertexShader: SURFACE_VERTEX,
+  fragmentShader: /* glsl */`
+    ${SHADOW_GLSL}
+    ${WRITE_SURFACE_GLSL}
+    in vec2 vWorldXZ;
+    uniform sampler2D uShore;
+    uniform vec3 uPal[7], uSplash[2];
+    uniform vec4 uWake[${WAKES.length}];
+    uniform float uTexel, uTime;
+    float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+    void main() {
       float tx = uTexel;
-      vec2 q = (floor(vW / tx) + 0.5) * tx;
+      vec2 q = (floor(vWorldXZ / tx) + 0.5) * tx;
       float t = uTime;
-      float coast = texture2D(uShore, vW / ${2 * SHORE}. + 0.5).r;
+      float coast = texture(uShore, vWorldXZ / ${2 * SHORE}. + 0.5).r;
       float swell = sin(dot(q, vec2(0.29, -0.22)) + t * 0.38);
       float warp = swell + 0.78 * sin(dot(q, vec2(0.19, 0.38)) - t * 0.21);
       float wave = sin(dot(q, vec2(0.52, 0.64)) + warp + t * 0.48)
@@ -67,12 +63,12 @@ mat.onBeforeCompile = (sh) => {
       float d = abs(coast) + wave * 0.16;
       float shallow = step(d, 2.2) + step(d, 1.1) + step(d, 0.55);
       // At board scale, narrow the waves' value range within each blue band.
-      float wide = smoothstep(0.045, 0.11, length(dFdx(vW)));
+      float wide = smoothstep(0.045, 0.11, length(dFdx(vWorldXZ)));
       vec3 sea = mix(uPal[int(depth + shallow)], uPal[int(2. + shallow)], 0.42 * wide);
 
       // Anchor each glint in world space but keep its stroke horizontal as the board turns.
       vec2 across = vec2(viewMatrix[0].x, viewMatrix[2].x), along = vec2(-across.y, across.x);
-      vec2 ripple = vW * 0.7;
+      vec2 ripple = vWorldXZ * 0.7;
       vec2 cell = floor(ripple);
       float seed = hash(cell);
       vec2 offset = fract(ripple) - 0.25 - 0.5 * vec2(seed, hash(cell + 8.));
@@ -88,34 +84,27 @@ mat.onBeforeCompile = (sh) => {
       if (abs(coast - 0.49 - 0.21 * swell - 0.1 * tide) < fw && tide > -0.3) sea = mix(sea, foam, 0.55);
       if (abs(coast) < fw) sea = mix(sea, foam, 0.72);
       for (int i = 0; i < ${WAKES.length}; i++) {
-        vec2 wr = vW - uWake[i].xy, wf = uWake[i].zw;
+        vec2 wr = vWorldXZ - uWake[i].xy, wf = uWake[i].zw;
         float wa = -dot(wr, wf), ws = abs(wf.x * wr.y - wf.y * wr.x);
         if (wa > 0. && wa < 5. && (abs(ws - 0.15 - 0.3 * wa) < fw || (wa < 1.2 && ws < 0.3))) sea = mix(sea, foam, 1. - wa / 5.);
       }
       for (int i = 0; i < 2; i++) {
         float k = uSplash[i].z;
-        if (k >= 0. && k <= 1. && abs(length(vW - uSplash[i].xy) - 0.25 - 1.6 * k) < fw) sea = mix(sea, foam, 1. - k);
+        if (k >= 0. && k <= 1. && abs(length(vWorldXZ - uSplash[i].xy) - 0.25 - 1.6 * k) < fw) sea = mix(sea, foam, 1. - k);
       }
-      diffuseColor.rgb = sea;`)
-    .replace('#include <opaque_fragment>', `
-      // Keep warm sunset colours on the glints and cool twilight in the wave bands.
-      outgoingLight += uSkyHorizon * glint + uSkyZenith * uLamp * (0.009 + depth * 0.009);
-      #include <opaque_fragment>
-      // The opaque colour target has spare alpha. Break reflections into moving pixel rows.
-      float row = floor(dot(vW, along) * 4.);
-      gl_FragColor.a = 1. - smoothstep(0.05, 0.7, coast) * (0.5 + 0.48 * sin(row * 2.4 + warp * 0.3 + t * 0.7));`);
-};
-const surfaceProgramKey = mat.customProgramCacheKey();
-mat.customProgramCacheKey = () => `${surfaceProgramKey} ${SHORE} ${WAKES.length} ${mat.onBeforeCompile}`;
+      // The horizontal ocean has an analytic normal. Its two coordinates carry the glint and wave band.
+      float row = floor(dot(vWorldXZ, along) * 4.);
+      float reflection = smoothstep(0.05, 0.7, coast) * (0.5 + 0.48 * sin(row * 2.4 + warp * 0.3 + t * 0.7));
+      writeSurface(WATER | OCEAN, sea, vec2(glint, depth), sunVisibility(), reflection, vec3(0.));
+    }`,
+});
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mat);
+mat.addEventListener('dispose', () => shore.dispose());
+sea.layers.set(SURFACE_LAYER);
+sea.receiveShadow = true;
 sea.rotation.x = -Math.PI / 2;
 sea.position.y = SEA_Y;
 mat.onBeforeRender = () => (U.uTexel.value = 2 ** (2 - lod.n) / DENSITY);
-const DIM = new THREE.Color(0x0a1a5c);
-const dim = new THREE.Mesh(sea.geometry, new THREE.ShadowMaterial({ color: DIM, opacity: 0.34, depthWrite: false }));
-dim.rotation.x = sea.rotation.x;
-dim.position.y = sea.position.y + 0.01;
-dim.receiveShadow = true;
 
 const PLINTH_H = 0.25, BALL_GAP = 0.7;
 // A bigger or higher ball hides Zurich and Berlin in the focus view (FOCUS_VIEW in stage.ts).
@@ -136,7 +125,7 @@ export function hydrateWorld() {
   ball = globe.getObjectByName('ball') ?? null;
 }
 
-export const initWorld = () => scene.add(sea, dim, globe, scenery);
+export const initWorld = () => scene.add(sea, globe, scenery);
 
 export function updateWorld(t: number, dt: number) {
   POS.forEach(({ x, y, z }, i) => {
@@ -147,7 +136,6 @@ export function updateWorld(t: number, dt: number) {
     paintShore(x, z, SZ / 2 + RANGE);
   });
   U.uTime.value = Math.floor(t * 4) / 4;
-  dim.material.opacity = 0.34 * sky.lightK; dim.material.color.copy(DIM).multiplyScalar(sky.skyK);
   updateScenery(t, dt);
   if (ball) {
     ball.rotation.y += dt * 0.35;
