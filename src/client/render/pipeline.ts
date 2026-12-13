@@ -17,33 +17,38 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
   const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows) : null;
   const targets = [g.target, lights.target, lighting.target];
 
+  const radiance = [g.emission, lights.core, lighting.optical];
   function selectFormats(renderer: THREE.WebGLRenderer) {
-    if (preview?.halfFloat || !renderer.extensions.has('EXT_color_buffer_float')) return;
-    // SRGB8_ALPHA8 encodes linear albedo on write and decodes on read. The key stays linear.
-    g.surface.type = THREE.UnsignedByteType;
-    g.surface.colorSpace = THREE.SRGBColorSpace;
-    // Only nonnegative RGB can be packed. Preserve half precision for the sum of lamp reflections.
-    const radiance = [g.emission, lights.core, lighting.optical];
-    for (const texture of radiance) {
-      texture.format = THREE.RGBFormat;
-      texture.type = THREE.UnsignedInt101111Type;
+    if (!preview?.halfFloat && renderer.extensions.has('EXT_color_buffer_float')) {
+      if (tryPackedFormats(renderer)) return;
+      for (const target of targets) target.dispose();
     }
-    // Some drivers support the formats individually but reject mixed attachments. Check once
-    // at the initial 1x1 size and fall back to uniform RGBA16F without changing any shader.
-    const gl = renderer.getContext(), previous = renderer.getRenderTarget();
-    try {
-      if (targets.every((target) => {
-        renderer.setRenderTarget(target);
-        return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-      })) return;
-    } finally {
-      renderer.setRenderTarget(previous);
-    }
-    for (const target of targets) target.dispose();
+    // A restored context can lack formats that the previous one supported.
     for (const texture of [g.surface, ...radiance]) {
       texture.type = THREE.HalfFloatType;
       texture.format = THREE.RGBAFormat;
       texture.colorSpace = THREE.NoColorSpace;
+    }
+  }
+
+  function tryPackedFormats(renderer: THREE.WebGLRenderer) {
+    // SRGB8_ALPHA8 encodes linear albedo on write and decodes on read. The key stays linear.
+    g.surface.type = THREE.UnsignedByteType;
+    g.surface.colorSpace = THREE.SRGBColorSpace;
+    // Only nonnegative RGB can be packed. Preserve half precision for the sum of lamp reflections.
+    for (const texture of radiance) {
+      texture.format = THREE.RGBFormat;
+      texture.type = THREE.UnsignedInt101111Type;
+    }
+    // Some drivers support the formats individually but reject mixed attachments.
+    const gl = renderer.getContext(), previous = renderer.getRenderTarget();
+    try {
+      return targets.every((target) => {
+        renderer.setRenderTarget(target);
+        return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      });
+    } finally {
+      renderer.setRenderTarget(previous);
     }
   }
 
@@ -70,7 +75,6 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         // Freeze a single world pose across the two projections, G-buffer, lamps and glass.
         if (updateWorld) scene.updateMatrixWorld();
         scene.matrixWorldAutoUpdate = false;
-        if (preview?.redrawShadows) shadows.invalidate();
         shadows.render(renderer, scene, camera, sky);
         renderer.autoClear = true;
         camera.layers.set(SURFACE_LAYER);
@@ -97,14 +101,18 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         camera.layers.mask = layers;
       }
     },
-    dispose() {
+    release() {
       preview?.dispose();
       post.dispose();
       lighting.dispose();
       lights.dispose();
       g.target.dispose();
-      shadows.dispose();
+      shadows.release();
       SURFACE_UNIFORMS.uMaterials.value.dispose();
+    },
+    dispose() {
+      this.release();
+      shadows.clear();
     },
   };
 }

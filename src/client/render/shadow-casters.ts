@@ -1,32 +1,50 @@
 import * as THREE from 'three';
-import type { ShadowGrid } from './shadow-grid';
+import { createStaticBatches, depthProxy, type ShadowObject } from './shadow-batches';
+import { ORBIT_TOP } from './shadow-grid';
 
 type Source = THREE.Material & { map?: THREE.Texture | null };
 type Depth = THREE.MeshDepthMaterial;
-type Caster = {
-  mesh: THREE.Mesh<THREE.BufferGeometry, Depth | Depth[]>;
-  bounds: THREE.Box3;
+type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+interface Caster extends ShadowObject {
   previous: THREE.Box3;
   frame: number;
-  positionVersion: number;
-  indexVersion: number;
-};
-// Reserve the skyline even in an empty game. It normally clears the tallest tower.
-const RECEIVER_TOP = 9;
+  movedAt: number;
+  cell: string | null;
+  position?: Attribute;
+  index?: Attribute | null;
+  uv?: Attribute;
+  positionVersion?: number;
+  indexVersion?: number;
+  uvVersion?: number;
+  drawStart?: number;
+  drawCount?: number;
+  groups?: string;
+}
+// Let brief holds in a clip stay on the moving layer. Frozen frames do not age it.
+const STILL_FRAMES = 24;
 const reverseSide = [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide] as const;
+const version = (a?: Attribute | null) => a instanceof THREE.InterleavedBufferAttribute ? a.data.version : a?.version;
+
+// The depth camera has an identity view. Eased lifts can keep changing in JS
+// long after the matrix uploaded to the vertex shader has settled.
+function samePose(a: THREE.Matrix4, b: THREE.Matrix4) {
+  const x = a.elements, y = b.elements;
+  for (let i = 0; i < 16; i++) {
+    if (x[i] !== y[i] && Math.fround(x[i]) !== Math.fround(y[i])) return false;
+  }
+  return true;
+}
 
 // Depth proxies share geometry, never colours or lamp uniforms. Keep them out of the
 // player camera's layer/frustum tests: a building off screen can cast onto a visible tile.
 export function createShadowCasters() {
-  const scene = new THREE.Scene();
-  scene.matrixWorldAutoUpdate = false;
   const casters = new Map<THREE.Mesh, Caster>();
+  const batches = createStaticBatches(), moving = new Set<Caster>();
   const solid = reverseSide.map((_, side) => new THREE.MeshDepthMaterial({ side: side as THREE.Side, colorWrite: false }));
   const hidden = new THREE.MeshDepthMaterial({ visible: false });
   const cutouts = new Map<Source, { depth: Depth; version: number; uv: THREE.Matrix3; frame: number }>();
-  let frame = 0;
-  const changes: THREE.Box3[] = [];
-  const projected = new THREE.Box2();
+  let frame = 0, motionFrame = 0;
+  const staticChanges: THREE.Box3[] = [], motionChanges: THREE.Box3[] = [];
 
   function depthFor(source: Source) {
     if (!source.visible) return hidden;
@@ -53,85 +71,124 @@ export function createShadowCasters() {
     return source.map(depthFor);
   }
 
-  const receiver = new THREE.Box3();
-  let maxY = RECEIVER_TOP;
+  const receiver = new THREE.Box3(), elevated: THREE.Box3[] = [];
+  let elevatedCount = 0;
+  function trackReceiver(bounds: THREE.Box3) {
+    if (bounds.max.y <= ORBIT_TOP) return;
+    const high = elevated[elevatedCount++] ??= new THREE.Box3();
+    high.copy(bounds);
+    high.min.y = Math.max(ORBIT_TOP, high.min.y);
+  }
+
   function visit(object: THREE.Object3D) {
     if (!(object instanceof THREE.Mesh) || !(object.castShadow || object.receiveShadow)) return;
     const geometry: THREE.BufferGeometry = object.geometry;
     if (!object.castShadow) {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
-      maxY = Math.max(maxY, receiver.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld).max.y);
+      trackReceiver(receiver.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld));
       return;
     }
-    const position = geometry.getAttribute('position');
-    const positionVersion = position instanceof THREE.InterleavedBufferAttribute ? position.data.version : position.version;
-    const indexVersion = geometry.index?.version ?? 0;
     let caster = casters.get(object);
     const material = materialFor(object.material, caster?.mesh.material);
+    const { attributes: { position }, index, drawRange } = geometry;
+    const uv = Array.isArray(material) || material.alphaTest ? geometry.attributes.uv : undefined;
+    const groups = Array.isArray(material) ? JSON.stringify(geometry.groups) : undefined;
     if (!caster) {
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
-      mesh.frustumCulled = false;
-      caster = { mesh, bounds: new THREE.Box3(), previous: new THREE.Box3(), frame, positionVersion, indexVersion };
+      caster = {
+        mesh: depthProxy(geometry, material), bounds: new THREE.Box3(), previous: new THREE.Box3(),
+        frame, movedAt: motionFrame, cell: null,
+      };
       casters.set(object, caster);
-      scene.add(mesh);
     }
     const { mesh, bounds } = caster;
     caster.frame = frame;
-    if (bounds.isEmpty() || mesh.geometry !== geometry || mesh.material !== material
-      || caster.positionVersion !== positionVersion || caster.indexVersion !== indexVersion || !mesh.matrixWorld.equals(object.matrixWorld)) {
-      if (!geometry.boundingBox || caster.positionVersion !== positionVersion) geometry.computeBoundingBox();
+    const added = !caster.position;
+    const reshaped = caster.position !== position || caster.positionVersion !== version(position);
+    if (reshaped || mesh.geometry !== geometry || mesh.material !== material || !samePose(mesh.matrixWorld, object.matrixWorld)
+      || caster.index !== index || caster.indexVersion !== version(index) || caster.uv !== uv || caster.uvVersion !== version(uv)
+      || caster.drawStart !== drawRange.start || caster.drawCount !== drawRange.count || caster.groups !== groups) {
+      if (!added) {
+        // Evict the old static contribution before saving any background for this pose.
+        if (!moving.has(caster)) {
+          batches.remove(caster, caster.cell);
+          caster.cell = null;
+          staticChanges.push(caster.previous.copy(bounds));
+          moving.add(caster);
+        } else motionChanges.push(caster.previous.copy(bounds));
+      }
+      // A mesh returning after being hidden may have been edited in the meantime.
+      if (reshaped || !geometry.boundingBox) geometry.computeBoundingBox();
       mesh.geometry = geometry;
       mesh.material = material;
       mesh.matrixWorld.copy(object.matrixWorld);
-      caster.positionVersion = positionVersion;
-      caster.indexVersion = indexVersion;
-      if (!bounds.isEmpty()) changes.push(caster.previous.copy(bounds));
+      caster.position = position;
+      caster.positionVersion = version(position);
+      caster.index = index;
+      caster.indexVersion = version(index);
+      caster.uv = uv;
+      caster.uvVersion = version(uv);
+      caster.drawStart = drawRange.start;
+      caster.drawCount = drawRange.count;
+      caster.groups = groups;
       bounds.copy(geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
-      changes.push(bounds);
+      if (added) {
+        caster.cell = batches.add(caster);
+        staticChanges.push(bounds);
+      } else {
+        caster.movedAt = motionFrame;
+        motionChanges.push(bounds);
+      }
     }
-    if (object.receiveShadow) maxY = Math.max(maxY, bounds.max.y);
+    if (object.receiveShadow) trackReceiver(bounds);
   }
 
   return {
-    scene, changes,
-    select(grid: ShadowGrid, size: number, regions: THREE.Box2[]) {
-      let count = 0;
-      for (const { mesh, bounds } of casters.values()) {
-        grid.project(bounds, size, projected);
-        mesh.visible = false;
-        for (const region of regions) if (projected.intersectsBox(region)) {
-          mesh.visible = true;
-          count++;
-          break;
-        }
-      }
-      return count;
+    staticChanges, motionChanges, moving, stationary: batches.objects, elevated,
+    *unbatched() {
+      for (const caster of casters.values()) if (!moving.has(caster)) yield caster;
     },
-    get maxY() { return maxY; },
     sync(root: THREE.Scene) {
       frame++;
-      changes.length = 0;
-      maxY = RECEIVER_TOP;
+      staticChanges.length = motionChanges.length = 0;
+      elevatedCount = 0;
       root.traverseVisible(visit);
+      elevated.length = elevatedCount;
       for (const [object, caster] of casters) if (caster.frame !== frame) {
-        changes.push(caster.bounds);
-        scene.remove(caster.mesh);
+        if (moving.delete(caster)) motionChanges.push(caster.bounds);
+        else {
+          batches.remove(caster, caster.cell);
+          staticChanges.push(caster.bounds);
+        }
         casters.delete(object);
       }
       for (const [source, entry] of cutouts) if (entry.frame !== frame) {
         entry.depth.dispose();
         cutouts.delete(source);
       }
+      if (motionChanges.length) {
+        for (const caster of moving) if (motionFrame - caster.movedAt >= STILL_FRAMES) {
+          moving.delete(caster);
+          caster.cell = batches.add(caster);
+          staticChanges.push(caster.bounds);
+        }
+        motionFrame++;
+      }
+      batches.flush();
     },
-    dispose() {
-      changes.length = 0;
-      scene.clear();
-      casters.clear();
+    release() {
+      batches.release();
       for (const material of solid) material.dispose();
       hidden.dispose();
       for (const { depth } of cutouts.values()) depth.dispose();
+    },
+    clear() {
+      staticChanges.length = motionChanges.length = elevated.length = 0;
+      batches.clear();
+      moving.clear();
+      casters.clear();
       cutouts.clear();
     },
   };
 }
+
+export type ShadowCasters = ReturnType<typeof createShadowCasters>;

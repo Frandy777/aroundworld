@@ -70,6 +70,7 @@ function snap() {
 }
 
 export function render() {
+  if (renderer.getContext().isContextLost()) return;
   updateSky();
   SURFACE_UNIFORMS.uLamp.value = sky.lampK;
   SURFACE_UNIFORMS.uSkyK.value = sky.skyK;
@@ -236,7 +237,7 @@ export function toScreen(v: THREE.Vector3): [number, number] {
   return [(p.x + 1) / 2, (1 - p.y) / 2];
 }
 
-function disposeTree(root: THREE.Object3D) {
+function disposeTree(root: THREE.Object3D, includeShared = false) {
   const materials = new Set<THREE.Material>();
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Line)) return;
@@ -244,19 +245,31 @@ function disposeTree(root: THREE.Object3D) {
     for (const m of [o.material].flat()) materials.add(m);
   });
   for (const m of materials) {
-    for (const v of Object.values(m)) if (v instanceof THREE.Texture && !isSharedTexture(v)) v.dispose();
+    for (const v of Object.values(m)) if (v instanceof THREE.Texture && (includeShared || !isSharedTexture(v))) v.dispose();
     m.dispose();
   }
 }
 export function initScene() {
   renderer = kept.renderer ??= new THREE.WebGLRenderer({ canvas: document.getElementById('gl') as HTMLCanvasElement, antialias: false });
-  pipeline.init(renderer);
-  controls.connect(renderer.domElement);
-  renderer.domElement.style.width = renderer.domElement.style.height = '';
+  const canvas = renderer.domElement;
+  // Three installs fresh WebGL caches on restore. Detach the old disposal callbacks
+  // while the context is lost, before replacing any batch, model or render target.
+  const release = () => {
+    disposeTree(scene, true);
+    pipeline.release();
+  };
+  const init = () => pipeline.init(renderer);
+  init();
+  canvas.addEventListener('webglcontextlost', release);
+  canvas.addEventListener('webglcontextrestored', init);
+  controls.connect(canvas);
+  canvas.style.width = canvas.style.height = '';
   const fit = new ResizeObserver(() => { resize(); render(); });
-  fit.observe(renderer.domElement);
+  fit.observe(canvas);
   resize();
   return () => {
+    canvas.removeEventListener('webglcontextlost', release);
+    canvas.removeEventListener('webglcontextrestored', init);
     fit.disconnect();
     controls.disconnect();
     finishTweens();

@@ -113,6 +113,7 @@ export const GLOBE_GLB = '/models/scenery/globe.glb';
 
 const globe = new THREE.Group();
 let ball: THREE.Object3D | null = null;
+let initialYaw = 0;
 
 export function hydrateWorld() {
   freeBaked(globe);
@@ -123,6 +124,7 @@ export function hydrateWorld() {
   globe.add(instantiateGlb(asset));
   bake(globe);
   ball = globe.getObjectByName('ball') ?? null;
+  initialYaw = ball?.rotation.y ?? 0;
 }
 
 export const initWorld = () => scene.add(sea, globe, scenery);
@@ -138,7 +140,8 @@ export function updateWorld(t: number, dt: number) {
   U.uTime.value = Math.floor(t * 4) / 4;
   updateScenery(t, dt);
   if (ball) {
-    ball.rotation.y += dt * 0.35;
+    // Scrubbing or replacing the model must seek the spin and bob to the same pose.
+    ball.rotation.y = initialYaw + t * 0.35;
     ball.position.y = FLOAT + Math.sin(t * 1.2) * 0.2;
   }
 }

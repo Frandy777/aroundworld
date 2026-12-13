@@ -1,123 +1,136 @@
 import * as THREE from 'three';
+import { backgroundSize, backgroundTarget, createDepthCopy } from './shadow-background';
 import { createShadowCasters } from './shadow-casters';
 import { SHADOW_BOTTOM, SHADOW_TOP, ShadowGrid, ShadowInterval, ShadowView } from './shadow-grid';
 import { SHADOW_UNIFORMS as U } from './shadow-sampling';
+import { ShadowTiles } from './shadow-tiles';
 import type { DaylightSample } from './sky';
 
-function endpoint() {
+function depthTarget() {
   // WebGLRenderer needs a colour attachment. Leave R8 unwritten. Across 32 world units
   // a D16 step is <0.0005, well below the height bias, even for a low sun.
-  const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType);
-  const target = new THREE.WebGLRenderTarget(1, 1, {
-    format: THREE.RedFormat, depthTexture: depth, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+  return new THREE.WebGLRenderTarget(1, 1, {
+    format: THREE.RedFormat, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedShortType),
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
   });
-  return { target, depth, grid: new ShadowGrid() };
+}
+
+function endpoint() {
+  const grid = new ShadowGrid(), target = depthTarget();
+  return { target, depth: target.depthTexture!, background: backgroundTarget(), grid, tiles: new ShadowTiles(grid) };
 }
 type Endpoint = ReturnType<typeof endpoint>;
 
+const frameStats = {
+  full: 0, fullMaps: 0, regions: 0, pixels: 0, meshes: 0, staticDraws: 0, movingDraws: 0, extendedTiles: 0,
+  restoredTiles: 0, savedTiles: 0, repairedTiles: 0, overflowTiles: 0,
+};
+
 export function createShadows(orbitTarget: THREE.Vector3) {
   const casters = createShadowCasters(), interval = new ShadowInterval(), view = new ShadowView();
-  const projector = new THREE.OrthographicCamera();
+  const projector = new THREE.OrthographicCamera(), copy = createDepthCopy();
+  const queue = new THREE.Scene();
+  queue.matrixWorldAutoUpdate = false;
   let first = endpoint(), last = endpoint();
-  let canvas: HTMLCanvasElement;
-  const stats = import.meta.env?.DEV ? { full: 0, regions: 0, pixels: 0, meshes: 0 } : null;
-  const regions: THREE.Box2[] = [], spare: THREE.Box2[] = [], patch = new THREE.Box2();
-  const whole = new THREE.Box2(new THREE.Vector2(), new THREE.Vector2());
+  const stats = import.meta.env?.DEV ? { ...frameStats } : null;
+  const debug = import.meta.env?.DEV ? { reference: false } : null;
   const invalidate = () => { first.grid.angleDeg = last.grid.angleDeg = NaN; };
+  const targets = [first.target, last.target, first.background, last.background];
 
   function init(renderer: THREE.WebGLRenderer, limit = 4096) {
     const gl = renderer.getContext(), previous = renderer.getRenderTarget();
     const maxSize = Math.min(limit, renderer.capabilities.maxTextureSize, ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
-    canvas = renderer.domElement;
     invalidate();
     try {
       for (const size of [4096, 2048, 1024]) {
         if (size > maxSize) continue;
-        if ([first, last].every(({ target }) => {
-          target.setSize(size, size);
+        if (targets.every((target) => {
+          if (target.depthTexture) target.setSize(size, size);
+          else target.setSize(...backgroundSize(size));
           renderer.setRenderTarget(target);
           return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-        })) {
-          canvas.addEventListener('webglcontextrestored', invalidate);
-          return;
-        }
+        })) return;
       }
-      first.target.dispose();
-      last.target.dispose();
+      for (const target of targets) target.dispose();
       throw new Error('No supported depth target for directional shadows');
     } finally {
       renderer.setRenderTarget(previous);
     }
   }
 
-  function damage(grid: ShadowGrid, size: number, full: boolean) {
-    while (regions.length) spare.push(regions.pop()!);
-    whole.max.setScalar(size);
-    if (full) {
-      regions.push((spare.pop() ?? new THREE.Box2()).copy(whole));
-      return;
-    }
-    for (const change of casters.changes) {
-      grid.project(change, size, patch).expandByScalar(1).intersect(whole);
-      if (patch.isEmpty()) continue;
-      patch.min.floor();
-      patch.max.ceil();
-      for (let i = 0; i < regions.length;) {
-        if (!patch.intersectsBox(regions[i])) { i++; continue; }
-        patch.union(regions[i]);
-        spare.push(regions[i]);
-        regions[i] = regions[regions.length - 1];
-        regions.pop();
-        i = 0;
+  function submit(renderer: THREE.WebGLRenderer, { target, tiles }: Endpoint, layer: 'static' | 'moving' | 'reference', clear = false) {
+    // The proxies already hold world matrices. Reuse a flat draw list, with no per-pass
+    // reparenting or traversal of thousands of hidden meshes.
+    const list = queue.children, moving = layer === 'moving';
+    for (let i = 0; i < tiles.sliceCount; i++) {
+      const slice = tiles.slices[i];
+      const objects = moving ? casters.moving : layer === 'reference' ? casters.unbatched() : casters.stationary;
+      for (const { mesh, bounds } of objects) if (tiles.intersects(bounds, moving, slice)) list.push(mesh);
+      if (!list.length && !clear) continue;
+      target.scissor.copy(slice.scissor);
+      target.scissorTest = target.scissor.z !== target.width || target.scissor.w !== target.height;
+      renderer.setRenderTarget(target);
+      if (clear) renderer.clearDepth();
+      if (!list.length) continue;
+      if (stats) {
+        stats.meshes += list.length;
+        if (moving) stats.movingDraws += list.length;
+        else stats.staticDraws += list.length;
       }
-      regions.push((spare.pop() ?? new THREE.Box2()).copy(patch));
+      projector.projectionMatrix.copy(slice.projection);
+      projector.projectionMatrixInverse.copy(slice.projection).invert();
+      renderer.render(queue, projector);
+      list.length = 0;
     }
   }
 
-  function draw(renderer: THREE.WebGLRenderer, { grid, target }: Endpoint, angleDeg: number, slope: THREE.Vector2) {
-    const full = grid.fit(view, target.width, angleDeg, interval.moon, slope);
-    damage(grid, target.width, full);
-    if (!regions.length) return;
-    const count = casters.select(grid, target.width, regions);
+  function draw(renderer: THREE.WebGLRenderer, node: Endpoint, angleDeg: number, slope: THREE.Vector2, reference: boolean) {
+    const { grid, target, background, tiles } = node;
+    const full = grid.fit(view, angleDeg, interval.moon, slope) || reference;
+    if (!tiles.prepare(casters, view, target.width, full, reference)) return;
+    if (!full) {
+      // Restores use physical tile indices and can cross any of the projection slices.
+      target.scissorTest = false;
+      tiles.restore(copy);
+      copy.flush(renderer, background, target);
+    }
+    // All moving depth has been removed from the touched tiles. Repair their static
+    // surface only when its contents changed or a background patch did not fit.
+    if (full || tiles.repaired) submit(renderer, node, reference ? 'reference' : 'static', full);
+    tiles.save(copy);
+    copy.flush(renderer, target, background);
+    // Re-submit even stationary neighbours on the moving layer where they overlap.
+    // The depth test combines both layers before any comparison or interpolation.
+    submit(renderer, node, 'moving');
     if (stats) {
       stats.full += Number(full);
-      stats.regions += regions.length;
-      stats.meshes += count;
+      stats.fullMaps += Number(full && tiles.area === target.width ** 2);
+      stats.extendedTiles += tiles.extended;
+      stats.regions += full ? tiles.sliceCount : tiles.restored + tiles.repaired;
+      stats.pixels += full ? tiles.area : (tiles.restored + tiles.repaired) * tiles.tileArea;
+      stats.restoredTiles += tiles.restored;
+      stats.savedTiles += tiles.saved;
+      stats.repairedTiles += tiles.repaired;
+      stats.overflowTiles += tiles.overflow;
     }
-    // Clear only old/new footprints, then draw their intersecting casters once. The
-    // depth test takes min(static, moving) before filtering. Outside the clears, only
-    // unchanged fragments can be drawn and re-submitting their depth is idempotent.
-    target.scissorTest = !full;
-    for (const { min, max } of regions) {
-      const w = max.x - min.x, h = max.y - min.y;
-      target.scissor.set(min.x, min.y, w, h);
-      renderer.setRenderTarget(target);
-      renderer.clearDepth();
-      if (stats) stats.pixels += w * h;
-    }
-    target.scissorTest = false;
-    if (!count) return;
-    projector.projectionMatrix.copy(grid.matrix);
-    projector.projectionMatrixInverse.copy(grid.matrix).invert();
-    renderer.setRenderTarget(target);
-    renderer.render(casters.scene, projector);
   }
 
   return {
-    init, invalidate, interval, stats,
+    init, invalidate, interval, stats, debug,
     get first() { return first; },
     get last() { return last; },
     render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.OrthographicCamera, sky: DaylightSample) {
-      if (stats) stats.full = stats.regions = stats.pixels = stats.meshes = 0;
+      if (stats) Object.assign(stats, frameStats);
       interval.sample(sky);
       casters.sync(scene);
-      view.fit(camera, orbitTarget, first.target.width, casters.maxY);
+      view.fit(camera, orbitTarget, first.target.width, casters.elevated, interval);
+      const reference = debug?.reference ?? false;
       if (last.grid.matches(interval.startDeg, sky.moon) || first.grid.matches(interval.endDeg, sky.moon)) {
         [first, last] = [last, first];
       }
       renderer.autoClear = false;
-      draw(renderer, first, interval.startDeg, interval.start);
-      draw(renderer, last, interval.endDeg, interval.end);
+      draw(renderer, first, interval.startDeg, interval.start, reference);
+      draw(renderer, last, interval.endDeg, interval.end, reference);
       U.uShadowStart.value = first.depth;
       U.uShadowEnd.value = last.depth;
       U.uStartProjection.value.copy(first.grid.matrix);
@@ -127,12 +140,12 @@ export function createShadows(orbitTarget: THREE.Vector3) {
       const pitch = 2 * view.radius / first.target.width;
       U.uShadowGradientLimit.value = 4.096 * pitch / (SHADOW_TOP - SHADOW_BOTTOM);
     },
-    dispose() {
-      canvas?.removeEventListener('webglcontextrestored', invalidate);
-      first.target.dispose();
-      last.target.dispose();
-      casters.dispose();
+    release() {
+      for (const target of targets) target.dispose();
+      copy.dispose();
+      casters.release();
       U.uShadowStart.value = U.uShadowEnd.value = null;
     },
+    clear: casters.clear,
   };
 }

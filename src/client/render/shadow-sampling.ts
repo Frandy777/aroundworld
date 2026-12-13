@@ -37,12 +37,14 @@ export const SHADOW_GLSL = /* glsl */`
     float det = dx.x * dy.y - dx.y * dy.x;
     vec2 grad = abs(det) > 1e-5 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det : vec2(0.);
     grad = clamp(grad, -uShadowGradientLimit, uShadowGradientLimit);
-    ivec2 cell = ivec2(floor(p.xy));
-    if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell + 1, size)) || depth > 1.) return 1.;
-    vec4 blockers = vec4(texelFetch(depths, cell, 0).r,
-                         texelFetch(depths, cell + ivec2(1, 0), 0).r,
-                         texelFetch(depths, cell + ivec2(0, 1), 0).r,
-                         texelFetch(depths, cell + ivec2(1, 1), 0).r);
+    // Only wrap the physical fetches on the power-of-two map. Taking derivatives
+    // after wrapping would tilt the receiver plane at the scrolling window seam.
+    ivec2 cell = ivec2(floor(p.xy)), mask = size - 1;
+    if (depth > 1.) return 1.;
+    vec4 blockers = vec4(texelFetch(depths, cell & mask, 0).r,
+                         texelFetch(depths, (cell + ivec2(1, 0)) & mask, 0).r,
+                         texelFetch(depths, (cell + ivec2(0, 1)) & mask, 0).r,
+                         texelFetch(depths, (cell + ivec2(1, 1)) & mask, 0).r);
     vec2 f = fract(p.xy);
     vec4 plane = vec4(depth - dot(grad, f)) + vec4(0., grad.x, grad.y, grad.x + grad.y);
     vec4 v = step(plane, blockers);
