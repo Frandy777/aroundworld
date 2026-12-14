@@ -1,6 +1,7 @@
 import { WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type C2S, type RoomInfo, type S2C } from '../shared/protocol';
 import type { Ev } from '../shared/types';
 import type { ConnectionError } from './i18n/types';
+import { reportMetric } from './metrics';
 
 // Who this tab is: kept for the life of the tab, so a reload returns to the same seat.
 const tabPlayerId = sessionStorage.getItem('pid') ?? (sessionStorage.setItem('pid', crypto.randomUUID()), sessionStorage.getItem('pid')!);
@@ -20,6 +21,7 @@ const MAX_RECONNECT_ATTEMPTS = 6, PING_INTERVAL_MS = 20_000, PONG_TIMEOUT_MS = 1
 let ws: WebSocket | null = null;
 let targetRoom: { code: string; name: string; dev: boolean; spectate: boolean } | null = null;
 let joined = false, reconnectAttempts = 0, reconnectTimer: ReturnType<typeof setTimeout> | undefined, pingInterval: ReturnType<typeof setInterval> | undefined;
+let connectionStartedMs = 0;
 let pongTimeout: ReturnType<typeof setTimeout> | undefined;
 let resolveInitialOpen: ((err: ConnectionError | null) => void) | null = null;
 
@@ -32,11 +34,13 @@ export const socketReadyState = () => (ws ? ws.readyState : -1);
 export function open(code: string, name: string, dev = devUrl, spectate = false): Promise<ConnectionError | null> {
   leave();
   targetRoom = { code, name, dev, spectate }; joined = false; reconnectAttempts = 0;
+  connectionStartedMs = performance.now();
   return new Promise((res) => { resolveInitialOpen = res; connect(); });
 }
 
 /** Let go of the room. With another `code` than WS_CLOSE_LEAVE (1000, or 3000-4999: a browser allows no others) the seat is kept, and a running game goes on without us, as when a page is closed. */
 export function leave(code = WS_CLOSE_LEAVE) {
+  if (targetRoom && joined && code === WS_CLOSE_LEAVE) reportMetric('leave');
   targetRoom = null;
   clearTimeout(reconnectTimer);
   clearInterval(pingInterval);
@@ -50,6 +54,8 @@ export function leave(code = WS_CLOSE_LEAVE) {
 function settle(err: ConnectionError | null) { resolveInitialOpen?.(err); resolveInitialOpen = null; }
 
 function end(why: ConnectionError) {
+  if (!joined) reportMetric('join-failed');
+  else if (reconnectAttempts) reportMetric('reconnect-failed', performance.now() - connectionStartedMs);
   settle(why);
   leave(1000);
   if (joined) on.end(why);
@@ -66,15 +72,20 @@ function connect() {
     pingInterval = setInterval(() => {
       send({ t: 'ping' });
       clearTimeout(pongTimeout);
-      pongTimeout = setTimeout(() => lost(sock, 1006), PONG_TIMEOUT_MS);
+      pongTimeout = setTimeout(() => {
+        if (ws === sock) reportMetric('heartbeat-timeout');
+        lost(sock, 1006);
+      }, PONG_TIMEOUT_MS);
     }, PING_INTERVAL_MS);
   };
   sock.onmessage = (e) => {
     if (ws !== sock) return;
     clearTimeout(pongTimeout); // anything the server says shows the link is alive (a ping is answered with an empty batch of events)
     const m = JSON.parse(e.data) as S2C;
-    if (m.t === 'room') { w.code = m.room.code; w.spectate = m.room.mySeat < 0; joined = true; reconnectAttempts = 0; settle(null); on.room(m.room); }
-    else if (m.t === 'game') on.game(m);
+    if (m.t === 'room') {
+      if (!joined || reconnectAttempts) reportMetric(joined ? 'reconnected' : 'joined', performance.now() - connectionStartedMs);
+      w.code = m.room.code; w.spectate = m.room.mySeat < 0; joined = true; reconnectAttempts = 0; settle(null); on.room(m.room);
+    } else if (m.t === 'game') on.game(m);
     else if (m.t === 'ev') on.ev(m.ev);
     else end(m.reason);
   };
@@ -94,5 +105,6 @@ function lost(sock: WebSocket, code: number) {
   if (code === 1000) return end('closed');
   if (!joined) return end('unreachable');
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return end('lost');
+  if (!reconnectAttempts) connectionStartedMs = performance.now();
   reconnectTimer = setTimeout(connect, 500 * 2 ** reconnectAttempts++); // the same seat comes back with the same id
 }

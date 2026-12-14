@@ -17,6 +17,7 @@
 - `npm run check` — TypeScript check only (`tsc -b`; `typecheck` is an alias).
 - `npm run inspect -- <model...>` — Opt-in model diagnostics (e.g. `las-vegas hong-kong`): per-level mesh/triangle counts, bounds and overhangs. Requires explicit model names; no assertions or full-scene sweep.
 - `npm run balance -- [flags]` — Opt-in headless Monte Carlo rollout simulation (`scripts/balance.mjs`, writes `/tmp/aw-balance/balance.{json,md}`). Run `npm run balance -- --help` for agent specs and horizon/rollout flags.
+- `npm run cf:metrics -- [flags]` — Opt-in read-only Cloudflare telemetry & live HTTP cache probe (`scripts/cf-metrics.mjs`, writes `/tmp/aw-cf/metrics.{json,md}`). Reads `CF_OBS_TOKEN` and `CF_PROD_URL` from shell env or `.env.cf.local` (never print or commit secrets); run `npm run cf:metrics -- --help` for window/probe flags.
 - `npm run build` — Full typecheck + client & Worker production build.
 - `npm run shots` — Runs `scripts/shot-matrix.mjs` via headless Chrome (probes `localhost:5173`–`5176`, checks WebGL/GLSL/console errors, writes `/tmp/aw-shots/matrix[-<tile>].png` + `.json`). Run `node scripts/shot-matrix.mjs --help` for all flags and `--list` JSON schema.
 - `npm test` — Runs the game-rules unit tests in `test/` via `node --test` (Node ≥ 26 strips the `.ts` types natively).

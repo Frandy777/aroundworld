@@ -327,7 +327,9 @@ export class Room extends DurableObject<Env> implements Host {
   }
 
   private onClose(ws: WebSocket, code: number) {
-    if (this.isSpectatorWs(ws)) return this.broadcastRoom();
+    const spectator = this.isSpectatorWs(ws);
+    console.info({ event: 'ws-close', code, spectator });
+    if (spectator) return this.broadcastRoom();
     const s = this.seatOf(ws);
     if (s && !this.isSeatOnline(s)) { // a connection that a newer one of the same player replaced has no change in presence
       if (code === WS_CLOSE_LEAVE) this.leave(s); else this.presence();
