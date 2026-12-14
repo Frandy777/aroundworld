@@ -511,7 +511,7 @@ const ui: LocaleCatalog['ui'] = {
   debugLods: ['远', '中', '近'],
   debugCasino: { lucky: '幸运', stakes: '豪赌' },
   stepDuration: (seconds) => `+${seconds}s`,
-  debugTabs: { scene: '场景', game: '对局', cards: '卡片' },
+  debugTabs: { scene: '场景', game: '对局', cards: '卡片', perf: '性能' },
   debugStatus: {
     none: ['无对局', '点击「快速 4 人」开始。'],
     plain: ['非调试房', '当前房间不是调试房间。'],

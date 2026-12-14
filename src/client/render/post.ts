@@ -4,6 +4,7 @@ import { BLOOM_GLSL, createBloom } from './bloom';
 import { FULLSCREEN_VERTEX, SURFACE_GLSL, type GBuffer } from './gbuffer';
 import type { Lighting } from './lighting';
 import type { NightLights } from './night-lights';
+import type { Profiler } from './profiler';
 
 export const POST_VIEWS = { glow: 1, halo: 2, bloom: 3, hot: 4 } as const;
 export type Post = ReturnType<typeof createPost>;
@@ -11,6 +12,7 @@ export type Post = ReturnType<typeof createPost>;
 export function createPost(
   g: GBuffer, lights: NightLights, lit: Lighting,
   camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>, depthLim: THREE.IUniform<number>,
+  profiler: Profiler | null = null,
 ) {
   const quad = new THREE.PlaneGeometry(2, 2);
   const bloom = createBloom(g, lights, lit, camera, quad, unit);
@@ -152,9 +154,11 @@ export function createPost(
     bloom,
     render(renderer: THREE.WebGLRenderer, preview = 0) {
       view.value = preview;
-      bloom.render(renderer);
+      if (profiler) profiler.gpuPass('bloom', renderer, () => bloom.render(renderer));
+      else bloom.render(renderer);
       renderer.setRenderTarget(null);
-      renderer.render(post, camera);
+      if (profiler) profiler.gpuPass('post', renderer, () => renderer.render(post, camera));
+      else renderer.render(post, camera);
     },
     resize: bloom.resize,
     dispose() {

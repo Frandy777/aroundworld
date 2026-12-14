@@ -41,6 +41,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 const pipeline = createPipeline(camera, controls.target);
 export const preview = pipeline.preview;
+export const profiler = pipeline.profiler;
 
 const snapped = new THREE.Vector3();
 const shake = { mag: 0, dur: 0, left: 0, sx: 0, sy: 0, tick: 0 };

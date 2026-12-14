@@ -158,6 +158,7 @@ export function createBloom(
 
   return {
     enabled: true,
+    targets: levels.flatMap(({ field, scratch }) => [field, scratch]),
     uniforms: {
       ...sources, uBloom: active, uGlowWeights: { value: glowWeights }, uHaloWeights: { value: haloWeights },
       uHalo: { value: levels.map(level => level.field.texture) },
