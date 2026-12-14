@@ -1,0 +1,6 @@
+# Only fingerprinted URLs belong here. Regenerate font shards under new names when changing them.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/alimama-fangyuan/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
