@@ -137,7 +137,7 @@ export function initStage() {
     const draw = (camDt = 0) => {
       if (cam.follow >= 0 && tokens[cam.follow]) { const p = tokens[cam.follow].g.position; focus(p.x, p.z); }
       updateCamera(camDt);
-      board.labels();
+      board.prepareDraw();
       render();
     };
     loop.draw = () => draw(0);

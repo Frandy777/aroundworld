@@ -7,7 +7,7 @@ import { BOARD_K, DENSITY, SEA_Y, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { seaTime, SWELL_GLSL } from './reflection';
-import { SEA_PALETTE, shore, SHORE_GLSL, updateShore } from './shore';
+import { DAIS, SEA_PALETTE, shore, SHORE_GLSL, setDiskShore } from './shore';
 import { WAKES, SPLASH, scenery, updateScenery } from './scenery';
 
 const U = { uShore: { value: shore }, uPal: { value: SEA_PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: seaTime, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
@@ -22,7 +22,8 @@ const mat = new THREE.ShaderMaterial({
     ${SHORE_GLSL}
     ${SWELL_GLSL}
     uniform vec3 uPal[7], uSplash[2];
-    uniform vec4 uWake[${WAKES.length}];
+    struct Wake { vec2 stern, forward, bend; float halfWidth, reach, distance; };
+    uniform Wake uWake[${WAKES.length}];
     uniform float uTexel, uTime;
     float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
     void main() {
@@ -58,11 +59,30 @@ const mat = new THREE.ShaderMaterial({
       float tide = sin(dot(q, vec2(1.4, -1.1)) + t * 1.1);
       if (abs(coast - 0.49 - 0.21 * swell - 0.1 * tide) < fw && tide > -0.3) clear *= 0.45;
       if (abs(coast) < fw) clear *= 0.28;
+      float wash = 0., foam = 0.;
       for (int i = 0; i < ${WAKES.length}; i++) {
-        vec2 wr = vWorldXZ - uWake[i].xy, wf = uWake[i].zw;
-        float wa = -dot(wr, wf), ws = abs(wf.x * wr.y - wf.y * wr.x);
-        if (wa > 0. && wa < 5. && (abs(ws - 0.15 - 0.3 * wa) < fw || (wa < 1.2 && ws < 0.3))) clear *= wa / 5.;
+        Wake wake = uWake[i];
+        vec2 delta = vWorldXZ - wake.stern;
+        float back = -dot(delta, wake.forward);
+        if (back <= 0. || back >= wake.reach || dot(delta, delta) > 1.5 * wake.reach * wake.reach) continue;
+        // Interpolate the lateral offsets at the stern, midpoint and end of the trail.
+        float age = back / wake.reach;
+        float bend = age * (wake.bend.y + (1. - age) * (4. * wake.bend.x - 2. * wake.bend.y));
+        float side = wake.forward.x * delta.y - wake.forward.y * delta.x - bend;
+        float grain = hash(floor(vWorldXZ * 12.)) - 0.5;
+        // Let crests lag behind the hull continuously, even between stepped sea frames.
+        float chop = sin(5. * back + 3. * side - 4. * wake.distance + warp)
+                   + 0.55 * sin(8. * side - 3. * back + 2. * wake.distance + tide);
+        float width = wake.halfWidth + back * 0.22;
+        float edge = abs(side + 0.07 * swell) - width - 0.09 * chop + 0.16 * grain;
+        float fade = (1. - smoothstep(0., 1., age)) * (1. - 0.4 * wide);
+        float crest = (1. - smoothstep(0.04, 0.17, abs(edge))) * smoothstep(-0.6, 0.65, chop + grain);
+        float froth = (1. - smoothstep(-0.12, 0.12, edge)) * (1. - smoothstep(0., 0.58, age));
+        wash = max(wash, fade * (1. - smoothstep(-0.18, 0.25, edge)) * (0.32 + 0.15 * chop));
+        foam = max(foam, fade * (0.32 * crest + froth * (0.06 + 0.33 * smoothstep(0., 0.8, grain + 0.4 * chop))));
       }
+      sea = mix(sea, uPal[5], wash);
+      clear *= 1. - foam;
       for (int i = 0; i < 2; i++) {
         float k = uSplash[i].z;
         if (k >= 0. && k <= 1. && abs(length(vWorldXZ - uSplash[i].xy) - 0.25 - 1.6 * k) < fw) clear *= k;
@@ -95,6 +115,7 @@ export function hydrateWorld() {
   globe.clear();
   ball = null;
   const asset = getGlb(GLOBE_GLB);
+  setDiskShore(DAIS, !!asset);
   if (!asset) return;
   globe.add(instantiateGlb(asset));
   bake(globe);
@@ -105,7 +126,6 @@ export function hydrateWorld() {
 export const initWorld = () => scene.add(sea, globe, scenery);
 
 export function updateWorld(t: number, dt: number) {
-  updateShore();
   U.uTime.value = Math.floor(t * 4) / 4;
   updateScenery(t, dt);
   if (ball) {

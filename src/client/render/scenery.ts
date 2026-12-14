@@ -4,7 +4,7 @@ import { UnlitMaterial } from './unlit';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { sky } from './sky';
-import { ISLETS } from './shore';
+import { ISLETS, setDiskShore } from './shore';
 import { SEA_Y } from './layout';
 
 const RED = 0xd9423e, BLUE = 0x2447a8;
@@ -48,12 +48,15 @@ const afloat = (k = 1) => {
 };
 
 const fleet = [
-  { g: afloat(), url: CARGO_GLB, accent: undefined as number | undefined, lane: ring(58.5), s: 50, v: 1.1, stern: 2.5 },
-  { g: afloat(), url: TRAWLER_GLB, accent: undefined as number | undefined, lane: ring(56), s: 170, v: 1.5, stern: 1.2 },
-  { g: afloat(), url: SLOOP_GLB, accent: BLUE, lane: ring(61), s: 300, v: -1.7, stern: 1.4 },
-  { g: afloat(0.8), url: SLOOP_GLB, accent: RED, lane: lane(12.5, 12.5), s: 10, v: -1.2, stern: 1.1 },
+  { g: afloat(), url: CARGO_GLB, lane: ring(58.5), startDistance: 50, speed: 1.1, sternOffset: 2.375, halfWidth: 0.56 },
+  { g: afloat(), url: TRAWLER_GLB, lane: ring(56), startDistance: 170, speed: 1.5, sternOffset: 1.1875, halfWidth: 0.29 },
+  { g: afloat(), url: SLOOP_GLB, accent: BLUE, lane: ring(61), startDistance: 300, speed: -1.7, sternOffset: 1.375, halfWidth: 0.25 },
+  { g: afloat(0.8), url: SLOOP_GLB, accent: RED, lane: lane(12.5, 12.5), startDistance: 10, speed: -1.2, sternOffset: 1.1, halfWidth: 0.2 },
 ];
-export const WAKES = fleet.map(() => new THREE.Vector4());
+export const WAKES = fleet.map(({ halfWidth }) => ({
+  stern: new THREE.Vector2(), forward: new THREE.Vector2(), bend: new THREE.Vector2(),
+  halfWidth, reach: 0, distance: 0,
+}));
 export const SPLASH = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)];
 
 const dolphin = afloat();
@@ -82,6 +85,7 @@ export function hydrateScenery() {
   sails = null;
   ISLETS.forEach(([x, z], i) => {
     const asset = getGlb(ISLAND_GLBS[i]);
+    setDiskShore(ISLETS[i], !!asset);
     if (!asset) return;
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -125,11 +129,25 @@ export function updateScenery(t: number, dt: number) {
     material.opacity = 0.85 * Math.min(1, 6 * p) * (1 - p);
   });
   fleet.forEach((b, i) => {
-    b.s += b.v * dt;
-    const [x, z, dx, dz] = b.lane(b.s), k = Math.sign(b.v), fx = dx * k, fz = dz * k;
+    const s = b.startDistance + b.speed * t;
+    const [x, z, dx, dz] = b.lane(s), k = Math.sign(b.speed), fx = dx * k, fz = dz * k;
     b.g.position.set(x, SEA_Y + 0.15 + Math.sin(t * 1.3 + i * 2) * 0.04, z);
     b.g.rotation.set(Math.sin(t * 0.9 + i) * 0.03, Math.atan2(-fz, fx), Math.sin(t * 1.1 + i * 3) * 0.02);
-    WAKES[i].set(x - fx * b.stern, z - fz * b.stern, fx, fz);
+    const wake = WAKES[i];
+    if (!b.g.children.length || !b.g.visible) {
+      wake.reach = 0;
+      return;
+    }
+    wake.stern.set(x - fx * b.sternOffset, z - fz * b.sternOffset);
+    wake.forward.set(fx, fz);
+    wake.distance = Math.abs(b.speed) * t;
+    wake.reach = Math.abs(b.speed) * 1.9 + b.halfWidth * 5;
+    // Sample the stern's path, including its swing on bends, without a frame history.
+    const lateral = (back: number) => {
+      const [px, pz, ux, uz] = b.lane(s - k * back);
+      return fx * (pz - uz * k * b.sternOffset - wake.stern.y) - fz * (px - ux * k * b.sternOffset - wake.stern.x);
+    };
+    wake.bend.set(lateral(wake.reach * 0.5), lateral(wake.reach));
   });
   age += dt;
   if ((wait -= dt) < 0) {
@@ -143,5 +161,7 @@ export function updateScenery(t: number, dt: number) {
     dolphin.position.set(from.x + dx * u, SEA_Y - 0.6 + 4 * PEAK * u * (1 - u), from.y + dz * u);
     dolphin.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(4 * PEAK * (1 - 2 * u), Math.hypot(dx, dz)));
   }
-  SPLASH[0].set(from.x, from.y, (age - 0.15) / 1.2); SPLASH[1].set(to.x, to.y, (age - 1.25) / 1.2);
+  if (dolphin.children.length) {
+    SPLASH[0].set(from.x, from.y, (age - 0.15) / 1.2); SPLASH[1].set(to.x, to.y, (age - 1.25) / 1.2);
+  } else SPLASH[0].z = SPLASH[1].z = -1;
 }
