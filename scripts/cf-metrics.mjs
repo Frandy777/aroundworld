@@ -144,6 +144,7 @@ function findLocalPublicSamples() {
       else if (ent.isFile() && !ent.name.startsWith('.')) {
         const rel = '/' + path.relative(pubDir, full).split(path.sep).join('/');
         const ext = path.extname(ent.name).toLowerCase();
+        if (!ext) continue; // Workers consumes _headers and _redirects at deploy time.
         const size = fs.statSync(full).size;
         files.push({ rel, ext, size });
       }
@@ -440,8 +441,20 @@ function renderMarkdown(report) {
   }
   lines.push('');
 
+  if (report.webVitals) {
+    const { error, count, quantiles } = report.webVitals;
+    lines.push('## 6. Browser Web Vitals');
+    if (error) lines.push(`- Query failed: ${error}`);
+    else if (!count) lines.push(`- No Web Vitals samples for ${report.zoneHost} in this window.`);
+    else {
+      const { lcpUs, inpUs, cls } = quantiles ?? {};
+      lines.push(`- **Events**: ${fmtNum(count)} | **P75**: LCP ${fmtUs(lcpUs < 0 ? null : lcpUs)} / INP ${fmtUs(inpUs < 0 ? null : inpUs)} / CLS ${cls == null || cls < 0 ? '-' : cls}`);
+    }
+    lines.push('');
+  }
+
   if (report.probe?.length) {
-    lines.push('## 6. Live HTTP Cache Probe');
+    lines.push('## 7. Live HTTP Cache Probe');
     lines.push('| Path | Status | CF-Cache | Cache-Control | Encoding | Wire / Decoded | TTFB |');
     lines.push('| --- | ---: | --- | --- | --- | --- | ---: |');
     for (const p of report.probe) {
@@ -632,13 +645,28 @@ async function main() {
     }
   }`;
 
+  const vitalsQ = `query($acct: String!, $host: String!, $start: Time!, $end: Time!) {
+    viewer {
+      accounts(filter: { accountTag: $acct }) {
+        vitals: rumWebVitalsEventsAdaptiveGroups(
+          filter: { requestHost: $host, datetime_geq: $start, datetime_leq: $end }
+          limit: 1
+        ) {
+          count
+          quantiles { lcpUs: largestContentfulPaintP75 inpUs: interactionToNextPaintP75 cls: cumulativeLayoutShiftP75 }
+        }
+      }
+    }
+  }`;
+
   const zoneSettingsKeys = ['brotli', 'browser_cache_ttl', 'cache_level', 'early_hints', 'http3'];
 
-  const [workerGql, assetsGql, doGql, zoneHttpGql, zoneRulesRes, zoneSettingsList, probe] = await Promise.all([
+  const [workerGql, assetsGql, doGql, zoneHttpGql, vitalsGql, zoneRulesRes, zoneSettingsList, probe] = await Promise.all([
     cfGraphQL(token, workerQ, { acct: account.id, script: opts.worker, start, end }),
     cfGraphQL(token, assetsQ, { acct: account.id, script: opts.worker, start, end }),
     cfGraphQL(token, doQ, { acct: account.id, script: opts.worker, ns: primaryDoNsId, start, end }),
     zone && prodHost ? cfGraphQL(token, zoneHttpQ, { zone: zone.id, host: prodHost, start, end }) : Promise.resolve(null),
+    prodHost ? cfGraphQL(token, vitalsQ, { acct: account.id, host: prodHost, start, end }) : null,
     zone ? cfRest(token, `/zones/${zone.id}/rulesets/phases/http_request_cache_settings/entrypoint`) : Promise.resolve(null),
     zone
       ? Promise.all(zoneSettingsKeys.map((k) => cfRest(token, `/zones/${zone.id}/settings/${k}`).then((r) => [k, r.ok ? r.result?.value : null])))
@@ -691,6 +719,9 @@ async function main() {
     assetsAnalytics,
     durableObjects,
     zoneAnalytics,
+    webVitals: !vitalsGql ? null : vitalsGql.ok
+      ? vitalsGql.data.viewer.accounts[0]?.vitals[0] ?? { count: 0 }
+      : { error: vitalsGql.error },
     zoneConfig,
     probe,
   };

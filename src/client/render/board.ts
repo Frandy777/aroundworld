@@ -3,11 +3,13 @@ import { UnlitMaterial } from './unlit';
 import { scene, camera, controls, pxUnit, artH } from './scene';
 import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
+import { reportMetric } from '../metrics';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
 import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
 import { setTileShore } from './shore';
 import { bake, freeBaked } from './builder';
 import {
+  allGlbUrls,
   buildLevels,
   buildLotPad,
   buildProps,
@@ -23,7 +25,7 @@ import {
   updateLotPadState,
   updateTerrainState,
 } from './models';
-import { applyGlbState } from './model-loader';
+import { applyGlbState, getGlb } from './model-loader';
 import { MISSILE_NAME } from './models/missile';
 
 export function createBoard() {
@@ -148,6 +150,7 @@ export function createBoard() {
       if (defOf(TILES[i])?.glb) rebuild(i);
       else if (TILES[i].type === 'city') o.redo();
     });
+    if (import.meta.env.PROD) reportMetric(allGlbUrls().every(getGlb) ? 'board-ready' : 'board-incomplete', performance.now());
   });
 
   let bounds: THREE.LineSegments<THREE.EdgesGeometry, UnlitMaterial> | null = null;

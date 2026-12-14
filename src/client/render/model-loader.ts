@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
 import { parseAwMaterialMeta } from '../../shared/materials';
+import { reportMetric } from '../metrics';
 import { prepareEmission } from './emissive-patches';
 import { FORWARD_LAYER, MIRROR_GLASS_LAYER, MIRROR_SURFACE_LAYER, SURFACE_LAYER } from './gbuffer';
 import { SurfaceMaterial } from './materials';
@@ -180,6 +181,7 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
 }
 
 const packedModels: Record<string, string> = import.meta.env?.AW_PACKED_MODELS ?? {};
+let reportedFallback = false;
 
 async function fetchGlb(url: string) {
   const packed = packedModels[url];
@@ -191,6 +193,8 @@ async function fetchGlb(url: string) {
     data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   } catch (err) {
     // A tab opened before a deploy may still request an older fingerprint.
+    if (!reportedFallback) reportMetric('model-fallback');
+    reportedFallback = true;
     console.warn(`[model-loader] falling back to ${url}`, err);
     return loader.loadAsync(url);
   }
