@@ -214,50 +214,36 @@ async function runLiveProbe(prodUrl) {
   return results;
 }
 
-function summarizeWorkerInvocations(rows) {
-  const out = {
-    requests: 0,
-    errors: 0,
-    subrequests: 0,
-    cpuTimeUsSum: 0,
-    wallTimeUsSum: 0,
-    responseBodyBytes: 0,
-    clientDisconnects: 0,
-    cpuTimeP50Us: null,
-    cpuTimeP99Us: null,
-    wallTimeP50Us: null,
-    wallTimeP99Us: null,
-    memoryMaxBytes: 0,
-    byStatus: {},
-    byEventType: {},
+// Cloudflare computes quantiles over each group separately. Only the ungrouped
+// query gives the percentiles for the whole Worker.
+function timings(quantiles) {
+  return {
+    cpuTimeP50Us: quantiles?.cpuTimeP50 ?? null,
+    cpuTimeP99Us: quantiles?.cpuTimeP99 ?? null,
+    wallTimeP50Us: quantiles?.wallTimeP50 ?? null,
+    wallTimeP99Us: quantiles?.wallTimeP99 ?? null,
   };
-  let p50Weighted = 0, p99Max = 0, w50Weighted = 0, w99Max = 0;
-  for (const r of rows) {
-    const req = r.sum?.requests ?? 0;
-    out.requests += req;
-    out.errors += r.sum?.errors ?? 0;
-    out.subrequests += r.sum?.subrequests ?? 0;
-    out.cpuTimeUsSum += r.sum?.cpuTimeUs ?? 0;
-    out.wallTimeUsSum += r.sum?.wallTime ?? 0;
-    out.responseBodyBytes += r.sum?.responseBodySize ?? 0;
-    out.clientDisconnects += r.sum?.clientDisconnects ?? 0;
-    out.memoryMaxBytes = Math.max(out.memoryMaxBytes, r.max?.memoryUsageBytes ?? 0);
-    if (r.quantiles?.cpuTimeP50 != null) p50Weighted += r.quantiles.cpuTimeP50 * req;
-    if (r.quantiles?.cpuTimeP99 != null) p99Max = Math.max(p99Max, r.quantiles.cpuTimeP99);
-    if (r.quantiles?.wallTimeP50 != null) w50Weighted += r.quantiles.wallTimeP50 * req;
-    if (r.quantiles?.wallTimeP99 != null) w99Max = Math.max(w99Max, r.quantiles.wallTimeP99);
-    const st = r.dimensions?.status ?? 'unknown';
-    out.byStatus[st] = (out.byStatus[st] ?? 0) + req;
-    const ev = r.dimensions?.eventType ?? 'unknown';
-    out.byEventType[ev] = (out.byEventType[ev] ?? 0) + req;
+}
+
+function summarizeWorkerInvocations({ totals = [], breakdown = [] } = {}) {
+  const { sum = {}, max, quantiles } = totals[0] ?? {};
+  const byStatus = {}, byEventType = {};
+  for (const { dimensions: { status, eventType }, sum: { requests } } of breakdown) {
+    byStatus[status] = (byStatus[status] ?? 0) + requests;
+    byEventType[eventType] = (byEventType[eventType] ?? 0) + requests;
   }
-  if (out.requests > 0) {
-    out.cpuTimeP50Us = Math.round(p50Weighted / out.requests);
-    out.cpuTimeP99Us = Math.round(p99Max);
-    out.wallTimeP50Us = Math.round(w50Weighted / out.requests);
-    out.wallTimeP99Us = Math.round(w99Max);
-  }
-  return out;
+  return {
+    requests: sum.requests ?? 0,
+    errors: sum.errors ?? 0,
+    subrequests: sum.subrequests ?? 0,
+    cpuTimeUsSum: sum.cpuTimeUs ?? 0,
+    wallTimeUsSum: sum.wallTime ?? 0,
+    responseBodyBytes: sum.responseBodySize ?? 0,
+    clientDisconnects: sum.clientDisconnects ?? 0,
+    ...timings(quantiles),
+    memoryMaxBytes: max?.memoryUsageBytes ?? 0,
+    byStatus, byEventType,
+  };
 }
 
 function summarizeAssets(rows) {
@@ -277,20 +263,20 @@ function summarizeAssets(rows) {
   return out;
 }
 
-function summarizeDO(invRows, periodicRows, sqlRows) {
-  const inv = { requests: 0, errors: 0, wallTimeUsSum: 0, responseBodyBytes: 0, byType: {}, byStatus: {}, cpuTimeP99Us: 0, wallTimeP99Us: 0 };
+function summarizeDO(invRows, timingRows, periodicRows, sqlRows) {
+  const inv = { requests: 0, errors: 0, wallTimeUsSum: 0, responseBodyBytes: 0, byType: {}, byStatus: {}, errorsByStatus: {}, timingsByType: {} };
+  for (const { dimensions, quantiles } of timingRows) inv.timingsByType[dimensions.type] = timings(quantiles);
   for (const r of invRows) {
     const req = r.sum?.requests ?? 0;
     inv.requests += req;
     inv.errors += r.sum?.errors ?? 0;
     inv.wallTimeUsSum += r.sum?.wallTime ?? 0;
     inv.responseBodyBytes += r.sum?.responseBodySize ?? 0;
-    inv.cpuTimeP99Us = Math.max(inv.cpuTimeP99Us, r.quantiles?.cpuTimeP99 ?? 0);
-    inv.wallTimeP99Us = Math.max(inv.wallTimeP99Us, r.quantiles?.wallTimeP99 ?? 0);
     const ty = r.dimensions?.type ?? 'unknown';
     inv.byType[ty] = (inv.byType[ty] ?? 0) + req;
     const st = r.dimensions?.status ?? 'unknown';
     inv.byStatus[st] = (inv.byStatus[st] ?? 0) + req;
+    if (r.sum?.errors) inv.errorsByStatus[st] = (inv.errorsByStatus[st] ?? 0) + r.sum.errors;
   }
   const per = {
     activeTimeUs: 0,
@@ -386,7 +372,7 @@ function renderMarkdown(report) {
     const w = report.workerAnalytics;
     lines.push(`- **Requests**: ${fmtNum(w.requests)} | **Errors**: ${fmtNum(w.errors)} | **Subrequests**: ${fmtNum(w.subrequests)} | **Client disconnects**: ${fmtNum(w.clientDisconnects)}`);
     lines.push(`- **CPU time**: P50 ${fmtUs(w.cpuTimeP50Us)} / P99 ${fmtUs(w.cpuTimeP99Us)} (sum ${fmtUs(w.cpuTimeUsSum)})`);
-    lines.push(`- **Wall time**: P50 ${fmtUs(w.wallTimeP50Us)} / P99 ${fmtUs(w.wallTimeP99Us)} | **Max memory**: ${fmtBytes(w.memoryMaxBytes)}`);
+    lines.push(`- **Wall time (includes open WebSockets)**: P50 ${fmtUs(w.wallTimeP50Us)} / P99 ${fmtUs(w.wallTimeP99Us)} | **Max memory**: ${fmtBytes(w.memoryMaxBytes)}`);
     lines.push(`- **By status**: \`${JSON.stringify(w.byStatus)}\` | **By event**: \`${JSON.stringify(w.byEventType)}\``);
   }
   lines.push('');
@@ -408,9 +394,14 @@ function renderMarkdown(report) {
   } else {
     const { invocations: di, periodic: dp, sqlStoredBytesMax } = report.durableObjects;
     lines.push(`- **DO invocations**: ${fmtNum(di.requests)} (errors: ${fmtNum(di.errors)}) | **By type**: \`${JSON.stringify(di.byType)}\` | **By status**: \`${JSON.stringify(di.byStatus)}\``);
-    lines.push(`- **DO latency**: CPU P99 ${fmtUs(di.cpuTimeP99Us)} / Wall P99 ${fmtUs(di.wallTimeP99Us)}`);
+    if (di.errors) lines.push(`- **Errors by status**: \`${JSON.stringify(di.errorsByStatus)}\``);
+    for (const [type, t] of Object.entries(di.timingsByType)) {
+      const label = type === 'http' ? 'HTTP (includes open WebSockets)' : type;
+      lines.push(`- **${label}**: CPU P50 / P99 ${fmtUs(t.cpuTimeP50Us)} / ${fmtUs(t.cpuTimeP99Us)} | Wall P50 / P99 ${fmtUs(t.wallTimeP50Us)} / ${fmtUs(t.wallTimeP99Us)}`);
+    }
     lines.push(`- **Duration**: ${dp.durationGbSeconds} GB-s | **Active time**: ${(dp.activeTimeUs / 1e6).toFixed(2)} s | **CPU sum**: ${fmtUs(dp.cpuTimeUs)}`);
     lines.push(`- **WebSockets**: in ${fmtNum(dp.inboundWebsocketMsgs)} / out ${fmtNum(dp.outboundWebsocketMsgs)} msgs | **Max concurrent**: ${fmtNum(dp.maxActiveWebsocketConnections)} | **Max mem**: ${fmtBytes(dp.maxMemoryUsageBytes)}`);
+    if (!dp.inboundWebsocketMsgs && di.byType.hibernation) lines.push('- Inbound count is zero despite hibernation events. Player message volume is unknown.');
     lines.push(`- **SQLite**: rowsRead ${fmtNum(dp.rowsRead)} | rowsWritten ${fmtNum(dp.rowsWritten)} | maxStored ${fmtBytes(sqlStoredBytesMax)}`);
     lines.push(`- **KV/Storage units**: read ${fmtNum(dp.storageReadUnits)} | write ${fmtNum(dp.storageWriteUnits)} | deletes ${fmtNum(dp.storageDeletes)} | subrequests ${fmtNum(dp.subrequests)}`);
     if (dp.exceededCpuErrors || dp.exceededMemoryErrors || dp.fatalInternalErrors) {
@@ -535,11 +526,17 @@ async function main() {
   const workerQ = `query($acct: String!, $script: String!, $start: Time!, $end: Time!) {
     viewer {
       accounts(filter: { accountTag: $acct }) {
-        workersInvocationsAdaptive(
+        breakdown: workersInvocationsAdaptive(
           filter: { scriptName: $script, datetime_geq: $start, datetime_leq: $end }
           limit: 500
         ) {
           dimensions { status eventType }
+          sum { requests }
+        }
+        totals: workersInvocationsAdaptive(
+          filter: { scriptName: $script, datetime_geq: $start, datetime_leq: $end }
+          limit: 1
+        ) {
           sum { requests errors subrequests cpuTimeUs wallTime responseBodySize clientDisconnects }
           max { memoryUsageBytes }
           quantiles { cpuTimeP50 cpuTimeP99 wallTimeP50 wallTimeP99 }
@@ -571,7 +568,13 @@ async function main() {
         ) {
           dimensions { type status }
           sum { requests errors wallTime responseBodySize }
-          quantiles { cpuTimeP99 wallTimeP99 }
+        }
+        timings: durableObjectsInvocationsAdaptiveGroups(
+          filter: { scriptName: $script, datetime_geq: $start, datetime_leq: $end }
+          limit: 500
+        ) {
+          dimensions { type }
+          quantiles { cpuTimeP50 cpuTimeP99 wallTimeP50 wallTimeP99 }
         }
         per: durableObjectsPeriodicGroups(
           filter: { ${primaryDoNsId ? 'namespaceId: $ns, ' : ''}datetime_geq: $start, datetime_leq: $end }
@@ -625,7 +628,7 @@ async function main() {
   ]);
 
   const workerAnalytics = workerGql.ok
-    ? summarizeWorkerInvocations(workerGql.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? [])
+    ? summarizeWorkerInvocations(workerGql.data?.viewer?.accounts?.[0])
     : { error: workerGql.error };
 
   const assetsAnalytics = assetsGql.ok
@@ -635,6 +638,7 @@ async function main() {
   const durableObjects = doGql.ok
     ? summarizeDO(
         doGql.data?.viewer?.accounts?.[0]?.inv ?? [],
+        doGql.data?.viewer?.accounts?.[0]?.timings ?? [],
         doGql.data?.viewer?.accounts?.[0]?.per ?? [],
         doGql.data?.viewer?.accounts?.[0]?.sql ?? [],
       )
