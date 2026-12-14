@@ -3,6 +3,7 @@ import { TILES, type InvestmentTileKind, type Tile, type TileId } from '../../sh
 import { TEXEL_DENSITY } from '../../shared/materials';
 import { lum } from './art';
 import { bake, freeBaked, memo } from './builder';
+import { excludeFromMirror } from './gbuffer';
 import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
 
 const ALPHABET = '/models/labels/alphabet.glb';
@@ -81,7 +82,10 @@ export function hydrateLabels(plots: LabelPlot[]) {
     }
     bake(group);
     // Sub-pixel strokes can leave stray shadows when hidden at board zoom.
-    for (const mesh of group.children) mesh.castShadow = false;
+    group.traverse((o) => {
+      o.castShadow = false;
+      excludeFromMirror(o);
+    });
     return group;
   });
 

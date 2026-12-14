@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { emissivePatches, mergeEmission, type EmissionPart } from './emissive-patches';
 import { SurfaceMaterial } from './materials';
 
 export const memo = <A extends unknown[], R>(fn: (...a: A) => R) => {
@@ -31,7 +32,13 @@ export function bake(root: THREE.Group) {
     }
   };
   hold(root);
-  const bins = new Map<string, { src: THREE.Mesh; material: THREE.Material; geometries: THREE.BufferGeometry[] }>();
+  interface Batch {
+    src: THREE.Mesh;
+    material: THREE.Material;
+    geometries: THREE.BufferGeometry[];
+    emitters: EmissionPart[];
+  }
+  const bins = new Map<string, Batch>();
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
@@ -40,12 +47,20 @@ export function bake(root: THREE.Group) {
     for (const { start, count, materialIndex = 0 } of Array.isArray(m.material) ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }]) {
       const material = mats[materialIndex], k = [material.uuid, m.layers.mask, m.castShadow, m.receiveShadow].join(), cut = new THREE.BufferGeometry();
       for (const [name, a] of Object.entries(g.attributes)) cut.setAttribute(name, new THREE.BufferAttribute(a.array.slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize));
-      (bins.get(k) ?? bins.set(k, { src: m, material, geometries: [] }).get(k)!).geometries.push(cut.applyMatrix4(to));
+      let bin = bins.get(k);
+      if (!bin) {
+        bin = { src: m, material, geometries: [], emitters: [] };
+        bins.set(k, bin);
+      }
+      bin.geometries.push(cut.applyMatrix4(to));
+      const patches = material instanceof SurfaceMaterial && emissivePatches(m.geometry, material);
+      if (patches) bin.emitters.push({ patches, transform: to });
     }
   });
   root.clear();
-  for (const { src, material, geometries } of bins.values()) {
+  for (const { src, material, geometries, emitters } of bins.values()) {
     const m = new THREE.Mesh(mergeGeometries(geometries), material);
+    if (emitters.length && material instanceof SurfaceMaterial) mergeEmission(m.geometry, material, emitters);
     m.layers.mask = src.layers.mask;
     m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow;
     m.geometry.userData.own = true;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const { clamp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
 const LAT = degToRad(38), DAY_SECONDS = 600, HANDOFF_DEG = -3;
-export const MIN_ELEVATION_DEG = 12;
+export const MIN_ELEVATION_DEG = 12, LAMP_START_DEG = 18;
 export const wallHour = (now = Date.now()) => ((now / 1000 / DAY_SECONDS) % 1) * 24;
 export const clock = { shift: 0, stop: null as number | null };
 
@@ -109,7 +109,7 @@ export function sampleDaylight(hour: number, out: DaylightSample) {
   out.horizon.fromArray(air, 7);
   out.toward.fromArray(fill);
   out.away.fromArray(fill, 3);
-  out.lampK = 1 - 0.88 * smoothstep(a, HANDOFF_DEG, 18);
+  out.lampK = 1 - 0.88 * smoothstep(a, HANDOFF_DEG, LAMP_START_DEG);
   return out;
 }
 

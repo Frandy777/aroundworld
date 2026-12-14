@@ -1,19 +1,21 @@
 import * as THREE from 'three';
 import { FULLSCREEN_VERTEX, renderTarget, WRITE_LIGHT_GLSL, type GBuffer } from './gbuffer';
+import { INDIRECT_GLSL } from './indirect';
 import type { NightLights } from './night-lights';
 import { OCCLUSION_GLSL, type Occlusion } from './occlusion';
+import { REFLECTION_GLSL, type Reflection } from './reflection';
 import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
 
 export type Lighting = ReturnType<typeof createLighting>;
 
-export function createLighting(g: GBuffer, lights: NightLights, occlusion: Occlusion) {
+export function createLighting(g: GBuffer, lights: NightLights, occlusion: Occlusion, reflection: Reflection) {
   // Depth is only tested by forward geometry. The full-screen resolve never samples or clears it.
   const target = renderTarget(2, g.depth);
   const [color, optical] = target.textures;
   const resolve = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
     uniforms: {
-      ...SURFACE_UNIFORMS, ...occlusion.resolveUniforms, uSourceCount: lights.count,
+      ...SURFACE_UNIFORMS, ...reflection.uniforms, ...occlusion.resolveUniforms, uSourceCount: lights.count,
       uSurface: { value: g.surface }, uGeometry: { value: g.geometry },
       uEmission: { value: g.emission }, uReflected: { value: lights.reflected },
     },
@@ -21,6 +23,9 @@ export function createLighting(g: GBuffer, lights: NightLights, occlusion: Occlu
     fragmentShader: /* glsl */`
       ${TOON_GLSL}
       ${OCCLUSION_GLSL}
+      ${INDIRECT_GLSL}
+      ${REFLECTION_GLSL}
+      in vec2 v;
       ${WRITE_LIGHT_GLSL}
       uniform highp sampler2D uSurface, uGeometry, uEmission, uReflected;
       uniform int uSourceCount;
@@ -39,14 +44,17 @@ export function createLighting(g: GBuffer, lights: NightLights, occlusion: Occlu
           vec3 sea = sunAndSky(receiver, materialOf(key));
           // Glints and wave bands reflect the sky independently of direct illumination.
           sea += uSkyHorizon * geometry.x + uSkyZenith * uLamp * (0.009 + geometry.y * 0.009);
-          writeLight(sea, vec3(0.), 0.);
+          vec4 reflected = seaReflection(v, geometry.w, uUnit);
+          writeLight(sea * (1. - reflected.a) + reflected.rgb, vec3(0.), 0.);
           return;
         }
         vec3 emission = texelFetch(uEmission, pixel, 0).rgb;
         vec3 local = uSourceCount == 0 ? vec3(0.) : texelFetch(uReflected, pixel, 0).rgb;
-        applyOcclusion(receiver, occlusionAt(pixel));
-        vec3 lit = shadeSurface(receiver, materialOf(key), emission, local);
-        writeLight(lit, emission, 0.);
+        vec3 incoming;
+        applyOcclusion(receiver, occlusionAt(pixel, incoming));
+        Toon material = materialOf(key);
+        vec3 lit = shadeSurface(receiver, material, emission, local);
+        writeLight(lit + indirectDiffuse(receiver, material, incoming), emission, 0.);
       }`,
   }));
   resolve.frustumCulled = false;

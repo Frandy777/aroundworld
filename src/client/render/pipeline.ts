@@ -1,32 +1,38 @@
 import * as THREE from 'three';
-import { createGBuffer, FORWARD_LAYER, SURFACE_LAYER } from './gbuffer';
+import { createGBuffer, FORWARD_LAYER, MIRROR_GLASS_LAYER, MIRROR_SURFACE_LAYER, mirrorPass, SURFACE_LAYER } from './gbuffer';
+import { createIndirect } from './indirect';
 import { createLighting } from './lighting';
+import { createLocalVolume } from './local-volume';
 import { createNightLights } from './night-lights';
 import { createOcclusion } from './occlusion';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
+import { createReflection } from './reflection';
 import { createShadows } from './shadows';
-import { sky } from './sky';
+import { LAMP_START_DEG, sky } from './sky';
 import { SURFACE_UNIFORMS } from './toon';
 
 export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
   const g = createGBuffer(), shadows = createShadows(orbitTarget);
-  const occlusion = createOcclusion(g, camera, unit);
+  const volume = createLocalVolume();
   const lights = createNightLights(g, camera, unit, texel);
-  const lighting = createLighting(g, lights, occlusion);
-  const post = createPost(g, lights, lighting, camera, texel, unit, depthLim);
-  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion) : null;
-  const targets = [g.target, lights.target, lighting.target];
+  const indirect = createIndirect(g, lights, camera, unit, texel);
+  const occlusion = createOcclusion(g, indirect, camera, unit);
+  const reflection = createReflection(g, lights);
+  const lighting = createLighting(g, lights, occlusion, reflection);
+  const post = createPost(g, lights, lighting, camera, unit, depthLim);
+  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion, volume, reflection, post) : null;
+  const targets = [g.target, lights.target, occlusion.target, lighting.target, reflection.target];
 
-  const radiance = [g.emission, lights.core, lighting.optical];
+  const radiance = [g.emission, lights.core, occlusion.irradiance, lighting.optical];
   function selectFormats(renderer: THREE.WebGLRenderer) {
     if (!preview?.halfFloat && renderer.extensions.has('EXT_color_buffer_float')) {
       if (tryPackedFormats(renderer)) return;
       for (const target of targets) target.dispose();
     }
     // A restored context can lack formats that the previous one supported.
-    for (const texture of [g.surface, ...radiance]) {
+    for (const texture of [g.surface, occlusion.target.texture, ...radiance]) {
       texture.type = THREE.HalfFloatType;
       texture.format = THREE.RGBAFormat;
       texture.colorSpace = THREE.NoColorSpace;
@@ -37,6 +43,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     // SRGB8_ALPHA8 encodes linear albedo on write and decodes on read. The key stays linear.
     g.surface.type = THREE.UnsignedByteType;
     g.surface.colorSpace = THREE.SRGBColorSpace;
+    occlusion.target.texture.type = THREE.UnsignedByteType;
     // Only nonnegative RGB can be packed. Preserve half precision for the sum of lamp reflections.
     for (const texture of radiance) {
       texture.format = THREE.RGBFormat;
@@ -54,6 +61,26 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     }
   }
 
+  function collect(node: THREE.Object3D) {
+    occlusion.collect(node);
+    lights.collect(node, volume);
+    indirect.emitters.collect(node, volume);
+  }
+
+  function surfaces(renderer: THREE.WebGLRenderer, scene: THREE.Scene, view: THREE.OrthographicCamera, pitch: number) {
+    unit.value = pitch;
+    mirrorPass.value = view === reflection.camera;
+    volume.project(view);
+    renderer.autoClear = true;
+    view.layers.set(mirrorPass.value ? MIRROR_SURFACE_LAYER : SURFACE_LAYER);
+    renderer.setRenderTarget(g.target);
+    renderer.render(scene, view);
+
+    // Sample scene depth only while it is detached from the current framebuffer.
+    view.layers.set(FORWARD_LAYER);
+    lights.render(renderer, view);
+  }
+
   return {
     preview,
     get width() { return g.target.width; },
@@ -61,16 +88,25 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     init(renderer: THREE.WebGLRenderer) {
       selectFormats(renderer);
       shadows.init(renderer, preview?.shadowSize);
+      // Start the night-only programs alongside model loading. Compiling
+      // against the canvas would produce a different output colour space.
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(lights.target);
+        lights.compile(renderer);
+        indirect.emitters.compile(renderer);
+        post.bloom.compile(renderer);
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
       renderer.setClearColor(0, 0);
     },
     resize(w: number, h: number) {
       for (const target of targets) target.setSize(w, h);
-      occlusion.target.setSize(w, h);
       post.resize(w, h);
       texel.set(1 / w, 1 / h);
     },
     render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, worldUnitsPerPixel: number) {
-      unit.value = worldUnitsPerPixel;
       depthLim.value = Math.max(0.22, 2.2 * worldUnitsPerPixel);
       const previous = renderer.getRenderTarget(), layers = camera.layers.mask;
       const autoClear = renderer.autoClear, updateWorld = scene.matrixWorldAutoUpdate;
@@ -78,20 +114,34 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         // Freeze a single world pose across the two projections, G-buffer, lamps and glass.
         if (updateWorld) scene.updateMatrixWorld();
         scene.matrixWorldAutoUpdate = false;
-        shadows.render(renderer, scene, camera, sky);
-        renderer.autoClear = true;
-        camera.layers.set(SURFACE_LAYER);
-        renderer.setRenderTarget(g.target);
-        renderer.render(scene, camera);
+        const mirrorPitch = reflection.fit(camera, worldUnitsPerPixel);
+        shadows.render(renderer, scene, camera, reflection.camera, sky);
+        // Gather once, including lights whose only visible receivers are in the water.
+        unit.value = worldUnitsPerPixel;
+        // Spread the first evening's static work over the last few seconds of daylight.
+        volume.begin(sky.hourAngleDeg > 0 && sky.lampK <= 0.12 && sky.altitudeDeg < LAMP_START_DEG + 3);
+        lights.begin(reflection.enabled ? reflection.camera : null);
+        occlusion.begin();
+        indirect.begin();
+        scene.traverseVisible(collect);
+        volume.sync(shadows.casters);
 
-        // Sample the shared depth only while it is detached from the current framebuffer.
-        camera.layers.set(FORWARD_LAYER);
-        occlusion.render(renderer, scene);
-        lights.render(renderer, scene);
+        if (reflection.enabled) {
+          surfaces(renderer, scene, reflection.camera, mirrorPitch);
+          renderer.autoClear = false;
+          reflection.render(renderer);
+          reflection.camera.layers.set(MIRROR_GLASS_LAYER);
+          renderer.render(scene, reflection.camera);
+        }
+
+        surfaces(renderer, scene, camera, worldUnitsPerPixel);
+        occlusion.render(renderer);
+        // Accumulate area emitters into the same irradiance attachment without clearing the visibility mask.
+        renderer.autoClear = false;
+        indirect.emitters.render(renderer);
 
         // Resolve every pixel without disturbing depth. Forward geometry then depth-tests
         // against the original surface and blends into the same colour and emission targets.
-        renderer.autoClear = false;
         lighting.render(renderer, camera);
         renderer.render(scene, camera);
 
@@ -102,6 +152,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         if (renderer.getRenderTarget() !== previous) renderer.setRenderTarget(previous);
         renderer.autoClear = autoClear;
         scene.matrixWorldAutoUpdate = updateWorld;
+        mirrorPass.value = false;
         camera.layers.mask = layers;
       }
     },
@@ -109,14 +160,18 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
       preview?.dispose();
       post.dispose();
       lighting.dispose();
+      reflection.dispose();
       lights.dispose();
+      indirect.emitters.dispose();
       occlusion.dispose();
       g.target.dispose();
+      volume.release();
       shadows.release();
       SURFACE_UNIFORMS.uMaterials.value.dispose();
     },
     dispose() {
       this.release();
+      volume.clear();
       shadows.clear();
     },
   };

@@ -18,11 +18,15 @@ const translation = new THREE.Matrix4();
 
 // Baking rotations or scale can change depth rounding. Concatenate only solid
 // geometry with a pure translation, keeping masked pieces in their original draw.
+export function solidTranslation({ geometry, material, matrixWorld }: ShadowObject['mesh']) {
+  return !Array.isArray(material) && material.visible && !material.alphaTest
+    && !geometry.drawRange.start && geometry.drawRange.count === Infinity
+    && translation.copy(matrixWorld).setPosition(0, 0, 0).equals(identity) ? material : null;
+}
+
 function batchKey({ mesh, bounds }: ShadowObject) {
-  const { geometry, material, matrixWorld } = mesh;
-  if (Array.isArray(material) || !material.visible || material.alphaTest
-    || geometry.drawRange.start || geometry.drawRange.count !== Infinity
-    || !translation.copy(matrixWorld).setPosition(0, 0, 0).equals(identity)) return null;
+  const material = solidTranslation(mesh);
+  if (!material) return null;
   const { min, max } = bounds;
   return [material.side, Math.floor((min.x + max.x) / (2 * CELL)), Math.floor((min.z + max.z) / (2 * CELL))].join();
 }

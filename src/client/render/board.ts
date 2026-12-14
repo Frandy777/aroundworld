@@ -5,6 +5,7 @@ import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
 import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
+import { setTileShore } from './shore';
 import { bake, freeBaked } from './builder';
 import {
   buildLevels,
@@ -186,9 +187,13 @@ export function createBoard() {
       const g = tiles[i].g; g.updateWorldMatrix(true, false);
       return g.localToWorld(new THREE.Vector3(LOT.x, TOP + PAD.h + 0.35, LOT.z));
     },
-    labels() {
+    prepareDraw() {
       const visible = pxUnit() <= LETTER_UNIT;
-      for (const o of tiles) o.letters.visible = visible;
+      tiles.forEach(({ g, terrain, letters }, i) => {
+        letters.visible = visible;
+        // The lift eases back asymptotically. Treat a gap smaller than one texel as contact.
+        setTileShore(i, g.visible && terrain.visible && terrain.children.length > 0 && g.position.y < 1 / DENSITY);
+      });
     },
     hover(i: number) { hov = i; },
     select(i: number) {
