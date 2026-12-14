@@ -179,23 +179,34 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
   return { url, base, levels, clips, fx };
 }
 
+const packedModels: Record<string, string> = import.meta.env?.AW_PACKED_MODELS ?? {};
+
+async function fetchGlb(url: string) {
+  const packed = packedModels[url];
+  if (!packed || typeof DecompressionStream === 'undefined') return loader.loadAsync(url);
+  let data: ArrayBuffer;
+  try {
+    const response = await fetch(packed);
+    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  } catch (err) {
+    // A tab opened before a deploy may still request an older fingerprint.
+    console.warn(`[model-loader] falling back to ${url}`, err);
+    return loader.loadAsync(url);
+  }
+  return loader.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url));
+}
+
 export function loadGlb(url: string, bustCache = false): Promise<GlbAsset> {
   if (!bustCache) {
     const hit = pending.get(url);
     if (hit) return hit;
   }
   const fetchUrl = bustCache ? `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}` : url;
-  const promise = new Promise<GlbAsset>((resolve, reject) => {
-    loader.load(
-      fetchUrl,
-      (gltf) => {
-        const asset = normalizeGlb(url, gltf.scene, gltf.animations);
-        loaded.set(url, asset);
-        resolve(asset);
-      },
-      undefined,
-      reject,
-    );
+  const promise = fetchGlb(fetchUrl).then((gltf) => {
+    const asset = normalizeGlb(url, gltf.scene, gltf.animations);
+    loaded.set(url, asset);
+    return asset;
   });
   pending.set(url, promise);
   return promise;

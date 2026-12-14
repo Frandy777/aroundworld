@@ -182,7 +182,7 @@ async function probeUrl(url) {
     age: res.headers.get('age') ?? '-',
     ttfbMs,
     totalMs,
-    text: res.headers.get('content-type')?.includes('text/html') ? new TextDecoder().decode(buf) : null,
+    text: /text\/html|javascript/.test(res.headers.get('content-type')) ? new TextDecoder().decode(buf) : null,
   };
 }
 
@@ -202,9 +202,17 @@ async function runLiveProbe(prodUrl) {
   for (const p of findLocalPublicSamples()) {
     if (!extraPaths.includes(p)) extraPaths.push(p);
   }
-  for (const p of extraPaths.slice(0, 8)) {
+  // Use the deployed bundle's fingerprints, which may differ from the local checkout.
+  const packedModels = new Map();
+  for (const sample of extraPaths.slice(0, 8)) {
+    const p = packedModels.get(sample) ?? sample;
     try {
       const r = await probeUrl(`${origin}${p}`);
+      if (p.endsWith('.js') && r.text) {
+        for (const [packed, model] of r.text.matchAll(/\/assets(\/models\/[\w/-]+)-[a-f0-9]{16}\.glb\.gz/g)) {
+          packedModels.set(`${model}.glb`, packed);
+        }
+      }
       delete r.text;
       results.push(r);
     } catch (err) {
