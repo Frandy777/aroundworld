@@ -6,11 +6,14 @@ import { SHADOW_GLSL, SHADOW_UNIFORMS } from './shadow-sampling';
 import { BOARD_K, DENSITY, SEA_Y, TOP } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
-import { seaTime, SWELL_GLSL } from './reflection';
-import { DAIS, SEA_PALETTE, shore, SHORE_GLSL, setDiskShore } from './shore';
+import { seaTime } from './reflection';
+import { DAIS, SEA_PALETTE, shore, SURF_GLSL, SURF_UNIFORMS, setDiskShore } from './shore';
 import { WAKES, SPLASH, scenery, updateScenery } from './scenery';
 
-const U = { uShore: { value: shore }, uPal: { value: SEA_PALETTE }, uTexel: { value: 1 / DENSITY }, uTime: seaTime, uWake: { value: WAKES }, uSplash: { value: SPLASH } };
+const U = {
+  ...SURF_UNIFORMS, uPal: { value: SEA_PALETTE }, uTexel: { value: 1 / DENSITY },
+  uTime: seaTime, uWake: { value: WAKES }, uSplash: { value: SPLASH },
+};
 const mat = new THREE.ShaderMaterial({
   name: 'world_sea', glslVersion: THREE.GLSL3, defines: { WORLD_SEA: 1 },
   uniforms: { ...SHADOW_UNIFORMS, ...U },
@@ -19,13 +22,28 @@ const mat = new THREE.ShaderMaterial({
     ${SHADOW_GLSL}
     ${WRITE_SURFACE_GLSL}
     in vec2 vWorldXZ;
-    ${SHORE_GLSL}
-    ${SWELL_GLSL}
+    ${SURF_GLSL}
     uniform vec3 uPal[7], uSplash[2];
     struct Wake { vec2 stern, forward, bend; float halfWidth, reach, distance; };
     uniform Wake uWake[${WAKES.length}];
     uniform float uTexel, uTime;
-    float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+
+    float surfFoam(Surf s, float coast, float wide, inout float shallowDistance) {
+      float d = max(coast, 0.);
+      // Fast incoming crest, then a slower and wider wash back out to sea.
+      float retreat = max(s.age, 0.);
+      float reach = max(-s.age, 0.) * 1.32 + retreat * (1.18 - 0.3 * retreat);
+      float edge = d - reach - 0.09 * s.chop + 0.14 * s.grain;
+      float ridge = 1. - smoothstep(0.045, 0.21 + 0.11 * retreat + 0.09 * wide, abs(edge));
+      float life = smoothstep(-1.6, -0.62, s.age) * (1. - smoothstep(0., 1.85, s.age));
+      float surge = life * (1. - smoothstep(0., 0.66, abs(edge)));
+      shallowDistance += (0.3 - s.strength * (0.32 + 0.58 * surge) - 0.08 * s.chop) * (1. - smoothstep(1.2, 2.7, d));
+      float crest = life * ridge * (0.24 + 0.76 * smoothstep(-1.1, 0.8, s.chop + s.grain));
+      float froth = s.impact * (1. - smoothstep(0.12, 0.68, d - 0.1 * s.chop + 0.24 * s.grain));
+      float foam = 0.42 * crest + froth * (0.26 + 0.38 * smoothstep(-0.42, 0.35, s.grain + 0.26 * s.chop));
+      return min(0.48, foam * s.strength) * (1. - 0.4 * wide);
+    }
+
     void main() {
       float tx = uTexel;
       vec2 q = (floor(vWorldXZ / tx) + 0.5) * tx;
@@ -36,10 +54,12 @@ const mat = new THREE.ShaderMaterial({
                  + 0.44 * sin(dot(q, vec2(-0.16, 0.62)) + warp - t * 0.42)
                  + 0.24 * sin(dot(q, vec2(1.64, 1.85)) + t * 0.74);
       float depth = step(-0.92, wave) + step(0., wave) + step(1.04, wave);
-      float d = abs(coast) + wave * 0.16;
-      float shallow = step(d, 2.2) + step(d, 1.1) + step(d, 0.55);
-      // At board scale, narrow the waves' value range within each blue band.
       float wide = smoothstep(0.045, 0.11, length(dFdx(vWorldXZ)));
+      float shallowDistance = abs(coast) + wave * 0.16;
+      float clear = 1.;
+      if (coast < 2.7) clear -= surfFoam(surfAt(vWorldXZ), coast, wide, shallowDistance);
+      float shallow = step(shallowDistance, 2.2) + step(shallowDistance, 1.1) + step(shallowDistance, 0.55);
+      // At board scale, narrow the waves' value range within each blue band.
       vec3 sea = mix(uPal[int(depth + shallow)], uPal[int(2. + shallow)], 0.42 * wide);
 
       // Anchor each glint in world space but keep its stroke horizontal as the board turns.
@@ -54,11 +74,7 @@ const mat = new THREE.ShaderMaterial({
       if (wave > 0.45 && coast > 1. && sheen > 0.3 && r.x < 0.14 * sheen && r.y < min(tx * 0.5, 0.07))
         glint = (0.09 + 0.24 * step(0.92, sheen)) * (1. - 0.35 * wide);
 
-      float fw = max(0.1, tx * 0.8);
-      float clear = 1.;
       float tide = sin(dot(q, vec2(1.4, -1.1)) + t * 1.1);
-      if (abs(coast - 0.49 - 0.21 * swell - 0.1 * tide) < fw && tide > -0.3) clear *= 0.45;
-      if (abs(coast) < fw) clear *= 0.28;
       float wash = 0., foam = 0.;
       for (int i = 0; i < ${WAKES.length}; i++) {
         Wake wake = uWake[i];
@@ -83,12 +99,13 @@ const mat = new THREE.ShaderMaterial({
       }
       sea = mix(sea, uPal[5], wash);
       clear *= 1. - foam;
+      float fw = max(0.1, tx * 0.8);
       for (int i = 0; i < 2; i++) {
         float k = uSplash[i].z;
         if (k >= 0. && k <= 1. && abs(length(vWorldXZ - uSplash[i].xy) - 0.25 - 1.6 * k) < fw) clear *= k;
       }
       // The horizontal ocean has an analytic normal. Its two coordinates carry the glint and wave band.
-      sea = mix(vec3(0.64, 0.87, 0.9), sea, clear);
+      sea = mix(FOAM, sea, clear);
       float reflection = clear * smoothstep(0.015, 0.36, coast);
       writeSurface(WATER | OCEAN, sea, vec2(glint, depth), sunVisibility(), reflection, vec3(0.));
     }`,
@@ -127,6 +144,7 @@ export const initWorld = () => scene.add(sea, globe, scenery);
 
 export function updateWorld(t: number, dt: number) {
   U.uTime.value = Math.floor(t * 4) / 4;
+  U.uSurfTime.value = t * 0.65;
   updateScenery(t, dt);
   if (ball) {
     // Scrubbing or replacing the model must seek the spin and bob to the same pose.

@@ -52,5 +52,38 @@ export function setTileShore(i: number, touching: boolean) {
 
 export const SHORE_GLSL = /* glsl */`
   uniform sampler2D uShore;
-  float shoreDistance(vec2 p) { return texture(uShore, p / ${2 * SHORE}. + 0.5).r; }
+  float shoreDistance(vec2 p) { return textureLod(uShore, p / ${2 * SHORE}. + 0.5, 0.).r; }
+`;
+
+export const SWELL_GLSL = /* glsl */`
+  float swellAt(vec2 p, float time) {
+    return sin(dot(p, vec2(0.29, -0.22)) + time * 0.38);
+  }
+  float warpAt(vec2 p, float time, float swell) {
+    return swell + 0.78 * sin(dot(p, vec2(0.19, 0.38)) - time * 0.21);
+  }
+`;
+
+export const SURF_UNIFORMS = { uShore: { value: shore }, uSurfTime: { value: 0 } };
+export const SURF_GLSL = /* glsl */`
+  ${SHORE_GLSL}
+  ${SWELL_GLSL}
+  uniform float uSurfTime;
+  const vec3 FOAM = vec3(0.64, 0.87, 0.9);
+  float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+  struct Surf { float age, strength, chop, grain, impact; };
+  Surf surfAt(vec2 p) {
+    float t = uSurfTime;
+    float swell = swellAt(p, t), warp = warpAt(p, t, swell);
+    // Keep one clock across corners and tile seams. Zero is the moment of impact.
+    float phase = t + dot(p, vec2(0.21, -0.17)) + 0.76 * warp
+                + 0.24 * sin(dot(p, vec2(0.64, 0.75)) - t * 0.6);
+    float age = mod(phase + 1.65, 3.8) - 1.65;
+    float strength = 0.18 + 0.44 * smoothstep(-0.94, 0.85, sin(dot(p, vec2(1.05, 1.24)) - t * 0.68 + swell));
+    float chop = sin(dot(p, vec2(3.3, -2.7)) + t * 1.25 + warp)
+               + 0.55 * sin(dot(p, vec2(5.1, 4.2)) - t * 1.4);
+    float grain = hash(floor(p * 12.)) - 0.5;
+    float impact = smoothstep(-0.18, 0.1, age) * (1. - smoothstep(0.12, 0.82, age));
+    return Surf(age, strength, chop, grain, impact);
+  }
 `;

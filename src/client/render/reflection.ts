@@ -2,17 +2,10 @@ import * as THREE from 'three';
 import { FULLSCREEN_VERTEX, renderTarget, type GBuffer } from './gbuffer';
 import { SEA_Y } from './layout';
 import type { NightLights } from './night-lights';
+import { SWELL_GLSL } from './shore';
 import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
 
 export const seaTime = { value: 0 };
-export const SWELL_GLSL = /* glsl */`
-  float swellAt(vec2 p, float time) {
-    return sin(dot(p, vec2(0.29, -0.22)) + time * 0.38);
-  }
-  float warpAt(vec2 p, float time, float swell) {
-    return swell + 0.78 * sin(dot(p, vec2(0.19, 0.38)) - time * 0.21);
-  }
-`;
 export type Reflection = ReturnType<typeof createReflection>;
 
 // The mirror uses the same G-buffer, depth and lamp targets before the main
