@@ -13,6 +13,7 @@
     "test": "node --test test/",
     "shots": "node scripts/shot-matrix.mjs",
     "balance": "node scripts/balance.mjs",
+    "cf:metrics": "node scripts/cf-metrics.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
