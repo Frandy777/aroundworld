@@ -21,8 +21,8 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
   const occlusion = createOcclusion(g, indirect, camera, unit);
   const reflection = createReflection(g, lights);
   const lighting = createLighting(g, lights, occlusion, reflection);
-  const post = createPost(g, lights, lighting, camera, texel, unit, depthLim);
-  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion, volume, reflection) : null;
+  const post = createPost(g, lights, lighting, camera, unit, depthLim);
+  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion, volume, reflection, post) : null;
   const targets = [g.target, lights.target, occlusion.target, lighting.target, reflection.target];
 
   const radiance = [g.emission, lights.core, occlusion.irradiance, lighting.optical];
@@ -95,6 +95,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         renderer.setRenderTarget(lights.target);
         lights.compile(renderer);
         indirect.emitters.compile(renderer);
+        post.bloom.compile(renderer);
       } finally {
         renderer.setRenderTarget(previous);
       }

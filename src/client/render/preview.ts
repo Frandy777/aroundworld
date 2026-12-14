@@ -5,6 +5,7 @@ import { INDIRECT_GLSL } from './indirect';
 import type { LocalVolume } from './local-volume';
 import type { NightLights } from './night-lights';
 import { OCCLUSION_GLSL, type Occlusion } from './occlusion';
+import { POST_VIEWS, type Post } from './post';
 import { REFLECTION_GLSL, type Reflection } from './reflection';
 import { SHADOW_TILES } from './shadow-grid';
 import { SHADOW_UNIFORMS } from './shadow-sampling';
@@ -42,10 +43,14 @@ const channels = {
   optical: 'texelFetch(uOptical, pixel, 0).rgb',
   lit: 'texelFetch(uLit, pixel, 0).rgb',
 };
-export type BufferView = keyof typeof channels;
+export type BufferView = keyof typeof channels | keyof typeof POST_VIEWS;
 
-export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>, occlusion: Occlusion, volume: LocalVolume, reflection: Reflection) {
+export function createBufferPreview(
+  g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>,
+  occlusion: Occlusion, volume: LocalVolume, reflection: Reflection, post: Post,
+) {
   const query = new URLSearchParams(location.search);
+  post.bloom.enabled = query.get('bloom') !== '0';
   reflection.enabled = query.get('reflection') !== '0';
   volume.enabled = query.get('localOcclusion') !== '0';
   occlusion.enabled = query.get('occlusion') !== '0';
@@ -53,11 +58,13 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
   occlusion.indirect.enabled = source !== '0';
   if (source === 'surfaces' || source === 'environment' || source === 'emitters') occlusion.indirect.source = source;
   if (shadows.debug) shadows.debug.reference = query.get('shadowCache') === '0';
-  const views = Object.keys(channels) as BufferView[];
+  const attachments = Object.keys(channels) as (keyof typeof channels)[];
+  const postViews: Partial<Record<BufferView, number>> = POST_VIEWS;
+  const views = [...attachments, ...Object.keys(postViews)] as BufferView[];
   const channel = { value: 0 };
   const pages = (slots: Int16Array) => new THREE.DataTexture(slots, SHADOW_TILES, SHADOW_TILES, THREE.RedIntegerFormat, THREE.ShortType);
   const start = pages(shadows.first.tiles.slots), end = pages(shadows.last.tiles.slots);
-  // Every view uses the same program. Integer samplers need complete integer
+  // Attachment views share a program. Integer samplers need complete integer
   // textures even before the motion branch is selected for the first time.
   start.needsUpdate = end.needsUpdate = true;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -132,20 +139,22 @@ export function createBufferPreview(g: GBuffer, lights: NightLights, lit: Lighti
         applyOcclusion(receiver, occlusion);
         if (key != 0 && (key & FLAT) == 0) terms = daylight(receiver, materialOf(key));
         vec3 value = vec3(0.);
-        ${views.map((view, i) => `if (channel == ${i}) value = ${channels[view]};`).join('\n')}
+        ${attachments.map((view, i) => `if (channel == ${i}) value = ${channels[view]};`).join('\n')}
         result = linearToOutputTexel(vec4(value, 1.));
       }`,
   }));
   quad.frustumCulled = false;
   return {
     views,
-    shadows, occlusion, volume, reflection,
+    shadows, occlusion, volume, reflection, bloom: post.bloom,
     shadowSize: THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096),
     halfFloat: query.get('mrt') === 'half',
     targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target, reflection: reflection.target },
     view: null as BufferView | null,
     render(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
       if (!this.view) return;
+      const mode = postViews[this.view];
+      if (mode) return post.render(renderer, mode);
       channel.value = views.indexOf(this.view);
       if (this.view === 'shadowMotion') {
         start.image.data = shadows.first.tiles.slots;
