@@ -329,7 +329,7 @@ function summarizeDO(invRows, timingRows, periodicRows, sqlRows) {
   return { invocations: inv, periodic: per, sqlStoredBytesMax };
 }
 
-function summarizeZoneHttp(rows) {
+function summarizeZoneHttp(rows, metricRows) {
   const out = { requests: 0, responseBytes: 0, byCacheStatus: {}, byStatus: {} };
   for (const r of rows) {
     const cnt = r.count ?? 0;
@@ -342,6 +342,9 @@ function summarizeZoneHttp(rows) {
   }
   const hits = (out.byCacheStatus.hit ?? 0) + (out.byCacheStatus.revalidated ?? 0) + (out.byCacheStatus.stale ?? 0);
   out.hitRatePct = out.requests ? Number(((hits / out.requests) * 100).toFixed(2)) : null;
+  const events = Object.fromEntries(metricRows.map(r => [r.dimensions.clientRequestPath.slice('/api/metrics/'.length), r.count]));
+  const recovered = events.reconnected ?? 0;
+  out.clientMetrics = { events, reconnectSuccessRate: fmtPct(recovered, recovered + (events['reconnect-failed'] ?? 0)) };
   return out;
 }
 
@@ -424,6 +427,7 @@ function renderMarkdown(report) {
   } else if (report.zoneAnalytics) {
     const z = report.zoneAnalytics;
     lines.push(`- **Zone requests (${report.zoneHost})**: ${fmtNum(z.requests)} | **Edge bytes**: ${fmtBytes(z.responseBytes)} | **Hit rate**: ${z.hitRatePct != null ? `${z.hitRatePct}%` : '-'}`);
+    lines.push(`- **Client reports (best effort)**: \`${JSON.stringify(z.clientMetrics.events)}\` | **Reconnect success among reported outcomes**: ${z.clientMetrics.reconnectSuccessRate}`);
     lines.push(`- **By cacheStatus**: \`${JSON.stringify(z.byCacheStatus)}\` | **By status**: \`${JSON.stringify(z.byStatus)}\``);
   }
   if (report.zoneConfig) {
@@ -617,6 +621,13 @@ async function main() {
           dimensions { cacheStatus edgeResponseStatus }
           sum { edgeResponseBytes }
         }
+        clientMetrics: httpRequestsAdaptiveGroups(
+          filter: { clientRequestHTTPHost: $host, clientRequestPath_like: "/api/metrics/%", edgeResponseStatus: 204, datetime_geq: $start, datetime_leq: $end }
+          limit: 50
+        ) {
+          count
+          dimensions { clientRequestPath }
+        }
       }
     }
   }`;
@@ -654,7 +665,7 @@ async function main() {
 
   const zoneAnalytics = zoneHttpGql
     ? zoneHttpGql.ok
-      ? summarizeZoneHttp(zoneHttpGql.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [])
+      ? summarizeZoneHttp(zoneHttpGql.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [], zoneHttpGql.data?.viewer?.zones?.[0]?.clientMetrics ?? [])
       : { error: zoneHttpGql.error }
     : null;
 

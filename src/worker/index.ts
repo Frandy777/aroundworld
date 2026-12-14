@@ -1,4 +1,5 @@
 import { CODE_RE, PLAYER_ID_RE } from '../shared/protocol';
+import { CLIENT_METRICS } from '../shared/metrics';
 import type { Env } from './room';
 
 export { Room } from './room';
@@ -8,6 +9,14 @@ const randomCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array
 export default {
   async fetch(req: Request, env: Env) {
     const url = new URL(req.url);
+    if (req.method === 'POST' && CLIENT_METRICS.some((event) => url.pathname === `/api/metrics/${event}`)) {
+      if (req.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      const { success } = await env.LIMITER.limit({ key: 'metrics:' + (req.headers.get('CF-Connecting-IP') ?? '') });
+      if (!success) return new Response(null, { status: 429 });
+      const duration = req.headers.get('X-AW-Duration-Ms');
+      if (duration && /^\d{1,8}$/.test(duration)) console.info({ event: url.pathname, durationMs: Number(duration) });
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname !== '/api/ws') return new Response('not-found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket-required', { status: 426 });
 
