@@ -25,8 +25,13 @@ const mat = new THREE.ShaderMaterial({
     ${SURF_GLSL}
     uniform vec3 uPal[7], uSplash[2];
     struct Wake { vec2 stern, forward, bend; float halfWidth, reach, distance; };
-    uniform Wake uWake[${WAKES.length}];
+    const int WAKE_COUNT = ${WAKES.length};
+    uniform Wake uWake[WAKE_COUNT];
     uniform float uTexel, uTime;
+
+    bool inWakeRange(vec2 delta, float reach) {
+      return dot(delta, delta) <= 1.5 * reach * reach;
+    }
 
     float surfFoam(Surf s, float coast, float wide, inout float shallowDistance) {
       float d = max(coast, 0.);
@@ -63,30 +68,38 @@ const mat = new THREE.ShaderMaterial({
       vec3 sea = mix(uPal[int(depth + shallow)], uPal[int(2. + shallow)], 0.42 * wide);
 
       // Anchor each glint in world space but keep its stroke horizontal as the board turns.
-      vec2 across = vec2(viewMatrix[0].x, viewMatrix[2].x), along = vec2(-across.y, across.x);
-      vec2 ripple = vWorldXZ * 0.7;
-      vec2 cell = floor(ripple);
-      float seed = hash(cell);
-      vec2 offset = fract(ripple) - 0.25 - 0.5 * vec2(seed, hash(cell + 8.));
-      vec2 r = abs(vec2(dot(offset, across), dot(offset, along)));
-      float sheen = sin(t * 1.35 + seed * 31.);
       float glint = 0.;
-      if (wave > 0.45 && coast > 1. && sheen > 0.3 && r.x < 0.14 * sheen && r.y < min(tx * 0.5, 0.07))
-        glint = (0.09 + 0.24 * step(0.92, sheen)) * (1. - 0.35 * wide);
+      if (wave > 0.45 && coast > 1.) {
+        vec2 across = vec2(viewMatrix[0].x, viewMatrix[2].x), along = vec2(-across.y, across.x);
+        vec2 ripple = vWorldXZ * 0.7;
+        vec2 cell = floor(ripple);
+        float seed = hash(cell);
+        vec2 offset = fract(ripple) - 0.25 - 0.5 * vec2(seed, hash(cell + 8.));
+        vec2 r = abs(vec2(dot(offset, across), dot(offset, along)));
+        float sheen = sin(t * 1.35 + seed * 31.);
+        if (sheen > 0.3 && r.x < 0.14 * sheen && r.y < min(tx * 0.5, 0.07))
+          glint = (0.09 + 0.24 * step(0.92, sheen)) * (1. - 0.35 * wide);
+      }
 
-      float tide = sin(dot(q, vec2(1.4, -1.1)) + t * 1.1);
+      // Most of the ocean misses every wake. Check just the sterns and radii
+      // before entering the full loop, retaining the original order on overlaps.
+      int firstWake = WAKE_COUNT;
+      for (int i = 0; i < WAKE_COUNT; i++) {
+        if (inWakeRange(vWorldXZ - uWake[i].stern, uWake[i].reach)) firstWake = min(firstWake, i);
+      }
       float wash = 0., foam = 0.;
-      for (int i = 0; i < ${WAKES.length}; i++) {
+      for (int i = firstWake; i < WAKE_COUNT; i++) {
         Wake wake = uWake[i];
         vec2 delta = vWorldXZ - wake.stern;
         float back = -dot(delta, wake.forward);
-        if (back <= 0. || back >= wake.reach || dot(delta, delta) > 1.5 * wake.reach * wake.reach) continue;
+        if (back <= 0. || back >= wake.reach || !inWakeRange(delta, wake.reach)) continue;
         // Interpolate the lateral offsets at the stern, midpoint and end of the trail.
         float age = back / wake.reach;
         float bend = age * (wake.bend.y + (1. - age) * (4. * wake.bend.x - 2. * wake.bend.y));
         float side = wake.forward.x * delta.y - wake.forward.y * delta.x - bend;
         float grain = hash(floor(vWorldXZ * 12.)) - 0.5;
         // Let crests lag behind the hull continuously, even between stepped sea frames.
+        float tide = sin(dot(q, vec2(1.4, -1.1)) + t * 1.1);
         float chop = sin(5. * back + 3. * side - 4. * wake.distance + warp)
                    + 0.55 * sin(8. * side - 3. * back + 2. * wake.distance + tide);
         float width = wake.halfWidth + back * 0.22;
