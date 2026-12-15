@@ -780,7 +780,9 @@ function comparisonMetrics({ summary: s, noise }) {
     frameP99: s.frameIntervalMs.p99,
     frameMax: s.frameIntervalMs.max,
     cpuP50: measured ? (s.cpuSubmitMs?.p50 ?? null) : null,
+    cpuP95: measured ? (s.cpuSubmitMs?.p95 ?? null) : null,
     cpuMax: measured ? (s.cpuSubmitMs?.max ?? null) : null,
+    peakCpuFrame: s.peakCpuFrame,
     cpuStagesMs: measured ? s.cpuStagesMs : null,
     gpuP50: s.gpuTotalMs?.p50 ?? null,
     drawCalls: measured ? s.drawCalls.mean : null,
@@ -839,8 +841,9 @@ function renderMarkdown(report) {
     const peak = s.peakCpuFrame;
     if (peak) {
       const [stage, elapsed] = Object.entries(peak.cpuStagesMs).sort((a, b) => b[1] - a[1])[0];
-      const prior = compare?.rows.find((r) => r.id === sc.id)?.before.cpuMax;
-      const baseline = prior == null ? '' : ` Baseline peak was ${fmtMs(prior)} ms.`;
+      const prior = compare?.rows.find((r) => r.id === sc.id)?.before;
+      const when = prior?.peakCpuFrame ? ` at sample index ${prior.peakCpuFrame.sampleIndex}` : '';
+      const baseline = prior?.cpuMax == null ? '' : ` Baseline peak was ${fmtMs(prior.cpuMax)} ms${when}.`;
       lines.push(`Peak CPU submit was ${fmtMs(peak.cpuSubmitMs)} ms at sample index ${peak.sampleIndex} (zero-based). Largest stage was ${stage} at ${fmtMs(elapsed)} ms.${baseline}`);
       lines.push('');
     }
@@ -941,7 +944,8 @@ try {
   if (!fs.existsSync(chromeBin)) fail(`Chrome binary not found at "${chromeBin}". Set CHROME_BIN.`, 'launch');
   base = await workingTreeUrl();
 
-  console.log(`Running ${plan.length} scenario(s) at ${width}x${height}@${dpr}x (frames=${defaultFrames}, warmup=${defaultWarmup}, repeats=${repeats}${uncapped ? ', uncapped' : ''})`);
+  const lengths = (key) => [...new Set(plan.map((sc) => sc[key]))].join('/');
+  console.log(`Running ${plan.length} scenario(s) at ${width}x${height}@${dpr}x (frames=${lengths('frames')}, warmup=${lengths('warmup')}, repeats=${repeats}${uncapped ? ', uncapped' : ''})`);
   let baselineRaw = null;
   if (vs && baselineFirst) baselineRaw = await runBaselineCommit(vs, vsSha);
   const after = await runBenchmarkSession(base.url, plan, { sweep: sweepList, label: 'working' });

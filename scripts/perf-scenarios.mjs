@@ -99,6 +99,15 @@ export const SCENARIOS = {
     endHour: 16.56,
     frames: 600,
   },
+  'dusk-prewarm-start': {
+    ...dusk,
+    label: 'First Prewarm Before Lamp Activation',
+    focusArea: 'cold light collection and voxel rasterization',
+    // Keep the same pace but stop before first light can hide the prewarm peak.
+    hour: 16.16,
+    endHour: 16.24,
+    frames: 120,
+  },
   'pan-zoom': {
     label: 'Camera Pan & Zoom Sweep',
     focusArea: 'shadow cache invalidation, LOD, HBAO',

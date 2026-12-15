@@ -101,6 +101,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
   }>();
   function place(node: THREE.Mesh, patches: Patch[], tint: THREE.Color, floor: number, volume: LocalVolume) {
     let block = placed.get(node);
+    const precomputeReach = volume.warming && !block;
     if (!block || block.patches !== patches) {
       block = {
         patches, transform: new THREE.Matrix4(), tint: new THREE.Color(), floor: -1,
@@ -135,6 +136,8 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       data[i + 3] = 7.6 * Math.sqrt(Math.max(data[i + 8], data[i + 9], data[i + 10]));
       i += stride;
     }
+    // Keep the first reach calculation off the cold rasterizer's frame.
+    if (precomputeReach) block.reach = volume.emitterReach(data, stride, minReach, maxReach);
     return block;
   }
   function outside(center: THREE.Vector3, radius: number) {

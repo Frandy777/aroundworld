@@ -308,7 +308,8 @@ export function createLocalVolume() {
       // Budget only speculative work. Once lights contribute, every needed
       // shell (including the current moving pose) must be ready this frame.
       const mobile: ReadonlySet<ShadowObject> = moving;
-      let budget = 0;
+      // Cold rasterization can dominate a frame even for a single surface.
+      let budget = stamps.size ? 192 : 1;
       if (active && !placingEmitters) for (const caster of pending) {
         if (!needed(caster.bounds) || (this.warming && mobile.has(caster))) continue;
         pending.delete(caster);
@@ -318,7 +319,7 @@ export function createLocalVolume() {
         if (!reuse(caster)) rasterize(caster);
         else if (stats) stats.reused++;
         if (stats) stats.surfaces++;
-        if (this.warming && (budget += stamp.size + 2) >= 192) break;
+        if (this.warming && (budget -= stamp.size + 2) <= 0) break;
       }
       if (stats) stats.pending = pending.size;
       upload();
