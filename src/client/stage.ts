@@ -151,6 +151,7 @@ export function initStage() {
       const raw = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
       const tAdv = profiler ? performance.now() : 0;
+      profiler?.prepareOuterFrame();
       hoverStep();
       advance(loop.paused ? 0 : raw * loop.scale);
       const advanceMs = profiler ? performance.now() - tAdv : 0;

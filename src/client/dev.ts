@@ -291,8 +291,11 @@ export function initDev() {
     if (opts.localOcclusion !== undefined) preview.volume.enabled = opts.localOcclusion;
     if (opts.bloom !== undefined) preview.bloom.enabled = opts.bloom;
     if (opts.shadowCache !== undefined && preview.shadows.debug) {
-      preview.shadows.debug.reference = !opts.shadowCache;
-      preview.shadows.invalidate();
+      const reference = !opts.shadowCache;
+      if (preview.shadows.debug.reference !== reference) {
+        preview.shadows.debug.reference = reference;
+        preview.shadows.invalidate();
+      }
     }
     return getToggles();
   };
@@ -313,6 +316,9 @@ export function initDev() {
       stop: () => p.stop(),
       reset: () => p.reset(),
       sample: (opts?: { frames?: number; warmup?: number; gpuMode?: 'frame' | 'passes' | 'off'; onFrame?: (frameIndex: number) => void }) => p.sample(opts),
+      // Scripted actions run inside the next animation tick. The public dev
+      // helpers also draw immediately, which would submit that pose twice.
+      setLot, selectTile,
       getToggles,
       setToggles,
     };

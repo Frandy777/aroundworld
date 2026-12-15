@@ -12,7 +12,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TILES } from '../src/shared/data.ts';
+import { DEMO_LOTS } from '../src/client/seed.ts';
+import { maxLevel, TILES } from '../src/shared/data.ts';
 import { PROFILES, SCENARIOS, SWEEPABLE_TOGGLES } from './perf-scenarios.mjs';
 import { matchesTile, slug } from './tile-slug.mjs';
 
@@ -50,7 +51,10 @@ Target:
   --size=1600x900               Viewport size (default: 1600x900)
   --dpr=1                       Device pixel ratio (default: 1)
   --vsync                       Keep Chrome vsync (default runs uncapped so fast GPUs show real frame time)
+  --gpu=0|1                     Enable GPU timer queries (default: 1, use 0 to isolate CPU cost)
   --gpu-passes=0|1              Collect per-pass GPU timer probe (default: 1)
+  --draw-batch=32               Also time N frozen draws through GPU completion (default: off)
+  --batch-hz=60                 Sample animation poses in the batch at this rate (default: 0, one pose)
   --q=key=val                   Extra URL query string appended to page boot URL
 
 Workload (pick one or combine):
@@ -58,7 +62,7 @@ Workload (pick one or combine):
   --scenarios=a,b,c             Specific named scenarios (${Object.keys(SCENARIOS).join(', ')})
   --tile=name|idx               Ad-hoc tile benchmark (or --tiles=a,b)
   --hours=12,18,0               Hours for --tile mode (default: 12,18,0)
-  --lv=3                        Building level for --tile mode (default: 3)
+  --lv=3                        Building level for --tile mode (default: tile's maximum)
   --frozen                      Pause animation clock in --tile mode
   --frames=60                   Sampled frames per scenario (default: 60)
   --warmup=20                   Warmup frames before sampling (default: 20)
@@ -66,6 +70,7 @@ Workload (pick one or combine):
 
 Analysis:
   --vs[=git-ref]                Compare working tree against a git ref (default: HEAD when bare)
+  --baseline-first              Run the --vs ref first to check for order effects
   --cmp=path/to/perf.json       Compare working tree against a saved JSON report
   --sweep=f1,f2,...             Ablate features one-by-one (${SWEEPABLE_TOGGLES.join(',')})
 
@@ -102,7 +107,13 @@ const defaultWarmup = Math.max(0, Math.round(num(args.warmup, 20)));
 const repeats = Math.max(1, Math.round(num(args.repeats, 1)));
 const vsync = args.vsync === '1' || args.vsync === 'true' || args.uncapped === '0' || args.uncapped === 'false';
 const uncapped = !vsync;
-const gpuPassesProbe = args['gpu-passes'] !== '0' && args['gpu-passes'] !== 'false';
+const gpuTiming = args.gpu !== '0' && args.gpu !== 'false';
+const gpuPassesProbe = gpuTiming && args['gpu-passes'] !== '0' && args['gpu-passes'] !== 'false';
+const baselineFirst = args['baseline-first'] === '1' || args['baseline-first'] === 'true';
+const batchFrames = num(args['draw-batch'], 0);
+if (!Number.isSafeInteger(batchFrames) || batchFrames < 0) die('--draw-batch must be a nonnegative integer');
+const batchHz = num(args['batch-hz'], 0);
+if (batchHz < 0 || (batchHz && !batchFrames)) die('--batch-hz requires --draw-batch and a nonnegative rate');
 const query = args.q ? `&${args.q.replace(/^[?&]/, '')}` : '';
 
 const sweepList = args.sweep
@@ -127,12 +138,12 @@ function resolvePlan() {
   if (tileArg) {
     const tiles = tileArg.split(',').map((s) => s.trim()).filter(Boolean);
     const hours = (args.hours ?? '12,18,0').split(',').map((s) => Number(s.trim())).filter(Number.isFinite);
-    const lv = num(args.lv, 3);
     const frozen = args.frozen === '1' || args.frozen === 'true';
     const plan = [];
     for (const tok of tiles) {
       const idx = tileIx(tok, '--tile');
       const id = TILES[idx].id;
+      const lv = num(args.lv, maxLevel(TILES[idx]));
       for (const hour of hours) {
         plan.push({
           id: `${id}-lv${lv}-h${hour}${frozen ? '-frozen' : ''}`,
@@ -179,6 +190,7 @@ function resolvePlan() {
 }
 
 const plan = resolvePlan();
+if (batchFrames && !plan.some((s) => s.frozen)) die('--draw-batch needs a frozen scenario, e.g. --tile=hong-kong --frozen');
 
 // ---- Output paths ----
 const outArg = args.out ?? '/tmp/aw-perf';
@@ -372,12 +384,59 @@ const LEGACY_SAMPLER_FN = `async function legacySample(opts) {
   };
 }`;
 
+// Keep the batch in one task so no automatic frames slip into the queue
+// during a fence wait. Amortize one synchronous readback over all draws.
+async function drawBatch({ refs: { renderer, loop }, perf }, frames, poseHz, toggles, timeGpu) {
+  const gl = renderer?.getContext();
+  if (!gl || !loop?.draw || (poseHz && !loop.scrub)) return null;
+  if (toggles) perf.setToggles(toggles);
+  const pixel = new Uint8Array(4);
+  const drain = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  // Absolute time gives both versions the same moving casters regardless
+  // of how quickly they submit the preceding draws.
+  if (poseHz) loop.scrub(0);
+  else loop.draw();
+  drain();
+  // Cross-check one timer spanning all draws against an independent wall
+  // clock. Some drivers report more GPU time than the entire query lifetime.
+  const ext = timeGpu && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const query = ext ? gl.createQuery() : null;
+  if (query) gl.getParameter(ext.GPU_DISJOINT_EXT);
+  const start = performance.now();
+  if (query) gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
+  for (let i = 1; i <= frames; i++) {
+    if (poseHz) loop.scrub(i / poseHz);
+    else loop.draw();
+  }
+  if (query) gl.endQuery(ext.TIME_ELAPSED_EXT);
+  drain();
+  const elapsedMs = performance.now() - start;
+  const error = gl.getError();
+  if (error !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`WebGL batch or readback failed (0x${error.toString(16)})`);
+  if (poseHz) loop.scrub(0);
+  let gpu = null;
+  if (query) {
+    // WebGL exposes the result only after control returns to the browser.
+    for (let i = 0; i < 16; i++) {
+      await new Promise(requestAnimationFrame);
+      if (gl.getParameter(ext.GPU_DISJOINT_EXT)) break;
+      if (gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
+        const elapsedMs = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
+        gpu = { elapsedMs: +elapsedMs.toFixed(3), windowMs: +(performance.now() - start).toFixed(3) };
+        break;
+      }
+    }
+    gl.deleteQuery(query);
+  }
+  return { msPerDraw: +(elapsedMs / frames).toFixed(3), gpu };
+}
+
 function scenarioScriptExpr(scenario) {
   switch (scenario.script) {
     case 'dusk-to-night':
       return `(i) => {
         const t = i / Math.max(1, ${scenario.frames} - 1);
-        window.__aw.refs.clock.stop = 17.2 + t * 2.0;
+        window.__aw.refs.clock.stop = sc.hour + t * (sc.endHour - sc.hour);
       }`;
     case 'pan-zoom':
       return `(i) => {
@@ -396,10 +455,14 @@ function scenarioScriptExpr(scenario) {
     case 'upgrade-lift':
       return `(i) => {
         const a = window.__aw, tile = ${scenario.tileIndex ?? 0};
-        if (i === 10) a.setLot(tile, { owner: 0, level: 1 });
-        else if (i === 30) a.setLot(tile, { owner: 0, level: 2 });
-        else if (i === 50) a.setLot(tile, { owner: 0, level: 3 });
-        else if (i === 70) a.setView({ tile, select: true });
+        const step = (n) => Math.floor(n * sc.frames / 9);
+        const setLot = a.perf?.setLot ?? a.setLot;
+        if (i === step(1)) setLot(tile, { owner: 0, level: 1 });
+        else if (i === step(4)) setLot(tile, { owner: 0, level: 2 });
+        else if (i === step(7)) {
+          if (a.perf?.selectTile) a.perf.selectTile(tile);
+          else a.setView({ tile, select: true });
+        }
       }`;
     default:
       return 'undefined';
@@ -455,7 +518,10 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
     };
 
     const navStart = Date.now();
-    await cdp.send('Page.navigate', { url: `${baseUrl}/?dev=1&fresh=1&ui=0${query}` }, sessionId);
+    const params = new URLSearchParams(query);
+    if (!params.has('hour')) params.set('hour', scenarioPlan[0]?.hour ?? 12);
+    if (scenarioPlan[0]?.frozen && !params.has('paused')) params.set('paused', '1');
+    await cdp.send('Page.navigate', { url: `${baseUrl}/?dev=1&fresh=1&ui=0&${params}` }, sessionId);
     await evalJs(`(async () => {
       for (let i = 0; i < 400 && !window.__aw; i++) await new Promise((r) => setTimeout(r, 25));
       if (!window.__aw) throw new Error('window.__aw not available (server must run in DEV mode)');
@@ -465,7 +531,7 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
 
     const envInfo = await evalJs(`(() => {
       const a = window.__aw;
-      if (a.perf) return { hasPerf: true, info: a.perf.info(), boot: a.perf.boot() };
+      if (a.perf) return { hasPerf: true, scriptedBeforeDraw: !!a.perf.setLot, info: a.perf.info(), boot: a.perf.boot() };
       const gl = a.refs?.renderer?.getContext?.();
       const dbg = gl?.getExtension?.('WEBGL_debug_renderer_info');
       return {
@@ -489,6 +555,9 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
       console.warn(`WARNING [${label}]: software WebGL renderer detected (${envInfo.info.gpuRenderer}); GPU timings will not reflect hardware.`);
     }
 
+    // A frozen overview has no setLot step to finish the demo's opening
+    // pop-in. Settle it independently of the model loading speed.
+    if (scenarioPlan[0]?.frozen) await evalJs('window.__aw.step(0.6)');
     // Settle initial orbit camera twice just like shot-matrix.mjs.
     await evalJs(`window.__aw.setView({ rotate: false, zoom: 'fit', x: 0, z: 0, lift: 0, az: 0 })`);
     await evalJs(`window.__aw.setView({ rotate: false, zoom: 'fit', x: 0, z: 0, lift: 0, az: 0 })`);
@@ -497,6 +566,7 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
     const sweepResults = [];
 
     for (const sc of scenarioPlan) {
+      let prepared = false;
       const runSample = async (togglesOverride = null, overrideOpts = null) => {
         const expr = `(async () => {
           ${LEGACY_SAMPLER_FN}
@@ -505,11 +575,13 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
           if (a.perf && ${JSON.stringify(togglesOverride)}) a.perf.setToggles(${JSON.stringify(togglesOverride)});
           if (sc.hudScene) {
             await a.setUi(true);
-            await a.scenario(sc.hudScene);
+            if (${!prepared}) await a.scenario(sc.hudScene);
+            await a.setView({ tile: sc.tileIndex, focus: sc.focus, hour: sc.hour, rotate: false });
             a.setLoop({ paused: !!sc.frozen, scale: 1 });
           } else {
             await a.setUi(false);
-            if (sc.tileIndex !== undefined && sc.lv !== undefined) {
+            if (sc.script === 'upgrade-lift') a.perf?.selectTile?.(-1);
+            if (${!prepared || sc.script === 'upgrade-lift'} && sc.tileIndex !== undefined && sc.lv !== undefined) {
               await a.setLot(sc.tileIndex, { owner: 0, level: sc.lv });
               await a.step(0.6);
             }
@@ -529,27 +601,50 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
           }
           const onFrame = ${scenarioScriptExpr(sc)};
           const extra = ${JSON.stringify(overrideOpts ?? {})};
-          const opts = { frames: extra.frames ?? sc.frames, warmup: extra.warmup ?? sc.warmup, gpuMode: extra.gpuMode ?? 'frame', onFrame };
+          const opts = { frames: extra.frames ?? sc.frames, warmup: extra.warmup ?? sc.warmup, gpuMode: extra.gpuMode ?? '${gpuTiming ? 'frame' : 'off'}', onFrame };
           const result = a.perf ? await a.perf.sample(opts) : await legacySample(opts);
-          if (sc.hudScene) {
-            await a.leaveRoom();
-            await a.setUi(false);
+          // Measure the source scene outside the timed window. Shared attributes
+          // count once, regardless of how many meshes or views reference them.
+          const arrays = new Set(), positions = new Set();
+          a.refs?.scene?.traverse(({ geometry: g }) => {
+            if (!g?.attributes.position) return;
+            positions.add(g.attributes.position);
+            for (const attr of Object.values(g.attributes)) arrays.add(attr.array);
+            if (g.index) arrays.add(g.index.array);
+          });
+          if (arrays.size) {
+            result.memory.sceneVertices = [...positions].reduce((sum, attr) => sum + attr.count, 0);
+            result.memory.sceneGeometryBytes = [...arrays].reduce((sum, array) => sum + array.byteLength, 0);
           }
           return result;
         })()`;
-        return evalJs(expr);
+        const result = await evalJs(expr);
+        prepared = true;
+        return result;
       };
 
-      const runs = [];
-      for (let r = 0; r < repeats; r++) {
-        const res = await runSample(null, { gpuMode: 'frame' });
-        runs.push(res);
+      const baseToggles = sweep && envInfo.hasPerf ? await evalJs('window.__aw.perf.getToggles()') : null;
+      const configs = [{ feature: 'baseline', toggles: baseToggles, runs: [] }];
+      if (baseToggles) for (const feature of sweep) {
+        if (!baseToggles[feature]) {
+          console.warn(`Skipping ${feature}=off (already off or unavailable)`);
+          continue;
+        }
+        configs.push({ feature: `${feature}=off`, toggles: { ...baseToggles, [feature]: false }, runs: [] });
       }
-      const primary = mergeRepeats(runs);
+      // Keep the same room and lot between runs. Alternate sweep order so
+      // warming caches or drifting clocks don't always favour one variant.
+      for (let r = 0; r < repeats; r++) {
+        for (const config of r % 2 ? [...configs].reverse() : configs) {
+          config.runs.push(await runSample(config.toggles));
+        }
+      }
+      const entries = configs.map(({ feature, runs }) => ({ feature, ...mergeRepeats(runs) }));
+      const primary = entries[0];
       // Run a short secondary probe for per-pass GPU breakdown so flushing on ANGLE Metal
       // never perturbs the primary frame/CPU/GPU-total measurements.
       if (gpuPassesProbe && envInfo.hasPerf && envInfo.info.timerQuerySupported && !sc.script) {
-        const passProbe = await runSample(null, { gpuMode: 'passes', frames: Math.min(24, sc.frames), warmup: Math.min(8, sc.warmup) });
+        const passProbe = await runSample(baseToggles, { gpuMode: 'passes', frames: Math.min(24, sc.frames), warmup: Math.min(8, sc.warmup) });
         primary.summary.gpuPassesMs = passProbe.gpuPassesMs;
         primary.summary.gpuPassProbeSumMs = passProbe.gpuTotalMs?.mean ?? null;
       }
@@ -569,18 +664,48 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
       const gpuStr = s.gpuTotalMs ? `${s.gpuTotalMs.p50.toFixed(2)}ms` : 'n/a';
       console.log(`  [${label}] ${sc.id.padEnd(18)} frame p50=${s.frameIntervalMs.p50.toFixed(2)}ms p95=${s.frameIntervalMs.p95.toFixed(2)}ms | cpu=${s.cpuSubmitMs.p50.toFixed(2)}ms | gpu=${gpuStr} | calls=${Math.round(s.drawCalls.mean)}`);
 
-      if (sweep && envInfo.hasPerf) {
-        const baseToggles = await evalJs('window.__aw.perf.getToggles()');
-        const entries = [{ feature: 'baseline (all on)', summary: primary.summary }];
-        for (const feature of sweep) {
-          const off = { ...baseToggles, [feature]: false };
-          const res = await runSample(off);
-          entries.push({ feature: `${feature}=off`, toggle: feature, summary: res });
+      if (baseToggles) {
+        for (const { feature, summary: res } of entries.slice(1)) {
           const g = res.gpuTotalMs ? `${res.gpuTotalMs.p50.toFixed(2)}ms` : 'n/a';
-          console.log(`    sweep ${feature}=off -> frame p50=${res.frameIntervalMs.p50.toFixed(2)}ms | cpu=${res.cpuSubmitMs.p50.toFixed(2)}ms | gpu=${g} | calls=${Math.round(res.drawCalls.mean)}`);
+          console.log(`    sweep ${feature} -> frame p50=${res.frameIntervalMs.p50.toFixed(2)}ms | cpu=${res.cpuSubmitMs.p50.toFixed(2)}ms | gpu=${g} | calls=${Math.round(res.drawCalls.mean)}`);
         }
-        await evalJs(`window.__aw.perf.setToggles(${JSON.stringify(baseToggles)})`);
         sweepResults.push({ scenarioId: sc.id, scenarioLabel: sc.label, entries });
+      }
+      if (batchFrames && sc.frozen) {
+        // Alternate the order to reduce sensitivity to clock and load changes.
+        const batches = entries.map((entry, i) => ({ entry, toggles: configs[i].toggles, runs: [] }));
+        for (let r = 0; r < repeats; r++) {
+          for (const { toggles, runs } of batches) {
+            const run = await evalJs(`(${drawBatch})(window.__aw, ${batchFrames}, ${batchHz}, ${JSON.stringify(toggles)}, ${gpuTiming})`);
+            if (run) runs.push(run);
+          }
+          batches.reverse();
+        }
+        for (const { entry, runs } of batches) {
+          if (!runs.length) continue;
+          const median = [...runs].sort((x, y) => x.msPerDraw - y.msPerDraw)[Math.floor(runs.length / 2)];
+          const { msPerDraw, gpu } = median;
+          entry.summary.drawBatch = {
+            frames: batchFrames, poseHz: batchHz, msPerDraw, runsMs: runs.map((r) => r.msPerDraw),
+            ...(gpuTiming ? { gpu, gpuRuns: runs.map((r) => r.gpu) } : {}),
+          };
+          console.log(`  [${label}] ${sc.id} ${entry.feature} batch (${batchFrames} draws) ${msPerDraw} ms/draw`);
+          const over = overlongQueries(entry.summary.drawBatch);
+          if (over) console.warn(`WARNING [${label}] ${sc.id} ${entry.feature} — ${over} GPU batch readings exceeded their entire query window. Use synchronized wall time.`);
+        }
+      }
+      if (baseToggles) await evalJs(`window.__aw.perf.setToggles(${JSON.stringify(baseToggles)})`);
+      if (sc.hudScene) await evalJs('window.__aw.leaveRoom(); window.__aw.setUi(false)');
+      // A standalone scenario and a profile should start with the same lots.
+      if (sc.tileIndex !== undefined && sc.lv !== undefined) {
+        const [owner, demoLevel, mortgaged] = DEMO_LOTS[sc.tileIndex] ?? [-1, 0];
+        const level = Math.min(demoLevel, maxLevel(TILES[sc.tileIndex]));
+        await evalJs(`(async () => {
+          const a = window.__aw;
+          a.perf?.selectTile?.(-1);
+          await a.setLot(${sc.tileIndex}, ${JSON.stringify({ owner, level, mortgaged: !!mortgaged })});
+          await a.step(0.6);
+        })()`);
       }
     }
 
@@ -595,7 +720,7 @@ async function runBenchmarkSession(baseUrl, scenarioPlan, { sweep = null, label 
 
 function mergeRepeats(runs) {
   if (runs.length === 1) return { summary: runs[0], noise: null };
-  // Pick median run by CPU submit (or frame interval if legacy), and record spread across repeats as noise.
+  // Keep all metrics from one run. Prefer GPU timing when enabled, then CPU, then the legacy rAF interval.
   const score = (r) => (r.gpuTotalMs?.p50 || r.cpuSubmitMs.p50 || r.frameIntervalMs.p50);
   const sorted = [...runs].sort((a, b) => score(a) - score(b));
   const mid = sorted[Math.floor(sorted.length / 2)];
@@ -608,6 +733,7 @@ function mergeRepeats(runs) {
     summary: mid,
     noise: {
       frameP50SpreadMs: spread((r) => r.frameIntervalMs.p50),
+      frameP95ByRunMs: runs.map((r) => r.frameIntervalMs.p95),
       cpuP50SpreadMs: spread((r) => r.cpuSubmitMs.p50),
       gpuP50SpreadMs: spread((r) => r.gpuTotalMs?.p50),
     },
@@ -635,6 +761,8 @@ async function runBaselineCommit(ref, sha) {
 const fmtMs = (v) => (v == null ? '-' : `${v.toFixed(2)}`);
 const fmtKb = (b) => `${(b / 1024).toFixed(1)}`;
 const fmtMb = (b) => `${(b / (1024 * 1024)).toFixed(2)}`;
+const fmtPair = (before, after, fmt) => before == null || after == null ? '-' : `${fmt(before)} → ${fmt(after)}`;
+const overlongQueries = (batch) => batch?.gpuRuns?.filter((q) => q && q.elapsedMs > q.windowMs).length ?? 0;
 const fmtDelta = (before, after, unit = 'ms', lowerIsBetter = true) => {
   if (before == null || after == null || before === 0) return '-';
   const diff = after - before;
@@ -644,6 +772,26 @@ const fmtDelta = (before, after, unit = 'ms', lowerIsBetter = true) => {
   return `${sign}${diff.toFixed(2)}${unit} (${sign}${pct.toFixed(1)}%)${mark}`;
 };
 
+function comparisonMetrics({ summary: s, noise }) {
+  const measured = !s.legacyFallback;
+  return {
+    frameP50: s.frameIntervalMs.p50,
+    frameP95: s.frameIntervalMs.p95,
+    frameP99: s.frameIntervalMs.p99,
+    frameMax: s.frameIntervalMs.max,
+    cpuP50: measured ? (s.cpuSubmitMs?.p50 ?? null) : null,
+    cpuMax: measured ? (s.cpuSubmitMs?.max ?? null) : null,
+    cpuStagesMs: measured ? s.cpuStagesMs : null,
+    gpuP50: s.gpuTotalMs?.p50 ?? null,
+    drawCalls: measured ? s.drawCalls.mean : null,
+    uploadBytes: measured && s.uploads ? s.uploads.bufferBytesMean + s.uploads.textureBytesMean : null,
+    textureUploadBytesTotal: measured ? s.uploads?.textureBytesTotal : null,
+    sceneGeometryBytes: s.memory?.sceneGeometryBytes ?? null,
+    drawBatch: s.drawBatch,
+    noise,
+  };
+}
+
 function renderMarkdown(report) {
   const lines = [];
   const { env, git: g, scenarios, sweeps, compare } = report;
@@ -652,20 +800,22 @@ function renderMarkdown(report) {
   lines.push(`- **Commit**: \`${g.sha?.slice(0, 8) ?? 'unknown'}\`${g.dirty ? ' (dirty)' : ''} | **Viewport**: \`${width}x${height}@${dpr}x\`${uncapped ? ' (uncapped)' : ''}`);
   lines.push(`- **Browser**: ${env.chromeVersion ?? 'unknown'}`);
   lines.push(`- **GPU**: ${env.info.gpuRenderer} (${env.info.gpuVendor})${env.info.softwareRenderer ? ' **[SOFTWARE RENDERER]**' : ''}`);
-  lines.push(`- **EXT_disjoint_timer_query_webgl2**: ${env.info.timerQuerySupported ? 'supported' : 'unavailable (CPU + rAF + ablation only)'}${env.info.isAngleMetal ? ' (ANGLE Metal: per-pass `TIME_ELAPSED_EXT` shares command-buffer bounds; rely on whole-frame GPU P50, uncapped Frame P50, CPU stages, and `--sweep` ablation)' : ''}`);
+  lines.push(`- **EXT_disjoint_timer_query_webgl2**: ${env.info.timerQuerySupported ? 'supported' : 'unavailable (CPU + rAF + ablation only)'}`);
+  if (gpuTiming && env.info.isAngleMetal) lines.push('- ANGLE Metal pass queries can share command-buffer bounds. If whole-frame timings exceed frame intervals, cross-check with `--vsync` and a frozen `--draw-batch`.');
+  if (!gpuTiming) lines.push('- GPU timer queries disabled (`--gpu=0`).');
   if (env.boot) {
     const ic = env.boot.initCompile;
     lines.push(`- **Cold Boot**: wall=${env.boot.wallBootMs}ms, modelsReady=${env.boot.devBootToModelsReadyMs ?? '-'}ms, initCompile=${ic ? `${ic.totalMs}ms (shadows ${ic.shadowsMs}ms, lights ${ic.lightsMs}ms, emitters ${ic.emittersMs}ms, bloom ${ic.bloomMs}ms; ${ic.shaderCompileCount} shaders / ${ic.programLinkCount} programs)` : '-'}`);
   }
   if (env.info.renderTargetMemory) {
     const m = env.info.renderTargetMemory;
-    lines.push(`- **Render Target VRAM**: **${fmtMb(m.totalBytes)} MiB** (shadows ${fmtMb(m.shadows)}, gBuffer ${fmtMb(m.gBuffer)}, lights ${fmtMb(m.lights)}, lighting ${fmtMb(m.lighting)}, reflection ${fmtMb(m.reflection)}, occlusion ${fmtMb(m.occlusion)}, bloom ${fmtMb(m.bloom)}, volume ${fmtMb(m.volume)}, shore ${fmtMb(m.shore)})`);
+    lines.push(`- **Render targets and data textures at boot** — **${fmtMb(m.totalBytes)} MiB** (shadows ${fmtMb(m.shadows)}, gBuffer ${fmtMb(m.gBuffer)}, lights ${fmtMb(m.lights)}, tile data ${fmtMb(m.tileData ?? 0)}, lighting ${fmtMb(m.lighting)}, reflection ${fmtMb(m.reflection)}, occlusion ${fmtMb(m.occlusion)}, bloom ${fmtMb(m.bloom)}, volume ${fmtMb(m.volume)}, shore ${fmtMb(m.shore)})`);
   }
   lines.push('');
 
   lines.push('## Scenario Summary');
   lines.push('');
-  lines.push('| Scenario | Mode | Frame P50/P95/P99 (ms) | CPU Submit P50/P95 (ms) | GPU P50/P95 (ms) | Calls (Main/Mir/Fwd/Shd) | Tris | Upload KB/f | Shadow Dirty px | Vol Pages | Emitters | Shaders |');
+  lines.push('| Scenario | Mode | Frame P50/P95/P99 (ms) | CPU Submit P50/P95 (ms) | GPU P50/P95 (ms) | Calls (Main/Mir/Fwd/Shd) | Tris | Upload KiB/f | Shadow Dirty px | Vol Pages | Emitters | Shaders |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const sc of scenarios) {
     const s = sc.summary;
@@ -686,6 +836,48 @@ function renderMarkdown(report) {
     const s = sc.summary;
     lines.push(`### ${sc.id} — ${sc.label}`);
     lines.push('');
+    const peak = s.peakCpuFrame;
+    if (peak) {
+      const [stage, elapsed] = Object.entries(peak.cpuStagesMs).sort((a, b) => b[1] - a[1])[0];
+      const prior = compare?.rows.find((r) => r.id === sc.id)?.before.cpuMax;
+      const baseline = prior == null ? '' : ` Baseline peak was ${fmtMs(prior)} ms.`;
+      lines.push(`Peak CPU submit was ${fmtMs(peak.cpuSubmitMs)} ms at sample index ${peak.sampleIndex} (zero-based). Largest stage was ${stage} at ${fmtMs(elapsed)} ms.${baseline}`);
+      lines.push('');
+    }
+    if (s.drawBatch) {
+      const b = s.drawBatch;
+      const before = compare?.rows.find((r) => r.id === sc.id)?.before.drawBatch;
+      const sameBatch = before?.frames === b.frames && (before.poseHz ?? 0) === b.poseHz;
+      const delta = sameBatch ? ` Baseline ${before.msPerDraw} ms/draw (${fmtDelta(before.msPerDraw, b.msPerDraw)}).` : '';
+      const mode = b.poseHz ? `Animation sampled at ${b.poseHz} Hz` : 'Frozen pose';
+      lines.push(`${mode} — ${b.frames} draws averaged ${b.msPerDraw} ms/draw in the median run. Runs in ms/draw — ${b.runsMs.join(', ')}.${delta}`);
+      lines.push(`Includes ${b.poseHz ? 'animation scrubbing, ' : ''}CPU submission and one blocking pixel readback per batch for GPU completion. Excludes presentation.`);
+      if (b.gpuRuns) {
+        const resolved = b.gpuRuns.filter(Boolean);
+        const over = overlongQueries(b);
+        lines.push(`GPU batch queries resolved in ${resolved.length}/${b.gpuRuns.length} runs.`);
+        if (b.gpu) lines.push(`The selected run reported ${fmtMs(b.gpu.elapsedMs)} ms of GPU time in a ${fmtMs(b.gpu.windowMs)} ms window from query start to result retrieval.`);
+        const priorOver = sameBatch ? overlongQueries(before) : 0;
+        if (over || priorOver) lines.push(`**GPU timing is unreliable.** Readings exceeded the entire query window in ${over} current runs${priorOver ? ` and ${priorOver} baseline runs` : ''}. Use synchronized wall times for throughput.`);
+      }
+      lines.push('');
+    }
+    if (sc.noise) {
+      const n = sc.noise;
+      lines.push(`P50 spread over ${sc.repeats} runs (max − min, ms) — frame ${fmtMs(n.frameP50SpreadMs)}, CPU ${fmtMs(n.cpuP50SpreadMs)}, GPU ${fmtMs(n.gpuP50SpreadMs)}.`);
+      const prior = compare?.rows.find((r) => r.id === sc.id)?.before.noise?.frameP95ByRunMs;
+      const range = (values) => `${fmtMs(Math.min(...values))}–${fmtMs(Math.max(...values))} ms`;
+      lines.push(`The frame interval P95 range was ${range(n.frameP95ByRunMs)} across runs.${prior ? ` Baseline range was ${range(prior)}.` : ''}`);
+      lines.push('');
+    }
+    if (s.gpuTimingMode === 'frame' && s.timerQuerySupported && s.gpuResolvedFrames < s.frameCount) {
+      lines.push(`GPU timing covers ${s.gpuResolvedFrames} of ${s.frameCount} frames.`);
+      lines.push('');
+    }
+    if (s.memory.sceneGeometryBytes) {
+      lines.push(`Source scene has ${s.memory.sceneVertices} vertices and ${fmtMb(s.memory.sceneGeometryBytes)} MiB of unique attribute and index data.`);
+      lines.push('');
+    }
     lines.push('| Stage / Pass | CPU Mean (ms) | CPU P95 (ms) | GPU Mean (ms) | GPU P95 (ms) | Calls | Triangles |');
     lines.push('| --- | --- | --- | --- | --- | --- | --- |');
     for (const [stage, cpu] of Object.entries(s.cpuStagesMs)) {
@@ -705,12 +897,12 @@ function renderMarkdown(report) {
       const base = sw.entries[0].summary;
       lines.push(`### ${sw.scenarioId}`);
       lines.push('');
-      lines.push('| Config | Frame P50 (ms) | CPU Submit P50 (ms) | CPU Δ | GPU P50 (ms) | GPU Δ | Calls | Calls Δ |');
-      lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+      lines.push('| Config | Frame P50 (ms) | CPU Submit P50 (ms) | CPU Δ | GPU P50 (ms) | GPU Δ | Calls | Calls Δ | Batch ms/draw |');
+      lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
       for (const e of sw.entries) {
         const s = e.summary;
         const isBase = e === sw.entries[0];
-        lines.push(`| ${e.feature} | ${fmtMs(s.frameIntervalMs.p50)} | ${fmtMs(s.cpuSubmitMs.p50)} | ${isBase ? '-' : fmtDelta(base.cpuSubmitMs.p50, s.cpuSubmitMs.p50)} | ${s.gpuTotalMs ? fmtMs(s.gpuTotalMs.p50) : 'n/a'} | ${isBase || !base.gpuTotalMs || !s.gpuTotalMs ? '-' : fmtDelta(base.gpuTotalMs.p50, s.gpuTotalMs.p50)} | ${Math.round(s.drawCalls.mean)} | ${isBase ? '-' : Math.round(s.drawCalls.mean - base.drawCalls.mean)} |`);
+        lines.push(`| ${e.feature} | ${fmtMs(s.frameIntervalMs.p50)} | ${fmtMs(s.cpuSubmitMs.p50)} | ${isBase ? '-' : fmtDelta(base.cpuSubmitMs.p50, s.cpuSubmitMs.p50)} | ${s.gpuTotalMs ? fmtMs(s.gpuTotalMs.p50) : 'n/a'} | ${isBase || !base.gpuTotalMs || !s.gpuTotalMs ? '-' : fmtDelta(base.gpuTotalMs.p50, s.gpuTotalMs.p50, 'ms', false)} | ${Math.round(s.drawCalls.mean)} | ${isBase ? '-' : Math.round(s.drawCalls.mean - base.drawCalls.mean)} | ${fmtMs(s.drawBatch?.msPerDraw)} |`);
       }
       lines.push('');
     }
@@ -719,11 +911,17 @@ function renderMarkdown(report) {
   if (compare) {
     lines.push(`## Comparison vs ${compare.baselineLabel}`);
     lines.push('');
-    lines.push('| Scenario | Frame P50 Δ | Frame P95 Δ | CPU Submit P50 Δ | GPU P50 Δ | Draw Calls Δ |');
-    lines.push('| --- | --- | --- | --- | --- | --- |');
+    if (compare.scriptedTimingChanged) {
+      lines.push('The baseline advances scripted actions after drawing. Treat transition, camera sweep and upgrade timings as approximate.');
+      lines.push('');
+    }
+    lines.push('| Scenario | Frame P50 Δ | Frame P95 Δ | CPU Submit P50 Δ | GPU P50 Δ | Draw Calls Δ | Upload KiB/frame (before → after) | Source geometry MiB (before → after) |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
     for (const row of compare.rows) {
       const dcDelta = row.before.drawCalls == null ? '-' : `${row.after.drawCalls - row.before.drawCalls >= 0 ? '+' : ''}${Math.round(row.after.drawCalls - row.before.drawCalls)}`;
-      lines.push(`| ${row.id} | ${fmtDelta(row.before.frameP50, row.after.frameP50)} | ${fmtDelta(row.before.frameP95, row.after.frameP95)} | ${fmtDelta(row.before.cpuP50, row.after.cpuP50)} | ${fmtDelta(row.before.gpuP50, row.after.gpuP50)} | ${dcDelta} |`);
+      const uploads = fmtPair(row.before.uploadBytes, row.after.uploadBytes, fmtKb);
+      const geometry = fmtPair(row.before.sceneGeometryBytes, row.after.sceneGeometryBytes, fmtMb);
+      lines.push(`| ${row.id} | ${fmtDelta(row.before.frameP50, row.after.frameP50)} | ${fmtDelta(row.before.frameP95, row.after.frameP95)} | ${fmtDelta(row.before.cpuP50, row.after.cpuP50)} | ${fmtDelta(row.before.gpuP50, row.after.gpuP50, 'ms', false)} | ${dcDelta} | ${uploads} | ${geometry} |`);
     }
     lines.push('');
   }
@@ -731,7 +929,7 @@ function renderMarkdown(report) {
   lines.push('## Visual Parity Companion Check');
   lines.push('');
   lines.push('```bash');
-  lines.push(`npm run shots -- --tiles=hong-kong,las-vegas --lv=3 --hours=12,18,0 --size=${width}x${height} --vs --expect=same`);
+  lines.push(`npm run shots --${args.serve !== undefined ? ' --serve' : ''} --tiles=hong-kong,las-vegas --lv=2 --hours=12,18,0 --size=${width}x${height} --dpr=${dpr} --vs${vsSha ? `=${vsSha}` : ''} --expect=same`);
   lines.push('```');
   lines.push('');
   return lines.join('\n');
@@ -744,45 +942,30 @@ try {
   base = await workingTreeUrl();
 
   console.log(`Running ${plan.length} scenario(s) at ${width}x${height}@${dpr}x (frames=${defaultFrames}, warmup=${defaultWarmup}, repeats=${repeats}${uncapped ? ', uncapped' : ''})`);
+  let baselineRaw = null;
+  if (vs && baselineFirst) baselineRaw = await runBaselineCommit(vs, vsSha);
   const after = await runBenchmarkSession(base.url, plan, { sweep: sweepList, label: 'working' });
 
   let compare = null;
-  let baselineRaw = null;
-  if (vs) {
+  if (vs && !baselineRaw) {
     baselineRaw = await runBaselineCommit(vs, vsSha);
   } else if (cmpFile) {
     baselineRaw = JSON.parse(fs.readFileSync(cmpFile, 'utf8'));
   }
 
   if (baselineRaw) {
-    const beforeMap = new Map(baselineRaw.scenarios.map((s) => [s.id, s.summary]));
+    const beforeMap = new Map(baselineRaw.scenarios.map((s) => [s.id, s]));
     const rows = [];
     for (const sc of after.scenarios) {
-      const b = beforeMap.get(sc.id);
-      if (!b) continue;
-      const a = sc.summary;
-      const bLegacy = !!b.legacyFallback;
-      rows.push({
-        id: sc.id,
-        before: {
-          frameP50: b.frameIntervalMs.p50,
-          frameP95: b.frameIntervalMs.p95,
-          cpuP50: bLegacy ? null : (b.cpuSubmitMs?.p50 ?? null),
-          gpuP50: b.gpuTotalMs?.p50 ?? null,
-          drawCalls: bLegacy ? null : b.drawCalls.mean,
-        },
-        after: {
-          frameP50: a.frameIntervalMs.p50,
-          frameP95: a.frameIntervalMs.p95,
-          cpuP50: a.cpuSubmitMs?.p50 ?? null,
-          gpuP50: a.gpuTotalMs?.p50 ?? null,
-          drawCalls: a.drawCalls.mean,
-        },
-      });
+      const baseScenario = beforeMap.get(sc.id);
+      if (!baseScenario?.summary) continue;
+      rows.push({ id: sc.id, before: comparisonMetrics(baseScenario), after: comparisonMetrics(sc) });
     }
     compare = {
       baselineLabel: vs ? `${vs} (${vsSha.slice(0, 8)})` : cmpFile,
+      baselineEnv: baselineRaw.env,
       legacyBaseline: !!baselineRaw.scenarios.some((s) => s.summary?.legacyFallback),
+      scriptedTimingChanged: !!after.env.scriptedBeforeDraw && !baselineRaw.env?.scriptedBeforeDraw && plan.some((sc) => sc.script),
       rows,
     };
   }
@@ -809,7 +992,7 @@ try {
   if (compare) {
     console.log(`\nComparison vs ${compare.baselineLabel}:`);
     for (const row of compare.rows) {
-      console.log(`  ${row.id.padEnd(18)} frameP50=${fmtDelta(row.before.frameP50, row.after.frameP50)} | cpuP50=${fmtDelta(row.before.cpuP50, row.after.cpuP50)} | gpuP50=${fmtDelta(row.before.gpuP50, row.after.gpuP50)}`);
+      console.log(`  ${row.id.padEnd(18)} frameP50=${fmtDelta(row.before.frameP50, row.after.frameP50)} | cpuP50=${fmtDelta(row.before.cpuP50, row.after.cpuP50)} | gpuQueryP50=${fmtDelta(row.before.gpuP50, row.after.gpuP50, 'ms', false)}`);
     }
   }
 

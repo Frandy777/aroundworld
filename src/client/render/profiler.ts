@@ -520,7 +520,7 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
   let gpuVendor = 'unknown';
   let softwareRenderer = false;
   let isAngleMetal = false;
-  let recording = false;
+  let manualRecording = false;
   let gpuMode: GpuTimingMode = 'frame';
   let frameSeq = 0;
   let lastRafNow = 0;
@@ -531,7 +531,14 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
   };
 
   const history: FrameSample[] = [];
-  const listeners = new Set<(sample: FrameSample) => void>();
+  let sampler: {
+    readonly done: boolean;
+    prepare(): void;
+    accept(sample: FrameSample): void;
+    reject(error: unknown): void;
+  } | null = null;
+  // Closing the perf panel must not stop an in-flight scripted sample.
+  const recording = () => sampler ? !sampler.done : manualRecording;
 
   interface PendingGpuFrame {
     sample: FrameSample;
@@ -544,7 +551,7 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
   let currentQueries: { pass: GpuPassName | 'frame'; query: WebGLQuery }[] | null = null;
   let frameGpuQuery: WebGLQuery | null = null;
   let activeGpuQuery = false;
-  let pendingOuter = { frameIntervalMs: 0, advanceMs: 0, cameraMs: 0 };
+  let pendingOuter: { frameIntervalMs: number; advanceMs: number; cameraMs: number } | null = null;
 
   function acquireQuery(): WebGLQuery | null {
     if (!gl || !ext) return null;
@@ -731,7 +738,7 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
   }
 
   return {
-    get recording() { return recording; },
+    get recording() { return recording(); },
     get initCompile() { return { ...initCompile }; },
     init(renderer: THREE.WebGLRenderer) {
       rendererRef = renderer;
@@ -760,6 +767,9 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
         initCompile.programLinkCount += counters.totalProgramLinkCount - l0;
       }
     },
+    prepareOuterFrame() {
+      sampler?.prepare();
+    },
     recordOuterFrame(now: number, advanceMs: number, cameraMs: number) {
       const interval = lastRafNow ? now - lastRafNow : 0;
       lastRafNow = now;
@@ -767,7 +777,11 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
     },
     beginFrame(renderer: THREE.WebGLRenderer) {
       pollGpu();
-      if (!recording) return null;
+      // Manual redraws (e.g. setView) have no new animation interval and must
+      // not consume a step of a scripted sample.
+      const outer = pendingOuter;
+      pendingOuter = null;
+      if (!recording() || (sampler && !outer)) return null;
       const prevAutoReset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.info.reset();
@@ -781,9 +795,9 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
       currentSample = {
         index: ++frameSeq,
         timestampMs: performance.now(),
-        frameIntervalMs: pendingOuter.frameIntervalMs,
-        advanceMs: pendingOuter.advanceMs,
-        cameraMs: pendingOuter.cameraMs,
+        frameIntervalMs: outer?.frameIntervalMs ?? 0,
+        advanceMs: outer?.advanceMs ?? 0,
+        cameraMs: outer?.cameraMs ?? 0,
         cpuSubmitMs: 0,
         gpuTotalMs: null,
         cpuStagesMs: emptyCpuStages(),
@@ -856,7 +870,7 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
 
       history.push(sample);
       if (history.length > HISTORY_LIMIT) history.shift();
-      for (const listener of listeners) listener(sample);
+      sampler?.accept(sample);
     },
     cpuStage<T>(stage: CpuStageName, fn: () => T): T {
       if (!currentSample) return fn();
@@ -891,10 +905,10 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
       }
     },
     start() {
-      recording = true;
+      manualRecording = true;
     },
     stop() {
-      recording = false;
+      manualRecording = false;
     },
     reset() {
       history.length = 0;
@@ -925,53 +939,60 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
       const recent = history.slice(-120);
       const latest = recent[recent.length - 1] ?? null;
       return {
-        recording,
+        recording: recording(),
         latest,
         recentSummary: recent.length ? buildSummary(recent) : null,
         series: recent.map((s) => ({ frameMs: s.frameIntervalMs, cpuMs: s.cpuSubmitMs, gpuMs: s.gpuTotalMs })),
       };
     },
     async sample(opts: { frames?: number; warmup?: number; gpuMode?: GpuTimingMode; onFrame?: (frameIndex: number) => void } = {}) {
-      const warmup = Math.max(0, opts.warmup ?? 20);
-      const targetFrames = Math.max(1, opts.frames ?? 60);
-      const wasRecording = recording;
+      const warmup = Math.max(0, Math.round(opts.warmup ?? 20));
+      const targetFrames = Math.max(1, Math.round(opts.frames ?? 60));
+      if (!Number.isSafeInteger(warmup) || !Number.isSafeInteger(targetFrames)) throw new Error('Invalid performance sample length');
+      if (sampler) throw new Error('A performance sample is already in progress');
       const prevGpuMode = gpuMode;
       gpuMode = opts.gpuMode ?? 'frame';
-      recording = true;
       lastRafNow = 0;
 
       const collected: FrameSample[] = [];
-      let seen = 0;
-      await new Promise<void>((resolve) => {
-        const listener = (sample: FrameSample) => {
-          seen++;
-          if (seen > warmup) {
-            const idx = seen - warmup - 1;
-            opts.onFrame?.(idx);
-            collected.push(sample);
-            if (collected.length >= targetFrames) {
-              listeners.delete(listener);
-              resolve();
-            }
+      let frameIndex = -warmup;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          sampler = {
+            get done() { return frameIndex >= targetFrames; },
+            prepare() {
+              if (frameIndex < 0 || this.done) return;
+              try { opts.onFrame?.(frameIndex); } catch (error) { reject(error); }
+            },
+            accept(sample) {
+              if (frameIndex++ >= 0) collected.push(sample);
+              if (this.done) resolve();
+            },
+            reject,
+          };
+        });
+
+        // Let async GPU timer queries finish on subsequent rAF ticks without stalling mid-window.
+        if (ext && gpuMode !== 'off') {
+          for (let i = 0; i < 16 && collected.some((s) => s.gpuTotalMs === null); i++) {
+            await new Promise<void>((r) => requestAnimationFrame(() => r()));
+            pollGpu();
           }
-        };
-        listeners.add(listener);
-      });
-
-      recording = wasRecording;
-
-      // Let async GPU timer queries finish on subsequent rAF ticks without stalling mid-window.
-      if (ext && gpuMode !== 'off' && collected.some((s) => s.gpuTotalMs === null)) {
-        for (let i = 0; i < 16 && collected.some((s) => s.gpuTotalMs === null); i++) {
-          await new Promise<void>((r) => requestAnimationFrame(() => r()));
-          pollGpu();
         }
+        // A first-use stall can disappear even at P99. Keep the matching
+        // counters so the CLI can attribute it to the right scripted pose.
+        const peak = collected.reduce((a, b) => b.cpuSubmitMs > a.cpuSubmitMs ? b : a);
+        return {
+          ...buildSummary(collected),
+          peakCpuFrame: { ...peak, sampleIndex: collected.indexOf(peak) },
+        };
+      } finally {
+        sampler = null;
+        gpuMode = prevGpuMode;
       }
-      const summary = buildSummary(collected);
-      gpuMode = prevGpuMode;
-      return summary;
     },
     release() {
+      sampler?.reject(new Error('Renderer released during a performance sample'));
       if (gl) {
         while (inFlight.length) {
           for (const { query } of inFlight.shift()!.queries) gl.deleteQuery(query);
