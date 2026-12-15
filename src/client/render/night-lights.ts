@@ -60,6 +60,7 @@ const LAMP_GLSL = /* glsl */`
     float facing = min(1., dot(normal, L) + standOff * invD);
     if (facing <= 0.) return vec3(0.);
     float cone = beam.w < 0. ? 1. : smoothstep(beam.w, mix(beam.w, 1., 0.66), dot(beam.xyz, -L));
+    if (cone == 0.) return vec3(0.);
     float falloff = (1. - r2) * (1. - r2) / (1. + 3. * r2);
     // Hard diffuse bands would stack into rings under overlapping lamps.
     vec3 direction = delta * inversesqrt(max(1e-6, d2));
@@ -169,6 +170,8 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
         ivec2 pixel = ivec2(gl_FragCoord.xy);
         vec3 position = vec3(gl_FragCoord.xy * uTexel, texelFetch(uDepth, pixel, 0).r);
         vec3 delta = lightDelta(position, lamp.xyz);
+        // Strip cores can remain visible outside the receiver's lighting radius.
+        if (!isStrip(beam) && length(delta) >= lamp.w) discard;
         Surface surface = readSurface(texelFetch(uSurface, pixel, 0), texelFetch(uGeometry, pixel, 0));
         int key = surface.key;
         vec3 normal = surface.normal;

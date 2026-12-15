@@ -121,7 +121,7 @@ export function createPost(
           }
         }
 
-        vec3 core = stripCore(pixel, lit.a) * night;
+        vec3 core = stripCore(pixel) * (1. - lit.a) * night;
         shaded += core;
         // Use the visible emitter, before scattering, to lift only the hottest centres towards white.
         vec3 emitter = texelFetch(uOptical, pixel, 0).rgb + core;

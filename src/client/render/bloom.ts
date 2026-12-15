@@ -10,9 +10,9 @@ const SOURCE_GLSL = /* glsl */`
   uniform float uLamp;
   const float GLOW_KNEE = 0.52;
   float peakOf(vec3 c) { return max(c.r, max(c.g, c.b)); }
-  vec3 stripCore(ivec2 pixel, float coverage) {
+  vec3 stripCore(ivec2 pixel) {
     if (uSourceCount == 0) return vec3(0.);
-    return texelFetch(uCore, pixel, 0).rgb * (1. - coverage);
+    return texelFetch(uCore, pixel, 0).rgb;
   }
 `;
 
@@ -24,9 +24,11 @@ const EXTRACT_GLSL = /* glsl */`
 
   vec4 emitter(ivec2 p) {
     vec3 optical = texelFetch(uOptical, p, 0).rgb;
+    vec3 core = stripCore(p);
+    // Glass coverage can only attenuate a strip. Skip the lit buffer for empty pixels.
+    if (all(equal(optical + core, vec3(0.)))) return vec4(0.);
     float coverage = texelFetch(uLit, p, 0).a;
-    vec3 strip = stripCore(p, coverage);
-    if (all(equal(optical + strip, vec3(0.)))) return vec4(0.);
+    vec3 strip = core * (1. - coverage);
     // Mark before separating the lamp contribution so windows also reach the near filter.
     float glow = step(GLOW_KNEE, peakOf(optical));
     // Only lamp surfaces and the light in front of ordinary glass or walls

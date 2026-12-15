@@ -51,16 +51,14 @@ const HORIZONS = /* glsl */`
     vec2 tangent = normalize(vec2(projected.y, -projected.x));
     vec2 top = vec2(tangent.y, -tangent.y);
     ivec2 front = pixel, back = pixel;
-    #pragma unroll_loop_start
+    // Distances increase along both rays. The cutoff is uniform across the view.
     for (int i = 0; i < 10; i++) {
-      if (stride * float(STEPS[i]) < RADIUS) {
-        float r = stride * float(STEPS[i]);
-        ivec2 offset = STEPS[i] * axis;
-        top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x, front);
-        top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y, back);
-      }
+      float r = stride * float(STEPS[i]);
+      if (r >= RADIUS) break;
+      ivec2 offset = STEPS[i] * axis;
+      top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x, front);
+      top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y, back);
     }
-    #pragma unroll_loop_end
     float a = integrate(projected, tangent, top.x);
     float b = integrate(opposite, vec2(tangent.x, -tangent.y), top.y);
     vec3 bounce = vec3(0.);

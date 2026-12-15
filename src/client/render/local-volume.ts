@@ -413,12 +413,12 @@ export const LOCAL_GLSL = /* glsl */`
     ivec3 block = (cell & 15) >> 2, corner = cell & 3;
     int code = int(page) * ${PAGE_TEXELS} + block.x + 4 * block.y + 16 * block.z;
     uvec4 bits = texelFetch(uLocalBits, ivec2(code & 1023, code >> 10), 0);
-    if (!any(notEqual(bits, uvec4(0u)))) return 0.;
-    // The eight corners span exactly 32 bits starting at this corner.
+    // The eight corners span 32 bits starting at index 0..93, so only three word pairs are possible.
     int index = corner.x + 5 * corner.y + 25 * corner.z;
-    int word = index >> 5, shift = index & 31;
-    uint v = bits[word] >> shift;
-    if (shift != 0) v |= bits[word + 1] << (32 - shift);
+    uvec2 words = index < 32 ? bits.xy : index < 64 ? bits.yz : bits.zw;
+    int shift = index & 31;
+    uint v = words.x >> shift;
+    if (shift != 0) v |= words.y << (32 - shift);
     uvec4 plane = uvec4(v) >> uvec4(0u, 1u, 5u, 6u);
     vec4 face = mix(vec4(plane & 1u), vec4((plane >> 25u) & 1u), f.z);
     vec2 row = mix(face.xy, face.zw, f.y);
@@ -440,9 +440,10 @@ export const LOCAL_GLSL = /* glsl */`
         block = cell >> 4;
         page = localPage(cell);
       }
-      if (page == 0u) continue;
+      // Slot zero is reserved and cleared. Empty pages and blocks interpolate
+      // to zero without splitting neighbouring rays onto separate paths.
       thickness += occupancy(cell, page, fract(point)) * (stride / steps);
-      if (thickness > 1.05) break;
+      if (thickness >= 1.03) break;
     }
     return smoothstep(0.12, 1.03, thickness);
   }
