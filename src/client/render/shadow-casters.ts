@@ -83,8 +83,7 @@ export function createShadowCasters() {
     high.min.y = Math.max(ORBIT_TOP, high.min.y);
   }
 
-  function visit(object: THREE.Object3D) {
-    if (!(object instanceof THREE.Mesh) || !(object.castShadow || object.receiveShadow)) return;
+  function visit(object: THREE.Mesh) {
     const geometry: THREE.BufferGeometry = object.geometry;
     if (!object.castShadow) {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
@@ -151,12 +150,12 @@ export function createShadowCasters() {
     *unbatched() {
       for (const caster of casters.values()) if (!moving.has(caster)) yield caster;
     },
-    sync(root: THREE.Scene) {
+    sync(meshes: THREE.Mesh[]) {
       frame++;
       changed.length = removed.length = 0;
       staticChanges.length = motionChanges.length = 0;
       elevatedCount = 0;
-      root.traverseVisible(visit);
+      for (const mesh of meshes) visit(mesh);
       elevated.length = elevatedCount;
       for (const [object, caster] of casters) if (caster.frame !== frame) {
         removed.push(caster);

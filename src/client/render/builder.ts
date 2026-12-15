@@ -42,10 +42,14 @@ export function bake(root: THREE.Group) {
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    const to = new THREE.Matrix4(), mats = [m.material].flat(), g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    const to = new THREE.Matrix4(), mats = [m.material].flat();
+    // Group ranges address index entries. Only those cuts need to expand
+    // triangles; whole GLB primitives can keep their shared vertices.
+    const g = Array.isArray(m.material) && m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
     for (let p: THREE.Object3D = m; p !== root; p = p.parent!) { p.updateMatrix(); to.premultiply(p.matrix); }
     for (const { start, count, materialIndex = 0 } of Array.isArray(m.material) ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }]) {
       const material = mats[materialIndex], k = [material.uuid, m.layers.mask, m.castShadow, m.receiveShadow].join(), cut = new THREE.BufferGeometry();
+      if (g.index) cut.setIndex(g.index.clone());
       for (const [name, a] of Object.entries(g.attributes)) cut.setAttribute(name, new THREE.BufferAttribute(a.array.slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize));
       let bin = bins.get(k);
       if (!bin) {
@@ -59,7 +63,15 @@ export function bake(root: THREE.Group) {
   });
   root.clear();
   for (const { src, material, geometries, emitters } of bins.values()) {
-    const m = new THREE.Mesh(mergeGeometries(geometries), material);
+    // Three requires a consistent index layout within a merge.
+    const mixed = geometries.some(g => !!g.index !== !!geometries[0].index);
+    const shape = geometries.length === 1 ? geometries[0]
+      : mergeGeometries(mixed ? geometries.map(g => g.index ? g.toNonIndexed() : g) : geometries);
+    const m = new THREE.Mesh(shape, material);
+    // Local transforms are in the vertices. Animation stays on the parent
+    // or on one of the unmerged pivots kept above.
+    m.matrixAutoUpdate = false;
+    m.matrixWorldNeedsUpdate = true;
     if (emitters.length && material instanceof SurfaceMaterial) mergeEmission(m.geometry, material, emitters);
     m.layers.mask = src.layers.mask;
     m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow;

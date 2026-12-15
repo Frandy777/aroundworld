@@ -135,6 +135,7 @@ export const SCENARIOS = {
 };
 
 export const SWEEPABLE_TOGGLES = [
+  'tileBatches',
   'reflection',
   'occlusion',
   'indirect',

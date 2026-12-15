@@ -14,6 +14,22 @@ function storage(height: number) {
   return texture;
 }
 
+// In a block's 5³ shared corners, the bits for a rectangle are the
+// intersection of three inclusive axis ranges. Each range takes four words.
+function axisRanges(stride: number) {
+  const ranges = new Uint32Array(5 * 5 * 4);
+  for (let bit = 0; bit < 125; bit++) {
+    const coordinate = Math.floor(bit / stride) % 5;
+    for (let lo = 0; lo <= coordinate; lo++) for (let hi = coordinate; hi <= 4; hi++) {
+      ranges[(5 * lo + hi) * 4 + (bit >> 5)] |= 1 << (bit & 31);
+    }
+  }
+  return ranges;
+}
+const xRanges = axisRanges(1), yRanges = axisRanges(5), zRanges = axisRanges(25);
+const rangeOffset = (base: number, lo: number, hi: number) =>
+  (5 * Math.max(lo - base, 0) + Math.min(hi - base, 4)) * 4;
+
 // One bit per vertical page. The endpoints of a local ray both lie in
 // the light's reach. Include a guard for the origin biases and the filter.
 function heightMask(low: number, high: number) {
@@ -22,7 +38,19 @@ function heightMask(low: number, high: number) {
   return (-1 << Math.max(first, 0)) & (0xffffffff >>> Math.max(31 - last, 0));
 }
 
-// Baked tile foundations have separate geometry objects but identical vertices.
+function markReach(target: Uint32Array, x: number, y: number, z: number, radius: number, columns?: number[]) {
+  const r = radius + 4 / DENSITY;
+  const heights = heightMask(y - r, y + r);
+  if (!heights) return;
+  const x0 = Math.max(0, Math.floor(x - r) + pageOrigin.x), x1 = Math.min(255, Math.floor(x + r) + pageOrigin.x);
+  const z0 = Math.max(0, Math.floor(z - r) + pageOrigin.z), z1 = Math.min(127, Math.floor(z + r) + pageOrigin.z);
+  for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) {
+    const index = k * 256 + i;
+    if (columns && !target[index]) columns.push(index);
+    target[index] |= heights;
+  }
+}
+
 // Only translate complete stamps by whole pages, never a clipped border.
 const interior = new THREE.Box3(pageOrigin.clone().negate(), new THREE.Vector3(128, 28, 64)).expandByScalar(-1);
 function sameShape(a: THREE.BufferGeometry, b: THREE.BufferGeometry) {
@@ -55,7 +83,8 @@ export function createLocalVolume() {
   const stamps = new Map<ShadowObject, Stamp>();
   const pending = new Set<ShadowObject>();
   const reach = new Uint32Array(256 * 128);
-  let active = false;
+  const scratch = new Uint32Array(reach.length), columns: number[] = [];
+  let active = false, placingEmitters = false;
   function needed({ min, max }: THREE.Box3) {
     const heights = heightMask(min.y, max.y);
     if (!heights) return false;
@@ -86,23 +115,39 @@ export function createLocalVolume() {
   }
   // A 4³ block and its positive border fit in one RGBA32UI texel (5³ = 125 bits).
   // Replicate shared corners so the GPU can filter across any block or page seam.
-  function store(x: number, y: number, z: number, bit: number) {
+  function blockOffset(x: number, y: number, z: number) {
     const px = (x >> 4) + pageOrigin.x, py = (y >> 4) + pageOrigin.y, pz = (z >> 4) + pageOrigin.z;
-    if (px < 0 || px >= 256 || pz < 0 || pz >= 128 || py < 0 || py >= 32) return;
+    if (px < 0 || px >= 256 || pz < 0 || pz >= 128 || py < 0 || py >= 32) return -1;
     const id = (py * 128 + pz) * 256 + px;
     if (lastId !== id) {
       lastId = id;
       lastMask = attach(id);
     }
     const block = ((z & 12) << 2) | (y & 12) | ((x & 12) >> 2);
-    lastMask[block * 4 + (bit >> 5)] |= 1 << (bit & 31);
+    return block * 4;
   }
-  const rasterize = createRasterizer(DENSITY, (x, y, z) => {
+  function point(x: number, y: number, z: number) {
     const sx = x & 3, sy = y & 3, sz = z & 3;
     for (let k = sz; k <= 4; k += 4) for (let j = sy; j <= 4; j += 4) for (let i = sx; i <= 4; i += 4) {
-      store(x - i, y - j, z - k, i + 5 * j + 25 * k);
+      const offset = blockOffset(x - i, y - j, z - k), bit = i + 5 * j + 25 * k;
+      if (offset >= 0) lastMask[offset + (bit >> 5)] |= 1 << (bit & 31);
     }
-  });
+  }
+  function rectangle(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+    // Include the preceding block when the low edge lies on a shared corner.
+    for (let z = (z0 - 1) & ~3; z <= z1; z += 4) {
+      const iz = rangeOffset(z, z0, z1);
+      for (let y = (y0 - 1) & ~3; y <= y1; y += 4) {
+        const iy = rangeOffset(y, y0, y1);
+        for (let x = (x0 - 1) & ~3; x <= x1; x += 4) {
+          const ix = rangeOffset(x, x0, x1), offset = blockOffset(x, y, z);
+          if (offset < 0) continue;
+          for (let i = 0; i < 4; i++) lastMask[offset + i] |= xRanges[ix + i] & yRanges[iy + i] & zRanges[iz + i];
+        }
+      }
+    }
+  }
+  const rasterize = createRasterizer(DENSITY, point, rectangle);
 
   const templates = new Map<string, ShadowObject>();
   const shapeOf = new WeakMap<ShadowObject, string>();
@@ -139,23 +184,26 @@ export function createLocalVolume() {
   }
 
   const combined = new Uint32Array(WORDS);
-  let reset = true;
+  const firstIndex = new Uint32Array(lookup.image.height), endIndex = new Uint32Array(lookup.image.height);
+  // Growing the atlas preserves every existing slot. Only a fresh context
+  // needs the full lookup as well. Keep each full upload until its first bind.
+  let fullLookup = true, fullAtlas = true;
+  lookup.onUpdate = () => { fullLookup = false; };
+  const atlasReady = () => { fullAtlas = false; };
+  atlas.onUpdate = atlasReady;
   function upload() {
     if (allocated * PAGE_TEXELS + PAGE_TEXELS > atlas.image.width * atlas.image.height) {
       const previous = atlas;
       atlas = storage(THREE.MathUtils.ceilPowerOfTwo(Math.ceil((allocated + 1) * PAGE_TEXELS / WIDTH)));
       atlas.image.data!.set(previous.image.data!);
       previous.dispose();
-      reset = true;
-    }
-    if (reset) {
-      // Both textures are always bound together. Until that first draw
-      // (possibly after a context restore), keep a full upload pending.
-      atlas.onUpdate = () => { reset = false; };
-      lookup.clearUpdateRanges();
-      atlas.clearUpdateRanges();
+      atlas.onUpdate = atlasReady;
+      fullAtlas = true;
     }
     const index = lookup.image.data!, bits = atlas.image.data!;
+    // A new view can touch hundreds of disjoint texels in the same rows.
+    // Keep single-texel edits for the few pages changed by moving actors.
+    const bulk = fullAtlas || dirty.size >= lookup.image.height;
     let indices = 0, updated = 0;
     for (const id of dirty) {
       const page = pages.get(id)!;
@@ -166,7 +214,11 @@ export function createLocalVolume() {
       }
       if (index[id] !== page.slot) {
         index[id] = page.slot;
-        if (!reset) lookup.addUpdateRange(id & ~3, 4);
+        if (!fullLookup && bulk) {
+          const row = Math.floor(id / (4 * WIDTH));
+          if (!endIndex[row] || id < firstIndex[row]) firstIndex[row] = id & ~3;
+          endIndex[row] = Math.max(endIndex[row], (id | 3) + 1);
+        } else if (!fullLookup) lookup.addUpdateRange(id & ~3, 4);
         indices++;
       }
       if (!page.slot) continue;
@@ -181,11 +233,17 @@ export function createLocalVolume() {
       while (i < WORDS && bits[start + i] === combined[i]) i++;
       if (i === WORDS) continue;
       bits.set(combined, start);
-      if (!reset) atlas.addUpdateRange(start, WORDS);
+      if (!fullAtlas) atlas.addUpdateRange(start, WORDS);
       updated++;
     }
-    if (indices || reset) lookup.needsUpdate = true;
-    if (updated || reset) atlas.needsUpdate = true;
+    if (indices && bulk && !fullLookup) {
+      for (let row = 0; row < endIndex.length; row++) if (endIndex[row]) {
+        lookup.addUpdateRange(firstIndex[row], endIndex[row] - firstIndex[row]);
+        endIndex[row] = 0;
+      }
+    }
+    if (indices || fullLookup) lookup.needsUpdate = true;
+    if (updated || fullAtlas) atlas.needsUpdate = true;
     LOCAL_UNIFORMS.uLocalPages.value = lookup;
     LOCAL_UNIFORMS.uLocalBits.value = atlas;
     if (stats) {
@@ -200,6 +258,9 @@ export function createLocalVolume() {
   return {
     stats, enabled: true, warming: false,
     begin(prewarm: boolean) {
+      // Let the first placement of the light patches finish before starting
+      // the cold rasterizer. Once lights contribute, no work can be deferred.
+      placingEmitters = prewarm && !this.warming && !stamps.size;
       this.warming = this.enabled && prewarm;
       active = false;
       reach.fill(0);
@@ -207,11 +268,29 @@ export function createLocalVolume() {
     include(x: number, y: number, z: number, radius: number) {
       if (!this.enabled) return;
       active = true;
-      const r = radius + 4 / DENSITY;
-      const heights = heightMask(y - r, y + r);
-      const x0 = Math.max(0, Math.floor(x - r) + pageOrigin.x), x1 = Math.min(255, Math.floor(x + r) + pageOrigin.x);
-      const z0 = Math.max(0, Math.floor(z - r) + pageOrigin.z), z1 = Math.min(127, Math.floor(z + r) + pageOrigin.z);
-      for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) reach[k * 256 + i] |= heights;
+      markReach(reach, x, y, z, radius);
+    },
+    // Hundreds of patches on one facade often cover the same few columns.
+    // Store their exact union, keeping moving emitters on the direct path.
+    emitterReach(data: Float32Array, stride: number, minReach: number, maxReach: number) {
+      for (let i = 0; i < data.length; i += stride) {
+        const r = Math.min(maxReach, data[i + 3]);
+        if (r >= minReach) markReach(scratch, data[i], data[i + 1], data[i + 2], r, columns);
+      }
+      const pairs = new Uint32Array(columns.length * 2);
+      for (let i = 0; i < columns.length; i++) {
+        const id = columns[i];
+        pairs[2 * i] = id;
+        pairs[2 * i + 1] = scratch[id];
+        scratch[id] = 0;
+      }
+      columns.length = 0;
+      return pairs;
+    },
+    includeReach(pairs: Uint32Array) {
+      if (!this.enabled || !pairs.length) return;
+      active = true;
+      for (let i = 0; i < pairs.length; i += 2) reach[pairs[i]] |= pairs[i + 1];
     },
     sync({ changed, removed, moving }: ShadowCasters) {
       if (stats) stats.surfaces = stats.reused = 0;
@@ -230,7 +309,7 @@ export function createLocalVolume() {
       // shell (including the current moving pose) must be ready this frame.
       const mobile: ReadonlySet<ShadowObject> = moving;
       let budget = 0;
-      if (active) for (const caster of pending) {
+      if (active && !placingEmitters) for (const caster of pending) {
         if (!needed(caster.bounds) || (this.warming && mobile.has(caster))) continue;
         pending.delete(caster);
         stamp = stamps.get(caster) ?? new Map();
@@ -263,10 +342,12 @@ export function createLocalVolume() {
       lastId = -1;
     },
     release() {
+      lookup.clearUpdateRanges();
+      atlas.clearUpdateRanges();
       lookup.dispose();
       atlas.dispose();
       LOCAL_UNIFORMS.uLocalPages.value = LOCAL_UNIFORMS.uLocalBits.value = null;
-      reset = true;
+      fullLookup = fullAtlas = true;
     },
   };
 }

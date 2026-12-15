@@ -3,7 +3,7 @@ import { createGBuffer, FORWARD_LAYER, MIRROR_GLASS_LAYER, MIRROR_SURFACE_LAYER,
 import { createIndirect } from './indirect';
 import { createLighting } from './lighting';
 import { createLocalVolume, LOCAL_UNIFORMS } from './local-volume';
-import { createNightLights, FORWARD_LIGHTS } from './night-lights';
+import { createNightLights } from './night-lights';
 import { createOcclusion } from './occlusion';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
@@ -12,11 +12,12 @@ import { createReflection } from './reflection';
 import { createShadows } from './shadows';
 import { shore } from './shore';
 import { LAMP_START_DEG, sky } from './sky';
+import { createTileBatches } from './tile-batches';
 import { SURFACE_UNIFORMS } from './toon';
 
 export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
-  const g = createGBuffer(), shadows = createShadows(orbitTarget);
+  const g = createGBuffer(), shadows = createShadows(orbitTarget), tiles = createTileBatches();
   const volume = createLocalVolume();
   const lights = createNightLights(g, camera, unit, texel);
   const indirect = createIndirect(g, lights, camera, unit, texel);
@@ -27,9 +28,9 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
   const profiler = import.meta.env?.DEV
     ? createProfiler(
       {
-        gBuffer: g.target,
+        gBuffer: g.target, tileData: tiles.views,
         lights: lights.target,
-        lightsData: [FORWARD_LIGHTS.uSources.value, FORWARD_LIGHTS.uCells.value],
+        lightsData: lights.textures,
         occlusion: occlusion.target,
         lighting: lighting.target,
         reflection: reflection.target,
@@ -47,7 +48,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     )
     : null;
   post = createPost(g, lights, lighting, camera, unit, depthLim, profiler);
-  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion, volume, reflection, post) : null;
+  const preview = import.meta.env?.DEV ? createBufferPreview(g, lights, lighting, shadows, occlusion, volume, reflection, post, tiles) : null;
   const targets = [g.target, lights.target, occlusion.target, lighting.target, reflection.target];
 
   const radiance = [g.emission, lights.core, occlusion.irradiance, lighting.optical];
@@ -86,13 +87,33 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     }
   }
 
-  function collect(node: THREE.Object3D) {
+  const surface = new THREE.Scene(), forward = new THREE.Scene();
+  surface.matrixWorldAutoUpdate = forward.matrixWorldAutoUpdate = false;
+  const surfaceLayers = new THREE.Layers(), forwardLayers = new THREE.Layers();
+  surfaceLayers.set(SURFACE_LAYER);
+  surfaceLayers.enable(MIRROR_SURFACE_LAYER);
+  forwardLayers.set(FORWARD_LAYER);
+  forwardLayers.enable(MIRROR_GLASS_LAYER);
+  const shadowMeshes: THREE.Mesh[] = [];
+  // Borrow visible leaves without reparenting them. Three traverses a drawable's
+  // children itself, and an ordered group must retain its original sort scope.
+  function collect(node: THREE.Object3D, queued = false) {
+    if (!node.visible) return;
+    if (node instanceof THREE.Mesh && (node.castShadow || node.receiveShadow)) shadowMeshes.push(node);
+    if (!queued && (node instanceof THREE.Mesh || node instanceof THREE.Line || node instanceof THREE.Points ||
+        node instanceof THREE.Sprite || (node instanceof THREE.Group && node.renderOrder))) {
+      queued = node.children.length > 0;
+      if (queued || node.layers.test(forwardLayers)) forward.children.push(node);
+      if (queued) surface.children.push(node);
+      else if (node.layers.test(surfaceLayers) && !(node instanceof THREE.Mesh && tiles.collect(node))) surface.children.push(node);
+    }
     occlusion.collect(node);
     lights.collect(node, volume);
     indirect.emitters.collect(node, volume);
+    for (const child of node.children) collect(child, queued);
   }
 
-  function surfaces(renderer: THREE.WebGLRenderer, scene: THREE.Scene, view: THREE.OrthographicCamera, pitch: number) {
+  function surfaces(renderer: THREE.WebGLRenderer, view: THREE.OrthographicCamera, pitch: number) {
     const isMirror = view === reflection.camera;
     unit.value = pitch;
     mirrorPass.value = isMirror;
@@ -100,8 +121,14 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     renderer.autoClear = true;
     view.layers.set(isMirror ? MIRROR_SURFACE_LAYER : SURFACE_LAYER);
     renderer.setRenderTarget(g.target);
-    if (profiler) profiler.gpuPass(isMirror ? 'mirrorSurface' : 'mainSurface', renderer, () => renderer.render(scene, view));
-    else renderer.render(scene, view);
+    const draw = () => {
+      const size = surface.children.length;
+      tiles.project(view, isMirror, surface.children);
+      renderer.render(surface, view);
+      surface.children.length = size;
+    };
+    if (profiler) profiler.gpuPass(isMirror ? 'mirrorSurface' : 'mainSurface', renderer, draw);
+    else draw();
 
     // Sample scene depth only while it is detached from the current framebuffer.
     view.layers.set(FORWARD_LAYER);
@@ -150,34 +177,36 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         }
         scene.matrixWorldAutoUpdate = false;
         const mirrorPitch = reflection.fit(camera, worldUnitsPerPixel);
-        if (profiler) profiler.gpuPass('shadows', renderer, () => shadows.render(renderer, scene, camera, reflection.camera, sky));
-        else shadows.render(renderer, scene, camera, reflection.camera, sky);
         // Gather once, including lights whose only visible receivers are in the water.
         unit.value = worldUnitsPerPixel;
         const gather = () => {
+          surface.children.length = forward.children.length = shadowMeshes.length = 0;
+          tiles.begin();
           // Spread the first evening's static work over the last few seconds of daylight.
           volume.begin(sky.hourAngleDeg > 0 && sky.lampK <= 0.12 && sky.altitudeDeg < LAMP_START_DEG + 3);
           lights.begin(reflection.enabled ? reflection.camera : null);
           occlusion.begin();
           indirect.begin();
-          scene.traverseVisible(collect);
+          collect(scene);
         };
         if (profiler) profiler.cpuStage('collect', gather);
         else gather();
+        if (profiler) profiler.gpuPass('shadows', renderer, () => shadows.render(renderer, shadowMeshes, camera, reflection.camera, sky));
+        else shadows.render(renderer, shadowMeshes, camera, reflection.camera, sky);
         if (profiler) profiler.cpuStage('volumeSync', () => volume.sync(shadows.casters));
         else volume.sync(shadows.casters);
 
         if (reflection.enabled) {
-          surfaces(renderer, scene, reflection.camera, mirrorPitch);
+          surfaces(renderer, reflection.camera, mirrorPitch);
           renderer.autoClear = false;
           if (profiler) profiler.gpuPass('mirrorResolve', renderer, () => reflection.render(renderer));
           else reflection.render(renderer);
           reflection.camera.layers.set(MIRROR_GLASS_LAYER);
-          if (profiler) profiler.gpuPass('mirrorGlass', renderer, () => renderer.render(scene, reflection.camera));
-          else renderer.render(scene, reflection.camera);
+          if (profiler) profiler.gpuPass('mirrorGlass', renderer, () => renderer.render(forward, reflection.camera));
+          else renderer.render(forward, reflection.camera);
         }
 
-        surfaces(renderer, scene, camera, worldUnitsPerPixel);
+        surfaces(renderer, camera, worldUnitsPerPixel);
         if (profiler) profiler.gpuPass('occlusion', renderer, () => occlusion.render(renderer));
         else occlusion.render(renderer);
         // Accumulate area emitters into the same irradiance attachment without clearing the visibility mask.
@@ -189,8 +218,8 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         // against the original surface and blends into the same colour and emission targets.
         if (profiler) profiler.gpuPass('lighting', renderer, () => lighting.render(renderer, camera));
         else lighting.render(renderer, camera);
-        if (profiler) profiler.gpuPass('forward', renderer, () => renderer.render(scene, camera));
-        else renderer.render(scene, camera);
+        if (profiler) profiler.gpuPass('forward', renderer, () => renderer.render(forward, camera));
+        else renderer.render(forward, camera);
 
         renderer.autoClear = true;
         if (preview?.view) preview.render(renderer, camera);
@@ -205,6 +234,8 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
       }
     },
     release() {
+      surface.children.length = forward.children.length = shadowMeshes.length = 0;
+      tiles.release();
       profiler?.release();
       preview?.dispose();
       post.dispose();

@@ -265,6 +265,7 @@ export function initDev() {
   });
 
   type RenderToggles = {
+    tileBatches?: boolean;
     reflection?: boolean;
     occlusion?: boolean;
     indirect?: boolean;
@@ -274,6 +275,7 @@ export function initDev() {
     shadowCache?: boolean;
   };
   const getToggles = () => (preview ? {
+    tileBatches: preview.tileBatches.enabled,
     reflection: preview.reflection.enabled,
     occlusion: preview.occlusion.enabled,
     indirect: preview.occlusion.indirect.enabled,
@@ -284,6 +286,7 @@ export function initDev() {
   } : null);
   const setToggles = (opts: RenderToggles) => {
     if (!preview) return null;
+    if (opts.tileBatches !== undefined) preview.tileBatches.enabled = opts.tileBatches;
     if (opts.reflection !== undefined) preview.reflection.enabled = opts.reflection;
     if (opts.occlusion !== undefined) preview.occlusion.enabled = opts.occlusion;
     if (opts.indirect !== undefined) preview.occlusion.indirect.enabled = opts.indirect;

@@ -119,10 +119,10 @@ export function createShadows(orbitTarget: THREE.Vector3) {
     init, invalidate, interval, stats, debug, casters,
     get first() { return first; },
     get last() { return last; },
-    render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, sky: DaylightSample) {
+    render(renderer: THREE.WebGLRenderer, meshes: THREE.Mesh[], camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, sky: DaylightSample) {
       if (stats) Object.assign(stats, frameStats);
       interval.sample(sky);
-      casters.sync(scene);
+      casters.sync(meshes);
       view.fit(camera, mirror, orbitTarget, first.target.width, casters.elevated, interval);
       const reference = debug?.reference ?? false;
       if (last.grid.matches(interval.startDeg, sky.moon) || first.grid.matches(interval.endDeg, sky.moon)) {

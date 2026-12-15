@@ -2,11 +2,15 @@ import * as THREE from 'three';
 import { mirrorPass, renderTarget, type GBuffer } from './gbuffer';
 import { SEA_Y } from './layout';
 import { LOCAL_GLSL, LOCAL_UNIFORMS, type LocalVolume } from './local-volume';
+import { updateRgbaRows } from './textures';
 import { SURFACE_UNIFORMS, TOON_GLSL } from './toon';
 
 // Covers all fixtures even with a full board of four-lamp cottages and all landmarks upgraded.
 const MAX_LIGHTS = 576;
 const GRID_SIDE = 8, CELL_COUNT = GRID_SIDE * GRID_SIDE;
+// Pack the counts and first 63 entries of every cell into one RGBA row
+// so a typical view needs just one short upload of the cell list.
+const CELL_ROW_WIDTH = CELL_COUNT * 64 / 4;
 
 // The same projected sources feed the opaque light quads and the few forward glass surfaces.
 // Glass cannot sample the depth texture it's using for depth testing.
@@ -72,21 +76,26 @@ export const FORWARD_LAMPS_GLSL = /* glsl */`
   uniform highp sampler2D uSources;
   uniform highp usampler2D uCells;
   uniform int uSourceCount;
+  int cellEntry(int column, int row) {
+    int index = (row * ${CELL_COUNT} + column) / 4;
+    ivec2 p = ivec2(index % ${CELL_ROW_WIDTH}, index / ${CELL_ROW_WIDTH});
+    return int(texelFetch(uCells, p, 0)[column & 3]);
+  }
   vec3 forwardLamps(Toon m, vec3 albedo, vec3 normal) {
     if (uSourceCount == 0) return vec3(0.);
     vec3 position = vec3(gl_FragCoord.xy * uTexel, gl_FragCoord.z);
     ivec2 cell = ivec2(position.xy * ${GRID_SIDE}.);
     int column = cell.y * ${GRID_SIDE} + cell.x;
-    int count = int(texelFetch(uCells, ivec2(column, 0), 0).r);
+    int count = cellEntry(column, 0);
     vec3 light = vec3(0.);
     for (int row = 1; row <= count; ++row) {
-      int i = int(texelFetch(uCells, ivec2(column, row), 0).r);
-      vec4 lamp = texelFetch(uSources, ivec2(0, i), 0);
+      int i = 3 * cellEntry(column, row);
+      vec4 lamp = texelFetch(uSources, ivec2(i, 0), 0);
       vec3 delta = lightDelta(position, lamp.xyz);
       // Power.w bounds the entire segment, so distant strips need just two reads.
-      vec4 power = texelFetch(uSources, ivec2(1, i), 0);
+      vec4 power = texelFetch(uSources, ivec2(i + 1, 0), 0);
       if (dot(delta, delta) >= power.w) continue;
-      vec4 beam = texelFetch(uSources, ivec2(2, i), 0);
+      vec4 beam = texelFetch(uSources, ivec2(i + 2, 0), 0);
       vec3 scatter;
       delta += closestOffset(beam, delta);
       vec3 response = lampResponse(m, albedo, normal, delta, beam, lamp.w, scatter);
@@ -104,21 +113,22 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
   geometry.index = quad.index;
   geometry.setAttribute('position', quad.attributes.position);
   const data = new Float32Array(MAX_LIGHTS * 12);
-  const instances = new THREE.InstancedInterleavedBuffer(data, 12).setUsage(THREE.DynamicDrawUsage);
-  const source = new THREE.InterleavedBufferAttribute(instances, 4, 0);
-  const power = new THREE.InterleavedBufferAttribute(instances, 4, 4);
-  const axis = new THREE.InterleavedBufferAttribute(instances, 4, 8);
-  geometry.setAttribute('source', source);
-  geometry.setAttribute('power', power);
-  geometry.setAttribute('axis', axis);
-  const sources = new THREE.DataTexture(data, 3, MAX_LIGHTS, THREE.RGBAFormat, THREE.FloatType);
+  // Both the instanced quads and the forward glass read the same three texels.
+  const records = new THREE.BufferAttribute(data, 4);
   // Each screen cell has a count followed by indices in draw order. No per-cell light limit
   // or reordering of overlapping fixtures as the camera crosses a cell boundary.
-  const indices = new Uint16Array(CELL_COUNT * (MAX_LIGHTS + 1));
-  const cells = new THREE.DataTexture(indices, CELL_COUNT, MAX_LIGHTS + 1, THREE.RedIntegerFormat, THREE.UnsignedShortType);
-  cells.needsUpdate = true;
-  FORWARD_LIGHTS.uSources.value = sources;
-  FORWARD_LIGHTS.uCells.value = cells;
+  const rows = Math.ceil(CELL_COUNT * (MAX_LIGHTS + 1) / (4 * CELL_ROW_WIDTH));
+  const indices = new Uint16Array(4 * CELL_ROW_WIDTH * rows);
+  function lightView() {
+    const sources = new THREE.DataTexture(new Float32Array(data.length), 3 * MAX_LIGHTS, 1, THREE.RGBAFormat, THREE.FloatType);
+    const cells = new THREE.DataTexture(new Uint16Array(indices.length), CELL_ROW_WIDTH, rows, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
+    cells.needsUpdate = sources.needsUpdate = true;
+    return { sources, cells };
+  }
+  const mainData = lightView(), mirrorData = lightView();
+  const textures = [mainData.sources, mainData.cells, mirrorData.sources, mirrorData.cells];
+  FORWARD_LIGHTS.uSources.value = mainData.sources;
+  FORWARD_LIGHTS.uCells.value = mainData.cells;
   FORWARD_LIGHTS.uTexel.value = texel;
   FORWARD_LIGHTS.uSpan.value = camera.far - camera.near;
 
@@ -130,18 +140,19 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
       uDepth: { value: g.depth }, uSurface: { value: g.surface }, uGeometry: { value: g.geometry },
     },
     vertexShader: /* glsl */`
-      in vec4 source, axis, power;
+      uniform highp sampler2D uSources;
       uniform vec2 uTexel;
       uniform float uUnit;
       flat out vec4 lamp, beam;
       flat out vec3 radiance;
       void main() {
-        lamp = source;
-        radiance = power.rgb;
-        beam = axis;
-        vec2 reach = vec2(max(source.w, uUnit));
-        if (axis.w < 0.) reach += abs(axis.xy);
-        vec2 uv = source.xy + position.xy * reach * uTexel / uUnit;
+        int i = 3 * gl_InstanceID;
+        lamp = texelFetch(uSources, ivec2(i, 0), 0);
+        radiance = texelFetch(uSources, ivec2(i + 1, 0), 0).rgb;
+        beam = texelFetch(uSources, ivec2(i + 2, 0), 0);
+        vec2 reach = vec2(max(lamp.w, uUnit));
+        if (beam.w < 0.) reach += abs(beam.xy);
+        vec2 uv = lamp.xy + position.xy * reach * uTexel / uUnit;
         gl_Position = vec4(uv * 2. - 1., 0., 1.);
       }`,
     fragmentShader: /* glsl */`
@@ -226,14 +237,14 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
       const row = ++indices[cell];
       indices[row * CELL_COUNT + cell] = i;
     }
-    source.setXYZW(i, pos.x, pos.y, pos.z, radius);
-    power.setXYZW(i, rgb[0], rgb[1], rgb[2], (radius + (strip ? dir.length() : 0)) ** 2);
-    axis.setXYZW(i, dir.x, dir.y, dir.z, cutoff);
+    records.setXYZW(3 * i, pos.x, pos.y, pos.z, radius);
+    records.setXYZW(3 * i + 1, rgb[0], rgb[1], rgb[2], (radius + (strip ? dir.length() : 0)) ** 2);
+    records.setXYZW(3 * i + 2, dir.x, dir.y, dir.z, cutoff);
     geometry.instanceCount++;
   }
 
   return {
-    target, reflected, core, count: FORWARD_LIGHTS.uSourceCount,
+    target, reflected, core, textures, count: FORWARD_LIGHTS.uSourceCount,
     compile(renderer: THREE.WebGLRenderer) {
       renderer.compile(lamps, camera);
     },
@@ -277,12 +288,24 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
       FORWARD_LIGHTS.uSourceCount.value = geometry.instanceCount;
       FORWARD_LIGHTS.uUnit.value = unit.value;
       if (geometry.instanceCount === 0) return;
-      cells.needsUpdate = sources.needsUpdate = instances.needsUpdate = true;
+      const { sources, cells } = view === camera ? mainData : mirrorData;
+      FORWARD_LIGHTS.uSources.value = sources;
+      FORWARD_LIGHTS.uCells.value = cells;
+      updateRgbaRows(sources, data, geometry.instanceCount * 12);
+      let longest = 0;
+      for (let i = 0; i < CELL_COUNT; i++) longest = Math.max(longest, indices[i]);
+      updateRgbaRows(cells, indices, (longest + 1) * CELL_COUNT);
       renderer.setRenderTarget(target);
       renderer.render(lamps, view);
     },
     dispose() {
-      for (const resource of [target, sources, cells, geometry, quad, lamps.material]) resource.dispose();
+      // A restored context has no previous projection.
+      for (const texture of textures) {
+        texture.clearUpdateRanges();
+        texture.image.data!.fill(0);
+        texture.dispose();
+      }
+      for (const resource of [target, geometry, quad, lamps.material]) resource.dispose();
     },
   };
 }

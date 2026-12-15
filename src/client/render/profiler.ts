@@ -55,6 +55,7 @@ export interface PassTimingSummary {
 export interface RenderTargetMemoryBreakdown {
   gBuffer: number;
   lights: number;
+  tileData: number;
   occlusion: number;
   lighting: number;
   reflection: number;
@@ -207,6 +208,7 @@ export interface ProfilerMemorySources {
   gBuffer: THREE.WebGLRenderTarget;
   lights: THREE.WebGLRenderTarget;
   lightsData: (THREE.Texture | null)[];
+  tileData: THREE.Texture[];
   occlusion: THREE.WebGLRenderTarget;
   lighting: THREE.WebGLRenderTarget;
   reflection: THREE.WebGLRenderTarget;
@@ -600,6 +602,7 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
     const gBuffer = targetBytes(memorySources.gBuffer, seen);
     const lights = targetBytes(memorySources.lights, seen)
       + memorySources.lightsData.reduce((acc, t) => acc + textureBytes(t, seen), 0);
+    const tileData = memorySources.tileData.reduce((sum, t) => sum + textureBytes(t, seen), 0);
     const occlusion = targetBytes(memorySources.occlusion, seen);
     const lighting = targetBytes(memorySources.lighting, seen);
     const reflection = targetBytes(memorySources.reflection, seen);
@@ -607,8 +610,8 @@ export function createProfiler(memorySources: ProfilerMemorySources, frameSource
     const shadows = memorySources.shadows().reduce((acc, t) => acc + targetBytes(t, seen), 0);
     const volume = memorySources.volume().reduce((acc, t) => acc + textureBytes(t, seen), 0);
     const shore = textureBytes(memorySources.shore, seen);
-    const totalBytes = gBuffer + lights + occlusion + lighting + reflection + bloom + shadows + volume + shore;
-    return { gBuffer, lights, occlusion, lighting, reflection, bloom, shadows, volume, shore, totalBytes };
+    const totalBytes = gBuffer + lights + tileData + occlusion + lighting + reflection + bloom + shadows + volume + shore;
+    return { gBuffer, lights, tileData, occlusion, lighting, reflection, bloom, shadows, volume, shore, totalBytes };
   }
 
   function buildSummary(samples: FrameSample[]): PerfSampleSummary {
