@@ -76,7 +76,9 @@ export const LOCAL_UNIFORMS = {
 };
 
 export function createLocalVolume() {
-  const lookup = storage(256);
+  const lookup = new THREE.DataTexture(
+    new Uint16Array(4 * WIDTH * 256), WIDTH, 256, THREE.RGBAIntegerFormat, THREE.UnsignedShortType,
+  );
   let atlas = storage(1), allocated = 0;
   const pages = new Map<number, Page>(), dirty = new Set<number>();
   const masks: Uint32Array[] = [], free: number[] = [];
@@ -212,8 +214,8 @@ export function createLocalVolume() {
 
   const combined = new Uint32Array(WORDS);
   const firstIndex = new Uint32Array(lookup.image.height), endIndex = new Uint32Array(lookup.image.height);
-  // Growing the atlas preserves every existing slot. Only a fresh context
-  // needs the full lookup as well. Keep each full upload until its first bind.
+  // Existing slots survive atlas growth. Keep a full lookup upload pending
+  // until its first bind after a format change or context restore.
   let fullLookup = true, fullAtlas = true;
   lookup.onUpdate = () => { fullLookup = false; };
   const atlasReady = () => { fullAtlas = false; };
@@ -226,6 +228,14 @@ export function createLocalVolume() {
       previous.dispose();
       atlas.onUpdate = atlasReady;
       fullAtlas = true;
+      // Zero denotes an empty page. Widen the lookup before a live slot would wrap to zero.
+      if (allocated > 0xffff && lookup.type === THREE.UnsignedShortType) {
+        lookup.dispose();
+        lookup.clearUpdateRanges();
+        lookup.image.data = new Uint32Array(lookup.image.data!);
+        lookup.type = THREE.UnsignedIntType;
+        fullLookup = true;
+      }
     }
     const index = lookup.image.data!, bits = atlas.image.data!;
     // A new view can touch hundreds of disjoint texels in the same rows.
@@ -419,6 +429,12 @@ export const LOCAL_GLSL = /* glsl */`
     int shift = index & 31;
     uint v = words.x >> shift;
     if (shift != 0) v |= words.y << (32 - shift);
+    // The extra branch slows down the forward shader's per-fragment lamp loop.
+    #ifndef FORWARD
+      // Each 5x5 plane contributes two adjacent pairs, starting at bits 0 and 5.
+      const uint faceMask = 3u | (3u << 5u);
+      if ((v & (faceMask | (faceMask << 25u))) == 0u) return 0.;
+    #endif
     uvec4 plane = uvec4(v) >> uvec4(0u, 1u, 5u, 6u);
     vec4 face = mix(vec4(plane & 1u), vec4((plane >> 25u) & 1u), f.z);
     vec2 row = mix(face.xy, face.zw, f.y);
@@ -440,8 +456,7 @@ export const LOCAL_GLSL = /* glsl */`
         block = cell >> 4;
         page = localPage(cell);
       }
-      // Slot zero is reserved and cleared. Empty pages and blocks interpolate
-      // to zero without splitting neighbouring rays onto separate paths.
+      // Slot zero is reserved and cleared, so missing pages use the same corner lookup.
       thickness += occupancy(cell, page, fract(point)) * (stride / steps);
       if (thickness >= 1.03) break;
     }

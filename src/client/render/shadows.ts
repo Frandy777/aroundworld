@@ -7,12 +7,49 @@ import { ShadowTiles } from './shadow-tiles';
 import type { DaylightSample } from './sky';
 
 function depthTarget() {
-  // WebGLRenderer needs a colour attachment. Leave R8 unwritten. Across 32 world units
-  // a D16 step is <0.0005, well below the height bias, even for a low sun.
+  // Across 32 world units a D16 step is <0.0005, well below the height bias, even for a low sun.
   return new THREE.WebGLRenderTarget(1, 1, {
     format: THREE.RedFormat, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedShortType),
     minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
   });
+}
+
+// Three normally allocates an unused colour attachment for every shadow map.
+// Use its external framebuffer hook where available, retaining the R8 fallback.
+function bindDepthOnly(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
+  const depth = target.depthTexture;
+  if (!depth || renderer.properties.has(target)) return false;
+  const gl = renderer.getContext();
+  if (!(gl instanceof WebGL2RenderingContext) || !('setRenderTargetFramebuffer' in renderer)
+    || typeof renderer.setRenderTargetFramebuffer !== 'function') return false;
+  depth.image.width = target.width;
+  depth.image.height = target.height;
+  depth.needsUpdate = true;
+  renderer.initTexture(depth);
+  const { __webglTexture } = renderer.properties.get(depth) as { __webglTexture?: WebGLTexture };
+  if (!__webglTexture) return false;
+  const framebuffer = gl.createFramebuffer();
+  if (!framebuffer) return false;
+  const color = target.textures.pop()!;
+  renderer.setRenderTargetFramebuffer(target, framebuffer);
+  renderer.setRenderTarget(target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, __webglTexture, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  // The external path bypasses Three's normal resize and context-loss cleanup.
+  const dispose = () => {
+    target.removeEventListener('dispose', dispose);
+    gl.deleteFramebuffer(framebuffer);
+    renderer.properties.remove(target);
+    depth.dispose();
+    // setSize updates attached images before dispatching the disposal event.
+    color.image = { width: target.width, height: target.height, depth: target.depth };
+    target.textures.push(color);
+  };
+  target.addEventListener('dispose', dispose);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) return true;
+  dispose();
+  return false;
 }
 
 function endpoint() {
@@ -47,6 +84,7 @@ export function createShadows(orbitTarget: THREE.Vector3) {
         if (targets.every((target) => {
           if (target.depthTexture) target.setSize(size, size);
           else target.setSize(...backgroundSize(size));
+          if (bindDepthOnly(renderer, target)) return true;
           renderer.setRenderTarget(target);
           return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
         })) return;
