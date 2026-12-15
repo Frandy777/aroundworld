@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { backgroundSize, backgroundTarget, createDepthCopy } from './shadow-background';
-import { createShadowCasters } from './shadow-casters';
+import { createShadowCasters, type ShadowSource } from './shadow-casters';
 import { SHADOW_BOTTOM, SHADOW_TOP, ShadowGrid, ShadowInterval, ShadowView } from './shadow-grid';
 import { SHADOW_UNIFORMS as U } from './shadow-sampling';
 import { ShadowTiles } from './shadow-tiles';
@@ -119,7 +119,7 @@ export function createShadows(orbitTarget: THREE.Vector3) {
     init, invalidate, interval, stats, debug, casters,
     get first() { return first; },
     get last() { return last; },
-    render(renderer: THREE.WebGLRenderer, meshes: THREE.Mesh[], camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, sky: DaylightSample) {
+    render(renderer: THREE.WebGLRenderer, meshes: ShadowSource[], camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, sky: DaylightSample) {
       if (stats) Object.assign(stats, frameStats);
       interval.sample(sky);
       casters.sync(meshes);

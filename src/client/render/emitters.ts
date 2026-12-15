@@ -163,7 +163,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       const r = Math.min(maxReach, data[i + 3]);
       if (r >= minReach) volume.include(data[i], data[i + 1], data[i + 2], r);
     }
-    if (!night.value) return;
+    if (!night.value && !volume.prepareLights) return;
     const offset = geometry.instanceCount * stride;
     if (offset + data.length > instances.array.length) {
       geometry.dispose();
@@ -178,7 +178,9 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       instances.addUpdateRange(offset, data.length);
       block.offset = offset;
     }
-    block.packedFrame = frame;
+    // Prewarming fills the CPU buffer without uploading it. Even unchanged
+    // patches must be sent on the first lit frame.
+    block.packedFrame = night.value ? frame : -1;
     geometry.instanceCount += patches.length;
   }
   return {
@@ -194,6 +196,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       night.value = enabled ? THREE.MathUtils.smoothstep(SURFACE_UNIFORMS.uLamp.value, 0.12, 1) : 0;
     },
     render(renderer: THREE.WebGLRenderer) {
+      if (!night.value) geometry.instanceCount = 0;
       if (!geometry.instanceCount) return;
       if (instances.updateRanges.length) instances.needsUpdate = true;
       renderer.render(mesh, camera);

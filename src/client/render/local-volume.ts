@@ -84,7 +84,8 @@ export function createLocalVolume() {
   const pending = new Set<ShadowObject>();
   const reach = new Uint32Array(256 * 128);
   const scratch = new Uint32Array(reach.length), columns: number[] = [];
-  let active = false, placingEmitters = false;
+  let active = false, placingEmitters = false, lightsPrepared = false;
+  let warmupMs = 0;
   function needed({ min, max }: THREE.Box3) {
     const heights = heightMask(min.y, max.y);
     if (!heights) return false;
@@ -126,8 +127,34 @@ export function createLocalVolume() {
     const block = ((z & 12) << 2) | (y & 12) | ((x & 12) >> 2);
     return block * 4;
   }
+  function mark(bit: number) {
+    lastMask[bit >> 5] |= 1 << (bit & 31);
+  }
   function point(x: number, y: number, z: number) {
     const sx = x & 3, sy = y & 3, sz = z & 3;
+    // Inside a page all copies share a mask. Moving one block back on
+    // each axis puts the same point on its positive border.
+    if ((x & 15) && (y & 15) && (z & 15)) {
+      const offset = blockOffset(x, y, z);
+      if (offset < 0) return;
+      const bit = offset * 32 + sx + 5 * sy + 25 * sz;
+      const dx = 128 - 4, dy = 4 * 128 - 20, dz = 16 * 128 - 100;
+      mark(bit);
+      if (!sx) mark(bit - dx);
+      if (!sy) {
+        mark(bit - dy);
+        if (!sx) mark(bit - dy - dx);
+      }
+      if (!sz) {
+        mark(bit - dz);
+        if (!sx) mark(bit - dz - dx);
+        if (!sy) {
+          mark(bit - dz - dy);
+          if (!sx) mark(bit - dz - dy - dx);
+        }
+      }
+      return;
+    }
     for (let k = sz; k <= 4; k += 4) for (let j = sy; j <= 4; j += 4) for (let i = sx; i <= 4; i += 4) {
       const offset = blockOffset(x - i, y - j, z - k), bit = i + 5 * j + 25 * k;
       if (offset >= 0) lastMask[offset + (bit >> 5)] |= 1 << (bit & 31);
@@ -256,12 +283,13 @@ export function createLocalVolume() {
   }
 
   return {
-    stats, enabled: true, warming: false,
-    begin(prewarm: boolean) {
+    stats, enabled: true, prepareLights: false,
+    get warming() { return warmupMs > 0; },
+    begin(budgetMs: number) {
       // Let the first placement of the light patches finish before starting
       // the cold rasterizer. Once lights contribute, no work can be deferred.
-      placingEmitters = prewarm && !this.warming && !stamps.size;
-      this.warming = this.enabled && prewarm;
+      placingEmitters = this.enabled && budgetMs > 0 && !this.warming && !stamps.size;
+      warmupMs = this.enabled ? budgetMs : 0;
       active = false;
       reach.fill(0);
     },
@@ -305,12 +333,20 @@ export function createLocalVolume() {
         detach(caster);
         pending.add(caster);
       }
-      // Budget only speculative work. Once lights contribute, every needed
-      // shell (including the current moving pose) must be ready this frame.
+      // A wide island can fill 128 pages in the very first rasterization.
+      // Start with smaller surfaces while the rasterizer is cold.
+      if (placingEmitters) for (const caster of [...pending]) {
+        const { min, max } = caster.bounds;
+        if (max.x - min.x <= 4 && max.z - min.z <= 4) continue;
+        pending.delete(caster);
+        pending.add(caster);
+      }
+      // Limit only speculative work, between complete shells. Once lights
+      // contribute, every needed pose must be ready this frame.
       const mobile: ReadonlySet<ShadowObject> = moving;
-      // Cold rasterization can dominate a frame even for a single surface.
-      let budget = stamps.size ? 192 : 1;
-      if (active && !placingEmitters) for (const caster of pending) {
+      const deadline = this.warming ? performance.now() + warmupMs : 0;
+      let complete = active && !placingEmitters;
+      if (complete) for (const caster of pending) {
         if (!needed(caster.bounds) || (this.warming && mobile.has(caster))) continue;
         pending.delete(caster);
         stamp = stamps.get(caster) ?? new Map();
@@ -319,8 +355,12 @@ export function createLocalVolume() {
         if (!reuse(caster)) rasterize(caster);
         else if (stats) stats.reused++;
         if (stats) stats.surfaces++;
-        if (this.warming && (budget -= stamp.size + 2) <= 0) break;
+        if (this.warming && performance.now() >= deadline) { complete = false; break; }
       }
+      // Once a sweep finishes within budget, use the next daylight frame
+      // to pack lamp and emitter data without competing with cold voxelization.
+      this.prepareLights = this.warming && complete && !lightsPrepared;
+      if (complete) lightsPrepared = true;
       if (stats) stats.pending = pending.size;
       upload();
     },
@@ -331,6 +371,8 @@ export function createLocalVolume() {
     // A context loss keeps the CPU masks. A scene teardown also
     // discards the identities shared with the directional caster cache.
     clear() {
+      warmupMs = 0;
+      this.prepareLights = lightsPrepared = false;
       templates.clear();
       stamps.clear();
       pending.clear();

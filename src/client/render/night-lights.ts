@@ -217,9 +217,9 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
     strip: boolean;
   }
   const visible: Fixture[] = [];
-  const main = new THREE.Frustum(), mirror = new THREE.Frustum(), projection = new THREE.Matrix4();
+  let main: THREE.Frustum, mirror: THREE.Frustum | null;
   const reach = new THREE.Sphere();
-  let count = 0, night = false, reflecting = false;
+  let count = 0, night = false;
   function project({ center, axis: worldAxis, rgb, radius, cutoff, strip }: Fixture, view: THREE.OrthographicCamera) {
     const i = geometry.instanceCount;
     if (i >= MAX_LIGHTS || (radius < unit.value && !strip)) return;
@@ -248,12 +248,11 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
     compile(renderer: THREE.WebGLRenderer) {
       renderer.compile(lamps, camera);
     },
-    begin(reflectedView: THREE.OrthographicCamera | null) {
+    begin(primary: THREE.Frustum, reflected: THREE.Frustum | null) {
       count = 0;
       night = SURFACE_UNIFORMS.uLamp.value > 0.12;
-      reflecting = reflectedView !== null;
-      main.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      if (reflectedView) mirror.setFromProjectionMatrix(projection.multiplyMatrices(reflectedView.projectionMatrix, reflectedView.matrixWorldInverse));
+      main = primary;
+      mirror = reflected;
     },
     collect(node: THREE.Object3D, volume: LocalVolume) {
       const light = node.userData.awLight;
@@ -265,9 +264,9 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
       reach.center.setFromMatrixPosition(node.matrixWorld);
       reach.radius = Math.max(radius, unit.value);
       if (light.halfSegment) reach.radius += dir.fromArray(light.halfSegment).applyMatrix3(basis.setFromMatrix4(node.matrixWorld)).length();
-      if (!main.intersectsSphere(reach) && !(reflecting && mirror.intersectsSphere(reach))) return;
+      if (!main.intersectsSphere(reach) && !mirror?.intersectsSphere(reach)) return;
       volume.include(reach.center.x, reach.center.y, reach.center.z, reach.radius);
-      if (!night) return;
+      if (!night && !volume.prepareLights) return;
       const fixture = visible[count++] ??= {
         center: new THREE.Vector3(), axis: new THREE.Vector3(), rgb: [], radius: 0, cutoff: -1, strip: false,
       };
@@ -285,6 +284,7 @@ export function createNightLights(g: GBuffer, camera: THREE.OrthographicCamera, 
       indices.fill(0, 0, CELL_COUNT);
       basis.setFromMatrix4(view.matrixWorldInverse);
       for (let i = 0; i < count; ++i) project(visible[i], view);
+      if (!night) geometry.instanceCount = 0;
       FORWARD_LIGHTS.uSourceCount.value = geometry.instanceCount;
       FORWARD_LIGHTS.uUnit.value = unit.value;
       if (geometry.instanceCount === 0) return;

@@ -21,6 +21,12 @@ export function createRasterizer(
     return pixels;
   }
 
+  function fill(k: number, l: number, lo: number, w: number, r: number, hi: number) {
+    if (k === 0) rectangle(w, l, lo, w, r, hi);
+    else if (k === 1) rectangle(lo, w, l, hi, w, r);
+    else rectangle(l, lo, w, r, hi, w);
+  }
+
   function draw({ mesh }: ShadowObject, mat: THREE.MeshDepthMaterial, start: number, count: number) {
     if (!mat.visible || (mat.alphaTest && mat.opacity < mat.alphaTest)) return;
     const { attributes: { position, uv }, index, drawRange } = mesh.geometry;
@@ -43,23 +49,32 @@ export function createRasterizer(
       const cx = c.getComponent(s), cy = c.getComponent(t), cz = c.getComponent(k);
       const l = Math.ceil(x + Math.min(0, bx, cx) - 1e-4), r = Math.floor(x + Math.max(0, bx, cx) + 1e-4);
       const lo = Math.ceil(y + Math.min(0, by, cy) - 1e-4), hi = Math.floor(y + Math.max(0, by, cy) + 1e-4);
-      // The exporter splits each box face into ABC and ACD. A solid,
-      // axis-aligned rectangle covers every grid point between its corners.
-      // Leave epsilon-expanded edges to the original barycentric test.
-      if (!mask && index && bz === 0 && cz === 0 && ((bx === 0 && by === cy) || (by === 0 && bx === cx))
+      // ABC and ACD cover the projected rectangle, including a face tilted
+      // along just one axis. Leave expanded edges to the barycentric test.
+      if (!mask && index && (bz === 0 || bz === cz) && ((bx === 0 && by === cy) || (by === 0 && bx === cx))
           && i + 5 < end && index.getX(i + 3) === ia && index.getX(i + 4) === ic
           && l >= Math.min(x, x + cx) && r <= Math.max(x, x + cx)
           && lo >= Math.min(y, y + cy) && hi <= Math.max(y, y + cy)) {
         fourth.fromBufferAttribute(position, index.getX(i + 5)).applyMatrix4(mesh.matrixWorld).multiplyScalar(density).sub(a);
-        if (fourth.getComponent(k) === 0 && fourth.getComponent(s) === cx - bx && fourth.getComponent(t) === cy - by) {
-          const w = Math.round(z);
-          if (l <= r && lo <= hi) {
-            if (k === 0) rectangle(w, l, lo, w, r, hi);
-            else if (k === 1) rectangle(lo, w, l, hi, w, r);
-            else rectangle(l, lo, w, r, hi, w);
+        if (fourth.getComponent(k) === cz - bz && fourth.getComponent(s) === cx - bx && fourth.getComponent(t) === cy - by) {
+          if (l > r || lo > hi || cz === 0) {
+            if (l <= r && lo <= hi) fill(k, l, lo, Math.round(z), r, hi);
+            i += 3;
+            continue;
           }
-          i += 3;
-          continue;
+          const across = (bx === 0) === (bz === 0);
+          const last = across ? r : hi;
+          let j = across ? l : lo;
+          for (; j <= last; j++) {
+            const depth = z + (across ? (j - x) / cx : (j - y) / cy) * cz;
+            const w = Math.round(depth);
+            // Near a rounding boundary use both original triangles. Rewriting
+            // an earlier row is harmless because coverage is a bitwise union.
+            if (Math.abs(depth - w) > 0.5 - 1e-5) break;
+            if (across) fill(k, j, lo, w, j, hi);
+            else fill(k, l, j, w, r, j);
+          }
+          if (j > last) { i += 3; continue; }
         }
       }
       if (mask) {

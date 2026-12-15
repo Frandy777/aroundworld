@@ -5,17 +5,22 @@ import { createLighting } from './lighting';
 import { createLocalVolume, LOCAL_UNIFORMS } from './local-volume';
 import { createNightLights } from './night-lights';
 import { createOcclusion } from './occlusion';
+import { PlotDraws, PlotGroup } from './plot-group';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
 import { createProfiler } from './profiler';
 import { createReflection } from './reflection';
+import type { ShadowSource } from './shadow-casters';
 import { createShadows } from './shadows';
 import { shore } from './shore';
 import { LAMP_START_DEG, sky } from './sky';
 import { createTileBatches } from './tile-batches';
 import { SURFACE_UNIFORMS } from './toon';
 
+const PREWARM_DEG = 3;
+
 export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
+  let previousAltitudeDeg = 0;
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
   const g = createGBuffer(), shadows = createShadows(orbitTarget), tiles = createTileBatches();
   const volume = createLocalVolume();
@@ -94,23 +99,51 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
   surfaceLayers.enable(MIRROR_SURFACE_LAYER);
   forwardLayers.set(FORWARD_LAYER);
   forwardLayers.enable(MIRROR_GLASS_LAYER);
-  const shadowMeshes: THREE.Mesh[] = [];
+  const shadowMeshes: ShadowSource[] = [];
+  const main = new THREE.Frustum(), mirror = new THREE.Frustum(), projection = new THREE.Matrix4();
+  function queueSurface(node: THREE.Object3D, plot?: PlotDraws) {
+    if (!(node instanceof THREE.Mesh && !node.children.length && tiles.collect(node, plot))) surface.children.push(node);
+  }
+  function collectPlot(plot: PlotGroup) {
+    let list = plot.draws;
+    if (!list) {
+      list = new PlotDraws();
+      for (const child of plot.children) collect(child, false, list);
+      plot.draws = list;
+    }
+    shadowMeshes.push(list.shadows);
+    // Geometry outside both views can still cast shadows or light a neighbour.
+    if (!list.bounds || main.intersectsBox(list.bounds) || (reflection.enabled && mirror.intersectsBox(list.bounds))) {
+      for (const node of list.surface) queueSurface(node, list);
+      forward.children.push(...list.forward);
+    }
+    for (const node of list.footprints) occlusion.collect(node);
+    for (const node of list.lights) lights.collect(node, volume);
+    for (const node of list.emitters) indirect.emitters.collect(node, volume);
+  }
   // Borrow visible leaves without reparenting them. Three traverses a drawable's
   // children itself, and an ordered group must retain its original sort scope.
-  function collect(node: THREE.Object3D, queued = false) {
+  function collect(node: THREE.Object3D, queued = false, plot?: PlotDraws) {
     if (!node.visible) return;
-    if (node instanceof THREE.Mesh && (node.castShadow || node.receiveShadow)) shadowMeshes.push(node);
+    if (!queued && node instanceof PlotGroup && !node.moving) return collectPlot(node);
+    if (node instanceof THREE.Mesh && (node.castShadow || node.receiveShadow)) (plot?.shadows ?? shadowMeshes).push(node);
     if (!queued && (node instanceof THREE.Mesh || node instanceof THREE.Line || node instanceof THREE.Points ||
         node instanceof THREE.Sprite || (node instanceof THREE.Group && node.renderOrder))) {
       queued = node.children.length > 0;
-      if (queued || node.layers.test(forwardLayers)) forward.children.push(node);
-      if (queued) surface.children.push(node);
-      else if (node.layers.test(surfaceLayers) && !(node instanceof THREE.Mesh && tiles.collect(node))) surface.children.push(node);
+      plot?.include(node);
+      if (queued || node.layers.test(forwardLayers)) (plot?.forward ?? forward.children).push(node);
+      if (queued || node.layers.test(surfaceLayers)) {
+        if (plot) plot.surface.push(node);
+        else queueSurface(node);
+      }
     }
-    occlusion.collect(node);
-    lights.collect(node, volume);
-    indirect.emitters.collect(node, volume);
-    for (const child of node.children) collect(child, queued);
+    if (plot) plot.collect(node);
+    else {
+      occlusion.collect(node);
+      lights.collect(node, volume);
+      indirect.emitters.collect(node, volume);
+    }
+    for (const child of node.children) collect(child, queued, plot);
   }
 
   function surfaces(renderer: THREE.WebGLRenderer, view: THREE.OrthographicCamera, pitch: number) {
@@ -123,7 +156,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     renderer.setRenderTarget(g.target);
     const draw = () => {
       const size = surface.children.length;
-      tiles.project(view, isMirror, surface.children);
+      tiles.project(view, isMirror, surface.children, isMirror ? mirror : main);
       renderer.render(surface, view);
       surface.children.length = size;
     };
@@ -182,9 +215,15 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         const gather = () => {
           surface.children.length = forward.children.length = shadowMeshes.length = 0;
           tiles.begin();
-          // Spread the first evening's static work over the last few seconds of daylight.
-          volume.begin(sky.hourAngleDeg > 0 && sky.lampK <= 0.12 && sky.altitudeDeg < LAMP_START_DEG + 3);
-          lights.begin(reflection.enabled ? reflection.camera : null);
+          // Allow 1 ms at normal speed. An accelerated sunset may leave only
+          // a few frames to spread the same cold work before the lamps turn on.
+          const prewarm = sky.hourAngleDeg > 0 && sky.lampK <= 0.12 && sky.altitudeDeg < LAMP_START_DEG + PREWARM_DEG;
+          const fraction = (previousAltitudeDeg - sky.altitudeDeg) / PREWARM_DEG;
+          volume.begin(prewarm ? THREE.MathUtils.clamp(60 * fraction, 1, 6) : 0);
+          previousAltitudeDeg = sky.altitudeDeg;
+          main.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+          if (reflection.enabled) mirror.setFromProjectionMatrix(projection.multiplyMatrices(reflection.camera.projectionMatrix, reflection.camera.matrixWorldInverse));
+          lights.begin(main, reflection.enabled ? mirror : null);
           occlusion.begin();
           indirect.begin();
           collect(scene);

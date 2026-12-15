@@ -5,7 +5,15 @@ import { ORBIT_TOP } from './shadow-grid';
 type Source = THREE.Material & { map?: THREE.Texture | null };
 type Depth = THREE.MeshDepthMaterial;
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+export type ShadowSource = THREE.Mesh | THREE.Mesh[];
+interface PlotShadows {
+  frame: number;
+  elevated: THREE.Box3[];
+  variable: THREE.Mesh[];
+}
 interface Caster extends ShadowObject {
+  object: THREE.Mesh;
+  plot?: PlotShadows;
   previous: THREE.Box3;
   frame: number;
   movedAt: number;
@@ -39,6 +47,7 @@ function samePose(a: THREE.Matrix4, b: THREE.Matrix4) {
 // player camera's layer/frustum tests: a building off screen can cast onto a visible tile.
 export function createShadowCasters() {
   const casters = new Map<THREE.Mesh, Caster>();
+  const plots = new WeakMap<THREE.Mesh[], PlotShadows>();
   const batches = createStaticBatches(), moving = new Set<Caster>();
   const solid = reverseSide.map((_, side) => new THREE.MeshDepthMaterial({ side: side as THREE.Side, colorWrite: false }));
   const hidden = new THREE.MeshDepthMaterial({ visible: false });
@@ -76,18 +85,19 @@ export function createShadowCasters() {
 
   const receiver = new THREE.Box3(), elevated: THREE.Box3[] = [];
   let elevatedCount = 0;
-  function trackReceiver(bounds: THREE.Box3) {
+  function trackReceiver(bounds: THREE.Box3, plot?: PlotShadows) {
     if (bounds.max.y <= ORBIT_TOP) return;
+    plot?.elevated.push(bounds.clone());
     const high = elevated[elevatedCount++] ??= new THREE.Box3();
     high.copy(bounds);
     high.min.y = Math.max(ORBIT_TOP, high.min.y);
   }
 
-  function visit(object: THREE.Mesh) {
+  function visit(object: THREE.Mesh, plot?: PlotShadows) {
     const geometry: THREE.BufferGeometry = object.geometry;
     if (!object.castShadow) {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
-      trackReceiver(receiver.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld));
+      trackReceiver(receiver.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld), plot);
       return;
     }
     let caster = casters.get(object);
@@ -98,11 +108,12 @@ export function createShadowCasters() {
     if (!caster) {
       caster = {
         mesh: depthProxy(geometry, material), bounds: new THREE.Box3(), previous: new THREE.Box3(),
-        frame, movedAt: motionFrame, cell: null,
+        object, frame, movedAt: motionFrame, cell: null,
       };
       casters.set(object, caster);
     }
     const { mesh, bounds } = caster;
+    caster.plot = plot;
     caster.frame = frame;
     const added = !caster.position;
     const reshaped = caster.position !== position || caster.positionVersion !== version(position);
@@ -142,7 +153,27 @@ export function createShadowCasters() {
         motionChanges.push(bounds);
       }
     }
-    if (object.receiveShadow) trackReceiver(bounds);
+    if (object.receiveShadow) trackReceiver(bounds, plot);
+  }
+
+  // A settled plot keeps the same list until an edit. Revisit cutouts for
+  // shared texture changes, and rebuild the group after any hidden frame.
+  function visitPlot(meshes: THREE.Mesh[]) {
+    const previous = plots.get(meshes);
+    if (previous?.frame === frame - 1) {
+      previous.frame = frame;
+      for (const object of previous.variable) visit(object);
+      for (const bounds of previous.elevated) trackReceiver(bounds);
+      return;
+    }
+    const plot: PlotShadows = { frame, elevated: [], variable: [] };
+    plots.set(meshes, plot);
+    for (const object of meshes) {
+      if (object.castShadow && (Array.isArray(object.material) || object.material.alphaTest)) {
+        plot.variable.push(object);
+        visit(object);
+      } else visit(object, plot);
+    }
   }
 
   return {
@@ -150,21 +181,24 @@ export function createShadowCasters() {
     *unbatched() {
       for (const caster of casters.values()) if (!moving.has(caster)) yield caster;
     },
-    sync(meshes: THREE.Mesh[]) {
+    sync(meshes: ShadowSource[]) {
       frame++;
       changed.length = removed.length = 0;
       staticChanges.length = motionChanges.length = 0;
       elevatedCount = 0;
-      for (const mesh of meshes) visit(mesh);
+      for (const source of meshes) {
+        if (Array.isArray(source)) visitPlot(source);
+        else visit(source);
+      }
       elevated.length = elevatedCount;
-      for (const [object, caster] of casters) if (caster.frame !== frame) {
+      for (const caster of casters.values()) if (caster.frame !== frame && caster.plot?.frame !== frame) {
         removed.push(caster);
         if (moving.delete(caster)) motionChanges.push(caster.bounds);
         else {
           batches.remove(caster, caster.cell);
           staticChanges.push(caster.bounds);
         }
-        casters.delete(object);
+        casters.delete(caster.object);
       }
       for (const [source, entry] of cutouts) if (entry.frame !== frame) {
         entry.depth.dispose();
@@ -187,6 +221,7 @@ export function createShadowCasters() {
       for (const { depth } of cutouts.values()) depth.dispose();
     },
     clear() {
+      frame++;
       changed.length = removed.length = 0;
       staticChanges.length = motionChanges.length = elevated.length = 0;
       batches.clear();
