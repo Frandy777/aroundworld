@@ -509,6 +509,7 @@ const ui: LocaleCatalog['ui'] = {
   debugLods: ['far', 'mid', 'near'],
   debugCasino: { lucky: 'lucky', stakes: 'stakes' },
   stepDuration: (seconds) => `+${seconds}s`,
+  settingsTabs: { general: 'GENERAL', audio: 'AUDIO', video: 'VIDEO' },
   debugTabs: { scene: 'SCENE', game: 'GAME', cards: 'CARDS', perf: 'PERF' },
   debugStatus: {
     none: ['NO GAME', 'Start one with QUICK 4P.'],

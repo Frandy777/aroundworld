@@ -69,13 +69,32 @@ function RoomCard({ join, invite, initialError, back }: { join: boolean; invite:
   );
 }
 
+const SETTINGS_TABS = ['general', 'audio', 'video'] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
 function SettingsCard({ back }: { back(): void }) {
   const { ui: copy } = useLocale();
+  const tabs = SETTINGS_TABS.filter((id) => id !== 'video' || document.fullscreenEnabled); // fullscreen is all VIDEO holds so far
+  const [tab, setTab] = useState<SettingsTab>('general');
+  // Enter and Space on a focused button are taken by the global primary-button shortcut (keys.ts), so the tabs are also reachable by arrow keys.
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (tabs.indexOf(tab) + step + tabs.length) % tabs.length;
+    setTab(tabs[next]);
+    (e.currentTarget.children[next] as HTMLElement).focus();
+  };
   return (
     <Card title={copy.settings} dismiss="back" foot={<Btn id="back" cls="primary" onClick={back}>{copy.back}</Btn>}>
-      <div className="field"><label>{copy.soundVolume}</label><VolumeRow /></div>
-      <LangRow />
-      {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
+      <div className="seg" role="tablist" aria-label={copy.settings} onKeyDown={onKey}>
+        {tabs.map((id) => <button key={id} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{copy.settingsTabs[id]}</button>)}
+      </div>
+      <div className="settings-pane" role="tabpanel">
+        {tab === 'general' && <LangRow />}
+        {tab === 'audio' && <div className="field"><label>{copy.soundVolume}</label><VolumeRow /></div>}
+        {tab === 'video' && <Check label={copy.fullscreen} on={fullscreen} />}
+      </div>
     </Card>
   );
 }
