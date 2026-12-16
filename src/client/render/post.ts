@@ -139,7 +139,7 @@ export function createPost(
           gain *= 1. - 0.68 * smoothstep(0.16, 1., energy);
           bool nearEmitter;
           halo = lampHalo(nearEmitter) * gain;
-          if (nearEmitter) glow = windowGlow(pixel, limit) * gain;
+          if (nearEmitter && uWindowGlow) glow = windowGlow(pixel, limit) * gain;
           shaded += glow + halo;
         }
         #ifdef POST_PREVIEW

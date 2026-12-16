@@ -97,7 +97,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
   const pos = new THREE.Vector3(), n = new THREE.Vector3(), color = new THREE.Color();
   // A camera move changes only the projection. Share the integrated surface
   // across clones and repack a mesh only when its pose or tint changes.
-  let frame = 0;
+  let frame = 0, active = true;
   const placed = new WeakMap<THREE.Mesh, {
     patches: Patch[]; transform: THREE.Matrix4; tint: THREE.Color; floor: number; data: Float32Array;
     packedFrame: number; offset: number; reach?: Uint32Array;
@@ -149,7 +149,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       Math.abs(center.y - 0.5) > 0.5 + radius * texel.y / unit.value;
   }
   function collect(node: THREE.Object3D, volume: LocalVolume) {
-    if ((!night.value && !volume.warming) || !(node instanceof THREE.Mesh)) return;
+    if (!active || (!night.value && !volume.warming) || !(node instanceof THREE.Mesh)) return;
     const m = node.material, shape = node.geometry;
     if (!(m instanceof SurfaceMaterial) || !m.visible || !m.opacity) return;
     if (!isShadedSurface(m.uniforms.uKey.value) || !m.uniforms.uSwitch.value) return;
@@ -193,6 +193,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       renderer.compile(mesh, camera);
     },
     begin(enabled: boolean) {
+      active = enabled;
       frame++;
       instances.clearUpdateRanges();
       geometry.instanceCount = 0;

@@ -3,13 +3,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOARD_K, DENSITY } from './layout';
 import { SURFACE_LAYER } from './gbuffer';
 import { createPipeline } from './pipeline';
+import { detectInitialPreset } from './quality';
 import { SURFACE_UNIFORMS } from './toon';
 import { isSharedTexture } from './textures';
 import { sky, updateSky } from './sky';
+import { applyAutoQuality, graphicsQuality, shouldAutoConfigureQuality } from '../store';
 
 export const lod = { n: -1 };
 
-const PX = 1;
+let pixelStep = 1;
 const VIEW_H = 50;
 export const artH = () => pipeline.height;
 export const pxUnit = (zoom = camera.zoom) => VIEW_H / (zoom * artH());
@@ -94,15 +96,17 @@ export const frame = (on: boolean) => { if (on !== framed) { framed = on; resize
 function resize() {
   const cv = renderer.domElement, w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
-  renderer.setPixelRatio(1 / PX);
+  renderer.setPixelRatio(1 / pixelStep);
   renderer.setSize(w, h, false);
+  // Keep crisp nearest-neighbor for integer pixel steps (1x, 2x) and linear scaling for fractional steps (0.75x).
+  cv.style.imageRendering = Number.isInteger(pixelStep) ? 'pixelated' : 'auto';
   const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
   pipeline.resize(buf.x, buf.y);
   const a = buf.x / buf.y;
   Object.assign(camera, { left: -VIEW_H * a / 2, right: VIEW_H * a / 2, top: VIEW_H / 2, bottom: -VIEW_H / 2 });
   const cr = framed ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cr')) || 0 : 0;
   const freeW = 1 - cr / w;
-  camera.setViewOffset(buf.x, buf.y, Math.round(cr / 2 / PX), 0, buf.x, buf.y);
+  camera.setViewOffset(buf.x, buf.y, Math.round(cr / 2 / pixelStep), 0, buf.x, buf.y);
   fitZoom = cr ? (VIEW_H / (52 * BOARD_K)) * Math.min(a * freeW, 1 / Math.sin(ELEV)) : Math.min(1, (a * VIEW_H) / 52) / BOARD_K;
   controls.minZoom = fitZoom;
 }
@@ -262,7 +266,15 @@ export function initScene() {
     disposeTree(scene, true);
     pipeline.release();
   };
-  const init = () => pipeline.init(renderer);
+  const init = () => {
+    if (shouldAutoConfigureQuality()) {
+      const detected = detectInitialPreset(renderer);
+      applyAutoQuality(detected, detected === 'low');
+    }
+    const q = graphicsQuality.get();
+    pixelStep = 1 / q.resolution;
+    pipeline.init(renderer, q);
+  };
   init();
   canvas.addEventListener('webglcontextlost', release);
   canvas.addEventListener('webglcontextrestored', init);
@@ -271,7 +283,15 @@ export function initScene() {
   const fit = new ResizeObserver(() => { resize(); render(); });
   fit.observe(canvas);
   resize();
+  const stopQuality = graphicsQuality.sub(() => {
+    const q = graphicsQuality.get();
+    pixelStep = 1 / q.resolution;
+    pipeline.applyQuality(q, renderer);
+    resize();
+    render();
+  });
   return () => {
+    stopQuality();
     canvas.removeEventListener('webglcontextlost', release);
     canvas.removeEventListener('webglcontextrestored', init);
     fit.disconnect();

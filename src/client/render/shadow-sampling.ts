@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SHADOW_BOTTOM, SHADOW_TOP } from './shadow-grid';
 
 export const SHADOW_UNIFORMS = {
+  uShadowsEnabled: { value: true },
   uShadowStart: { value: null as THREE.DepthTexture | null },
   uShadowEnd: { value: null as THREE.DepthTexture | null },
   uStartProjection: { value: new THREE.Matrix4() },
@@ -27,7 +28,7 @@ export const SHADOW_GLSL = /* glsl */`
   in vec2 vEndShadow;
   uniform highp sampler2D uShadowStart, uShadowEnd;
   uniform float uShadowWeight, uShadowGradientLimit;
-  uniform bool receiveShadow;
+  uniform bool uShadowsEnabled, receiveShadow;
 
   float shadowCoverage(highp sampler2D depths, vec2 uv, float depth) {
     ivec2 size = textureSize(depths, 0);
@@ -57,7 +58,7 @@ export const SHADOW_GLSL = /* glsl */`
   }
 
   float sunVisibility() {
-    if (!receiveShadow) return 1.;
+    if (!uShadowsEnabled || !receiveShadow) return 1.;
     float depth = vStartShadow.z - ${0.012 / (SHADOW_TOP - SHADOW_BOTTOM)};
     float a = shadowCoverage(uShadowStart, vStartShadow.xy, depth);
     if (uShadowWeight <= 0.) return a;

@@ -9,6 +9,7 @@ import { PlotDraws, PlotGroup } from './plot-group';
 import { createPost } from './post';
 import { createBufferPreview } from './preview';
 import { createProfiler } from './profiler';
+import { QUALITY_PRESETS, type QualitySettings, type ShadowQuality } from './quality';
 import { createReflection } from './reflection';
 import type { ShadowSource } from './shadow-casters';
 import { createShadows } from './shadows';
@@ -18,9 +19,17 @@ import { createTileBatches } from './tile-batches';
 import { SURFACE_UNIFORMS } from './toon';
 
 const PREWARM_DEG = 3;
+const SHADOW_TIERS: Record<ShadowQuality, { enabled: boolean; dual: boolean; limit: number }> = {
+  off: { enabled: false, dual: false, limit: 0 },
+  low: { enabled: true, dual: false, limit: 1024 },
+  medium: { enabled: true, dual: false, limit: 2048 },
+  high: { enabled: true, dual: true, limit: 4096 },
+};
 
 export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: THREE.Vector3) {
   let previousAltitudeDeg = 0;
+  let viewW = 1, viewH = 1, initialized = false;
+  let activeShadows: ShadowQuality = 'high';
   const texel = new THREE.Vector2(), unit = { value: 1 }, depthLim = { value: 0.22 };
   const g = createGBuffer(), shadows = createShadows(orbitTarget), tiles = createTileBatches();
   const volume = createLocalVolume();
@@ -169,33 +178,73 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
     else lights.render(renderer, view);
   }
 
+  function syncTargetSizes() {
+    g.target.setSize(viewW, viewH);
+    lights.target.setSize(viewW, viewH);
+    lighting.target.setSize(viewW, viewH);
+    reflection.target.setSize(reflection.enabled ? viewW : 1, reflection.enabled ? viewH : 1);
+    const needOcclusion = occlusion.enabled || indirect.enabled;
+    occlusion.target.setSize(needOcclusion ? viewW : 1, needOcclusion ? viewH : 1);
+    post.resize(viewW, viewH);
+    texel.set(1 / viewW, 1 / viewH);
+  }
+
+  function applySettings(settings: QualitySettings, renderer?: THREE.WebGLRenderer) {
+    reflection.enabled = settings.reflection;
+    occlusion.enabled = settings.occlusion !== 'off';
+    occlusion.axes = settings.occlusion === 'high' ? 8 : 4;
+    occlusion.contactShadow = settings.occlusion === 'high';
+    indirect.enabled = settings.indirect !== 'off';
+    indirect.source = settings.indirect === 'high' ? 'all' : 'environment';
+    volume.enabled = settings.indirect !== 'off';
+    volume.soft = settings.indirect === 'high';
+    post.bloom.enabled = settings.bloom !== 'off';
+    post.bloom.maxLevel = settings.bloom === 'high' ? 3 : 1;
+    post.bloom.windowGlow = settings.bloom === 'high';
+    preview?.applyOverrides();
+    if (initialized && renderer && activeShadows !== settings.shadows) {
+      activeShadows = settings.shadows;
+      const tier = SHADOW_TIERS[activeShadows];
+      shadows.init(renderer, preview?.shadowSize ?? tier.limit, { enabled: tier.enabled, dual: tier.dual });
+    } else {
+      activeShadows = settings.shadows;
+    }
+    syncTargetSizes();
+  }
+
   return {
     preview, profiler,
     get width() { return g.target.width; },
     get height() { return g.target.height; },
-    init(renderer: THREE.WebGLRenderer) {
+    applyQuality(settings: QualitySettings, renderer?: THREE.WebGLRenderer) {
+      applySettings(settings, renderer);
+    },
+    init(renderer: THREE.WebGLRenderer, settings: QualitySettings = QUALITY_PRESETS.high) {
+      initialized = true;
+      applySettings(settings);
       profiler?.init(renderer);
       const step = (name: 'formatsMs' | 'shadowsMs' | 'lightsMs' | 'emittersMs' | 'bloomMs', fn: () => void) =>
         (profiler ? profiler.measureInit(name, fn) : fn());
       step('formatsMs', () => selectFormats(renderer));
-      step('shadowsMs', () => shadows.init(renderer, preview?.shadowSize));
+      const shadowTier = SHADOW_TIERS[activeShadows];
+      step('shadowsMs', () => shadows.init(renderer, preview?.shadowSize ?? shadowTier.limit, { enabled: shadowTier.enabled, dual: shadowTier.dual }));
       // Start the night-only programs alongside model loading. Compiling
       // against the canvas would produce a different output colour space.
       const previous = renderer.getRenderTarget();
       try {
         renderer.setRenderTarget(lights.target);
         step('lightsMs', () => lights.compile(renderer));
-        step('emittersMs', () => indirect.emitters.compile(renderer));
-        step('bloomMs', () => post.bloom.compile(renderer));
+        if (indirect.enabled && indirect.source !== 'environment') step('emittersMs', () => indirect.emitters.compile(renderer));
+        if (post.bloom.enabled) step('bloomMs', () => post.bloom.compile(renderer));
       } finally {
         renderer.setRenderTarget(previous);
       }
       renderer.setClearColor(0, 0);
     },
     resize(w: number, h: number) {
-      for (const target of targets) target.setSize(w, h);
-      post.resize(w, h);
-      texel.set(1 / w, 1 / h);
+      viewW = Math.max(1, w);
+      viewH = Math.max(1, h);
+      syncTargetSizes();
     },
     render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, worldUnitsPerPixel: number) {
       depthLim.value = Math.max(0.22, 2.2 * worldUnitsPerPixel);
@@ -209,7 +258,12 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
           else scene.updateMatrixWorld();
         }
         scene.matrixWorldAutoUpdate = false;
-        const mirrorPitch = reflection.fit(camera, worldUnitsPerPixel);
+        if (reflection.enabled && (reflection.target.width !== viewW || reflection.target.height !== viewH)) {
+          reflection.target.setSize(viewW, viewH);
+        }
+        const mirrorPitch = reflection.enabled
+          ? reflection.fit(camera, worldUnitsPerPixel)
+          : (reflection.uniforms.uReflect.value = false, worldUnitsPerPixel);
         // Gather once, including lights whose only visible receivers are in the water.
         unit.value = worldUnitsPerPixel;
         const gather = () => {
@@ -230,8 +284,9 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         };
         if (profiler) profiler.cpuStage('collect', gather);
         else gather();
-        if (profiler) profiler.gpuPass('shadows', renderer, () => shadows.render(renderer, shadowMeshes, camera, reflection.camera, sky));
-        else shadows.render(renderer, shadowMeshes, camera, reflection.camera, sky);
+        const shadowMirror = reflection.enabled ? reflection.camera : null;
+        if (profiler) profiler.gpuPass('shadows', renderer, () => shadows.render(renderer, shadowMeshes, camera, shadowMirror, sky, volume.enabled));
+        else shadows.render(renderer, shadowMeshes, camera, shadowMirror, sky, volume.enabled);
         if (profiler) profiler.cpuStage('volumeSync', () => volume.sync(shadows.casters));
         else volume.sync(shadows.casters);
 
@@ -246,12 +301,20 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         }
 
         surfaces(renderer, camera, worldUnitsPerPixel);
-        if (profiler) profiler.gpuPass('occlusion', renderer, () => occlusion.render(renderer));
-        else occlusion.render(renderer);
-        // Accumulate area emitters into the same irradiance attachment without clearing the visibility mask.
-        renderer.autoClear = false;
-        if (profiler) profiler.gpuPass('emitters', renderer, () => indirect.emitters.render(renderer));
-        else indirect.emitters.render(renderer);
+        const useOcclusion = occlusion.enabled || indirect.enabled;
+        occlusion.resolveUniforms.uUseOcclusion.value = useOcclusion;
+        if (useOcclusion) {
+          if (occlusion.target.width !== viewW || occlusion.target.height !== viewH) occlusion.target.setSize(viewW, viewH);
+          if (profiler) profiler.gpuPass('occlusion', renderer, () => occlusion.render(renderer));
+          else occlusion.render(renderer);
+          // Accumulate area emitters into the same irradiance attachment without clearing the visibility mask.
+          renderer.autoClear = false;
+          if (profiler) profiler.gpuPass('emitters', renderer, () => indirect.emitters.render(renderer));
+          else indirect.emitters.render(renderer);
+        } else {
+          // Keep g.depth intact for the lighting resolve and forward glass pass.
+          renderer.autoClear = false;
+        }
 
         // Resolve every pixel without disturbing depth. Forward geometry then depth-tests
         // against the original surface and blends into the same colour and emission targets.
@@ -261,6 +324,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
         else renderer.render(forward, camera);
 
         renderer.autoClear = true;
+        if (post.bloom.enabled && post.bloom.targets[0].width !== Math.ceil(viewW / 2)) post.bloom.syncTargets();
         if (preview?.view) preview.render(renderer, camera);
         else post.render(renderer);
       } finally {
@@ -273,6 +337,7 @@ export function createPipeline(camera: THREE.OrthographicCamera, orbitTarget: TH
       }
     },
     release() {
+      initialized = false;
       surface.children.length = forward.children.length = shadowMeshes.length = 0;
       tiles.release();
       profiler?.release();

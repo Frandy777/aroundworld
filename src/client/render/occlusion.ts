@@ -72,9 +72,13 @@ const HORIZONS = /* glsl */`
   }
 
   vec4 horizons(vec3 normal) {
+    vec4 sum = vec4(0.);
+    if (uOcclusionAxes <= 4) {
+      for (int i = 0; i < 4; i++) sum += slice(AXES[i], normal);
+      return sum / 8.;
+    }
     // The integer lattice spans 26.565 degrees on the axes and 18.435
     // on the diagonals. Weight by those arcs to avoid an azimuth bias.
-    vec4 sum = vec4(0.);
     for (int i = 0; i < 8; i++) {
       float arc = i < 2 ? 1.18067 : i < 4 ? 0.81933 : 1.;
       sum += arc * slice(AXES[i], normal);
@@ -186,7 +190,12 @@ export const OCCLUSION_GLSL = /* glsl */`
   ${NEIGHBOURS}
   uniform highp sampler2D uOcclusion, uIrradiance;
   uniform float uUnit;
+  uniform bool uUseOcclusion;
   vec3 occlusionAt(ivec2 pixel, out vec3 incoming) {
+    if (!uUseOcclusion) {
+      incoming = vec3(0.);
+      return vec3(0.);
+    }
     incoming = texelFetch(uIrradiance, pixel, 0).rgb;
     vec4 raw = texelFetch(uOcclusion, pixel, 0);
     // A fixed pixel filter exposes bands at high zoom. Walk the connected
@@ -224,7 +233,7 @@ export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.Or
   const [occlusion, irradiance] = target.textures;
   const uniforms = {
     uSurface: { value: g.surface }, uGeometry: { value: g.geometry }, uDepth: { value: g.depth },
-    ...indirect.uniforms, uOcclude: { value: true },
+    ...indirect.uniforms, uOcclude: { value: true }, uOcclusionAxes: { value: 8 }, uContactShadow: { value: true },
     uUnit: unit, uSpan: { value: camera.far - camera.near },
     uFootprints: { value: footprints }, uFootprintCount: { value: 0 }, uWorldFromClip: { value: new THREE.Matrix4() },
   };
@@ -248,7 +257,8 @@ export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.Or
       ${SURFACE_GLSL}
       uniform highp sampler2D uDepth, uGeometry, uSurface;
       uniform float uSpan, uUnit;
-      uniform bool uOcclude;
+      uniform bool uOcclude, uContactShadow;
+      uniform int uOcclusionAxes;
       uniform vec3 uLightDirection;
       layout(location = 0) out vec4 result;
       layout(location = 1) out vec4 irradiance;
@@ -297,14 +307,14 @@ export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.Or
         if (!uOcclude) return;
         result.r = detail * min(0.74, 1.12 * gathered.a);
         // The short ray cannot lower visibility further in a deeper mapped shadow.
-        if (geometry.z > 1. - detail * CONTACT_STRENGTH) result.g = detail * contactShadow(n);
+        if (uContactShadow && geometry.z > 1. - detail * CONTACT_STRENGTH) result.g = detail * contactShadow(n);
       }
     `,
   }));
   quad.frustumCulled = false;
   return {
-    target, irradiance, indirect, enabled: true,
-    resolveUniforms: { uOcclusion: { value: occlusion }, uIrradiance: { value: irradiance }, uUnit: unit },
+    target, irradiance, indirect, enabled: true, axes: 8, contactShadow: true,
+    resolveUniforms: { uOcclusion: { value: occlusion }, uIrradiance: { value: irradiance }, uUnit: unit, uUseOcclusion: { value: true } },
     collect,
     begin() {
       uniforms.uFootprintCount.value = 0;
@@ -312,6 +322,8 @@ export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.Or
     render(renderer: THREE.WebGLRenderer) {
       renderer.setRenderTarget(target);
       uniforms.uOcclude.value = this.enabled;
+      uniforms.uOcclusionAxes.value = this.axes;
+      uniforms.uContactShadow.value = this.contactShadow;
       uniforms.uWorldFromClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       renderer.render(quad, camera);
     },

@@ -5,6 +5,14 @@ import type { Answer, GameState, ToastData } from '../shared/types';
 
 import { cell, useCell, type Cell } from './cell';
 import { catalog, type Tone } from './i18n';
+import {
+  QUALITY_PRESETS,
+  matchQualityPreset,
+  readStoredQuality,
+  writeStoredQuality,
+  type QualityPreset,
+  type QualitySettings,
+} from './render/quality';
 
 export { cell, useCell, type Cell } from './cell';
 
@@ -69,6 +77,70 @@ export function toggleSoundMute() {
   } else {
     soundMuted.set(true);
   }
+}
+
+const storedQuality = readStoredQuality();
+let qualityManual = storedQuality?.manual ?? false;
+let qualityCalibrated = storedQuality?.calibrated ?? false;
+let qualityDevOverride = false;
+export const graphicsQuality = cell<QualitySettings>(storedQuality ? { ...storedQuality.settings } : { ...QUALITY_PRESETS.high });
+export const savedCustomQuality = cell<QualitySettings | null>(storedQuality?.custom ? { ...storedQuality.custom } : null);
+
+function persistQuality() {
+  if (qualityDevOverride) return;
+  writeStoredQuality({
+    version: 1,
+    manual: qualityManual,
+    calibrated: qualityCalibrated,
+    settings: graphicsQuality.get(),
+    custom: savedCustomQuality.get(),
+  });
+}
+
+export const shouldAutoConfigureQuality = () => !qualityManual && !qualityCalibrated && !qualityDevOverride && !navigator.webdriver;
+export const isQualityManual = () => qualityManual || qualityDevOverride;
+
+export function setQualityPreset(preset: QualityPreset) {
+  qualityManual = true;
+  qualityCalibrated = true;
+  graphicsQuality.set({ ...QUALITY_PRESETS[preset] });
+  persistQuality();
+}
+
+export function updateQualitySetting<K extends keyof QualitySettings>(key: K, value: QualitySettings[K]) {
+  qualityManual = true;
+  qualityCalibrated = true;
+  const next: QualitySettings = { ...graphicsQuality.get(), [key]: value };
+  if (matchQualityPreset(next) === 'custom') savedCustomQuality.set({ ...next });
+  graphicsQuality.set(next);
+  persistQuality();
+}
+
+export function selectCustomQuality() {
+  const custom = savedCustomQuality.get();
+  if (!custom) return;
+  qualityManual = true;
+  qualityCalibrated = true;
+  graphicsQuality.set({ ...custom });
+  persistQuality();
+}
+
+export function applyAutoQuality(preset: QualityPreset, settled: boolean) {
+  if (!shouldAutoConfigureQuality()) return;
+  qualityCalibrated = settled;
+  graphicsQuality.set({ ...QUALITY_PRESETS[preset] });
+  persistQuality();
+}
+
+export function markQualityCalibrated() {
+  if (!shouldAutoConfigureQuality()) return;
+  qualityCalibrated = true;
+  persistQuality();
+}
+
+export function overrideQualitySettings(settings: QualitySettings) {
+  qualityDevOverride = true;
+  graphicsQuality.set({ ...settings });
 }
 export const cardHitAt = cell<Record<number, number>>({});
 export const triggerCardHit = (player: number) => cardHitAt.set({ ...cardHitAt.get(), [player]: performance.now() });

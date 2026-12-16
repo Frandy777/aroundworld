@@ -1,6 +1,7 @@
 import type { CasinoVariant, InvestmentTileKind, PublicTileKind, RegionKey, SpecialCityTileId, TaxVariant, TileId } from '../../shared/data';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
+import type { QualityTier } from '../render/quality';
 import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
 
 export type Locale = 'en' | 'zh-CN';
@@ -48,6 +49,8 @@ type UiLabel =
   | 'copySpectateLink' | 'spectators' | 'allow' | 'spectatorsOff' | 'spectatingLobby' | 'spectatingMode'
   | 'roundsLabel' | 'startingCash' | 'disconnected' | 'quitTitle' | 'quit' | 'quitNote' | 'menu' | 'resume'
   | 'autoFocus' | 'fullscreen' | 'forfeit' | 'bankruptTitle' | 'bankrupt' | 'bankruptNote' | 'preview' | 'previewInvalid'
+  | 'graphicsQuality' | 'fpsLimit' | 'fpsUnlimited' | 'resolution' | 'shadows' | 'waterReflection' | 'ambientOcclusion'
+  | 'nightLighting' | 'bloom' | 'optionOn' | 'optionOff'
   | 'devFocus' | 'devStrike' | 'devLook' | 'devStageOnly' | 'devCamera' | 'devFit' | 'devReset' | 'devOrbit'
   | 'devTime' | 'devPause' | 'devLive' | 'devAnimation' | 'devAudio' | 'devTarget' | 'devTeleport' | 'devMove'
   | 'devLand' | 'devDeed' | 'devGive' | 'devClear' | 'devSet' | 'devRoom' | 'devPauseGame' | 'devDraws'
@@ -99,6 +102,8 @@ interface UiMessages extends Record<UiLabel, string> {
   debugCasino: Record<CasinoVariant, string>;
   stepDuration(seconds: number): string;
   settingsTabs: Record<'general' | 'audio' | 'video', string>;
+  qualityTiers: Record<QualityTier, string>;
+  qualityLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
   debugTabs: Record<'scene' | 'game' | 'cards' | 'perf', string>;
   debugStatus: Record<'none' | 'plain' | 'wait' | 'go', readonly [string, string]>;
 }

@@ -448,6 +448,9 @@ const ui: LocaleCatalog['ui'] = {
   quitNote: '放弃本局，资产归还银行且无法重连。', menu: '菜单', resume: '继续游戏',
   autoFocus: '自动聚焦当前行动玩家', fullscreen: '全屏显示', forfeit: '认输 / 退出',
   bankruptTitle: '主动破产？', bankrupt: '宣告破产', bankruptNote: '资产归还银行并出局，仍可留在房间观战。',
+  graphicsQuality: '画质档位', fpsLimit: '帧率上限', fpsUnlimited: '不限', resolution: '渲染分辨率',
+  shadows: '阴影质量', waterReflection: '水面反射', ambientOcclusion: '环境光遮蔽',
+  nightLighting: '夜间间接光', bloom: '夜间泛光', optionOn: '开', optionOff: '关',
   preview: '预览', previewInvalid: '无效的卡片预览 JSON', devFocus: '聚焦',
   devStrike: '空袭', devLook: '查看', devStageOnly: '纯舞台',
   devCamera: '视角', devFit: '全图', devReset: '重置',
@@ -512,6 +515,8 @@ const ui: LocaleCatalog['ui'] = {
   debugCasino: { lucky: '幸运', stakes: '豪赌' },
   stepDuration: (seconds) => `+${seconds}s`,
   settingsTabs: { general: '通用', audio: '音频', video: '视频' },
+  qualityTiers: { low: '低', medium: '中', high: '高', custom: '自定义' },
+  qualityLevels: { off: '关', low: '低', medium: '中', high: '高' },
   debugTabs: { scene: '场景', game: '对局', cards: '卡片', perf: '性能' },
   debugStatus: {
     none: ['无对局', '点击「快速 4 人」开始。'],

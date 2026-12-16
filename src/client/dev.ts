@@ -11,12 +11,13 @@ import { LOT, PAD, POS } from './render/layout';
 import { SURFACE_UNIFORMS as U } from './render/toon';
 import { modelsReady } from './render/models';
 import type { BufferView } from './render/preview';
+import { QUALITY_PRESETS, matchQualityPreset, parseQualityPreset, type QualityPreset, type QualitySettings } from './render/quality';
 import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, profiler, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
 import { FOCUS_VIEW, cam, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
-import { G, actionBtn, cards, cardsSetAside, paused, session, stageOnly, waitingFor } from './store';
+import { G, actionBtn, cards, cardsSetAside, graphicsQuality, overrideQualitySettings, paused, session, stageOnly, waitingFor } from './store';
 
 // ---- Dev bridge (development builds only, loaded from main.tsx) ----
 // URL flags set the stage on boot (?dev=1&hour=0&tile=1&zoom=2&autostart=1&clean=1&ui=0);
@@ -60,6 +61,8 @@ export function preBoot() {
   const sp = num(q.get('speed'));
   if (sp !== undefined) loop.scale = Math.max(0, sp);
   if (q.get('paused') === '1') loop.paused = true;
+  const preset = parseQualityPreset(q.get('quality'));
+  if (preset) overrideQualitySettings(QUALITY_PRESETS[preset]);
 }
 
 async function setView(opts: ViewOpts = {}) {
@@ -335,6 +338,12 @@ export function initDev() {
     setHour: (hour: number | null) => setView({ hour }),
     setClean: (clean: boolean) => setView({ clean }),
     setUi: (ui: boolean) => setView({ ui }),
+    quality: () => ({ tier: matchQualityPreset(graphicsQuality.get()), settings: { ...graphicsQuality.get() } }),
+    setQuality: async (next: QualityPreset | Partial<QualitySettings>) => {
+      overrideQualitySettings(typeof next === 'string' ? QUALITY_PRESETS[next] : { ...graphicsQuality.get(), ...next });
+      loop.draw();
+      await nextFrame();
+    },
     setLoop: (opts: { paused?: boolean; scale?: number }) => {
       if (opts.paused !== undefined) loop.paused = opts.paused;
       if (opts.scale !== undefined) loop.scale = Math.max(0, opts.scale);

@@ -178,6 +178,9 @@ export function createShadowCasters() {
 
   return {
     staticChanges, motionChanges, moving, stationary: batches.objects, elevated, changed, removed,
+    *all() {
+      yield* casters.values();
+    },
     *unbatched() {
       for (const caster of casters.values()) if (!moving.has(caster)) yield caster;
     },

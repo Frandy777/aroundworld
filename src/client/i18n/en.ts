@@ -446,6 +446,9 @@ const ui: LocaleCatalog['ui'] = {
   quitNote: 'Forfeit this game. Your properties return to the bank and you cannot rejoin.', menu: 'MENU', resume: 'RESUME',
   autoFocus: 'Auto-focus on current player', fullscreen: 'Fullscreen', forfeit: 'FORFEIT',
   bankruptTitle: 'GO BANKRUPT?', bankrupt: 'GO BANKRUPT', bankruptNote: 'Your properties return to the bank and you are out, but you can keep watching.',
+  graphicsQuality: 'GRAPHICS QUALITY', fpsLimit: 'Frame rate', fpsUnlimited: 'AUTO', resolution: 'Resolution',
+  shadows: 'Shadows', waterReflection: 'Water reflection', ambientOcclusion: 'Ambient occlusion',
+  nightLighting: 'Night lighting', bloom: 'Bloom', optionOn: 'ON', optionOff: 'OFF',
   preview: 'PREVIEW', previewInvalid: 'Invalid card preview', devFocus: 'FOCUS',
   devStrike: 'STRIKE', devLook: 'LOOK', devStageOnly: 'STAGE ONLY',
   devCamera: 'CAMERA', devFit: 'FIT', devReset: 'RESET',
@@ -510,6 +513,8 @@ const ui: LocaleCatalog['ui'] = {
   debugCasino: { lucky: 'lucky', stakes: 'stakes' },
   stepDuration: (seconds) => `+${seconds}s`,
   settingsTabs: { general: 'GENERAL', audio: 'AUDIO', video: 'VIDEO' },
+  qualityTiers: { low: 'LOW', medium: 'MEDIUM', high: 'HIGH', custom: 'CUSTOM' },
+  qualityLevels: { off: 'OFF', low: 'LOW', medium: 'MED', high: 'HIGH' },
   debugTabs: { scene: 'SCENE', game: 'GAME', cards: 'CARDS', perf: 'PERF' },
   debugStatus: {
     none: ['NO GAME', 'Start one with QUICK 4P.'],

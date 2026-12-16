@@ -67,7 +67,7 @@ export const BLOOM_GLSL = /* glsl */`
   uniform highp sampler2D uHalo[4];
   uniform vec4 uHaloWeights;
   uniform vec3 uGlowWeights;
-  uniform bool uBloom;
+  uniform bool uBloom, uWindowGlow;
 
   vec3 glowSource(ivec2 pixel, ivec2 limit) {
     vec3 source = texelFetch(uOptical, clamp(pixel, ivec2(0), limit), 0).rgb;
@@ -135,9 +135,10 @@ export function createBloom(
   }));
   extract.frustumCulled = blur.frustumCulled = false;
   const haloWeights = new THREE.Vector4(), glowWeights = new THREE.Vector3();
-  const active = { value: false };
+  const active = { value: false }, windowGlow = { value: true };
+  let baseW = 1, baseH = 1;
 
-  function updateWeights() {
+  function updateWeights(maxLevel: number) {
     const sigma = THREE.MathUtils.clamp(0.029 / unit.value, 0.62, 1.65);
     const diagonal = Math.exp(-0.5 / (sigma * sigma));
     glowWeights.set(1, diagonal, diagonal ** 3).multiplyScalar(0.47 / (4 * (1 + diagonal + diagonal ** 3)));
@@ -146,7 +147,7 @@ export function createBloom(
     // neighbouring levels so its radius stays continuous during a zoom.
     let lastLevel = 0;
     for (const [radius, weight] of LOBES) {
-      const level = THREE.MathUtils.clamp(Math.log2(radius / (2.4 * unit.value)), 0, levels.length - 1);
+      const level = THREE.MathUtils.clamp(Math.log2(radius / (2.4 * unit.value)), 0, maxLevel);
       const lo = Math.floor(level), hi = Math.ceil(level), t = level - lo;
       haloWeights.setComponent(lo, haloWeights.getComponent(lo) + weight * (1 - t));
       haloWeights.setComponent(hi, haloWeights.getComponent(hi) + weight * t);
@@ -158,21 +159,42 @@ export function createBloom(
     return lastLevel;
   }
 
+  function applySizes(enabled: boolean, maxLevel: number) {
+    let w = baseW, h = baseH;
+    levels.forEach(({ field, scratch }, i) => {
+      w = Math.ceil(w / 2);
+      h = Math.ceil(h / 2);
+      if (enabled && i <= maxLevel) {
+        field.setSize(w, h);
+        scratch.setSize(w, h);
+      } else {
+        field.setSize(1, 1);
+        scratch.setSize(1, 1);
+      }
+    });
+  }
+
   return {
     enabled: true,
+    maxLevel: levels.length - 1,
+    windowGlow: true,
     targets: levels.flatMap(({ field, scratch }) => [field, scratch]),
     uniforms: {
-      ...sources, uBloom: active, uGlowWeights: { value: glowWeights }, uHaloWeights: { value: haloWeights },
+      ...sources, uBloom: active, uWindowGlow: windowGlow, uGlowWeights: { value: glowWeights }, uHaloWeights: { value: haloWeights },
       uHalo: { value: levels.map(level => level.field.texture) },
     },
     compile(renderer: THREE.WebGLRenderer) {
       renderer.compile(extract, camera);
       renderer.compile(blur, camera);
     },
+    syncTargets() {
+      applySizes(this.enabled, this.maxLevel);
+    },
     render(renderer: THREE.WebGLRenderer) {
       active.value = this.enabled && sources.uLamp.value > 0.12;
+      windowGlow.value = this.windowGlow;
       if (!active.value) return;
-      const lastLevel = updateWeights();
+      const lastLevel = updateWeights(this.maxLevel);
       let input = levels[0].field;
       renderer.setRenderTarget(input);
       renderer.render(extract, camera);
@@ -194,12 +216,9 @@ export function createBloom(
       }
     },
     resize(w: number, h: number) {
-      for (const { field, scratch } of levels) {
-        w = Math.ceil(w / 2);
-        h = Math.ceil(h / 2);
-        field.setSize(w, h);
-        scratch.setSize(w, h);
-      }
+      baseW = w;
+      baseH = h;
+      applySizes(this.enabled, this.maxLevel);
     },
     dispose() {
       for (const { field, scratch } of levels) {

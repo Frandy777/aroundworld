@@ -73,21 +73,51 @@ export function createShadows(orbitTarget: THREE.Vector3) {
   const debug = import.meta.env?.DEV ? { reference: false } : null;
   const invalidate = () => { first.grid.angleDeg = last.grid.angleDeg = NaN; };
   const targets = [first.target, last.target, first.background, last.background];
+  let enabled = true, dual = true, sizeLimit = 4096;
 
-  function init(renderer: THREE.WebGLRenderer, limit = 4096) {
+  function shrinkPlaceholder(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
+    target.setSize(1, 1);
+    renderer.setRenderTarget(target);
+  }
+
+  function init(renderer: THREE.WebGLRenderer, limit = sizeLimit, options?: { enabled?: boolean; dual?: boolean }) {
+    if (options?.enabled !== undefined) enabled = options.enabled;
+    if (options?.dual !== undefined) dual = options.dual;
+    sizeLimit = limit;
     const gl = renderer.getContext(), previous = renderer.getRenderTarget();
-    const maxSize = Math.min(limit, renderer.capabilities.maxTextureSize, ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+    const maxSize = Math.min(sizeLimit, renderer.capabilities.maxTextureSize, ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+    for (const target of targets) target.dispose();
     invalidate();
+    U.uShadowsEnabled.value = enabled;
     try {
+      if (!enabled) {
+        shrinkPlaceholder(renderer, first.target);
+        first.background.setSize(1, 1);
+        last.target.setSize(1, 1);
+        last.background.setSize(1, 1);
+        U.uShadowStart.value = U.uShadowEnd.value = first.depth;
+        U.uShadowWeight.value = 0;
+        return;
+      }
+      const activeTargets = dual ? targets : [first.target, first.background];
       for (const size of [4096, 2048, 1024]) {
         if (size > maxSize) continue;
-        if (targets.every((target) => {
+        if (activeTargets.every((target) => {
           if (target.depthTexture) target.setSize(size, size);
           else target.setSize(...backgroundSize(size));
           if (bindDepthOnly(renderer, target)) return true;
           renderer.setRenderTarget(target);
           return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-        })) return;
+        })) {
+          if (!dual) {
+            last.target.setSize(1, 1);
+            last.background.setSize(1, 1);
+          }
+          U.uShadowStart.value = first.depth;
+          U.uShadowEnd.value = dual ? last.depth : first.depth;
+          return;
+        }
+        for (const target of activeTargets) target.dispose();
       }
       for (const target of targets) target.dispose();
       throw new Error('No supported depth target for directional shadows');
@@ -155,25 +185,42 @@ export function createShadows(orbitTarget: THREE.Vector3) {
 
   return {
     init, invalidate, interval, stats, debug, casters,
+    get enabled() { return enabled; },
+    get dual() { return dual; },
     get first() { return first; },
     get last() { return last; },
-    render(renderer: THREE.WebGLRenderer, meshes: ShadowSource[], camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, sky: DaylightSample) {
+    render(renderer: THREE.WebGLRenderer, meshes: ShadowSource[], camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera | null, sky: DaylightSample, needCasters = false) {
       if (stats) Object.assign(stats, frameStats);
+      U.uShadowsEnabled.value = enabled;
+      if (!enabled) {
+        if (needCasters) casters.sync(meshes);
+        U.uShadowStart.value = U.uShadowEnd.value = first.depth;
+        U.uShadowWeight.value = 0;
+        return;
+      }
       interval.sample(sky);
       casters.sync(meshes);
       view.fit(camera, mirror, orbitTarget, first.target.width, casters.elevated, interval);
       const reference = debug?.reference ?? false;
-      if (last.grid.matches(interval.startDeg, sky.moon) || first.grid.matches(interval.endDeg, sky.moon)) {
-        [first, last] = [last, first];
-      }
       renderer.autoClear = false;
-      draw(renderer, first, interval.startDeg, interval.start, reference);
-      draw(renderer, last, interval.endDeg, interval.end, reference);
-      U.uShadowStart.value = first.depth;
-      U.uShadowEnd.value = last.depth;
-      U.uStartProjection.value.copy(first.grid.matrix);
-      U.uEndProjection.value.copy(last.grid.matrix);
-      U.uShadowWeight.value = interval.weight;
+      if (dual) {
+        if (last.grid.matches(interval.startDeg, sky.moon) || first.grid.matches(interval.endDeg, sky.moon)) {
+          [first, last] = [last, first];
+        }
+        draw(renderer, first, interval.startDeg, interval.start, reference);
+        draw(renderer, last, interval.endDeg, interval.end, reference);
+        U.uShadowStart.value = first.depth;
+        U.uShadowEnd.value = last.depth;
+        U.uStartProjection.value.copy(first.grid.matrix);
+        U.uEndProjection.value.copy(last.grid.matrix);
+        U.uShadowWeight.value = interval.weight;
+      } else {
+        draw(renderer, first, interval.startDeg, interval.start, reference);
+        U.uShadowStart.value = U.uShadowEnd.value = first.depth;
+        U.uStartProjection.value.copy(first.grid.matrix);
+        U.uEndProjection.value.copy(first.grid.matrix);
+        U.uShadowWeight.value = 0;
+      }
       // Bound rise/run in world units. At the focus pitch this gives 0.005 depth per texel.
       const pitch = 2 * view.radius / first.target.width;
       U.uShadowGradientLimit.value = 4.096 * pitch / (SHADOW_TOP - SHADOW_BOTTOM);

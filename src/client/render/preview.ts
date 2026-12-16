@@ -51,15 +51,23 @@ export function createBufferPreview(
   tileBatches: { enabled: boolean },
 ) {
   const query = new URLSearchParams(location.search);
-  tileBatches.enabled = query.get('tileBatches') !== '0';
-  post.bloom.enabled = query.get('bloom') !== '0';
-  reflection.enabled = query.get('reflection') !== '0';
-  volume.enabled = query.get('localOcclusion') !== '0';
-  occlusion.enabled = query.get('occlusion') !== '0';
-  const source = query.get('indirect');
-  occlusion.indirect.enabled = source !== '0';
-  if (source === 'surfaces' || source === 'environment' || source === 'emitters') occlusion.indirect.source = source;
-  if (shadows.debug) shadows.debug.reference = query.get('shadowCache') === '0';
+  const queryShadowSize = query.has('shadowSize')
+    ? THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096)
+    : null;
+  function applyOverrides() {
+    if (query.has('tileBatches')) tileBatches.enabled = query.get('tileBatches') !== '0';
+    if (query.has('bloom')) post.bloom.enabled = query.get('bloom') !== '0';
+    if (query.has('reflection')) reflection.enabled = query.get('reflection') !== '0';
+    if (query.has('localOcclusion')) volume.enabled = query.get('localOcclusion') !== '0';
+    if (query.has('occlusion')) occlusion.enabled = query.get('occlusion') !== '0';
+    if (query.has('indirect')) {
+      const source = query.get('indirect');
+      occlusion.indirect.enabled = source !== '0';
+      if (source === 'surfaces' || source === 'environment' || source === 'emitters') occlusion.indirect.source = source;
+    }
+    if (shadows.debug && query.has('shadowCache')) shadows.debug.reference = query.get('shadowCache') === '0';
+  }
+  applyOverrides();
   const attachments = Object.keys(channels) as (keyof typeof channels)[];
   const postViews: Partial<Record<BufferView, number>> = POST_VIEWS;
   const views = [...attachments, ...Object.keys(postViews)] as BufferView[];
@@ -149,7 +157,8 @@ export function createBufferPreview(
   return {
     views,
     shadows, occlusion, volume, reflection, tileBatches, bloom: post.bloom,
-    shadowSize: THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096),
+    shadowSize: queryShadowSize,
+    applyOverrides,
     halfFloat: query.get('mrt') === 'half',
     targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target, reflection: reflection.target },
     view: null as BufferView | null,

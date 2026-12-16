@@ -5,11 +5,13 @@ import { playTileHover, playTileSelect } from './audio';
 import { addToken, clearTokens, initActors, placeAt, setActive, tokens, updateActors } from './render/actors';
 import { createBoard } from './render/board';
 import { POS } from './render/layout';
+import { modelsReady } from './render/models';
+import { QualityCalibrator, matchQualityPreset } from './render/quality';
 import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, profiler, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
 import { strike } from './render/strike';
 import { FLOAT, initWorld, updateWorld } from './render/world';
 import { DEMO_LOTS, DEMO_TOKEN_TILES } from './seed';
-import { G, autoFocus, hoveredTileTip, hudLive, selectedTile, tileOpen } from './store';
+import { G, applyAutoQuality, autoFocus, graphicsQuality, hoveredTileTip, hudLive, markQualityCalibrated, selectedTile, shouldAutoConfigureQuality, tileOpen } from './store';
 
 let board: ReturnType<typeof createBoard>;
 export const cam = { follow: -1 };
@@ -132,7 +134,9 @@ export function initStage() {
     const off = new AbortController(), unfollow = () => (cam.follow = -1), hoverStep = bindCanvas(off.signal);
     bindPan(off.signal);
     controls.addEventListener('start', unfollow);
-    let last = 0, t = 0;
+    let last = 0, nextDrawAt = 0, t = 0, modelsLoaded = false;
+    void modelsReady().then(() => { modelsLoaded = true; });
+    const calibrator = shouldAutoConfigureQuality() ? new QualityCalibrator() : null;
     const advance = (dt: number) => { t += dt; loop.time = t; board.update(t, dt); updateTweens(dt); updateWorld(t, dt); updateActors(t, dt); };
     const draw = (camDt = 0, now?: number, advanceMs = 0) => {
       const tCam = profiler ? performance.now() : 0;
@@ -145,17 +149,43 @@ export function initStage() {
     loop.draw = () => draw(0);
     loop.step = (dt: number) => { advance(Math.max(0, dt)); draw(0); };
     loop.scrub = (T: number) => { t = T; advance(0); draw(0); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { finishTweens(); last = 0; } }, { signal: off.signal });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { finishTweens(); last = nextDrawAt = 0; } }, { signal: off.signal });
     undo.push(() => { off.abort(); controls.removeEventListener('start', unfollow); held.clear(); rePan(); loop.step = loop.draw = () => {}; });
     renderer.setAnimationLoop((now) => {
-      const raw = last ? Math.min((now - last) / 1000, 0.1) : 0;
+      const q = graphicsQuality.get();
+      if (q.fpsLimit > 0 && last) {
+        const interval = 1000 / q.fpsLimit;
+        if (now < nextDrawAt - 1.5) return;
+        nextDrawAt = Math.max(now, nextDrawAt + interval);
+        if (nextDrawAt - now > interval) nextDrawAt = now + interval;
+      } else {
+        nextDrawAt = now;
+      }
+      const intervalMs = last ? now - last : 0;
+      const raw = last ? Math.min(intervalMs / 1000, 0.1) : 0;
       last = now;
+      if (q.fpsLimit > 0 && nextDrawAt === now) nextDrawAt = now + 1000 / q.fpsLimit;
       const tAdv = profiler ? performance.now() : 0;
       profiler?.prepareOuterFrame();
       hoverStep();
       advance(loop.paused ? 0 : raw * loop.scale);
       const advanceMs = profiler ? performance.now() - tAdv : 0;
       draw(raw, now, advanceMs);
+      if (calibrator && !calibrator.finished && modelsLoaded && !document.hidden && !loop.paused) {
+        if (!shouldAutoConfigureQuality()) {
+          calibrator.stop();
+        } else {
+          const tier = matchQualityPreset(q);
+          if (tier !== 'custom') {
+            const outcome = calibrator.record(intervalMs, tier);
+            if (outcome === 'done') markQualityCalibrated();
+            else if (outcome) {
+              applyAutoQuality(outcome, outcome === 'low');
+              last = nextDrawAt = 0;
+            }
+          }
+        }
+      }
     });
     undo.push(() => renderer.setAnimationLoop(null));
     return dispose;

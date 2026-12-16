@@ -55,17 +55,19 @@ export class ShadowView {
   private lowRadius = 0;
   private highRadius = 0;
   private elevated: THREE.Box3[] = [];
+  private cornerCount = 16;
   radius = 0;
 
-  fit(camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera, target: THREE.Vector3, size: number, elevated: THREE.Box3[], interval: ShadowInterval) {
+  fit(camera: THREE.OrthographicCamera, mirror: THREE.OrthographicCamera | null, target: THREE.Vector3, size: number, elevated: THREE.Box3[], interval: ShadowInterval) {
     // Unproject the snapped viewport including any off-centre HUD crop. The opaque
     // ocean hides submerged geometry. Allow higher receivers during jumps and upgrades.
     this.pivot.set(target.x, target.z);
     this.lowRadius = this.highRadius = 0;
+    this.cornerCount = mirror ? 16 : 8;
     // The mirrored view may see an off-screen rooftop. Test both frusta
     // against the same world heights before selecting the shared shadow pitch.
-    for (let i = 0; i < this.corners.length; i++) {
-      const view = i & 8 ? mirror : camera;
+    for (let i = 0; i < this.cornerCount; i++) {
+      const view = i & 8 ? mirror! : camera;
       const m = view.matrixWorld.elements;
       const p = this.corners[i].set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).unproject(view);
       const y = i & 4 ? ORBIT_TOP : SEA_Y, distance = (y - p.y) / m[9];
@@ -128,7 +130,10 @@ export class ShadowView {
 
   footprint(slope: THREE.Vector2, size: number) {
     const bounds = this.bounds.makeEmpty();
-    for (const p of this.corners) bounds.expandByPoint(this.point.set(p.x, p.z).addScaledVector(slope, TOP - p.y));
+    for (let i = 0; i < this.cornerCount; i++) {
+      const p = this.corners[i];
+      bounds.expandByPoint(this.point.set(p.x, p.z).addScaledVector(slope, TOP - p.y));
+    }
     // Include receiver normal offset, filter taps and snapping to a whole world texel.
     return this.includeElevated(slope).expandByScalar(0.2 + 4 * this.radius / size);
   }

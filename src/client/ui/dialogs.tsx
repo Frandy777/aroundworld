@@ -11,6 +11,7 @@ import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCel
 import { fixedPercent, money, signedMoney, tileName, useLocale, type RuleSection } from '../i18n';
 import { Die, Face, Flag, Icon, LangRow, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
 import { TileBody } from './tile';
+import { GraphicsSettings } from './video';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -473,6 +474,7 @@ export function MenuCard({ quit, bankrupt, close, openRules, confirm }: {
       <LangRow />
       <Check label={copy.autoFocus} on={autoFocus} />
       {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
+      <GraphicsSettings />
       {room?.allowSpectators && <div className="invite">
         <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
         <CopySpectateLink code={room.code} />

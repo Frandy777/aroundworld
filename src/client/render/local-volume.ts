@@ -73,6 +73,7 @@ export const LOCAL_UNIFORMS = {
   uLocalBits: { value: null as THREE.DataTexture | null },
   uLocalFromClip: { value: new THREE.Matrix4() },
   uLocalOcclusion: { value: true },
+  uLocalSoft: { value: true },
 };
 
 export function createLocalVolume() {
@@ -86,7 +87,7 @@ export function createLocalVolume() {
   const pending = new Set<ShadowObject>();
   const reach = new Uint32Array(256 * 128);
   const scratch = new Uint32Array(reach.length), columns: number[] = [];
-  let active = false, placingEmitters = false, lightsPrepared = false;
+  let active = false, placingEmitters = false, lightsPrepared = false, needsRepopulate = false;
   let warmupMs = 0;
   function needed({ min, max }: THREE.Box3) {
     const heights = heightMask(min.y, max.y);
@@ -293,7 +294,7 @@ export function createLocalVolume() {
   }
 
   return {
-    stats, enabled: true, prepareLights: false,
+    stats, enabled: true, soft: true, prepareLights: false,
     get warming() { return warmupMs > 0; },
     begin(budgetMs: number) {
       // Let the first placement of the light patches finish before starting
@@ -330,8 +331,25 @@ export function createLocalVolume() {
       active = true;
       for (let i = 0; i < pairs.length; i += 2) reach[pairs[i]] |= pairs[i + 1];
     },
-    sync({ changed, removed, moving }: ShadowCasters) {
+    sync(casters: ShadowCasters) {
+      const { changed, removed, moving } = casters;
       if (stats) stats.surfaces = stats.reused = 0;
+      if (!this.enabled) {
+        if (stamps.size || pending.size || pages.size) {
+          this.clear();
+          upload();
+        } else if (!LOCAL_UNIFORMS.uLocalPages.value || !LOCAL_UNIFORMS.uLocalBits.value) {
+          // Keep valid integer textures bound to usampler2D uniforms even while local occlusion is off.
+          upload();
+        }
+        needsRepopulate = true;
+        if (stats) stats.pending = stats.touched = stats.updated = stats.occupied = 0;
+        return;
+      }
+      if (needsRepopulate) {
+        needsRepopulate = false;
+        for (const caster of casters.all()) pending.add(caster);
+      }
       for (const caster of removed) {
         pending.delete(caster);
         detach(caster);
@@ -377,6 +395,7 @@ export function createLocalVolume() {
     project(camera: THREE.OrthographicCamera) {
       LOCAL_UNIFORMS.uLocalFromClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       LOCAL_UNIFORMS.uLocalOcclusion.value = this.enabled;
+      LOCAL_UNIFORMS.uLocalSoft.value = this.soft;
     },
     // A context loss keeps the CPU masks. A scene teardown also
     // discards the identities shared with the directional caster cache.
@@ -389,8 +408,13 @@ export function createLocalVolume() {
       pages.clear();
       dirty.clear();
       masks.length = free.length = allocated = 0;
+      // Disabling indirect light replaces the atlas while the GL context stays live.
+      lookup.clearUpdateRanges();
       lookup.image.data!.fill(0);
+      atlas.dispose();
       atlas = storage(1);
+      atlas.onUpdate = atlasReady;
+      fullLookup = fullAtlas = true;
       stamp = new Map();
       lastId = -1;
     },
@@ -410,7 +434,7 @@ export type LocalVolume = ReturnType<typeof createLocalVolume>;
 export const LOCAL_GLSL = /* glsl */`
   uniform highp usampler2D uLocalPages, uLocalBits;
   uniform mat4 uLocalFromClip;
-  uniform bool uLocalOcclusion;
+  uniform bool uLocalOcclusion, uLocalSoft;
 
   uint localPage(ivec3 cell) {
     ivec3 p = (cell >> 4) + ivec3(${pageOrigin.toArray().join(',')});
@@ -483,7 +507,7 @@ export const LOCAL_GLSL = /* glsl */`
     vec3 p = world * ${DENSITY}. + start * view;
     vec3 span = (end - start) * view;
     float blocked = traceLocal(p, span);
-    if (aperture > 0.) {
+    if (uLocalSoft && aperture > 0.) {
       // Project a symmetric set of taps onto the apparent light disk.
       // The tetrahedron stays fixed in the world as the camera turns.
       vec3 axis = (ray / distanceToLight) * view;
