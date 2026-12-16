@@ -4,6 +4,7 @@ import { TEXEL_DENSITY } from '../../shared/materials';
 import { lum } from './art';
 import { bake, freeBaked, memo } from './builder';
 import { excludeFromMirror } from './gbuffer';
+import { registerTileSurface } from './tile-batches';
 import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
 
 const ALPHABET = '/models/labels/alphabet.glb';
@@ -95,10 +96,12 @@ export function hydrateLabels(plots: LabelPlot[]) {
     if (!asset) return;
     freeBaked(plate);
     plate.clear().add(instantiateGlb(asset));
+    plate.traverse(registerTileSurface);
     freeBaked(letters);
     letters.clear();
     if (asset.fx.ink && alphabet) {
       letters.position.copy(plate.position).add(asset.fx.ink);
+      letters.updateMatrix();
       letters.add(word(CODE[t.id]).clone());
     }
     updateLabel(plot, t);

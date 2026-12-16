@@ -7,7 +7,7 @@ import { LIGHT_SPACE_GLSL } from './night-lights';
 import { SURFACE_UNIFORMS } from './toon';
 
 export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>, texel: THREE.Vector2) {
-  const maxReach = 2.8, stride = 12, night = { value: 0 };
+  const minReach = 0.07, maxReach = 2.8, stride = 12, night = { value: 0 };
   const quad = new THREE.PlaneGeometry(2, 2), geometry = new THREE.InstancedBufferGeometry();
   geometry.index = quad.index;
   geometry.setAttribute('position', quad.attributes.position);
@@ -36,7 +36,7 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       void main() {
         float fade = mix(power.w, 1., uNight);
         float reach = min(${maxReach}, source.w * sqrt(fade));
-        if (reach < 0.07) {
+        if (reach < ${minReach}) {
           gl_Position = vec4(2., 2., 0., 1.);
           return;
         }
@@ -81,6 +81,9 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
         // The disk's projected solid angle stays finite even on the sill.
         float form = exitCos * cosine / (0.055 + disk.w + 3.141593 * d2);
         float falloff = 1. - smoothstep(0.12, 1., r2);
+        // Visibility can only reduce this patch's contribution.
+        float maxIrradiance = max(flux.r, max(flux.g, flux.b)) * (form * falloff);
+        if (maxIrradiance < 0.001) discard;
         maskOut = vec4(0.);
         // An emitting surface is already integrated over many patches.
         // Trace its samples independently, then filter on the receiver.
@@ -94,17 +97,26 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
   const pos = new THREE.Vector3(), n = new THREE.Vector3(), color = new THREE.Color();
   // A camera move changes only the projection. Share the integrated surface
   // across clones and repack a mesh only when its pose or tint changes.
+  let frame = 0;
   const placed = new WeakMap<THREE.Mesh, {
     patches: Patch[]; transform: THREE.Matrix4; tint: THREE.Color; floor: number; data: Float32Array;
+    packedFrame: number; offset: number; reach?: Uint32Array;
   }>();
-  function place(node: THREE.Mesh, patches: Patch[], tint: THREE.Color, floor: number) {
+  function place(node: THREE.Mesh, patches: Patch[], tint: THREE.Color, floor: number, volume: LocalVolume) {
     let block = placed.get(node);
+    const precomputeReach = volume.warming && !block;
     if (!block || block.patches !== patches) {
-      block = { patches, transform: new THREE.Matrix4(), tint: new THREE.Color(), floor: -1, data: new Float32Array(patches.length * stride) };
+      block = {
+        patches, transform: new THREE.Matrix4(), tint: new THREE.Color(), floor: -1,
+        data: new Float32Array(patches.length * stride), packedFrame: -1, offset: -1,
+      };
       placed.set(node, block);
     } else if (block.transform.equals(node.matrixWorld) && block.tint.equals(tint) && block.floor === floor) {
-      return block.data;
+      if (volume.enabled) block.reach ??= volume.emitterReach(block.data, stride, minReach, maxReach);
+      return block;
     }
+    block.offset = -1;
+    block.reach = undefined;
     block.transform.copy(node.matrixWorld);
     block.tint.copy(tint);
     block.floor = floor;
@@ -127,7 +139,9 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       data[i + 3] = 7.6 * Math.sqrt(Math.max(data[i + 8], data[i + 9], data[i + 10]));
       i += stride;
     }
-    return data;
+    // Keep the first reach calculation off the cold rasterizer's frame.
+    if (precomputeReach) block.reach = volume.emitterReach(data, stride, minReach, maxReach);
+    return block;
   }
   function outside(center: THREE.Vector3, radius: number) {
     center.project(camera).multiplyScalar(0.5).addScalar(0.5);
@@ -145,12 +159,14 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
     sphere.copy(shape.boundingSphere).applyMatrix4(node.matrixWorld);
     if (outside(sphere.center, sphere.radius + maxReach)) return;
     color.copy(m.emissive).multiplyScalar(m.uniforms.uEmissiveIntensity.value * (m.transparent ? m.opacity : 1));
-    const data = place(node, patches, color, m.uniforms.uEmitFloor.value);
-    for (let i = 0; i < data.length; i += stride) {
+    const block = place(node, patches, color, m.uniforms.uEmitFloor.value, volume);
+    const { data } = block;
+    if (block.reach) volume.includeReach(block.reach);
+    else if (volume.enabled) for (let i = 0; i < data.length; i += stride) {
       const r = Math.min(maxReach, data[i + 3]);
-      if (r >= 0.07) volume.include(data[i], data[i + 1], data[i + 2], r);
+      if (r >= minReach) volume.include(data[i], data[i + 1], data[i + 2], r);
     }
-    if (!night.value) return;
+    if (!night.value && !volume.prepareLights) return;
     const offset = geometry.instanceCount * stride;
     if (offset + data.length > instances.array.length) {
       geometry.dispose();
@@ -158,7 +174,16 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       larger.array.set(instances.array);
       instances = larger;
     }
-    instances.array.set(data, offset);
+    // Keep the original accumulation order. After even one culled frame another
+    // mesh may have occupied this range, even if the offset now matches again.
+    if (block.packedFrame !== frame - 1 || block.offset !== offset) {
+      instances.array.set(data, offset);
+      instances.addUpdateRange(offset, data.length);
+      block.offset = offset;
+    }
+    // Prewarming fills the CPU buffer without uploading it. Even unchanged
+    // patches must be sent on the first lit frame.
+    block.packedFrame = night.value ? frame : -1;
     geometry.instanceCount += patches.length;
   }
   return {
@@ -168,13 +193,15 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
       renderer.compile(mesh, camera);
     },
     begin(enabled: boolean) {
+      frame++;
+      instances.clearUpdateRanges();
       geometry.instanceCount = 0;
       night.value = enabled ? THREE.MathUtils.smoothstep(SURFACE_UNIFORMS.uLamp.value, 0.12, 1) : 0;
     },
     render(renderer: THREE.WebGLRenderer) {
+      if (!night.value) geometry.instanceCount = 0;
       if (!geometry.instanceCount) return;
-      instances.addUpdateRange(0, geometry.instanceCount * instances.stride);
-      instances.needsUpdate = true;
+      if (instances.updateRanges.length) instances.needsUpdate = true;
       renderer.render(mesh, camera);
     },
     dispose() {

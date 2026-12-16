@@ -5,7 +5,7 @@ import { playTileHover, playTileSelect } from './audio';
 import { addToken, clearTokens, initActors, placeAt, setActive, tokens, updateActors } from './render/actors';
 import { createBoard } from './render/board';
 import { POS } from './render/layout';
-import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
+import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, profiler, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
 import { strike } from './render/strike';
 import { FLOAT, initWorld, updateWorld } from './render/world';
 import { DEMO_LOTS, DEMO_TOKEN_TILES } from './seed';
@@ -134,10 +134,12 @@ export function initStage() {
     controls.addEventListener('start', unfollow);
     let last = 0, t = 0;
     const advance = (dt: number) => { t += dt; loop.time = t; board.update(t, dt); updateTweens(dt); updateWorld(t, dt); updateActors(t, dt); };
-    const draw = (camDt = 0) => {
+    const draw = (camDt = 0, now?: number, advanceMs = 0) => {
+      const tCam = profiler ? performance.now() : 0;
       if (cam.follow >= 0 && tokens[cam.follow]) { const p = tokens[cam.follow].g.position; focus(p.x, p.z); }
       updateCamera(camDt);
       board.prepareDraw();
+      if (profiler && now !== undefined) profiler.recordOuterFrame(now, advanceMs, performance.now() - tCam);
       render();
     };
     loop.draw = () => draw(0);
@@ -148,9 +150,12 @@ export function initStage() {
     renderer.setAnimationLoop((now) => {
       const raw = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
+      const tAdv = profiler ? performance.now() : 0;
+      profiler?.prepareOuterFrame();
       hoverStep();
       advance(loop.paused ? 0 : raw * loop.scale);
-      draw(raw);
+      const advanceMs = profiler ? performance.now() - tAdv : 0;
+      draw(raw, now, advanceMs);
     });
     undo.push(() => renderer.setAnimationLoop(null));
     return dispose;

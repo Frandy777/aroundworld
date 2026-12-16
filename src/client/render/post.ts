@@ -4,6 +4,7 @@ import { BLOOM_GLSL, createBloom } from './bloom';
 import { FULLSCREEN_VERTEX, SURFACE_GLSL, type GBuffer } from './gbuffer';
 import type { Lighting } from './lighting';
 import type { NightLights } from './night-lights';
+import type { Profiler } from './profiler';
 
 export const POST_VIEWS = { glow: 1, halo: 2, bloom: 3, hot: 4 } as const;
 export type Post = ReturnType<typeof createPost>;
@@ -11,6 +12,7 @@ export type Post = ReturnType<typeof createPost>;
 export function createPost(
   g: GBuffer, lights: NightLights, lit: Lighting,
   camera: THREE.OrthographicCamera, unit: THREE.IUniform<number>, depthLim: THREE.IUniform<number>,
+  profiler: Profiler | null = null,
 ) {
   const quad = new THREE.PlaneGeometry(2, 2);
   const bloom = createBloom(g, lights, lit, camera, quad, unit);
@@ -33,9 +35,12 @@ export function createPost(
       #endif
       out vec4 result;
       const vec3 CREASE_BIAS = normalize(vec3(-0.37, 0.91, 0.18));
-      vec3 inkNormal(int key, vec4 geometry) {
+      vec3 inkNormal(int key, ivec2 at) {
         // Letter strokes should not create creases against the horizontal plate underneath.
-        return (key & ROLE_MASK) == LETTER ? viewMatrix[1].xyz : surfaceNormal(key, geometry);
+        // Water shares that normal. Sky has no surface to compare.
+        int role = key & ROLE_MASK;
+        if (key == 0 || role == LETTER || role == OCEAN) return viewMatrix[1].xyz;
+        return octDecode(texelFetch(uGeometry, at, 0).xy);
       }
       vec3 softTone(vec3 x) {
         float m = peakOf(x);
@@ -50,10 +55,9 @@ export function createPost(
         vec3 base = lit.rgb;
         float night = smoothstep(0.12, 1., uLamp);
         float z0 = texelFetch(uDepth, pixel, 0).x * span;
-        vec4 geometry = texelFetch(uGeometry, pixel, 0);
         int key = surfaceKey(texelFetch(uSurface, pixel, 0));
         bool has0 = key != 0;
-        vec3 n0 = inkNormal(key, geometry);
+        vec3 n0 = inkNormal(key, pixel);
 
         float bestJump = depthLim;
         ivec2 nearest = pixel;
@@ -66,7 +70,7 @@ export function createPost(
           float zi = texelFetch(uDepth, u, 0).x * span;
           int neighbor = surfaceKey(texelFetch(uSurface, u, 0));
           bool hasI = neighbor != 0;
-          vec3 ni = inkNormal(neighbor, texelFetch(uGeometry, u, 0));
+          vec3 ni = inkNormal(neighbor, u);
           float dz = zi - z0;
 
           float slope0 = has0 ? (dot(n0.xy, o) / max(n0.z, 0.22)) * unit : 0.0;
@@ -119,7 +123,7 @@ export function createPost(
           }
         }
 
-        vec3 core = stripCore(pixel, lit.a) * night;
+        vec3 core = stripCore(pixel) * (1. - lit.a) * night;
         shaded += core;
         // Use the visible emitter, before scattering, to lift only the hottest centres towards white.
         vec3 emitter = texelFetch(uOptical, pixel, 0).rgb + core;
@@ -152,9 +156,11 @@ export function createPost(
     bloom,
     render(renderer: THREE.WebGLRenderer, preview = 0) {
       view.value = preview;
-      bloom.render(renderer);
+      if (profiler) profiler.gpuPass('bloom', renderer, () => bloom.render(renderer));
+      else bloom.render(renderer);
       renderer.setRenderTarget(null);
-      renderer.render(post, camera);
+      if (profiler) profiler.gpuPass('post', renderer, () => renderer.render(post, camera));
+      else renderer.render(post, camera);
     },
     resize: bloom.resize,
     dispose() {

@@ -8,7 +8,7 @@ import { quickGame } from '../controller';
 import { catalog, tileName, useLocale } from '../i18n';
 import { devUrl, send } from '../net';
 import { POS } from '../render/layout';
-import { camera, controls, fitZoom, jumpTo, lod, resetView, viewAngles } from '../render/scene';
+import { camera, controls, fitZoom, jumpTo, lod, preview as renderPreview, profiler, resetView, viewAngles } from '../render/scene';
 import { clock, wallHour } from '../render/sky';
 import { FOCUS_VIEW, loop, playStrike } from '../stage';
 import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
@@ -167,7 +167,161 @@ function Cards({ show }: { show: boolean }) {
   );
 }
 
-const TABS = ['scene', 'game', 'cards'] as const;
+function Perf({ show, active, tile, bump }: { show: boolean; active: boolean; tile: number; bump: () => void }) {
+  const [frozen, setFrozen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const frozenSnap = useRef<ReturnType<NonNullable<typeof profiler>['snapshot']> | null>(null);
+  const prof = profiler, rp = renderPreview;
+
+  useEffect(() => {
+    if (!prof) return;
+    if (active && !frozen) {
+      prof.start();
+      return () => prof.stop();
+    }
+    prof.stop();
+  }, [active, frozen, prof]);
+
+  if (!show) return null;
+  if (!prof || !rp) {
+    return <div className="bd"><div className="note">Profiler is available in DEV builds only.</div></div>;
+  }
+
+  const snap = frozen && frozenSnap.current ? frozenSnap.current : prof.snapshot();
+  if (!frozen) frozenSnap.current = snap;
+  const sum = snap.recentSummary;
+  const latest = snap.latest;
+  const info = prof.info();
+  const series = snap.series;
+
+  const frameMs = sum?.frameIntervalMs.p50 ?? latest?.frameIntervalMs ?? 0;
+  const fps = frameMs > 0 ? Math.round(1000 / frameMs) : 0;
+  const cpuMs = sum?.cpuSubmitMs.p50 ?? latest?.cpuSubmitMs ?? 0;
+  const gpuMs = sum?.gpuTotalMs?.p50 ?? latest?.gpuTotalMs ?? null;
+  const calls = latest?.drawCalls ?? Math.round(sum?.drawCalls.mean ?? 0);
+  const grp = sum?.drawCalls.groups;
+  const uploadKb = ((latest?.bufferUploadBytes ?? 0) + (latest?.textureUploadBytes ?? 0)) / 1024;
+  const vramMb = info.renderTargetMemory.totalBytes / (1024 * 1024);
+
+  const maxChartMs = Math.max(20, ...series.map((s) => Math.max(s.frameMs, s.cpuMs)));
+  const toPoints = (pick: (s: (typeof series)[number]) => number) => {
+    if (series.length < 2) return '';
+    const step = 300 / (series.length - 1);
+    return series.map((s, i) => `${(i * step).toFixed(1)},${(50 - Math.min(1, pick(s) / maxChartMs) * 46).toFixed(1)}`).join(' ');
+  };
+  const budgetY = (50 - Math.min(1, 16.67 / maxChartMs) * 46).toFixed(1);
+
+  const topCpu = sum
+    ? Object.entries(sum.cpuStagesMs)
+      .filter(([, v]) => v.mean >= 0.05)
+      .sort((a, b) => b[1].mean - a[1].mean)
+      .slice(0, 4)
+    : [];
+
+  const toggles: [label: string, on: boolean, toggle: () => void][] = [
+    ['Mirror', rp.reflection.enabled, () => { rp.reflection.enabled = !rp.reflection.enabled; }],
+    ['AO', rp.occlusion.enabled, () => { rp.occlusion.enabled = !rp.occlusion.enabled; }],
+    ['Indirect', rp.occlusion.indirect.enabled, () => { rp.occlusion.indirect.enabled = !rp.occlusion.indirect.enabled; }],
+    ['LocalVol', rp.volume.enabled, () => { rp.volume.enabled = !rp.volume.enabled; }],
+    ['Bloom', rp.bloom.enabled, () => { rp.bloom.enabled = !rp.bloom.enabled; }],
+    ['ShdCache', !(rp.shadows.debug?.reference ?? false), () => {
+      if (rp.shadows.debug) {
+        rp.shadows.debug.reference = !rp.shadows.debug.reference;
+        rp.shadows.invalidate();
+      }
+    }],
+  ];
+
+  const exportConfig = () => {
+    const { elev, az } = viewAngles(), t = controls.target;
+    const hour = clock.stop ?? mod24(wallHour() + clock.shift);
+    const payload = {
+      tile: TILES[tile]?.id ?? tile,
+      hour: +hour.toFixed(2),
+      camera: { x: +t.x.toFixed(2), y: +t.y.toFixed(2), z: +t.z.toFixed(2), zoom: +camera.zoom.toFixed(3), elev: +elev.toFixed(1), az: +az.toFixed(1) },
+      paused: loop.paused,
+      toggles: {
+        reflection: rp.reflection.enabled,
+        occlusion: rp.occlusion.enabled,
+        indirect: rp.occlusion.indirect.enabled,
+        localOcclusion: rp.volume.enabled,
+        bloom: rp.bloom.enabled,
+        shadowCache: !(rp.shadows.debug?.reference ?? false),
+      },
+      metrics: sum ? {
+        frameP50: sum.frameIntervalMs.p50,
+        frameP95: sum.frameIntervalMs.p95,
+        frameP99: sum.frameIntervalMs.p99,
+        cpuSubmitP50: sum.cpuSubmitMs.p50,
+        gpuP50: sum.gpuTotalMs?.p50 ?? null,
+        drawCalls: Math.round(sum.drawCalls.mean),
+        triangles: sum.triangles.mean,
+        emitters: Math.round(sum.emittersCount.mean),
+        vramMiB: +vramMb.toFixed(1),
+      } : null,
+    };
+    void navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="bd">
+      <div className="pl-row fill">
+        <button className={`btn sm ${frozen ? 'on' : ''}`} onClick={() => setFrozen(!frozen)}>{frozen ? 'RESUME' : 'FREEZE'}</button>
+        <button className="btn sm" onClick={() => { prof.reset(); frozenSnap.current = null; bump(); }}>RESET</button>
+        <button className={`btn sm ${copied ? 'on' : ''}`} onClick={exportConfig}>{copied ? 'COPIED' : 'EXPORT'}</button>
+      </div>
+
+      <svg className="perf-chart" viewBox="0 0 300 54" preserveAspectRatio="none" aria-label="Frame time history">
+        <line x1="0" y1={budgetY} x2="300" y2={budgetY} stroke="#5a6988" strokeWidth="1" strokeDasharray="3 3" />
+        {series.length > 1 && <polyline fill="none" stroke="#4da3ff" strokeWidth="1.5" points={toPoints((s) => s.frameMs)} />}
+        {series.length > 1 && <polyline fill="none" stroke="#f0a020" strokeWidth="1.2" points={toPoints((s) => s.cpuMs)} />}
+        <text x="4" y="11" fill="#9fb0d0" fontSize="9" fontFamily="monospace">{`max ${maxChartMs.toFixed(0)}ms  16.7ms---`}</text>
+      </svg>
+
+      <div className="perf-grid">
+        <div className="perf-row"><span>Frame</span><span><b>{frameMs.toFixed(1)} ms</b><em>{fps} FPS</em></span></div>
+        <div className="perf-row"><span>CPU submit</span><b>{cpuMs.toFixed(1)} ms</b></div>
+        <div className="perf-row"><span>GPU</span><b>{gpuMs === null ? 'n/a' : `${gpuMs.toFixed(1)} ms`}</b></div>
+        <div className="perf-row"><span>Frame P95 / P99</span><b>{sum ? `${sum.frameIntervalMs.p95.toFixed(1)} / ${sum.frameIntervalMs.p99.toFixed(1)} ms` : '-'}</b></div>
+        <div className="perf-sep" />
+        <div className="perf-row"><span>Draw calls</span><span><b>{calls}</b><em>{`${((latest?.triangles ?? sum?.triangles.mean ?? 0) / 1000).toFixed(1)}k tri`}</em></span></div>
+        {grp && (
+          <>
+            <div className="perf-row sub"><span>Main</span><b>{Math.round(grp.main)}</b></div>
+            <div className="perf-row sub"><span>Mirror</span><b>{Math.round(grp.mirror)}</b></div>
+            <div className="perf-row sub"><span>Forward</span><b>{Math.round(grp.forward)}</b></div>
+            <div className="perf-row sub"><span>Shadows / Other</span><b>{`${Math.round(grp.shadows)} / ${Math.round(grp.post + grp.other)}`}</b></div>
+          </>
+        )}
+        <div className="perf-sep" />
+        <div className="perf-row"><span>Emitters / Lights</span><b>{`${latest?.emittersCount ?? 0} / ${latest?.lightsCount ?? 0}`}</b></div>
+        <div className="perf-row"><span>Volume pages</span><b>{latest?.volume ? `${latest.volume.occupied} / ${latest.volume.capacity}` : '-'}</b></div>
+        <div className="perf-row"><span>Shadow dirty px</span><b>{latest?.shadows ? latest.shadows.pixels.toLocaleString() : '-'}</b></div>
+        <div className="perf-row"><span>Upload / RT VRAM</span><b>{`${uploadKb.toFixed(0)} KB/f · ${vramMb.toFixed(0)} MiB`}</b></div>
+        {topCpu.length > 0 && (
+          <>
+            <div className="perf-sep" />
+            {topCpu.map(([stage, stat]) => (
+              <div className="perf-row sub" key={stage}><span>{`cpu.${stage}`}</span><b>{`${stat.mean.toFixed(2)} ms`}</b></div>
+            ))}
+          </>
+        )}
+      </div>
+
+      <Field label="Passes">
+        <div className="perf-toggles">
+          {toggles.map(([label, on, fn]) => (
+            <button key={label} className={`btn sm ${on ? 'on' : ''}`} onClick={() => { fn(); loop.draw(); bump(); }}>{label}</button>
+          ))}
+        </div>
+      </Field>
+    </div>
+  );
+}
+
+const TABS = ['scene', 'game', 'cards', 'perf'] as const;
 
 export function Debug() {
   const { ui: copy } = useLocale();
@@ -221,6 +375,7 @@ export function Debug() {
         <Scene {...pane('scene')} view={view} bump={bump} />
         <Game {...pane('game')} />
         <Cards show={tab === 'cards'} />
+        <Perf show={tab === 'perf'} active={open && tab === 'perf'} tile={tile} bump={bump} />
       </div>
     </aside>
   );

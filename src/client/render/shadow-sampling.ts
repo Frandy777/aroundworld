@@ -32,11 +32,16 @@ export const SHADOW_GLSL = /* glsl */`
   float shadowCoverage(highp sampler2D depths, vec2 uv, float depth) {
     ivec2 size = textureSize(depths, 0);
     vec3 p = vec3(uv * vec2(size) - 0.5, depth);
-    // Predict the receiver plane's depth at each texel centre to avoid striping on walls.
-    vec3 dx = dFdx(p), dy = dFdy(p);
-    float det = dx.x * dy.y - dx.y * dy.x;
-    vec2 grad = abs(det) > 1e-5 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det : vec2(0.);
-    grad = clamp(grad, -uShadowGradientLimit, uShadowGradientLimit);
+    #ifdef WORLD_SEA
+      // The ocean is horizontal and both light projections take depth from world Y.
+      vec2 grad = vec2(0.);
+    #else
+      // Predict the receiver plane's depth at each texel centre to avoid striping on walls.
+      vec3 dx = dFdx(p), dy = dFdy(p);
+      float det = dx.x * dy.y - dx.y * dy.x;
+      vec2 grad = abs(det) > 1e-5 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det : vec2(0.);
+      grad = clamp(grad, -uShadowGradientLimit, uShadowGradientLimit);
+    #endif
     // Only wrap the physical fetches on the power-of-two map. Taking derivatives
     // after wrapping would tilt the receiver plane at the scrolling window seam.
     ivec2 cell = ivec2(floor(p.xy)), mask = size - 1;
@@ -55,6 +60,7 @@ export const SHADOW_GLSL = /* glsl */`
     if (!receiveShadow) return 1.;
     float depth = vStartShadow.z - ${0.012 / (SHADOW_TOP - SHADOW_BOTTOM)};
     float a = shadowCoverage(uShadowStart, vStartShadow.xy, depth);
+    if (uShadowWeight <= 0.) return a;
     float b = shadowCoverage(uShadowEnd, vEndShadow, depth);
     return mix(a, b, uShadowWeight);
   }

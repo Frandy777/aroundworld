@@ -11,7 +11,7 @@ import { LOT, PAD, POS } from './render/layout';
 import { SURFACE_UNIFORMS as U } from './render/toon';
 import { modelsReady } from './render/models';
 import type { BufferView } from './render/preview';
-import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, renderer, scene, viewAngles } from './render/scene';
+import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, profiler, renderer, scene, viewAngles } from './render/scene';
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
@@ -250,15 +250,82 @@ export function initDev() {
     quickGame: (n) => (live ? quickGame(n) : Promise.reject(stale)),
     ui: () => (live ? ui() : null),
   };
+  const bootStartMs = performance.now();
+  let modelsReadyMs = 0, readyMs = 0;
   const ready = (async () => {
     await modelsReady();
+    modelsReadyMs = +(performance.now() - bootStartMs).toFixed(2);
     if (startBots !== null) await driver.quickGame(startBots);
     if (scenarioName && !booted) console.log(`scenario ${scenarioName}:`, await runScenario(scenarioName, driver));
     if (urlView) await setView(urlView);
     else { loop.draw(); await nextFrame(); }
+    readyMs = +(performance.now() - bootStartMs).toFixed(2);
   })().catch((e) => {
     if (live) throw e; // superseded by a hot update: die quietly — the new page owns the room now
   });
+
+  type RenderToggles = {
+    tileBatches?: boolean;
+    reflection?: boolean;
+    occlusion?: boolean;
+    indirect?: boolean;
+    indirectSource?: 'all' | 'surfaces' | 'environment' | 'emitters';
+    localOcclusion?: boolean;
+    bloom?: boolean;
+    shadowCache?: boolean;
+  };
+  const getToggles = () => (preview ? {
+    tileBatches: preview.tileBatches.enabled,
+    reflection: preview.reflection.enabled,
+    occlusion: preview.occlusion.enabled,
+    indirect: preview.occlusion.indirect.enabled,
+    indirectSource: preview.occlusion.indirect.source,
+    localOcclusion: preview.volume.enabled,
+    bloom: preview.bloom.enabled,
+    shadowCache: !(preview.shadows.debug?.reference ?? false),
+  } : null);
+  const setToggles = (opts: RenderToggles) => {
+    if (!preview) return null;
+    if (opts.tileBatches !== undefined) preview.tileBatches.enabled = opts.tileBatches;
+    if (opts.reflection !== undefined) preview.reflection.enabled = opts.reflection;
+    if (opts.occlusion !== undefined) preview.occlusion.enabled = opts.occlusion;
+    if (opts.indirect !== undefined) preview.occlusion.indirect.enabled = opts.indirect;
+    if (opts.indirectSource !== undefined) preview.occlusion.indirect.source = opts.indirectSource;
+    if (opts.localOcclusion !== undefined) preview.volume.enabled = opts.localOcclusion;
+    if (opts.bloom !== undefined) preview.bloom.enabled = opts.bloom;
+    if (opts.shadowCache !== undefined && preview.shadows.debug) {
+      const reference = !opts.shadowCache;
+      if (preview.shadows.debug.reference !== reference) {
+        preview.shadows.debug.reference = reference;
+        preview.shadows.invalidate();
+      }
+    }
+    return getToggles();
+  };
+
+  const perfApi = (() => {
+    const p = profiler;
+    if (!p) return null;
+    return {
+      info: () => p.info(),
+      boot: () => ({
+        navigationToReadyMs: +performance.now().toFixed(2),
+        devBootToModelsReadyMs: modelsReadyMs,
+        devBootToReadyMs: readyMs,
+        initCompile: p.initCompile,
+      }),
+      snapshot: () => p.snapshot(),
+      start: () => p.start(),
+      stop: () => p.stop(),
+      reset: () => p.reset(),
+      sample: (opts?: { frames?: number; warmup?: number; gpuMode?: 'frame' | 'passes' | 'off'; onFrame?: (frameIndex: number) => void }) => p.sample(opts),
+      // Scripted actions run inside the next animation tick. The public dev
+      // helpers also draw immediately, which would submit that pose twice.
+      setLot, selectTile,
+      getToggles,
+      setToggles,
+    };
+  })();
 
   const api = {
     ready,
@@ -301,11 +368,12 @@ export function initDev() {
     scenario: (name: string) => runScenario(name, driver), // a fresh dev room played to a named resting state, then paused: `scenarios` says what each rests on
     scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([k, s]) => [k, s.hint])),
     snapDataUrl: () => (loop.draw(), renderer.domElement.toDataURL('image/png')),
+    perf: perfApi,
     audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
     refs: {
       G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
       targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion, volume: preview?.volume,
-      reflection: preview?.reflection, bloom: preview?.bloom,
+      reflection: preview?.reflection, bloom: preview?.bloom, profiler,
     },
   };
   (window as unknown as { __aw?: typeof api }).__aw = api;

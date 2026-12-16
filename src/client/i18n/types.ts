@@ -98,7 +98,7 @@ interface UiMessages extends Record<UiLabel, string> {
   debugLods: readonly [string, string, string];
   debugCasino: Record<CasinoVariant, string>;
   stepDuration(seconds: number): string;
-  debugTabs: Record<'scene' | 'game' | 'cards', string>;
+  debugTabs: Record<'scene' | 'game' | 'cards' | 'perf', string>;
   debugStatus: Record<'none' | 'plain' | 'wait' | 'go', readonly [string, string]>;
 }
 

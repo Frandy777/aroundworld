@@ -6,9 +6,10 @@ import { ACTOR_GLBS, hydrateActors } from '../actors';
 import { SCENERY_GLBS, hydrateScenery } from '../scenery';
 import { GLOBE_GLB, hydrateWorld } from '../world';
 import { LABEL_GLBS } from '../labels';
-import { CITY_GLBS } from './city';
+import { CITY_GLBS, SIGN_GLB } from './city';
 import { MISSILE_GLB } from './missile';
 import { TERRAIN_GLBS } from './terrain';
+import { prepareTileModels } from './tile-model';
 
 export { building, flag, sign } from './city';
 export { buildLotPad, buildTerrain, terrainKeyOf, updateLotPadState, updateTerrainState, type TerrainKey } from './terrain';
@@ -33,6 +34,12 @@ export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()).t
   hydrateWorld();
 }));
 export const modelsReady = () => preloadModels();
+
+export function preparePlots() {
+  // The sign's shared material precedes the per-lot tints in Three's opaque
+  // sort. Its foot and the deck can quantize to the same depth.
+  prepareTileModels([SIGN_GLB, ...TERRAIN_GLBS, ...CITY_GLBS]);
+}
 
 export const buildProps = (g: Group, t: Tile) => {
   const def = defOf(t);

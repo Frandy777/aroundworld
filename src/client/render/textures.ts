@@ -10,6 +10,34 @@ export function isSharedTexture(tex: THREE.Texture): boolean {
   return !!tex.userData.shared;
 }
 
+// Each view retains its own previous projection. Only the active prefix is
+// sampled, but leave the tail intact for comparisons if the view grows again.
+export function updateRgbaRows(texture: THREE.DataTexture, source: Float32Array | Uint16Array, end: number) {
+  const data = texture.image.data!;
+  let start = 0;
+  while (start < end && data[start] === source[start]) start++;
+  if (start === end) return;
+  while (end > start + 1 && data[end - 1] === source[end - 1]) end--;
+  data.set(source.subarray(start, end), start);
+  // Glass can be absent for several frames. Preserve pending changes until
+  // Three actually binds the texture and clears its upload ranges.
+  const pending = texture.updateRanges;
+  if (pending.length) {
+    const last = pending[pending.length - 1];
+    start = Math.min(start, pending[0].start);
+    end = Math.max(end, last.start + last.count);
+    texture.clearUpdateRanges();
+  }
+  // Three accepts component offsets but uploads one contiguous RGBA row per range.
+  const row = 4 * texture.image.width;
+  for (let offset = start & ~3; offset < end;) {
+    const length = Math.min(row - offset % row, end - offset);
+    texture.addUpdateRange(offset, length);
+    offset += length;
+  }
+  texture.needsUpdate = true;
+}
+
 export interface PixelTextureOptions {
   repeat?: number | [number, number];
   shared?: boolean;

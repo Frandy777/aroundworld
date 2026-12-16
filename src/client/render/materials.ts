@@ -12,6 +12,11 @@ export const SURFACE_VERTEX = /* glsl */`
   out vec2 vUv, vWorldXZ;
   out vec3 vNormal;
   out float vHeight;
+  #ifdef TILE_SURFACE
+    uniform highp sampler2D uTileData;
+    uniform int uTileStart;
+    flat out vec4 vTint;
+  #endif
   void main() {
     vUv = uv;
     vec3 transformedNormal = normalMatrix * normal;
@@ -19,10 +24,20 @@ export const SURFACE_VERTEX = /* glsl */`
       transformedNormal = -transformedNormal;
     #endif
     vNormal = normalize(transformedNormal);
-    vec4 worldPosition = modelMatrix * vec4(position, 1.);
+    #ifdef TILE_SURFACE
+      int i = gl_InstanceID + uTileStart;
+      ivec2 p = ivec2((i % TILES_PER_ROW) * 3, i / TILES_PER_ROW);
+      vec4 worldPosition = vec4(position + texelFetch(uTileData, p, 0).xyz, 1.);
+      mat4 mv = modelViewMatrix;
+      mv[3].xyz = texelFetch(uTileData, p + ivec2(1, 0), 0).xyz;
+      vTint = texelFetch(uTileData, p + ivec2(2, 0), 0);
+      vec4 mvPosition = mv * vec4(position, 1.);
+    #else
+      vec4 worldPosition = modelMatrix * vec4(position, 1.);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+    #endif
     vWorldXZ = worldPosition.xz;
     vHeight = worldPosition.y - (${SEA_Y});
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
     gl_Position = projectionMatrix * mvPosition;
     #ifdef WORLD_SEA
       // Match the old receiver just above the waterline.
@@ -53,8 +68,17 @@ const SURFACE_FRAGMENT = /* glsl */`
   uniform vec3 uColor, uEmissive;
   uniform float uOpacity, uAlphaTest, uEmissiveIntensity, uBacklit, uFlat, uEmitFloor, uSwitch;
   uniform int uKey;
+  #ifdef TILE_SURFACE
+    flat in vec4 vTint;
+  #endif
   void main() {
-    vec4 base = vec4(uColor, uOpacity);
+    #ifdef TILE_SURFACE
+      vec4 base = vec4(vTint.rgb, uOpacity);
+      float backlit = vTint.a;
+    #else
+      vec4 base = vec4(uColor, uOpacity);
+      float backlit = uBacklit;
+    #endif
     #ifdef USE_MAP
       base *= texture(uMap, (uMapMatrix * vec3(vUv, 1.)).xy);
     #endif
@@ -73,7 +97,7 @@ const SURFACE_FRAGMENT = /* glsl */`
       emission *= texture(uEmissiveMap, (uEmissiveMatrix * vec3(vUv, 1.)).xy).rgb;
     #endif
     emission *= mix(uEmitFloor, 1., night) * uSwitch;
-    float nightFactor = (uKey & FLAT) != 0 ? uFlat : (uMirror ? 0. : uBacklit);
+    float nightFactor = (uKey & FLAT) != 0 ? uFlat : (uMirror ? 0. : backlit);
     #ifdef FORWARD
       Surface surface = Surface(uKey, base.rgb, normal, 1., visibility, nightFactor);
       Toon material = materialOf(uKey);

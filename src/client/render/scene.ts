@@ -25,6 +25,9 @@ const kept = import.meta.hot?.data ?? {};
 export let renderer!: THREE.WebGLRenderer;
 
 export const scene = new THREE.Scene();
+// Re-composing the identity root forces a world-matrix update on every
+// descendant, including plots whose own local transforms are unchanged.
+scene.matrixAutoUpdate = false;
 
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
 export const ELEV = THREE.MathUtils.degToRad(52);
@@ -41,6 +44,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 const pipeline = createPipeline(camera, controls.target);
 export const preview = pipeline.preview;
+export const profiler = pipeline.profiler;
 
 const snapped = new THREE.Vector3();
 const shake = { mag: 0, dur: 0, left: 0, sx: 0, sy: 0, tick: 0 };

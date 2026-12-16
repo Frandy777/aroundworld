@@ -70,9 +70,12 @@ Output:   [--crop=WxH] [--dx=px] [--dy=px] [--scale=N] [--cols=N] [--raw[=dir]] 
 Tiles take an index, a name or a kind (--tile=rio|"Las Vegas"|bank, slug-matched); names resolve in --tile(s),
 --iso, --lots' first field and the --list shot's tile/iso/lots too.
 
-Shot object (--list): {name, tile, focus, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, scene, buffer,
+Shot object (--list): {name, tile, focus, tx, tz, x, z, lift, lot, lx, ly, lz, zoom, elev, az, hour, ui, time, iso, select, step, scene, buffer,
   setlot:{owner,level,mortgaged,sign}, lots:[[t,owner,level,mortgaged,sign]], strike:[from,to,sec], crop:[x,y,w,h]|{w,h,dx,dy}, scale}
   focus: defaults to true when tile is set (in-game FOCUS_VIEW: az=45, elev=20, zoom=2); set false or explicit zoom/elev/az to override
+  iso: true isolates the current tile, a tile name or index isolates that tile, null restores the board
+  select: true selects the current tile before posing the camera
+  step: advance the posed scene by this many seconds, replacing setlot's default 0.6s settle
   buffer: inspect a render attachment (see __aw.buffers), null returns to final colour
   scene: a named HUD scene (see __aw.scenarios) run before the shot's view is posed`);
   process.exit(0);
@@ -107,7 +110,9 @@ if (args.scene !== undefined) { // a named HUD scene (see scenarios.ts): its own
 }
 if (shotList) for (const s of shotList) { // names resolve up front, so a bad one fails before Chrome even opens
   if (s.tile !== undefined) s.tile = tileIx(s.tile, 'shot.tile');
-  if (s.iso !== undefined && s.iso !== true) s.iso = tileIx(s.iso, 'shot.iso');
+  if (s.iso != null && s.iso !== true) s.iso = tileIx(s.iso, 'shot.iso');
+  if (s.select && s.tile === undefined) die('shot.select requires a tile');
+  if (s.step !== undefined && (!Number.isFinite(s.step) || s.step < 0)) die('shot.step must be a nonnegative number of seconds');
   if (s.lots) s.lots = s.lots.map((l) => (Array.isArray(l) ? [tileIx(l[0], 'shot.lots'), ...l.slice(1)] : { ...l, t: tileIx(l.t, 'shot.lots') }));
 }
 
@@ -422,11 +427,16 @@ async function capture(base, dir, quiet = false) {
         const name = s.name ?? `shot${i}`;
         phase = `shot "${name}"`;
         if (s.scene) await evalJs(`window.__aw.scenario(${JSON.stringify(s.scene)})`); // a named scene: fresh dev room, driven to its resting state
-        if (s.iso) await evalJs(`window.__aw.isolate(${s.iso === true ? (s.tile ?? tiles[0] ?? 0) : s.iso})`);
+        if (s.iso !== undefined) await evalJs(`window.__aw.isolate(${s.iso === true ? (s.tile ?? tiles[0] ?? 0) : s.iso})`);
         await setLots(s.lots ?? []);
-        if (s.setlot !== undefined) await evalJs(`window.__aw.setLot(${s.tile ?? tiles[0] ?? 0}, ${JSON.stringify({ owner: s.setlot.owner ?? s.setlot.p, level: s.setlot.level ?? s.setlot.lv, mortgaged: s.setlot.mortgaged ?? s.setlot.m, sign: s.setlot.sign })}).then(() => window.__aw.step(0.6))`);
+        if (s.setlot !== undefined) {
+          const o = s.setlot;
+          await evalJs(`window.__aw.setLot(${s.tile ?? tiles[0] ?? 0}, ${JSON.stringify({ owner: o.owner ?? o.p, level: o.level ?? o.lv, mortgaged: o.mortgaged ?? o.m, sign: o.sign })})`);
+          if (s.step === undefined) await evalJs('window.__aw.step(0.6)');
+        }
         await evalJs(`(async () => { const a = window.__aw, s = ${JSON.stringify(s)};
           ${freeze ? `await ${HOLD};` : ''}
+          if (s.select) await a.setView({ tile: s.tile, select: true });
           const useFocus = s.focus ?? (s.tile !== undefined);
           const v = { hour: s.hour ?? 12, rotate: !!s.rotate, ui: s.ui ?? (${autostart} || !!s.scene), buffer: s.buffer };
           if (useFocus) v.focus = true;
@@ -447,6 +457,7 @@ async function capture(base, dir, quiet = false) {
           await a.setView(v);
           if (s.strike) await a.strike(...s.strike);
           if (s.time !== undefined) await a.scrub(s.time);
+          if (s.step !== undefined) await a.step(s.step);
         })()`);
         if (s.strike && !freeze) await evalJs('window.__aw.setLoop({ paused: false })');
         const c = await snap(name, path.join(outDir, `${name}.png`));

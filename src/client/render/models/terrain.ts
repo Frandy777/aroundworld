@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { PublicTileKind, Tile } from '../../../shared/data';
-import { applyGlbState, getGlb, instantiateGlb } from '../model-loader';
+import { applyGlbState } from '../model-loader';
+import { buildTileModel } from './tile-model';
 import type { SurfaceTintState } from '../tinting';
 
 const PUBLIC_TERRAIN: Record<PublicTileKind, string> = {
@@ -26,6 +27,7 @@ export const TERRAIN_GLBS = [
   SPECIAL_CITY_TERRAIN,
   INVESTMENT_TERRAIN,
   ...Object.values(PUBLIC_TERRAIN),
+  // Keep pad materials after the decks they meet at equal depth.
   LOT_PAD_GLB,
 ];
 
@@ -55,22 +57,16 @@ function terrainSurfaceState(t: Tile, state: TerrainVisualState): SurfaceTintSta
   };
 }
 
-export function buildTerrain(root: THREE.Group, t: Tile, state: TerrainVisualState = {}): boolean {
-  const asset = getGlb(terrainGlbOf(t));
-  if (!asset) return false;
-  root.add(instantiateGlb(asset, { state: terrainSurfaceState(t, state) }));
-  return true;
+export function buildTerrain(root: THREE.Group, t: Tile, state: TerrainVisualState = {}) {
+  buildTileModel(root, terrainGlbOf(t), terrainSurfaceState(t, state));
 }
 
 export function updateTerrainState(root: THREE.Group, t: Tile, state: TerrainVisualState) {
   applyGlbState(root, terrainSurfaceState(t, state));
 }
 
-export function buildLotPad(root: THREE.Group, ownerColor: number | null, mortgaged = false): boolean {
-  const asset = getGlb(LOT_PAD_GLB);
-  if (!asset) return false;
-  root.add(instantiateGlb(asset, { state: { ownerColor, mortgaged } }));
-  return true;
+export function buildLotPad(root: THREE.Group, ownerColor: number | null, mortgaged = false) {
+  buildTileModel(root, LOT_PAD_GLB, { ownerColor, mortgaged });
 }
 
 export function updateLotPadState(root: THREE.Group, ownerColor: number | null, mortgaged = false) {

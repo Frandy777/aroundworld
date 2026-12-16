@@ -7,6 +7,7 @@ import { reportMetric } from '../metrics';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
 import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
 import { setTileShore } from './shore';
+import { PlotGroup } from './plot-group';
 import { bake, freeBaked } from './builder';
 import {
   allGlbUrls,
@@ -20,6 +21,7 @@ import {
   modelKey,
   modelOwner,
   preloadModels,
+  preparePlots,
   setModelHandler,
   sign,
   updateLotPadState,
@@ -30,16 +32,17 @@ import { MISSILE_NAME } from './models/missile';
 
 export function createBoard() {
   const root = new THREE.Group();
+  root.matrixAutoUpdate = false;
   scene.add(root);
 
   const tiles = TILES.map((t) => {
-    const g = new THREE.Group();
+    const g = new PlotGroup();
     g.position.set(POS[t.i].x, 0, POS[t.i].z);
     POS[t.i].y = TOP;
 
     const terrain = new THREE.Group();
     terrain.position.y = TOP;
-    if (buildTerrain(terrain, t)) bake(terrain);
+    buildTerrain(terrain, t);
 
     const plate = new THREE.Group(), letters = new THREE.Group();
     plate.position.set(PLATE.x, TOP, PLATE.z);
@@ -47,7 +50,7 @@ export function createBoard() {
     const pad = t.type === 'public' ? null : new THREE.Group();
     if (pad) {
       pad.position.set(PAD.x, TOP, PAD.z);
-      if (buildLotPad(pad, null, false)) bake(pad);
+      buildLotPad(pad, null, false);
     }
 
     const props = new THREE.Group(), bld = new THREE.Group();
@@ -59,34 +62,43 @@ export function createBoard() {
 
     g.add(terrain, plate, letters, props, bld);
     if (pad) g.add(pad);
+    g.updateMatrix();
+    for (const child of g.children) {
+      child.updateMatrix();
+      child.matrixAutoUpdate = false;
+    }
     root.add(g);
-    if (pad) { sign(bld); bake(bld); }
+    if (pad) sign(bld);
+    g.refresh();
     return {
       g, terrain, plate, letters, props, rocket, pad, bld,
       level: null as number | null, ownerColor: null as number | null, mortgaged: false, pop: 1, redo: () => {},
     };
   });
-  const liveOf = (g: THREE.Group) => { const l: THREE.Object3D[] = []; g.traverse((c) => c.userData.tick && l.push(c)); return l; };
-  const live = tiles.map((o) => liveOf(o.g));
   type Plot = (typeof tiles)[number];
-  const squash = (o: Plot) => { const e = 1 + 2.70158 * (o.pop - 1) ** 3 + 1.70158 * (o.pop - 1) ** 2; o.bld.scale.set(1 + (1 - e) * 0.3, Math.max(e, 0.01), 1 + (1 - e) * 0.3); };
+  const squash = (o: Plot) => {
+    const e = 1 + 2.70158 * (o.pop - 1) ** 3 + 1.70158 * (o.pop - 1) ** 2;
+    o.bld.scale.set(1 + (1 - e) * 0.3, Math.max(e, 0.01), 1 + (1 - e) * 0.3);
+    o.bld.updateMatrix();
+  };
 
   let hov = -1, sel = -1;
   const syncTerrain = (i: number) => {
     const o = tiles[i];
+    o.g.dirty = true;
     updateTerrainState(o.terrain, TILES[i], { selected: sel === i, mortgaged: o.mortgaged });
   };
   const hydrateTerrain = (i: number) => {
     const o = tiles[i];
     freeBaked(o.terrain);
     o.terrain.clear();
-    if (buildTerrain(o.terrain, TILES[i], { selected: sel === i, mortgaged: o.mortgaged })) bake(o.terrain);
+    buildTerrain(o.terrain, TILES[i], { selected: sel === i, mortgaged: o.mortgaged });
     if (o.pad) {
       freeBaked(o.pad);
       o.pad.clear();
-      if (buildLotPad(o.pad, o.ownerColor, o.mortgaged)) bake(o.pad);
+      buildLotPad(o.pad, o.ownerColor, o.mortgaged);
     }
-    live[i] = liveOf(o.g);
+    o.g.refresh();
   };
 
   function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }, reload = false) {
@@ -113,11 +125,12 @@ export function createBoard() {
       if (opts?.sign !== false) sign(o.bld);
     } else if (t.type === 'special-city') {
       buildLevels(o.bld, t, st.level, o.mortgaged, o.ownerColor);
+      bake(o.bld);
     } else if (t.type === 'city') {
       if (st.level) building(o.bld, st.level, t.color, st.color, o.mortgaged);
       else flag(o.bld, st.color, o.mortgaged);
     }
-    bake(o.bld); live[i] = liveOf(o.g);
+    o.g.refresh();
   }
 
   const rebuild = (i: number) => {
@@ -129,22 +142,22 @@ export function createBoard() {
     const rocket = o.props.getObjectByName(MISSILE_NAME) as THREE.Group | undefined;
     if (rocket) bake(rocket);
     o.rocket = rocket;
-    live[i] = liveOf(o.g);
+    o.g.refresh();
     o.redo();
   };
   setModelHandler((keys) => {
-    const labelsChanged = keys.includes('__labels__');
-    if (labelsChanged) hydrateLabels(tiles);
-    const cityChanged = keys.includes('__city__');
-    const terrainChanged = keys.includes('__terrain__');
+    const plotsChanged = keys.includes('__labels__') || keys.includes('__terrain__') || keys.includes('__city__');
+    if (keys.includes('__labels__')) hydrateLabels(tiles);
+    if (plotsChanged) preparePlots();
     tiles.forEach((o, i) => {
-      if (terrainChanged) hydrateTerrain(i);
+      if (plotsChanged) hydrateTerrain(i);
       if (keys.includes(modelKey(TILES[i]) ?? '')) rebuild(i);
-      else if (cityChanged && TILES[i].type === 'city') o.redo();
+      else if (plotsChanged && (TILES[i].type === 'city' || (o.pad && o.level === null))) o.redo();
     });
   });
   void preloadModels().then(() => {
     hydrateLabels(tiles);
+    preparePlots();
     tiles.forEach((o, i) => {
       hydrateTerrain(i);
       if (defOf(TILES[i])?.glb) rebuild(i);
@@ -155,7 +168,10 @@ export function createBoard() {
 
   let bounds: THREE.LineSegments<THREE.EdgesGeometry, UnlitMaterial> | null = null;
   const isolate = (i: number | null) => {
-    tiles.forEach((o, k) => (o.g.visible = i === null || k === i));
+    tiles.forEach(({ g }, k) => {
+      if (bounds?.parent === g || k === i) g.dirty = true;
+      g.visible = i === null || k === i;
+    });
     if (i === null) {
       bounds?.removeFromParent();
       bounds?.geometry.dispose();
@@ -184,6 +200,7 @@ export function createBoard() {
       rocket.updateWorldMatrix(true, false);
       const point = rocket.getWorldPosition(new THREE.Vector3());
       rocket.visible = visible;
+      tiles[i].g.dirty = true;
       return point;
     },
     impact(i: number) {
@@ -193,7 +210,10 @@ export function createBoard() {
     prepareDraw() {
       const visible = pxUnit() <= LETTER_UNIT;
       tiles.forEach(({ g, terrain, letters }, i) => {
-        letters.visible = visible;
+        if (letters.visible !== visible) {
+          letters.visible = visible;
+          g.dirty = true;
+        }
         // The lift eases back asymptotically. Treat a gap smaller than one texel as contact.
         setTileShore(i, g.visible && terrain.visible && terrain.children.length > 0 && g.position.y < 1 / DENSITY);
       });
@@ -206,11 +226,16 @@ export function createBoard() {
       if (i >= 0) syncTerrain(i);
     },
     update(t: number, dt: number) {
-      live.forEach((l) => l.forEach((m) => m.userData.tick(t)));
       tiles.forEach((o, i) => {
-        const rise = (i === sel ? 0.6 : i === hov ? 0.3 : 0) - o.g.position.y, popping = o.pop < 1;
+        for (const clip of o.g.clips) clip.userData.tick(t);
+        const y = o.g.position.y, popping = o.pop < 1;
+        const rise = (i === sel ? 0.6 : i === hov ? 0.3 : 0) - y;
         o.g.position.y += rise * Math.min(1, dt * 14);
         POS[i].y = TOP + o.g.position.y;
+        // Once the deck is back at TOP even in double precision, a residual
+        // lift would keep every plot ever hovered on the moving path.
+        if (POS[i].y === TOP) o.g.position.y = 0;
+        o.g.matrixAutoUpdate = y !== o.g.position.y || popping;
         if (popping) { o.pop = Math.min(1, o.pop + dt / 0.45); squash(o); }
       });
       const px = (camera.top - camera.bottom) / (camera.zoom * artH() * Math.sin(controls.getPolarAngle()));

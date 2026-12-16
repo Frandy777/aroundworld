@@ -48,8 +48,10 @@ export type BufferView = keyof typeof channels | keyof typeof POST_VIEWS;
 export function createBufferPreview(
   g: GBuffer, lights: NightLights, lit: Lighting, shadows: ReturnType<typeof createShadows>,
   occlusion: Occlusion, volume: LocalVolume, reflection: Reflection, post: Post,
+  tileBatches: { enabled: boolean },
 ) {
   const query = new URLSearchParams(location.search);
+  tileBatches.enabled = query.get('tileBatches') !== '0';
   post.bloom.enabled = query.get('bloom') !== '0';
   reflection.enabled = query.get('reflection') !== '0';
   volume.enabled = query.get('localOcclusion') !== '0';
@@ -146,7 +148,7 @@ export function createBufferPreview(
   quad.frustumCulled = false;
   return {
     views,
-    shadows, occlusion, volume, reflection, bloom: post.bloom,
+    shadows, occlusion, volume, reflection, tileBatches, bloom: post.bloom,
     shadowSize: THREE.MathUtils.clamp(Number(query.get('shadowSize')) || 4096, 1024, 4096),
     halfFloat: query.get('mrt') === 'half',
     targets: { gBuffer: g.target, occlusion: occlusion.target, lights: lights.target, lighting: lit.target, reflection: reflection.target },
