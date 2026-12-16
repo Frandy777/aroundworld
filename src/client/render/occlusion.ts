@@ -16,21 +16,22 @@ const NEIGHBOURS = /* glsl */`
 const HORIZONS = /* glsl */`
   ${NEIGHBOURS}
   const float RADIUS = 14. / ${DENSITY}.;
+  // Beyond the end of smoothstep the sample cannot raise either horizon.
+  const float FALLOFF_END = 0.85;
+  const float MAX_D2 = FALLOFF_END * (RADIUS * RADIUS);
   const int STEPS[10] = int[10](1, 2, 4, 7, 11, 17, 26, 40, 61, 93);
   const ivec2 AXES[8] = ivec2[8](
     ivec2(1,0), ivec2(0,1), ivec2(1,1), ivec2(-1,1),
     ivec2(2,1), ivec2(-2,1), ivec2(1,2), ivec2(-1,2));
 
-  float sampleHorizon(ivec2 p, vec2 projected, float r, float tangent, float top, inout ivec2 hit) {
-    if (outside(p)) return top;
-    float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
+  float sampleHorizon(ivec2 p, float z, vec2 projected, float r, float tangent, float top, inout ivec2 hit) {
     float d2 = r * r + z * z;
     float rise = dot(projected, vec2(r, z));
-    if (d2 >= RADIUS * RADIUS || rise <= 0.001) return top;
+    if (d2 > MAX_D2 || rise <= 0.001) return top;
     float inv = inversesqrt(d2);
-    float weight = smoothstep(0.012, 0.11, rise * inv) * (1. - smoothstep(0.01, 0.85, d2 / (RADIUS * RADIUS)));
+    float weight = smoothstep(0.012, 0.11, rise * inv) * (1. - smoothstep(0.01, FALLOFF_END, d2 / (RADIUS * RADIUS)));
     float a = mix(tangent, z * inv, weight);
-    if (a <= top || !solid(p)) return top;
+    if (a <= top || outside(p) || !solid(p)) return top;
     hit = p;
     return a;
   }
@@ -54,10 +55,12 @@ const HORIZONS = /* glsl */`
     // Distances increase along both rays. The cutoff is uniform across the view.
     for (int i = 0; i < 10; i++) {
       float r = stride * float(STEPS[i]);
-      if (r >= RADIUS) break;
+      if (r * r > MAX_D2) break;
       ivec2 offset = STEPS[i] * axis;
-      top.x = sampleHorizon(pixel + offset, projected, r, tangent.y, top.x, front);
-      top.y = sampleHorizon(pixel - offset, opposite, r, -tangent.y, top.y, back);
+      ivec2 p = pixel + offset, q = pixel - offset;
+      float z0 = depthDelta(p), z1 = depthDelta(q);
+      top.x = sampleHorizon(p, z0, projected, r, tangent.y, top.x, front);
+      top.y = sampleHorizon(q, z1, opposite, r, -tangent.y, top.y, back);
     }
     float a = integrate(projected, tangent, top.x);
     float b = integrate(opposite, vec2(tangent.x, -tangent.y), top.y);
@@ -98,12 +101,10 @@ const HORIZONS = /* glsl */`
 const CONTACT = /* glsl */`
   const float REACH = 6. / ${DENSITY}.;
   const float CONTACT_STRENGTH = 0.82;
-  float blocker(ivec2 offset, vec3 n, float expected) {
+  float blocker(ivec2 offset, float z, vec3 n, float expected) {
     ivec2 p = pixel + offset;
-    if (outside(p)) return 0.;
-    float z = (depth - texelFetch(uDepth, p, 0).r) * uSpan;
     float gap = z - expected;
-    if (gap <= 0. || gap >= 0.28 || !solid(p)) return 0.;
+    if (gap <= 0. || gap >= 0.28 || outside(p) || !solid(p)) return 0.;
     // Reject the receiver's own plane, distant foreground and thickness
     // beyond the short segment. The shadow maps handle long projections.
     float rise = dot(n, vec3(vec2(offset) * uUnit, z));
@@ -129,8 +130,9 @@ const CONTACT = /* glsl */`
       int along = (horizontal ? light.x : light.y) > 0. ? stepPixels : -stepPixels;
       ivec2 offset = across * int(floor(at)) + across.yx * along;
       float f = fract(at);
-      float a = blocker(offset, normal, t * light.z);
-      float b = blocker(offset + across, normal, t * light.z);
+      float z0 = depthDelta(pixel + offset), z1 = depthDelta(pixel + offset + across);
+      float a = blocker(offset, z0, normal, t * light.z);
+      float b = blocker(offset + across, z1, normal, t * light.z);
       blocked = max(blocked, mix(a, b, f) * (1. - smoothstep(0.06, REACH, t)));
     }
     return blocked * CONTACT_STRENGTH * smoothstep(0., 0.2, ndl);
@@ -253,15 +255,20 @@ export function createOcclusion(g: GBuffer, indirect: Indirect, camera: THREE.Or
       uniform mat4 uWorldFromClip;
       float depth;
       vec3 world;
-      bool outside(ivec2 p) { return any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)); }
-      bool solid(ivec2 p) {
-        int key = surfaceKey(texelFetch(uSurface, p, 0));
-        return key != 0 && (key & ROLE_MASK) == 0;
+      bool outside(ivec2 p) { return any(greaterThanEqual(uvec2(p), uvec2(size))); }
+      // Issue both depth reads before either ray branches. Clamping keeps the
+      // fetch valid at the viewport edge. Out-of-bounds hits are still rejected.
+      float depthDelta(ivec2 p) {
+        return (depth - texelFetch(uDepth, clamp(p, ivec2(0), size - 1), 0).r) * uSpan;
       }
-      bool receiver(ivec2 p) {
-        int key = surfaceKey(texelFetch(uSurface, p, 0));
-        return key != 0 && (key & (ROLE_MASK | FLAT)) == 0;
+      // Surface keys are stored as key / 255. Test the gaps between codes
+      // directly in both packed and half-float buffers, excluding the sky.
+      bool surfaceBelow(ivec2 p, int limit) {
+        float key = texelFetch(uSurface, p, 0).a;
+        return key > 0. && key < (float(limit) - 0.5) / 255.;
       }
+      bool solid(ivec2 p) { return surfaceBelow(p, LETTER); }
+      bool receiver(ivec2 p) { return surfaceBelow(p, FLAT); }
       ${TRANSPORT_GLSL}
       ${HORIZONS}
       ${CONTACT}

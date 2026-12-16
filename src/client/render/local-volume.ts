@@ -414,9 +414,12 @@ export const LOCAL_GLSL = /* glsl */`
 
   uint localPage(ivec3 cell) {
     ivec3 p = (cell >> 4) + ivec3(${pageOrigin.toArray().join(',')});
-    if (any(lessThan(p, ivec3(0))) || any(greaterThanEqual(p, ivec3(256, 32, 128)))) return 0u;
+    if (any(greaterThanEqual(uvec3(p), uvec3(256, 32, 128)))) return 0u;
     int id = (p.y * 128 + p.z) * 256 + p.x;
-    return texelFetch(uLocalPages, ivec2((id >> 2) & 1023, id >> 12), 0)[id & 3];
+    uvec4 pages = texelFetch(uLocalPages, ivec2((id >> 2) & 1023, id >> 12), 0);
+    // Fixed swizzles avoid dynamic vector indexing when a ray enters a page.
+    uvec2 pair = (id & 2) == 0 ? pages.xy : pages.zw;
+    return (id & 1) == 0 ? pair.x : pair.y;
   }
 
   float occupancy(ivec3 cell, uint page, vec3 f) {
@@ -427,16 +430,18 @@ export const LOCAL_GLSL = /* glsl */`
     int index = corner.x + 5 * corner.y + 25 * corner.z;
     uvec2 words = index < 32 ? bits.xy : index < 64 ? bits.yz : bits.zw;
     int shift = index & 31;
-    uint v = words.x >> shift;
-    if (shift != 0) v |= words.y << (32 - shift);
+    // Split the high word shift to keep both counts below 32, even at offset zero.
+    uint v = (words.x >> shift) | ((words.y << 1) << (31 - shift));
+    // Each 5x5 plane contributes two adjacent pairs, starting at bits 0 and 5.
+    const uvec4 xy = uvec4(1u, 2u, 32u, 64u);
     // The extra branch slows down the forward shader's per-fragment lamp loop.
     #ifndef FORWARD
-      // Each 5x5 plane contributes two adjacent pairs, starting at bits 0 and 5.
-      const uint faceMask = 3u | (3u << 5u);
+      const uint faceMask = xy.x | xy.y | xy.z | xy.w;
       if ((v & (faceMask | (faceMask << 25u))) == 0u) return 0.;
     #endif
-    uvec4 plane = uvec4(v) >> uvec4(0u, 1u, 5u, 6u);
-    vec4 face = mix(vec4(plane & 1u), vec4((plane >> 25u) & 1u), f.z);
+    vec4 low = vec4(bvec4(v & xy));
+    vec4 high = vec4(bvec4(v & (xy << 25u)));
+    vec4 face = mix(low, high, f.z);
     vec2 row = mix(face.xy, face.zw, f.y);
     return mix(row.x, row.y, f.x);
   }
