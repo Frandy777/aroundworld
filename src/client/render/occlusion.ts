@@ -53,9 +53,10 @@ const HORIZONS = /* glsl */`
     vec2 top = vec2(tangent.y, -tangent.y);
     ivec2 front = pixel, back = pixel;
     // Distances increase along both rays. The cutoff is uniform across the view.
+    // Trim the outer taps without rescaling the falloff of the remaining samples.
     for (int i = 0; i < 10; i++) {
       float r = stride * float(STEPS[i]);
-      if (r * r > MAX_D2) break;
+      if (r >= 0.70 * RADIUS) break;
       ivec2 offset = STEPS[i] * axis;
       ivec2 p = pixel + offset, q = pixel - offset;
       float z0 = depthDelta(p), z1 = depthDelta(q);

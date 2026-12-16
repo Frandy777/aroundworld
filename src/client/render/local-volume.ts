@@ -449,7 +449,8 @@ export const LOCAL_GLSL = /* glsl */`
   float traceLocal(vec3 p, vec3 span) {
     vec3 width = abs(span);
     float stride = max(width.x, max(width.y, width.z));
-    float steps = max(1., ceil(stride));
+    // Weight each midpoint by its span below so wider steps preserve optical thickness.
+    float steps = max(1., ceil(stride * 0.5));
     vec3 inc = span / steps;
     float thickness = 0.;
     ivec3 block = ivec3(-1000000);

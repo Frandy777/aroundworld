@@ -81,6 +81,9 @@ export function createEmitters(g: GBuffer, camera: THREE.OrthographicCamera, uni
         // The disk's projected solid angle stays finite even on the sill.
         float form = exitCos * cosine / (0.055 + disk.w + 3.141593 * d2);
         float falloff = 1. - smoothstep(0.12, 1., r2);
+        // Visibility can only reduce this patch's contribution.
+        float maxIrradiance = max(flux.r, max(flux.g, flux.b)) * (form * falloff);
+        if (maxIrradiance < 0.001) discard;
         maskOut = vec4(0.);
         // An emitting surface is already integrated over many patches.
         // Trace its samples independently, then filter on the receiver.
