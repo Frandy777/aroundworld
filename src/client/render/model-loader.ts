@@ -224,11 +224,12 @@ export function reloadGlb(url: string): Promise<GlbAsset> {
   return loadGlb(url, true);
 }
 
-export async function preloadGlbs(urls: string[]): Promise<void> {
+export async function preloadGlbs(urls: string[], onSettled?: (settledCount: number, totalCount: number) => void): Promise<void> {
   const unique = [...new Set(urls)];
+  let settledCount = 0;
   await Promise.all(unique.map((u) => loadGlb(u).catch((err) => {
     console.warn(`[model-loader] failed to load ${u}:`, err);
-  })));
+  }).finally(() => onSettled?.(++settledCount, unique.length))));
 }
 
 export { applySurfaceState as applyGlbState };

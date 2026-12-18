@@ -1,5 +1,6 @@
 import type { Group } from 'three';
 import type { Tile } from '../../../shared/data';
+import { setLoading } from '../../loading';
 import type { ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
 import { ACTOR_GLBS, hydrateActors } from '../actors';
@@ -28,11 +29,13 @@ export function allGlbUrls(): string[] {
 }
 
 let readyPromise: Promise<void> | null = null;
-export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()).then(() => {
+export const preloadModels = () => (readyPromise ??= (async () => {
+  setLoading(0);
+  await preloadGlbs(allGlbUrls(), (settledCount, totalCount) => setLoading(settledCount / totalCount));
   hydrateActors();
   hydrateScenery();
   hydrateWorld();
-}));
+})());
 export const modelsReady = () => preloadModels();
 
 export function preparePlots() {

@@ -8,7 +8,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { App } from './App';
 import { initAudio } from './audio';
 import { boot } from './controller';
+import { endLoading } from './loading';
 import { skin } from './render/art';
+import { modelsReady } from './render/models';
 import { initStage } from './stage';
 import { bindKeys } from './ui/keys';
 
@@ -31,6 +33,9 @@ async function main() {
   dev?.preBoot();
   skin(); // frames, cursors and sprites become CSS variables before the first paint
   stops.push(initStage(), initAudio(), bindKeys());
+  // Two frames: the loading screen goes once the board has been drawn with every model, so a shader compile stall never shows as a frozen board.
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  void modelsReady().then(frame).then(frame).then(endLoading);
   (hmrData.root ??= createRoot(document.getElementById('root')!)).render(<App />);
   stops.push(boot());
   if (dev) stops.push(dev.initDev());
