@@ -179,14 +179,16 @@ function normalizeGlb(url: string, root: THREE.Group, clips: THREE.AnimationClip
 }
 
 interface ModelPackInfo {
+  group: string;
   url: string;
   compressedBytes: number;
   count: number;
 }
 
-const modelPack: ModelPackInfo | undefined = import.meta.env?.AW_MODEL_PACK;
+const modelPacks: readonly ModelPackInfo[] | undefined = import.meta.env?.AW_MODEL_PACKS;
 const FALLBACK_CONCURRENCY = 6;
 const PARSE_CONCURRENCY = 4;
+const PACK_RETRIES = 1;
 const PACK_MAGIC = 0x4b505741; // 'AWPK' little-endian
 const textDecoder = new TextDecoder();
 let reportedFallback = false;
@@ -271,83 +273,132 @@ async function runPool<T>(items: readonly T[], concurrency: number, worker: (ite
   }));
 }
 
-async function preloadFromPack(urls: string[], onProgress?: (fraction: number) => void): Promise<boolean> {
-  if (!modelPack || typeof DecompressionStream === 'undefined' || typeof TransformStream === 'undefined') return false;
+// Shared parse-slot limiter across concurrent model packs so in-flight GLB memory stays bounded.
+class ParseLimiter {
+  private active = 0;
+  private readonly waiters: (() => void)[] = [];
+  private readonly tasks = new Set<Promise<void>>();
+  private readonly limit: number;
+
+  constructor(limit: number) {
+    this.limit = limit;
+  }
+
+  async schedule(run: () => Promise<void>) {
+    if (this.active >= this.limit) {
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
+    }
+    this.active++;
+    const task = run().finally(() => {
+      this.active--;
+      this.tasks.delete(task);
+      this.waiters.shift()?.();
+    });
+    this.tasks.add(task);
+  }
+
+  async drain() {
+    while (this.tasks.size) await Promise.all([...this.tasks]);
+  }
+}
+
+async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) => void): Promise<boolean> {
+  if (!modelPacks?.length || typeof DecompressionStream === 'undefined' || typeof TransformStream === 'undefined') return false;
   const wanted = new Set(urls);
-  let receivedCompressed = 0;
-  let parsedCount = 0;
-  let totalEntries = Math.max(modelPack.count, urls.length);
-  let totalCompressed = Math.max(1, modelPack.compressedBytes);
+  const packState = modelPacks.map((pack) => ({
+    received: 0,
+    total: Math.max(1, pack.compressedBytes),
+    parsed: 0,
+    entries: Math.max(1, pack.count),
+  }));
 
   const report = () => {
     if (!onProgress) return;
-    const downloadFraction = Math.min(1, receivedCompressed / totalCompressed);
-    const parseFraction = totalEntries > 0 ? Math.min(1, parsedCount / totalEntries) : 1;
+    let receivedSum = 0, totalSum = 0, parsedSum = 0, entriesSum = 0;
+    for (const s of packState) {
+      receivedSum += Math.min(s.received, s.total);
+      totalSum += s.total;
+      parsedSum += Math.min(s.parsed, s.entries);
+      entriesSum += s.entries;
+    }
+    const downloadFraction = totalSum > 0 ? Math.min(1, receivedSum / totalSum) : 1;
+    const parseFraction = entriesSum > 0 ? Math.min(1, parsedSum / entriesSum) : 1;
     onProgress(downloadFraction * 0.8 + parseFraction * 0.2);
   };
 
-  try {
-    const response = await fetch(modelPack.url, { mode: 'cors', credentials: 'same-origin' });
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-    const contentLength = Number(response.headers.get('content-length'));
-    if (Number.isFinite(contentLength) && contentLength > 0) totalCompressed = contentLength;
+  const limiter = new ParseLimiter(PARSE_CONCURRENCY);
+  let anyFailed = false;
 
-    const meter = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-      transform(chunk, controller) {
-        receivedCompressed += chunk.byteLength;
-        report();
-        controller.enqueue(chunk);
-      },
-    });
-    const stream = response.body.pipeThrough(meter).pipeThrough(new DecompressionStream('gzip'));
-    const reader = new StreamByteReader(stream.getReader());
+  const loadOnePack = async (pack: ModelPackInfo, state: (typeof packState)[number]): Promise<void> => {
+    for (let attempt = 0; attempt <= PACK_RETRIES; attempt++) {
+      state.received = 0;
+      state.parsed = 0;
+      try {
+        const response = await fetch(pack.url, { mode: 'cors', credentials: 'same-origin' });
+        if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+        const contentLength = Number(response.headers.get('content-length'));
+        if (Number.isFinite(contentLength) && contentLength > 0) state.total = contentLength;
 
-    const header = await reader.readBytes(12);
-    const headerView = new DataView(header.buffer);
-    if (headerView.getUint32(0, true) !== PACK_MAGIC || headerView.getUint32(4, true) !== 1) {
-      throw new Error('Invalid model pack header');
-    }
-    const entryCount = headerView.getUint32(8, true);
-    totalEntries = Math.max(1, entryCount);
-
-    // Overlap network decompression with GLB parsing while bounding in-flight parse memory.
-    const inFlight = new Set<Promise<void>>();
-    const scheduleParse = (url: string, buffer: ArrayBuffer) => {
-      const task: Promise<void> = parseGlbBuffer(url, buffer)
-        .then(() => {})
-        .catch((err) => { console.warn(`[model-loader] failed to parse ${url}:`, err); })
-        .finally(() => {
-          inFlight.delete(task);
-          parsedCount++;
-          report();
+        const meter = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+          transform(chunk, controller) {
+            state.received += chunk.byteLength;
+            report();
+            controller.enqueue(chunk);
+          },
         });
-      inFlight.add(task);
-    };
+        const stream = response.body.pipeThrough(meter).pipeThrough(new DecompressionStream('gzip'));
+        const reader = new StreamByteReader(stream.getReader());
 
-    for (let i = 0; i < entryCount; i++) {
-      const meta = await reader.readBytes(6);
-      const metaView = new DataView(meta.buffer);
-      const urlLen = metaView.getUint16(0, true);
-      const glbLen = metaView.getUint32(2, true);
-      const url = textDecoder.decode(await reader.readBytes(urlLen));
-      const glbBytes = await reader.readBytes(glbLen);
-      if (!wanted.has(url) || loaded.has(url)) {
-        parsedCount++;
+        const header = await reader.readBytes(12);
+        const headerView = new DataView(header.buffer);
+        if (headerView.getUint32(0, true) !== PACK_MAGIC || headerView.getUint32(4, true) !== 1) {
+          throw new Error(`Invalid model pack header (${pack.group})`);
+        }
+        const entryCount = headerView.getUint32(8, true);
+        state.entries = Math.max(1, entryCount);
+
+        for (let i = 0; i < entryCount; i++) {
+          const meta = await reader.readBytes(6);
+          const metaView = new DataView(meta.buffer);
+          const urlLen = metaView.getUint16(0, true);
+          const glbLen = metaView.getUint32(2, true);
+          const url = textDecoder.decode(await reader.readBytes(urlLen));
+          const glbBytes = await reader.readBytes(glbLen);
+          if (!wanted.has(url) || loaded.has(url) || pending.has(url)) {
+            state.parsed++;
+            report();
+            continue;
+          }
+          await limiter.schedule(async () => {
+            try {
+              await parseGlbBuffer(url, glbBytes.buffer);
+            } catch (err) {
+              console.warn(`[model-loader] failed to parse ${url}:`, err);
+            } finally {
+              state.parsed++;
+              report();
+            }
+          });
+        }
+
+        state.received = state.total;
         report();
-        continue;
+        return;
+      } catch (err) {
+        if (attempt < PACK_RETRIES) {
+          console.warn(`[model-loader] retrying pack ${pack.group}:`, err);
+          continue;
+        }
+        anyFailed = true;
+        reportModelFallback(err);
       }
-      if (inFlight.size >= PARSE_CONCURRENCY) await Promise.race(inFlight);
-      scheduleParse(url, glbBytes.buffer);
     }
+  };
 
-    await Promise.all(inFlight);
-    receivedCompressed = totalCompressed;
-    report();
-    return true;
-  } catch (err) {
-    reportModelFallback(err);
-    return false;
-  }
+  await Promise.all(modelPacks.map((pack, index) => loadOnePack(pack, packState[index])));
+  // Drain every in-flight parse before fallback checks which URLs are still missing.
+  await limiter.drain();
+  return !anyFailed;
 }
 
 export function loadGlb(url: string, bustCache = false): Promise<GlbAsset> {
@@ -382,13 +433,13 @@ export async function preloadGlbs(urls: string[], onProgress?: (fraction: number
     onProgress?.(1);
     return;
   }
-  const fromPack = await preloadFromPack(unique, onProgress);
+  const fromPack = await preloadFromPacks(unique, onProgress);
   const missing = unique.filter((u) => !loaded.has(u));
   if (!missing.length) {
     onProgress?.(1);
     return;
   }
-  if (!fromPack && modelPack && typeof DecompressionStream === 'undefined') {
+  if (!fromPack && modelPacks?.length && typeof DecompressionStream === 'undefined') {
     reportModelFallback(new Error('DecompressionStream unavailable'));
   }
   let settledCount = unique.length - missing.length;

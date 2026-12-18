@@ -205,14 +205,17 @@ async function runLiveProbe(prodUrl) {
   }
   // Use the deployed bundle's fingerprints, which may differ from the local checkout.
   const packedModels = new Map();
-  let modelPackPath = null;
-  for (const sample of extraPaths.slice(0, 8)) {
+  let modelPackPath = extraPaths.find((p) => /^\/assets\/models-[a-z0-9-]+-[a-f0-9]{16}\.bin\.gz$/.test(p)) ?? null;
+  const probed = new Set();
+  for (const sample of extraPaths.slice(0, 12)) {
     const p = (sample.endsWith('.glb') && modelPackPath) ? modelPackPath : (packedModels.get(sample) ?? sample);
+    if (probed.has(p)) continue;
+    probed.add(p);
     try {
       const r = await probeUrl(`${origin}${p}`);
       if (p.endsWith('.js') && r.text) {
-        const packMatch = r.text.match(/\/assets\/models-pack-[a-f0-9]{16}\.bin\.gz/);
-        if (packMatch) modelPackPath = packMatch[0];
+        const packMatch = r.text.match(/\/assets\/models-[a-z0-9-]+-[a-f0-9]{16}\.bin\.gz/);
+        if (packMatch && !modelPackPath) modelPackPath = packMatch[0];
         for (const [packed, model] of r.text.matchAll(/\/assets(\/models\/[\w/-]+)-[a-f0-9]{16}\.glb\.gz/g)) {
           packedModels.set(`${model}.glb`, packed);
         }

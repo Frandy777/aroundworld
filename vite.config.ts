@@ -37,42 +37,60 @@ const modelHmr = (): Plugin => ({
   },
 });
 
+const MODEL_PACK_GROUPS = ['core', 'special', 'venues', 'scenery'] as const;
+type ModelPackGroup = (typeof MODEL_PACK_GROUPS)[number];
+
+function modelPackGroupOf(relPath: string): ModelPackGroup {
+  if (relPath.startsWith('special/')) return 'special';
+  if (relPath.startsWith('invest/') || relPath.startsWith('public/')) return 'venues';
+  if (relPath.startsWith('scenery/')) return 'scenery';
+  return 'core';
+}
+
 // Cloudflare's default compression skips model/gltf-binary, and fetching 66 separate files
-// hurts high-RTT links. Bundle every GLB into one fingerprinted gzip stream, and inline the
-// tiny shared PNG textures so they never cost extra round-trips. Raw public files remain for
-// dev HMR and fallback in browsers without DecompressionStream.
+// hurts high-RTT links. Bundle GLBs into four domain-grouped fingerprinted gzip packs so
+// partial model edits only invalidate their own group, and inline the tiny shared PNG textures
+// so they never cost extra round-trips. Raw public files remain for dev HMR and fallback.
 function packedModels(): Plugin {
-  let packFileName = '';
-  let packSource: Buffer | null = null;
+  const packs: { group: ModelPackGroup; fileName: string; source: Buffer; count: number }[] = [];
   return {
     name: 'aw-packed-models',
     apply: 'build',
     applyToEnvironment: (env) => env.name === 'client',
     config() {
+      packs.length = 0;
       const modelsRoot = path.resolve('public/models');
       const modelFiles = readdirSync(modelsRoot, { recursive: true, encoding: 'utf8' })
         .filter((file) => file.endsWith('.glb'))
+        .map((file) => file.split(path.sep).join('/'))
         .sort();
 
-      const header = Buffer.alloc(12);
-      header.write('AWPK', 0, 'ascii');
-      header.writeUInt32LE(1, 4);
-      header.writeUInt32LE(modelFiles.length, 8);
-      const chunks: Buffer[] = [header];
+      const byGroup: Record<ModelPackGroup, string[]> = { core: [], special: [], venues: [], scenery: [] };
+      for (const file of modelFiles) byGroup[modelPackGroupOf(file)].push(file);
 
-      for (const file of modelFiles) {
-        const url = '/models/' + file.split(path.sep).join('/');
-        const nameBytes = Buffer.from(url, 'utf8');
-        const glbBytes = readFileSync(path.join(modelsRoot, file));
-        const entryHeader = Buffer.alloc(6);
-        entryHeader.writeUInt16LE(nameBytes.length, 0);
-        entryHeader.writeUInt32LE(glbBytes.length, 2);
-        chunks.push(entryHeader, nameBytes, glbBytes);
+      for (const group of MODEL_PACK_GROUPS) {
+        const files = byGroup[group];
+        if (!files.length) continue;
+        const header = Buffer.alloc(12);
+        header.write('AWPK', 0, 'ascii');
+        header.writeUInt32LE(1, 4);
+        header.writeUInt32LE(files.length, 8);
+        const chunks: Buffer[] = [header];
+
+        for (const file of files) {
+          const url = '/models/' + file;
+          const nameBytes = Buffer.from(url, 'utf8');
+          const glbBytes = readFileSync(path.join(modelsRoot, file));
+          const entryHeader = Buffer.alloc(6);
+          entryHeader.writeUInt16LE(nameBytes.length, 0);
+          entryHeader.writeUInt32LE(glbBytes.length, 2);
+          chunks.push(entryHeader, nameBytes, glbBytes);
+        }
+
+        const source = gzipSync(Buffer.concat(chunks), { level: 9 });
+        const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
+        packs.push({ group, fileName: `assets/models-${group}-${hash}.bin.gz`, source, count: files.length });
       }
-
-      packSource = gzipSync(Buffer.concat(chunks), { level: 9 });
-      const hash = createHash('sha256').update(packSource).digest('hex').slice(0, 16);
-      packFileName = `assets/models-pack-${hash}.bin.gz`;
 
       const sharedTextures: Record<string, string> = {};
       const texturesRoot = path.resolve('public/textures/shared');
@@ -84,25 +102,29 @@ function packedModels(): Plugin {
 
       return {
         define: {
-          'import.meta.env.AW_MODEL_PACK': JSON.stringify({
-            url: '/' + packFileName,
-            compressedBytes: packSource.byteLength,
-            count: modelFiles.length,
-          }),
+          'import.meta.env.AW_MODEL_PACKS': JSON.stringify(
+            packs.map(({ group, fileName, source, count }) => ({
+              group,
+              url: '/' + fileName,
+              compressedBytes: source.byteLength,
+              count,
+            })),
+          ),
           'import.meta.env.AW_SHARED_TEXTURES': JSON.stringify(sharedTextures),
         },
       };
     },
     transformIndexHtml() {
-      if (!packFileName) return [];
-      return [{
+      return packs.map(({ fileName }) => ({
         tag: 'link',
-        attrs: { rel: 'preload', href: '/' + packFileName, as: 'fetch', crossorigin: 'anonymous' },
-        injectTo: 'head',
-      }];
+        attrs: { rel: 'preload', href: '/' + fileName, as: 'fetch', crossorigin: 'anonymous' },
+        injectTo: 'head' as const,
+      }));
     },
     generateBundle() {
-      if (packSource && packFileName) this.emitFile({ type: 'asset', fileName: packFileName, source: packSource });
+      for (const { fileName, source } of packs) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
     },
   };
 }
