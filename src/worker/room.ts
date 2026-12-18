@@ -7,6 +7,10 @@ import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint 
 
 export interface Env { ROOM: DurableObjectNamespace<Room>; LIMITER: RateLimit }
 
+// Internal Worker -> DO headers for atomic create-and-upgrade (stripped from external requests in worker/index.ts).
+export const CREATE_ROOM_CODE_HEADER = 'X-AW-Create-Code';
+export const CREATE_ROOM_DEV_HEADER = 'X-AW-Create-Dev';
+
 const SEAT_GRACE_MS = 30_000; // in the lobby, a seat whose player vanished is kept this long (a page reload must not cost it)
 const SYNC_TIMEOUT_MS = 30_000;
 const IDLE_MS = 5 * 60_000; // nobody connected for this long: the room is dissolved
@@ -134,22 +138,22 @@ export class Room extends DurableObject<Env> implements Host {
     void this.ctx.storage.setAlarm((this.alarmAt = at));
   }
 
-  /** Claim a code for a new room: false when it is taken. Nothing is stored yet: the `fetch` that seats its creator follows, and saves once (a creator who never comes leaves nothing in storage, and no alarm). */
-  create(code: string, dev: boolean) {
-    if (this.code) return false;
-    this.code = code;
-    this.dev = dev && DEV_ROOMS;
-    this.allowSpectators = true;
-    const now = Date.now();
-    this.idleDissolveAt = now + IDLE_MS; // nobody is connected yet: if nobody comes, the room must not stay for ever
-    this.lifetimeExpiresAt = now + LIFE_MS;
-    this.stageExpiresAt = now + LOBBY_MS;
-    return true;
-  }
-
+  /** Claim a code for a new room and upgrade its creator's socket in one fetch, or join/spectate an existing room. */
   async fetch(req: Request): Promise<Response> {
     const q = new URL(req.url).searchParams, playerId = q.get('pid') ?? '';
-    const spectating = q.get('spectate') === '1' && !this.seats.some((s) => s.playerId === playerId && !s.left);
+    const createCode = req.headers.get(CREATE_ROOM_CODE_HEADER);
+    if (createCode) {
+      if (this.code) return new Response('room-taken', { status: 409 });
+      if (!PLAYER_ID_RE.test(playerId)) return new Response('invalid-player-id', { status: 400 });
+      this.code = createCode;
+      this.dev = req.headers.get(CREATE_ROOM_DEV_HEADER) === '1' && DEV_ROOMS;
+      this.allowSpectators = true;
+      const now = Date.now();
+      this.idleDissolveAt = now + IDLE_MS;
+      this.lifetimeExpiresAt = now + LIFE_MS;
+      this.stageExpiresAt = now + LOBBY_MS;
+    }
+    const spectating = !createCode && q.get('spectate') === '1' && !this.seats.some((s) => s.playerId === playerId && !s.left);
     for (const old of this.conns(playerId)) {
       // A lookup for the literal player id 'spectator' also finds the room's spectator group.
       if (playerId === SPECTATOR_TAG && this.isSpectatorWs(old) && !this.ctx.getTags(old).includes(MATCHING_PLAYER_ID_TAG)) continue;
@@ -470,6 +474,8 @@ export class Room extends DurableObject<Env> implements Host {
     this.clearSync();
     this.nextSyncId = 0;
     this.game = null;
+    this.lastSavedCheckpoint = undefined;
+    this.ctx.storage.kv.delete('ckpt');
     this.queuedEventJson = [];
     this.seats = this.seats.filter((s) => !s.left && this.isSeatOnline(s));
     this.seats.forEach((s) => (s.playerIndex = -1));
