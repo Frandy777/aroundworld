@@ -4,7 +4,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, runnerImport, type Plugin } from 'vite';
 
 // Which checkout this dev server is and which process runs it: shot-matrix probes /__aw-id so a server of another
 // worktree (or a stale one from before this endpoint) is never shot as this checkout. Dev only — nothing is served in production.
@@ -99,8 +99,35 @@ function packedModels(): Plugin {
   };
 }
 
+// Precompute the fixed-rule Markov visit table at build time so a fresh Worker isolate
+// skips the ~35 ms stationary distribution solve on its first bot evaluation.
+function precomputedVisits(): Plugin {
+  return {
+    name: 'aw-precomputed-visits',
+    apply: 'build',
+    applyToEnvironment: (env) => env.name !== 'client',
+    async configEnvironment(name) {
+      if (name === 'client') return;
+      const { module } = await runnerImport<{ steadyStateVisits(): { landProb: Float64Array; passProb: Float64Array; jailRate: number } }>(
+        '/src/worker/ai/visits.ts',
+        { configFile: false },
+      );
+      const visits = module.steadyStateVisits();
+      return {
+        define: {
+          __AW_PRECOMPUTED_VISITS__: JSON.stringify({
+            landProb: Array.from(visits.landProb),
+            passProb: Array.from(visits.passProb),
+            jailRate: visits.jailRate,
+          }),
+        },
+      };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [devId(), modelHmr(), packedModels(), react(), cloudflare()],
+  plugins: [devId(), modelHmr(), packedModels(), precomputedVisits(), react(), cloudflare()],
   environments: {
     client: {
       build: {
