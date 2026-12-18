@@ -28,15 +28,23 @@ export function allGlbUrls(): string[] {
   return urls;
 }
 
-let readyPromise: Promise<void> | null = null;
-export const preloadModels = () => (readyPromise ??= (async () => {
+let assetsPromise: Promise<void> | null = null;
+let boardReadyPromise: Promise<void> = Promise.resolve();
+
+export const preloadModels = () => (assetsPromise ??= (async () => {
   setLoading(0);
-  await preloadGlbs(allGlbUrls(), (settledCount, totalCount) => setLoading(settledCount / totalCount));
+  await preloadGlbs(allGlbUrls(), (fraction) => setLoading(fraction * 0.85));
   hydrateActors();
   hydrateScenery();
   hydrateWorld();
+  setLoading(0.88);
 })());
-export const modelsReady = () => preloadModels();
+
+export function setBoardReady(promise: Promise<void>) {
+  boardReadyPromise = promise;
+}
+
+export const modelsReady = () => Promise.all([preloadModels(), boardReadyPromise]).then(() => {});
 
 export function preparePlots() {
   // The sign's shared material precedes the per-lot tints in Three's opaque

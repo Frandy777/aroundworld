@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { emissivePatches, mergeEmission, type EmissionPart } from './emissive-patches';
+import { deferMergedEmission, hasEmissionSource, type EmissionSource } from './emissive-patches';
 import { SurfaceMaterial } from './materials';
 
 export const memo = <A extends unknown[], R>(fn: (...a: A) => R) => {
@@ -36,7 +36,7 @@ export function bake(root: THREE.Group) {
     src: THREE.Mesh;
     material: THREE.Material;
     geometries: THREE.BufferGeometry[];
-    emitters: EmissionPart[];
+    emitterSources: EmissionSource[];
   }
   const bins = new Map<string, Batch>();
   root.traverse((o) => {
@@ -53,16 +53,18 @@ export function bake(root: THREE.Group) {
       for (const [name, a] of Object.entries(g.attributes)) cut.setAttribute(name, new THREE.BufferAttribute(a.array.slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize));
       let bin = bins.get(k);
       if (!bin) {
-        bin = { src: m, material, geometries: [], emitters: [] };
+        bin = { src: m, material, geometries: [], emitterSources: [] };
         bins.set(k, bin);
       }
       bin.geometries.push(cut.applyMatrix4(to));
-      const patches = material instanceof SurfaceMaterial && emissivePatches(m.geometry, material);
-      if (patches) bin.emitters.push({ patches, transform: to });
+      // Defer CPU triangle/texel emission integration until high-tier night emitters actually query it.
+      if (material instanceof SurfaceMaterial && hasEmissionSource(material)) {
+        bin.emitterSources.push({ geometry: m.geometry, transform: to });
+      }
     }
   });
   root.clear();
-  for (const { src, material, geometries, emitters } of bins.values()) {
+  for (const { src, material, geometries, emitterSources } of bins.values()) {
     // Three requires a consistent index layout within a merge.
     const mixed = geometries.some(g => !!g.index !== !!geometries[0].index);
     const shape = geometries.length === 1 ? geometries[0]
@@ -72,7 +74,7 @@ export function bake(root: THREE.Group) {
     // or on one of the unmerged pivots kept above.
     m.matrixAutoUpdate = false;
     m.matrixWorldNeedsUpdate = true;
-    if (emitters.length && material instanceof SurfaceMaterial) mergeEmission(m.geometry, material, emitters);
+    if (emitterSources.length && material instanceof SurfaceMaterial) deferMergedEmission(m.geometry, material, emitterSources);
     m.layers.mask = src.layers.mask;
     m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow;
     m.geometry.userData.own = true;

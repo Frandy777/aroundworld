@@ -37,34 +37,82 @@ const modelHmr = (): Plugin => ({
   },
 });
 
-// Cloudflare's default compression skips model/gltf-binary. Keep the original
-// public files for HMR and browsers without streaming decompression.
+// Cloudflare's default compression skips model/gltf-binary, and fetching 66 separate files
+// hurts high-RTT links. Bundle every GLB into one fingerprinted gzip stream, and inline the
+// tiny shared PNG textures so they never cost extra round-trips. Raw public files remain for
+// dev HMR and fallback in browsers without DecompressionStream.
 function packedModels(): Plugin {
-  const files = new Map<string, Buffer>();
+  let packFileName = '';
+  let packSource: Buffer | null = null;
   return {
     name: 'aw-packed-models',
     apply: 'build',
     applyToEnvironment: (env) => env.name === 'client',
     config() {
-      const urls: Record<string, string> = {};
-      const root = path.resolve('public/models');
-      for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
-        if (!file.endsWith('.glb')) continue;
-        const source = gzipSync(readFileSync(path.join(root, file)), { level: 9 });
-        const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
+      const modelsRoot = path.resolve('public/models');
+      const modelFiles = readdirSync(modelsRoot, { recursive: true, encoding: 'utf8' })
+        .filter((file) => file.endsWith('.glb'))
+        .sort();
+
+      const header = Buffer.alloc(12);
+      header.write('AWPK', 0, 'ascii');
+      header.writeUInt32LE(1, 4);
+      header.writeUInt32LE(modelFiles.length, 8);
+      const chunks: Buffer[] = [header];
+
+      for (const file of modelFiles) {
         const url = '/models/' + file.split(path.sep).join('/');
-        const fileName = 'assets' + url.replace(/\.glb$/, `-${hash}.glb.gz`);
-        files.set(fileName, source);
-        urls[url] = '/' + fileName;
+        const nameBytes = Buffer.from(url, 'utf8');
+        const glbBytes = readFileSync(path.join(modelsRoot, file));
+        const entryHeader = Buffer.alloc(6);
+        entryHeader.writeUInt16LE(nameBytes.length, 0);
+        entryHeader.writeUInt32LE(glbBytes.length, 2);
+        chunks.push(entryHeader, nameBytes, glbBytes);
       }
-      return { define: { 'import.meta.env.AW_PACKED_MODELS': JSON.stringify(urls) } };
+
+      packSource = gzipSync(Buffer.concat(chunks), { level: 9 });
+      const hash = createHash('sha256').update(packSource).digest('hex').slice(0, 16);
+      packFileName = `assets/models-pack-${hash}.bin.gz`;
+
+      const sharedTextures: Record<string, string> = {};
+      const texturesRoot = path.resolve('public/textures/shared');
+      for (const file of readdirSync(texturesRoot, { recursive: true, encoding: 'utf8' }).sort()) {
+        if (!file.endsWith('.png')) continue;
+        const key = file.split(path.sep).join('/').replace(/\.png$/, '');
+        sharedTextures[key] = `data:image/png;base64,${readFileSync(path.join(texturesRoot, file)).toString('base64')}`;
+      }
+
+      return {
+        define: {
+          'import.meta.env.AW_MODEL_PACK': JSON.stringify({
+            url: '/' + packFileName,
+            compressedBytes: packSource.byteLength,
+            count: modelFiles.length,
+          }),
+          'import.meta.env.AW_SHARED_TEXTURES': JSON.stringify(sharedTextures),
+        },
+      };
     },
     generateBundle() {
-      for (const [fileName, source] of files) this.emitFile({ type: 'asset', fileName, source });
+      if (packSource && packFileName) this.emitFile({ type: 'asset', fileName: packFileName, source: packSource });
     },
   };
 }
 
 export default defineConfig({
   plugins: [devId(), modelHmr(), packedModels(), react(), cloudflare()],
+  environments: {
+    client: {
+      build: {
+        rollupOptions: {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules/three/')) return 'three';
+              if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) return 'react';
+            },
+          },
+        },
+      },
+    },
+  },
 });

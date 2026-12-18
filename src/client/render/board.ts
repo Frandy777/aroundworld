@@ -4,6 +4,7 @@ import { scene, camera, controls, pxUnit, artH } from './scene';
 import { hoverCursor, selCursor, tokens } from './actors';
 import { TILES } from '../../shared/data';
 import { reportMetric } from '../metrics';
+import { setLoading } from '../loading';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
 import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
 import { setTileShore } from './shore';
@@ -22,6 +23,7 @@ import {
   modelOwner,
   preloadModels,
   preparePlots,
+  setBoardReady,
   setModelHandler,
   sign,
   updateLotPadState,
@@ -155,16 +157,37 @@ export function createBoard() {
       else if (plotsChanged && (TILES[i].type === 'city' || (o.pad && o.level === null))) o.redo();
     });
   });
-  void preloadModels().then(() => {
+  // Slice board hydration across frames so low-end CPUs keep painting the loading bar instead of stalling.
+  const yieldSlice = () => new Promise<void>((resolve) => {
+    if (document.hidden) setTimeout(resolve, 0);
+    else requestAnimationFrame(() => resolve());
+  });
+  const HYDRATE_BUDGET_MS = 8;
+  setBoardReady((async () => {
+    await preloadModels();
+    if (root.parent !== scene) return;
+    let sliceStart = performance.now();
     hydrateLabels(tiles);
     preparePlots();
-    tiles.forEach((o, i) => {
+    setLoading(0.91);
+    if (performance.now() - sliceStart >= HYDRATE_BUDGET_MS) {
+      await yieldSlice();
+      sliceStart = performance.now();
+    }
+    for (let i = 0; i < tiles.length; i++) {
+      if (root.parent !== scene) return;
       hydrateTerrain(i);
       if (defOf(TILES[i])?.glb) rebuild(i);
-      else if (TILES[i].type === 'city') o.redo();
-    });
+      else if (TILES[i].type === 'city') tiles[i].redo();
+      if (i + 1 < tiles.length && performance.now() - sliceStart >= HYDRATE_BUDGET_MS) {
+        setLoading(0.91 + ((i + 1) / tiles.length) * 0.09);
+        await yieldSlice();
+        sliceStart = performance.now();
+      }
+    }
+    setLoading(1);
     if (import.meta.env.PROD) reportMetric(allGlbUrls().every(getGlb) ? 'board-ready' : 'board-incomplete', performance.now());
-  });
+  })());
 
   let bounds: THREE.LineSegments<THREE.EdgesGeometry, UnlitMaterial> | null = null;
   const isolate = (i: number | null) => {
