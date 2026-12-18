@@ -20,7 +20,7 @@ export const listen = (h: Handlers) => (on = h);
 const MAX_RECONNECT_ATTEMPTS = 6, PING_INTERVAL_MS = 20_000, PONG_TIMEOUT_MS = 10_000;
 let ws: WebSocket | null = null;
 let targetRoom: { code: string; name: string; dev: boolean; spectate: boolean } | null = null;
-let joined = false, reconnectAttempts = 0, reconnectTimer: ReturnType<typeof setTimeout> | undefined, pingInterval: ReturnType<typeof setInterval> | undefined;
+let joined = false, reconnectAttempts = 0, reconnectTimer: ReturnType<typeof setTimeout> | undefined, pingTimer: ReturnType<typeof setTimeout> | undefined;
 let connectionStartedMs = 0;
 let pongTimeout: ReturnType<typeof setTimeout> | undefined;
 let resolveInitialOpen: ((err: ConnectionError | null) => void) | null = null;
@@ -43,7 +43,7 @@ export function leave(code = WS_CLOSE_LEAVE) {
   if (targetRoom && joined && code === WS_CLOSE_LEAVE) reportMetric('leave');
   targetRoom = null;
   clearTimeout(reconnectTimer);
-  clearInterval(pingInterval);
+  clearTimeout(pingTimer);
   clearTimeout(pongTimeout);
   settle('cancelled');
   const w = ws;
@@ -61,26 +61,30 @@ function end(why: ConnectionError) {
   if (joined) on.end(why);
 }
 
+function schedulePing(sock: WebSocket) {
+  clearTimeout(pingTimer);
+  pingTimer = setTimeout(() => {
+    if (ws !== sock) return;
+    send({ t: 'ping' });
+    clearTimeout(pongTimeout);
+    pongTimeout = setTimeout(() => {
+      if (ws === sock) reportMetric('heartbeat-timeout');
+      lost(sock, 1006);
+    }, PONG_TIMEOUT_MS);
+  }, PING_INTERVAL_MS);
+}
+
 function connect() {
   const w = targetRoom!, q = new URLSearchParams({ pid: tabPlayerId, name: w.name });
   if (w.code) q.set('code', w.code);
   if (w.dev) q.set('dev', '1');
   if (w.spectate) q.set('spectate', '1');
   const sock = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws?${q}`));
-  sock.onopen = () => {
-    clearInterval(pingInterval);
-    pingInterval = setInterval(() => {
-      send({ t: 'ping' });
-      clearTimeout(pongTimeout);
-      pongTimeout = setTimeout(() => {
-        if (ws === sock) reportMetric('heartbeat-timeout');
-        lost(sock, 1006);
-      }, PONG_TIMEOUT_MS);
-    }, PING_INTERVAL_MS);
-  };
+  sock.onopen = () => schedulePing(sock);
   sock.onmessage = (e) => {
     if (ws !== sock) return;
     clearTimeout(pongTimeout); // anything the server says shows the link is alive (a ping is answered with an empty batch of events)
+    schedulePing(sock);
     const m = JSON.parse(e.data) as S2C;
     if (m.t === 'room') {
       if (!joined || reconnectAttempts) reportMetric(joined ? 'reconnected' : 'joined', performance.now() - connectionStartedMs);
@@ -97,7 +101,7 @@ function lost(sock: WebSocket, code: number) {
   if (ws !== sock) return; // we left, or a newer socket took over
   ws = null;
   sock.close(); // does nothing if it is closed already
-  clearInterval(pingInterval);
+  clearTimeout(pingTimer);
   clearTimeout(pongTimeout);
   if (!targetRoom) return;
   if (code === WS_CLOSE_REPLACED) return end('replaced');
