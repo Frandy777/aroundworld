@@ -18,10 +18,19 @@ const RAMPS: [string[], string[]][] = [[[P.w, P.a, P.b, P.c], [P.e, P.O, P.O, P.
 function Banner({ text, i }: { text: string; i: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const c = logo(text, ...RAMPS[i], '41px "Jersey 25"');
-    c.style.setProperty('--w', String(c.width));
-    c.style.setProperty('--h', String(c.height));
-    ref.current!.replaceChildren(c);
+    let active = true;
+    const paint = () => {
+      if (!active || !ref.current) return;
+      const c = logo(text, ...RAMPS[i], '41px "Jersey 25"');
+      c.style.setProperty('--w', String(c.width));
+      c.style.setProperty('--h', String(c.height));
+      ref.current.replaceChildren(c);
+    };
+    paint();
+    if (!document.fonts.check('41px "Jersey 25"')) {
+      void document.fonts.load('41px "Jersey 25"').then(paint).catch(() => {});
+    }
+    return () => { active = false; };
   }, [text, i]);
   return <span ref={ref} />;
 }

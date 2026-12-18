@@ -60,8 +60,10 @@ export function configurePixelTexture<T extends THREE.Texture>(tex: T, opts: Pix
   return tex;
 }
 
+const inlinedSharedTextures: Record<string, string> = import.meta.env?.AW_SHARED_TEXTURES ?? {};
+
 export function sharedTextureUrl(key: string): string {
-  return `${SHARED_TEXTURE_ROOT}${key}.png`;
+  return inlinedSharedTextures[key] ?? `${SHARED_TEXTURE_ROOT}${key}.png`;
 }
 
 export function sharedTextureKeyFromUri(uri: string | undefined): string | null {

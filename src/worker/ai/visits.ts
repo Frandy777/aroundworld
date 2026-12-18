@@ -152,7 +152,23 @@ export function steadyStateVisits() {
 
 export type VisitProbabilities = ReturnType<typeof steadyStateVisits>;
 
-let cachedVisits: VisitProbabilities | null = null;
+interface PrecomputedVisits {
+  landProb: number[];
+  passProb: number[];
+  jailRate: number;
+}
+
+declare const __AW_PRECOMPUTED_VISITS__: PrecomputedVisits | undefined;
+
+const precomputedVisits = typeof __AW_PRECOMPUTED_VISITS__ !== 'undefined' ? __AW_PRECOMPUTED_VISITS__ : undefined;
+
+let cachedVisits: VisitProbabilities | null = precomputedVisits
+  ? {
+      landProb: Float64Array.from(precomputedVisits.landProb),
+      passProb: Float64Array.from(precomputedVisits.passProb),
+      jailRate: precomputedVisits.jailRate,
+    }
+  : null;
 
 export function setVisits(visits: VisitProbabilities): void {
   cachedVisits = visits;

@@ -7,6 +7,10 @@ import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint 
 
 export interface Env { ROOM: DurableObjectNamespace<Room>; LIMITER: RateLimit }
 
+// Internal Worker -> DO headers for atomic create-and-upgrade (stripped from external requests in worker/index.ts).
+export const CREATE_ROOM_CODE_HEADER = 'X-AW-Create-Code';
+export const CREATE_ROOM_DEV_HEADER = 'X-AW-Create-Dev';
+
 const SEAT_GRACE_MS = 30_000; // in the lobby, a seat whose player vanished is kept this long (a page reload must not cost it)
 const SYNC_TIMEOUT_MS = 30_000;
 const IDLE_MS = 5 * 60_000; // nobody connected for this long: the room is dissolved
@@ -23,7 +27,8 @@ interface Seat {
   bot?: BotStrategy | true; // no connection, always there, and answers via AI (legacy `true` defaults to 'rational')
 }
 interface StoredSync { id: number; waiting: string[]; deadlineAt: number }
-interface PendingSync { id: number; waiting: Set<string>; deadlineAt: number; resolve?: () => void }
+interface PendingSync { id: number; initialWaiting: string[]; waiting: Set<string>; deadlineAt: number; resolve?: () => void }
+interface SocketAttachment { ackSyncId?: number }
 // What is written to storage of a room (see `save`), under two keys. 'room': the room, and what the turn in progress has taken so far (it changes at every step). 'ckpt': how that turn began (it changes once a turn, and it
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
 const ROOM_SCHEMA_VERSION = 2;
@@ -88,7 +93,7 @@ export class Room extends DurableObject<Env> implements Host {
       if (!game) this.stageExpiresAt ||= now + LOBBY_MS;
       if (this.expired(now)) return this.dissolve(); // reclaim a stale code even when a create RPC, rather than its alarm, wakes it
       if (game) {
-        if (pendingSync) this.pendingSync = { ...pendingSync, waiting: new Set(pendingSync.waiting) };
+        if (pendingSync) this.pendingSync = { ...pendingSync, initialWaiting: [...pendingSync.waiting], waiting: new Set(pendingSync.waiting) };
         const checkpoint: TurnCheckpoint = JSON.parse(this.ctx.storage.kv.get<string>('ckpt')!);
         let g = (this.game = new Game(this, (this.lastSavedCheckpoint = checkpoint)));
         try { await g.resume(game); } catch (err) { // the code plays the turn differently than it was played (game.ts was edited under it): the room is not lost for that, the turn starts over from its checkpoint
@@ -123,7 +128,7 @@ export class Room extends DurableObject<Env> implements Host {
     if (this.game?.S.over) this.stageExpiresAt ||= Date.now() + OVER_MS;
     const { code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync } = this, saved = this.game?.saved;
     if (pendingSync || this.game?.openAskEvent || this.game?.S.over) this.releasedSync = null;
-    const storedSync = pendingSync ? { id: pendingSync.id, waiting: [...pendingSync.waiting], deadlineAt: pendingSync.deadlineAt } : this.releasedSync;
+    const storedSync = pendingSync ? { id: pendingSync.id, waiting: pendingSync.initialWaiting, deadlineAt: pendingSync.deadlineAt } : this.releasedSync;
     if (saved && saved.checkpoint !== this.lastSavedCheckpoint) this.ctx.storage.kv.put('ckpt', JSON.stringify((this.lastSavedCheckpoint = saved.checkpoint))); // a checkpoint is never changed, only replaced (see `Game.mark`): it is written when it is a new one
     const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
       game: saved && { tape: saved.tape, deadlineAt: saved.deadlineAt, consecutiveTimeouts: saved.consecutiveTimeouts, pausedAt: saved.pausedAt, concededPlayers: saved.concededPlayers } } satisfies Stored);
@@ -134,22 +139,22 @@ export class Room extends DurableObject<Env> implements Host {
     void this.ctx.storage.setAlarm((this.alarmAt = at));
   }
 
-  /** Claim a code for a new room: false when it is taken. Nothing is stored yet: the `fetch` that seats its creator follows, and saves once (a creator who never comes leaves nothing in storage, and no alarm). */
-  create(code: string, dev: boolean) {
-    if (this.code) return false;
-    this.code = code;
-    this.dev = dev && DEV_ROOMS;
-    this.allowSpectators = true;
-    const now = Date.now();
-    this.idleDissolveAt = now + IDLE_MS; // nobody is connected yet: if nobody comes, the room must not stay for ever
-    this.lifetimeExpiresAt = now + LIFE_MS;
-    this.stageExpiresAt = now + LOBBY_MS;
-    return true;
-  }
-
+  /** Claim a code for a new room and upgrade its creator's socket in one fetch, or join/spectate an existing room. */
   async fetch(req: Request): Promise<Response> {
     const q = new URL(req.url).searchParams, playerId = q.get('pid') ?? '';
-    const spectating = q.get('spectate') === '1' && !this.seats.some((s) => s.playerId === playerId && !s.left);
+    const createCode = req.headers.get(CREATE_ROOM_CODE_HEADER);
+    if (createCode) {
+      if (this.code) return new Response('room-taken', { status: 409 });
+      if (!PLAYER_ID_RE.test(playerId)) return new Response('invalid-player-id', { status: 400 });
+      this.code = createCode;
+      this.dev = req.headers.get(CREATE_ROOM_DEV_HEADER) === '1' && DEV_ROOMS;
+      this.allowSpectators = true;
+      const now = Date.now();
+      this.idleDissolveAt = now + IDLE_MS;
+      this.lifetimeExpiresAt = now + LIFE_MS;
+      this.stageExpiresAt = now + LOBBY_MS;
+    }
+    const spectating = !createCode && q.get('spectate') === '1' && !this.seats.some((s) => s.playerId === playerId && !s.left);
     for (const old of this.conns(playerId)) {
       // A lookup for the literal player id 'spectator' also finds the room's spectator group.
       if (playerId === SPECTATOR_TAG && this.isSpectatorWs(old) && !this.ctx.getTags(old).includes(MATCHING_PLAYER_ID_TAG)) continue;
@@ -211,7 +216,8 @@ export class Room extends DurableObject<Env> implements Host {
     if (!humans.length) return Promise.resolve(false);
     return new Promise((resolve) => {
       const id = ++this.nextSyncId;
-      this.pendingSync = { id, waiting: new Set(humans.map((s) => s.playerId)), deadlineAt: Date.now() + SYNC_TIMEOUT_MS, resolve: () => resolve(true) };
+      const initialWaiting = humans.map((s) => s.playerId);
+      this.pendingSync = { id, initialWaiting, waiting: new Set(initialWaiting), deadlineAt: Date.now() + SYNC_TIMEOUT_MS, resolve: () => resolve(true) };
       this.emit({ t: 'sync', id });
       this.save();
     });
@@ -225,10 +231,13 @@ export class Room extends DurableObject<Env> implements Host {
     pendingSync.resolve?.();
   }
   private pruneSyncWaiters() {
-    const waiting = this.pendingSync?.waiting;
-    if (!waiting) return;
-    for (const playerId of waiting) if (!this.seatConns(playerId).length) waiting.delete(playerId);
-    if (!waiting.size) this.releaseSync();
+    const pendingSync = this.pendingSync;
+    if (!pendingSync) return;
+    for (const playerId of pendingSync.waiting) {
+      const conns = this.seatConns(playerId);
+      if (!conns.length || conns.some((ws) => this.ackedSyncId(ws) >= pendingSync.id)) pendingSync.waiting.delete(playerId);
+    }
+    if (!pendingSync.waiting.size) this.releaseSync();
   }
   private clearSync() {
     this.pendingSync?.resolve?.(); // the disposed game stops as soon as the wait returns
@@ -247,6 +256,10 @@ export class Room extends DurableObject<Env> implements Host {
     return tags.length > 1 && tags.includes(SPECTATOR_TAG); // a player's id can itself be the spectator tag
   }
   private seatConns(playerId: string) { return this.conns(playerId).filter((ws) => !this.isSpectatorWs(ws)); }
+  private ackedSyncId(ws: WebSocket) { return (ws.deserializeAttachment() as SocketAttachment | null)?.ackSyncId ?? 0; }
+  private markSyncAck(ws: WebSocket, syncId: number) {
+    if (syncId > this.ackedSyncId(ws)) ws.serializeAttachment({ ackSyncId: syncId } satisfies SocketAttachment);
+  }
   private isSeatOnline(seat: Seat) { return !!seat.bot || (!seat.left && this.seatConns(seat.playerId).length > 0); }
   private seatOf(ws: WebSocket) {
     if (this.isSpectatorWs(ws)) return undefined;
@@ -321,7 +334,10 @@ export class Room extends DurableObject<Env> implements Host {
       if (!this.hostPlayerId) this.hostPlayerId = playerId;
     }
     this.flush(); // what the others have been told is what the snapshot below contains
-    this.pendingSync?.waiting.delete(playerId); // the snapshot brings this client straight to the barrier
+    if (this.pendingSync) {
+      this.markSyncAck(ws, this.pendingSync.id); // the snapshot brings this client straight to the barrier, and survives hibernation
+      this.pendingSync.waiting.delete(playerId);
+    }
     this.presence();
     this.snapshot(ws, s.playerIndex);
   }
@@ -432,8 +448,9 @@ export class Room extends DurableObject<Env> implements Host {
       case 'start': if (!this.game && isHost && this.seats.length >= 2) this.start(); break;
       case 'sync': {
         const pendingSync = this.pendingSync;
-        if (typeof msg.id !== 'number' || !Number.isInteger(msg.id) || pendingSync?.id !== msg.id || !pendingSync.waiting.delete(seat.playerId)) return;
-        if (pendingSync.waiting.size) this.save();
+        if (typeof msg.id !== 'number' || !Number.isInteger(msg.id) || pendingSync?.id !== msg.id) return;
+        if (!this.seatConns(seat.playerId).includes(ws) || !pendingSync.waiting.delete(seat.playerId)) return;
+        if (pendingSync.waiting.size) this.markSyncAck(ws, msg.id);
         else this.releaseSync();
         break;
       }
@@ -468,8 +485,10 @@ export class Room extends DurableObject<Env> implements Host {
   private reset() {
     this.game?.dispose();
     this.clearSync();
-    this.nextSyncId = 0;
+    // Keep `nextSyncId` monotonic across rematches so hibernated WebSocket attachments never match a later game's sync id.
     this.game = null;
+    this.lastSavedCheckpoint = undefined;
+    this.ctx.storage.kv.delete('ckpt');
     this.queuedEventJson = [];
     this.seats = this.seats.filter((s) => !s.left && this.isSeatOnline(s));
     this.seats.forEach((s) => (s.playerIndex = -1));

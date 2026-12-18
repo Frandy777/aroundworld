@@ -1,5 +1,6 @@
 import type { Group } from 'three';
 import type { Tile } from '../../../shared/data';
+import { setLoading } from '../../loading';
 import type { ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
 import { ACTOR_GLBS, hydrateActors } from '../actors';
@@ -27,13 +28,23 @@ export function allGlbUrls(): string[] {
   return urls;
 }
 
-let readyPromise: Promise<void> | null = null;
-export const preloadModels = () => (readyPromise ??= preloadGlbs(allGlbUrls()).then(() => {
+let assetsPromise: Promise<void> | null = null;
+let boardReadyPromise: Promise<void> = Promise.resolve();
+
+export const preloadModels = () => (assetsPromise ??= (async () => {
+  setLoading(0);
+  await preloadGlbs(allGlbUrls(), (fraction) => setLoading(fraction * 0.85));
   hydrateActors();
   hydrateScenery();
   hydrateWorld();
-}));
-export const modelsReady = () => preloadModels();
+  setLoading(0.88);
+})());
+
+export function setBoardReady(promise: Promise<void>) {
+  boardReadyPromise = promise;
+}
+
+export const modelsReady = () => Promise.all([preloadModels(), boardReadyPromise]).then(() => {});
 
 export function preparePlots() {
   // The sign's shared material precedes the per-lot tints in Three's opaque

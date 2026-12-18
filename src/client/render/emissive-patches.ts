@@ -160,21 +160,56 @@ function integrate(geometry: THREE.BufferGeometry, map: THREE.Texture | null, ma
 
 // GLTFLoader can share one primitive's geometry across different materials.
 // Tint clones retain the original material metadata and atlas.
-const byShape = new WeakMap<THREE.BufferGeometry, Map<SurfaceMaterial['meta'], Patch[]>>();
-export const emissivePatches = (shape: THREE.BufferGeometry, material: SurfaceMaterial) => byShape.get(shape)?.get(material.meta);
+// Store `null` after integrating an empty mesh so emitters do not re-run it every frame.
+const byShape = new WeakMap<THREE.BufferGeometry, Map<SurfaceMaterial['meta'], Patch[] | null>>();
+export interface EmissionSource {
+  geometry: THREE.BufferGeometry;
+  transform: THREE.Matrix4;
+}
+const deferredByShape = new WeakMap<THREE.BufferGeometry, Map<SurfaceMaterial['meta'], EmissionSource[]>>();
+
+export function hasEmissionSource(material: SurfaceMaterial) {
+  return typeof document !== 'undefined' && !!(material.emissiveMap || material.meta.emission)
+    && material.meta.flat === undefined && !!material.opacity;
+}
 
 function register(shape: THREE.BufferGeometry, material: SurfaceMaterial, patches: Patch[]) {
-  if (!patches.length) return;
-  const entries = byShape.get(shape) ?? new Map<SurfaceMaterial['meta'], Patch[]>();
-  entries.set(material.meta, patches);
+  const entries = byShape.get(shape) ?? new Map<SurfaceMaterial['meta'], Patch[] | null>();
+  entries.set(material.meta, patches.length ? patches : null);
   byShape.set(shape, entries);
+  return patches.length ? patches : undefined;
+}
+
+export function deferMergedEmission(shape: THREE.BufferGeometry, material: SurfaceMaterial, sources: EmissionSource[]) {
+  if (!sources.length) return;
+  const entries = deferredByShape.get(shape) ?? new Map<SurfaceMaterial['meta'], EmissionSource[]>();
+  entries.set(material.meta, sources);
+  deferredByShape.set(shape, entries);
+}
+
+export function emissivePatches(shape: THREE.BufferGeometry, material: SurfaceMaterial): Patch[] | undefined {
+  const cached = byShape.get(shape);
+  if (cached?.has(material.meta)) return cached.get(material.meta) ?? undefined;
+
+  const deferredMap = deferredByShape.get(shape);
+  const deferred = deferredMap?.get(material.meta);
+  if (deferred) {
+    deferredMap!.delete(material.meta);
+    const parts: EmissionPart[] = [];
+    for (const { geometry, transform } of deferred) {
+      const patches = emissivePatches(geometry, material);
+      if (patches) parts.push({ patches, transform });
+    }
+    return mergeEmission(shape, material, parts);
+  }
+
+  if (!hasEmissionSource(material)) return undefined;
+  const mask = material.transparent || material.alphaTest ? material.map : null;
+  return register(shape, material, integrate(shape, material.emissiveMap, mask, material.alphaTest / material.opacity));
 }
 
 export function prepareEmission(shape: THREE.BufferGeometry, material: SurfaceMaterial) {
-  if (typeof document === 'undefined' || !(material.emissiveMap || material.meta.emission)
-      || material.meta.flat !== undefined || !material.opacity || emissivePatches(shape, material)) return;
-  const mask = material.transparent || material.alphaTest ? material.map : null;
-  register(shape, material, integrate(shape, material.emissiveMap, mask, material.alphaTest / material.opacity));
+  emissivePatches(shape, material);
 }
 
 export interface EmissionPart {
@@ -197,5 +232,5 @@ export function mergeEmission(shape: THREE.BufferGeometry, material: SurfaceMate
       });
     }
   }
-  register(shape, material, combined);
+  return register(shape, material, combined);
 }

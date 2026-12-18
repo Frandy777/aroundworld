@@ -1,10 +1,21 @@
 import { CODE_RE, PLAYER_ID_RE } from '../shared/protocol';
 import { CLIENT_METRICS } from '../shared/metrics';
-import type { Env } from './room';
+import { CREATE_ROOM_CODE_HEADER, CREATE_ROOM_DEV_HEADER, type Env } from './room';
 
 export { Room } from './room';
 
 const randomCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+
+function forwardRoomRequest(req: Request, create?: { code: string; dev: boolean }) {
+  const headers = new Headers(req.headers);
+  headers.delete(CREATE_ROOM_CODE_HEADER);
+  headers.delete(CREATE_ROOM_DEV_HEADER);
+  if (create) {
+    headers.set(CREATE_ROOM_CODE_HEADER, create.code);
+    if (create.dev) headers.set(CREATE_ROOM_DEV_HEADER, '1');
+  }
+  return new Request(req.url, { method: req.method, headers });
+}
 
 export default {
   async fetch(req: Request, env: Env) {
@@ -28,14 +39,16 @@ export default {
     const { success } = await env.LIMITER.limit({ key: req.headers.get('CF-Connecting-IP') ?? '' });
     if (!success) return new Response('rate-limited', { status: 429 });
 
-    // Joining: the room is its code. Creating: draw codes until a free one is claimed.
+    // Joining: the room is its code. Creating: draw codes until a free object claims it and upgrades in one fetch.
     const code = url.searchParams.get('code');
     if (code || url.searchParams.get('spectate') === '1') {
-      return code && CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(req) : new Response('invalid-room-code', { status: 400 });
+      return code && CODE_RE.test(code) ? env.ROOM.getByName(code).fetch(forwardRoomRequest(req)) : new Response('invalid-room-code', { status: 400 });
     }
+    const dev = url.searchParams.get('dev') === '1';
     for (let k = 0; k < 8; k++) {
       const fresh = randomCode(), room = env.ROOM.getByName(fresh);
-      if (await room.create(fresh, url.searchParams.get('dev') === '1')) return room.fetch(req);
+      const res = await room.fetch(forwardRoomRequest(req, { code: fresh, dev }));
+      if (res.status !== 409) return res;
     }
     return new Response('busy', { status: 503 });
   },

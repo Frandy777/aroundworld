@@ -144,14 +144,14 @@ function findLocalPublicSamples() {
       else if (ent.isFile() && !ent.name.startsWith('.')) {
         const rel = '/' + path.relative(pubDir, full).split(path.sep).join('/');
         const ext = path.extname(ent.name).toLowerCase();
-        if (!ext) continue; // Workers consumes _headers and _redirects at deploy time.
+        if (!ext || ext === '.woff2') continue; // Font fingerprints come from deployed CSS, not the local build.
         const size = fs.statSync(full).size;
         files.push({ rel, ext, size });
       }
     }
   };
   walk(pubDir);
-  // Pick the largest file per extension (e.g. .glb, .png/.webp, .woff2/.ttf) so heavy static assets are always probed.
+  // Sample the largest public asset of each remaining type.
   const byExt = new Map();
   for (const f of files) {
     const prev = byExt.get(f.ext);
@@ -169,56 +169,78 @@ async function probeUrl(url) {
   const ttfbMs = Math.round(performance.now() - t0);
   const buf = await res.arrayBuffer();
   const totalMs = Math.round(performance.now() - t0);
+  const contentType = (res.headers.get('content-type') ?? '-').split(';')[0].trim().toLowerCase();
+  const pathname = new URL(url).pathname;
+  // SPA fallback can return the cached index with status 200 even for fingerprinted asset URLs.
+  let error;
+  if (!res.ok) error = `HTTP ${res.status}`;
+  else if (pathname !== '/' && contentType === 'text/html') error = 'Unexpected HTML (possible SPA fallback)';
+  else if (pathname.endsWith('.woff2') && !['font/woff2', 'application/font-woff2'].includes(contentType)) error = 'Expected WOFF2';
   return {
     url,
-    path: new URL(url).pathname,
+    path: pathname,
+    error,
     status: res.status,
     cfCacheStatus: res.headers.get('cf-cache-status') ?? '-',
     cacheControl: res.headers.get('cache-control') ?? '-',
     contentEncoding: res.headers.get('content-encoding') ?? '-',
-    contentType: (res.headers.get('content-type') ?? '-').split(';')[0],
+    contentType,
     contentLengthHeader: res.headers.get('content-length') ? Number(res.headers.get('content-length')) : null,
     decodedBytes: buf.byteLength,
     etag: res.headers.get('etag') ?? '-',
     age: res.headers.get('age') ?? '-',
     ttfbMs,
     totalMs,
-    text: /text\/html|javascript/.test(res.headers.get('content-type')) ? new TextDecoder().decode(buf) : null,
+    text: !error && /text\/html|javascript|text\/css/.test(contentType) ? new TextDecoder().decode(buf) : null,
   };
 }
 
 async function runLiveProbe(prodUrl) {
   const origin = prodUrl.replace(/\/+$/, '');
   const results = [];
-  const rootRes = await probeUrl(`${origin}/`);
-  const html = rootRes.text ?? '';
-  delete rootRes.text;
-  results.push(rootRes);
-
-  // Extract hashed Vite JS/CSS references from index.html.
-  const extraPaths = [];
-  for (const m of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)) {
-    if (!extraPaths.includes(m[1])) extraPaths.push(m[1]);
-  }
-  for (const p of findLocalPublicSamples()) {
-    if (!extraPaths.includes(p)) extraPaths.push(p);
-  }
-  // Use the deployed bundle's fingerprints, which may differ from the local checkout.
-  const packedModels = new Map();
-  for (const sample of extraPaths.slice(0, 8)) {
-    const p = packedModels.get(sample) ?? sample;
+  async function probe(p) {
+    const url = origin + p;
     try {
-      const r = await probeUrl(`${origin}${p}`);
-      if (p.endsWith('.js') && r.text) {
-        for (const [packed, model] of r.text.matchAll(/\/assets(\/models\/[\w/-]+)-[a-f0-9]{16}\.glb\.gz/g)) {
-          packedModels.set(`${model}.glb`, packed);
-        }
-      }
-      delete r.text;
-      results.push(r);
+      const { text, ...result } = await probeUrl(url);
+      results.push(result);
+      return text;
     } catch (err) {
-      results.push({ url: `${origin}${p}`, path: p, error: err.message });
+      results.push({ url, path: p, error: err.message });
+      return null;
     }
+  }
+
+  const html = await probe('/') ?? '';
+  const extraPaths = new Set();
+  for (const m of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)) {
+    extraPaths.add(m[1]);
+  }
+  // Iterating the set also visits lazy stylesheets and packs discovered in the deployed JS.
+  const packedModels = new Map();
+  const maxAssetProbes = 16;
+  for (const p of extraPaths) {
+    if (results.length > maxAssetProbes) break;
+    const text = await probe(p);
+    if (!text) continue;
+    if (p.endsWith('.js')) {
+      for (const [, asset] of text.matchAll(/["']\/?(assets\/(?:fonts-[\w-]+\.css|models-[\w-]+\.bin\.gz))["']/g)) {
+        extraPaths.add('/' + asset);
+      }
+      for (const [packed, model] of text.matchAll(/\/assets(\/models\/[\w/-]+)-[a-f0-9]{16}\.glb\.gz/g)) {
+        packedModels.set(`${model}.glb`, packed);
+      }
+    } else if (p.endsWith('.css')) {
+      // Sample one font per stylesheet, preferring CJK when older releases bundle both families.
+      const fonts = [...text.matchAll(/url\(\s*["']?(\/(?:fonts|assets)\/[\w/-]+\.woff2)["']?\s*\)/g)].map((m) => m[1]);
+      const font = fonts.find((url) => url.startsWith('/fonts/')) ?? fonts[0];
+      if (font) extraPaths.add(font);
+    }
+  }
+  const hasPack = [...extraPaths].some((p) => p.endsWith('.bin.gz'));
+  for (const sample of findLocalPublicSamples()) {
+    if (hasPack && sample.endsWith('.glb')) continue;
+    const p = packedModels.get(sample) ?? sample;
+    if (!extraPaths.has(p)) await probe(p);
   }
   return results;
 }
@@ -455,14 +477,14 @@ function renderMarkdown(report) {
 
   if (report.probe?.length) {
     lines.push('## 7. Live HTTP Cache Probe');
-    lines.push('| Path | Status | CF-Cache | Cache-Control | Encoding | Wire / Decoded | TTFB |');
-    lines.push('| --- | ---: | --- | --- | --- | --- | ---: |');
+    lines.push('| Path | Status | MIME | CF-Cache | Cache-Control | Encoding | Wire / Decoded | TTFB |');
+    lines.push('| --- | ---: | --- | --- | --- | --- | --- | ---: |');
     for (const p of report.probe) {
       if (p.error) {
-        lines.push(`| \`${p.path}\` | ERR | - | ${p.error} | - | - | - |`);
+        lines.push(`| \`${p.path}\` | ERR | ${p.contentType ?? '-'} | - | ${p.error} | - | - | - |`);
       } else {
         const wire = p.contentLengthHeader != null ? fmtBytes(p.contentLengthHeader) : '-';
-        lines.push(`| \`${p.path}\` | ${p.status} | \`${p.cfCacheStatus}\` | \`${p.cacheControl}\` | \`${p.contentEncoding}\` | ${wire} / ${fmtBytes(p.decodedBytes)} | ${p.ttfbMs} ms |`);
+        lines.push(`| \`${p.path}\` | ${p.status} | \`${p.contentType}\` | \`${p.cfCacheStatus}\` | \`${p.cacheControl}\` | \`${p.contentEncoding}\` | ${wire} / ${fmtBytes(p.decodedBytes)} | ${p.ttfbMs} ms |`);
       }
     }
     lines.push('');

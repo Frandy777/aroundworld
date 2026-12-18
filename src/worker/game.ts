@@ -55,7 +55,7 @@ export interface Host {
   onTelemetry?(entry: TelemetryEntry): void;
   stopAtTurn?(round: number, turnIndex: number): boolean;
 }
-interface Pending { id: number; player: number; prompt: Prompt; askEvent: Extract<Ev, { t: 'ask' }>; resolve(answer: Answer): void; deadlineAt: number; durationMs: number }
+interface Pending { id: number; player: number; prompt: Prompt; askEvent: Extract<Ev, { t: 'ask' }>; resolve(answer: Answer): void; deadlineAt: number; durationMs: number; emitted: boolean }
 // What the next move of a player is bent by (news events). They never show: the news card said it.
 export interface MoveMods { extraSteps: boolean; halfSteps: boolean; backward: boolean; blindDate: boolean }
 const emptyMoveMods = (): MoveMods => ({ extraSteps: false, halfSteps: false, backward: false, blindDate: false });
@@ -198,16 +198,16 @@ export class Game {
   }
 
   /** The ask a reconnecting client still has to see. */
-  get openAskEvent() { return this.pending?.askEvent ?? null; }
+  get openAskEvent() { return this.pending?.emitted ? this.pending.askEvent : null; }
   get openClockEvent(): Extract<Ev, { t: 'clock' }> | null {
     const pend = this.pending;
-    if (!pend?.deadlineAt || !Number.isFinite(pend.deadlineAt) || this.host.bot(pend.player)) return null;
+    if (!pend?.emitted || !pend.deadlineAt || !Number.isFinite(pend.deadlineAt) || this.host.bot(pend.player)) return null;
     const remainingMs = Math.max(0, pend.deadlineAt - (this.pausedAt || Date.now()));
     // A restored question keeps its deadline, but its original duration was not stored.
     const totalMs = pend.durationMs || (this.host.online(pend.player) ? PROMPT_TIMEOUT_MS : OFFLINE_PROMPT_TIMEOUT_MS);
     return { t: 'clock', remainingMs, totalMs };
   }
-  get deadlineAt() { return this.pending?.deadlineAt ?? 0; }
+  get deadlineAt() { return this.pending?.emitted ? this.pending.deadlineAt : 0; }
   /** What a restart needs to bring the game back. */
   get saved(): Saved {
     if (!this.turnTape) throw new Error('checkpoint-disabled');
@@ -290,11 +290,32 @@ export class Game {
       if (this.disposed) return;
       if (this.S.over) return resolve(fallback(prompt));
       const askEvent = { t: 'ask', id, player, prompt } as const;
-      const pend: Pending = { id, player, prompt, askEvent, resolve, deadlineAt: 0, durationMs: 0 };
+      const pend: Pending = { id, player, prompt, askEvent, resolve, deadlineAt: 0, durationMs: 0, emitted: false };
       this.pending = pend;
       const restoringAsk = replaying && !synced;
-      if (restoringAsk) pend.deadlineAt = this.restoredDeadlineAt; // the clients already saw the ask, and its clock runs on
-      else this.emit(askEvent);
+      if (restoringAsk) {
+        pend.emitted = true;
+        pend.deadlineAt = this.restoredDeadlineAt; // the clients already saw the ask, and its clock runs on
+      } else {
+        // After sync releases, resolve non-casino bot prompts in the same wakeup instead of scheduling a 300 ms alarm and intermediate room save.
+        if (!this.cannotAnswer(player) && !this.pausedAt && this.host.anyOnline() && this.host.bot(player) && prompt.k !== 'casino') {
+          void this.resolveBotAnswer(pend).then((answer) => {
+            if (this.disposed || this.pending !== pend) return;
+            if (this.pausedAt || !this.host.anyOnline()) {
+              pend.emitted = true;
+              this.emit(askEvent);
+              this.arm(pend);
+              if (this.turnTape) this.host.save();
+              this.host.onAsk?.(askEvent);
+              return;
+            }
+            this.settle(pend, answer);
+          });
+          return;
+        }
+        pend.emitted = true;
+        this.emit(askEvent);
+      }
       if (this.cannotAnswer(player)) return this.settle(pend, fallback(prompt));
       if (!restoringAsk) {
         this.arm(pend);
@@ -303,11 +324,23 @@ export class Game {
       this.host.onAsk?.(askEvent);
     });
   }
+  private async resolveBotAnswer(pend: Pending): Promise<Answer> {
+    let answer = fallback(pend.prompt);
+    if (this.host.botAnswer) {
+      try {
+        const chosen = check(pend.prompt, await this.host.botAnswer(pend.askEvent, this));
+        if (chosen !== undefined) answer = chosen;
+      } catch (err) {
+        console.error('bot-fallback', err);
+      }
+    }
+    return answer;
+  }
   private settle(pend: Pending, answer: Answer) {
     if (this.pending !== pend) return;
     this.pending = null;
     this.turnTape?.push({ kind: pend.prompt.k, value: answer });
-    this.emit({ t: 'close', id: pend.id });
+    if (pend.emitted) this.emit({ t: 'close', id: pend.id });
     pend.resolve(answer);
   }
   private arm(pend: Pending) {
@@ -319,7 +352,7 @@ export class Game {
   }
   answer(player: number, id: number, value: unknown) {
     const pend = this.pending;
-    if (!pend || pend.id !== id || pend.player !== player) return;
+    if (!pend?.emitted || pend.id !== id || pend.player !== player) return;
     // A dev room's roll question also takes the panel's commands. One that makes no sense is an answer of nothing (false): the question is asked again, and the panel never ends up without it.
     const a = this.host.dev && pend.prompt.k === 'roll' && value !== true ? command(this.S, value) ?? false : check(pend.prompt, value);
     if (a === undefined) return;
@@ -327,13 +360,13 @@ export class Game {
     this.settle(pend, a);
   }
   /** Somebody connected or left: the clock on the open question runs differently now. */
-  presence() { if (this.pending) this.arm(this.pending); }
+  presence() { if (this.pending?.emitted) this.arm(this.pending); }
   /** A dev room's pause: no question's clock runs and none is counted a lapse, but answers are still taken. On resume the pending deadline moves forward by the freeze; a question asked in the freeze gets its clock now. */
   setPaused(paused: boolean, now = Date.now()) {
     if (paused === !!this.pausedAt) return;
     if (paused) this.pausedAt = now;
     else {
-      const shift = now - this.pausedAt, pend = this.pending;
+      const shift = now - this.pausedAt, pend = this.pending?.emitted ? this.pending : null;
       this.pausedAt = 0;
       if (pend?.deadlineAt) { pend.deadlineAt += shift; this.emit({ t: 'clock', remainingMs: pend.deadlineAt - now, totalMs: pend.durationMs || undefined }); } // its clock picks up where it stood
       else if (pend) this.arm(pend); // asked in the freeze: it gets the clock its presence allows
@@ -344,18 +377,10 @@ export class Game {
   /** The clock of the open question may have run out: a bot picks its move, otherwise the default answer is taken (true). */
   async tick(now: number) {
     const pend = this.pending;
-    if (this.pausedAt || !pend?.deadlineAt || pend.deadlineAt > now) return false;
+    if (this.pausedAt || !pend?.emitted || !pend.deadlineAt || pend.deadlineAt > now) return false;
     const isBot = this.host.bot(pend.player);
-    let answer = fallback(pend.prompt);
-    if (isBot && this.host.botAnswer) {
-      try {
-        const chosen = check(pend.prompt, await this.host.botAnswer(pend.askEvent, this));
-        if (chosen !== undefined) answer = chosen;
-      } catch (err) {
-        console.error('bot-fallback', err);
-      }
-      if (this.pending !== pend || this.pausedAt) return false;
-    }
+    const answer = isBot ? await this.resolveBotAnswer(pend) : fallback(pend.prompt);
+    if (isBot && (this.pending !== pend || this.pausedAt)) return false;
     if (!isBot) this.consecutiveTimeouts++;
     this.settle(pend, answer);
     return true;
