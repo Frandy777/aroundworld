@@ -191,13 +191,7 @@ const PARSE_CONCURRENCY = 4;
 const PACK_RETRIES = 1;
 const PACK_MAGIC = 0x4b505741; // 'AWPK' little-endian
 const textDecoder = new TextDecoder();
-let reportedFallback = false;
-
-function reportModelFallback(err: unknown) {
-  if (!reportedFallback) reportMetric('model-fallback');
-  reportedFallback = true;
-  console.warn('[model-loader] falling back to individual GLBs', err);
-}
+let reportedModelFallback = false;
 
 function parseGlbBuffer(url: string, buffer: ArrayBuffer): Promise<GlbAsset> {
   const hit = pending.get(url);
@@ -287,12 +281,13 @@ class ParseLimiter {
   async schedule(run: () => Promise<void>) {
     if (this.active >= this.limit) {
       await new Promise<void>((resolve) => this.waiters.push(resolve));
-    }
-    this.active++;
+    } else this.active++;
     const task = run().finally(() => {
-      this.active--;
       this.tasks.delete(task);
-      this.waiters.shift()?.();
+      // Reserve the slot until the waiting task resumes, even if another pack gets there first.
+      const next = this.waiters.shift();
+      if (next) next();
+      else this.active--;
     });
     this.tasks.add(task);
   }
@@ -302,8 +297,8 @@ class ParseLimiter {
   }
 }
 
-async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) => void): Promise<boolean> {
-  if (!modelPacks?.length || typeof DecompressionStream === 'undefined' || typeof TransformStream === 'undefined') return false;
+async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) => void): Promise<void> {
+  if (!modelPacks?.length || typeof DecompressionStream === 'undefined' || typeof TransformStream === 'undefined') return;
   const wanted = new Set(urls);
   const packState = modelPacks.map((pack) => ({
     received: 0,
@@ -327,7 +322,6 @@ async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) 
   };
 
   const limiter = new ParseLimiter(PARSE_CONCURRENCY);
-  let anyFailed = false;
 
   const loadOnePack = async (pack: ModelPackInfo, state: (typeof packState)[number]): Promise<void> => {
     for (let attempt = 0; attempt <= PACK_RETRIES; attempt++) {
@@ -389,8 +383,7 @@ async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) 
           console.warn(`[model-loader] retrying pack ${pack.group}:`, err);
           continue;
         }
-        anyFailed = true;
-        reportModelFallback(err);
+        console.warn(`[model-loader] failed to load pack ${pack.group}:`, err);
       }
     }
   };
@@ -398,7 +391,6 @@ async function preloadFromPacks(urls: string[], onProgress?: (fraction: number) 
   await Promise.all(modelPacks.map((pack, index) => loadOnePack(pack, packState[index])));
   // Drain every in-flight parse before fallback checks which URLs are still missing.
   await limiter.drain();
-  return !anyFailed;
 }
 
 export function loadGlb(url: string, bustCache = false): Promise<GlbAsset> {
@@ -433,14 +425,16 @@ export async function preloadGlbs(urls: string[], onProgress?: (fraction: number
     onProgress?.(1);
     return;
   }
-  const fromPack = await preloadFromPacks(unique, onProgress);
+  await preloadFromPacks(unique, onProgress);
   const missing = unique.filter((u) => !loaded.has(u));
   if (!missing.length) {
     onProgress?.(1);
     return;
   }
-  if (!fromPack && modelPacks?.length && typeof DecompressionStream === 'undefined') {
-    reportModelFallback(new Error('DecompressionStream unavailable'));
+  if (modelPacks?.length && !reportedModelFallback) {
+    reportedModelFallback = true;
+    reportMetric('model-fallback');
+    console.warn(`[model-loader] falling back to ${missing.length} individual GLBs`);
   }
   let settledCount = unique.length - missing.length;
   await runPool(missing, FALLBACK_CONCURRENCY, async (u) => {
