@@ -93,6 +93,14 @@ function packedModels(): Plugin {
         },
       };
     },
+    transformIndexHtml() {
+      if (!packFileName) return [];
+      return [{
+        tag: 'link',
+        attrs: { rel: 'preload', href: '/' + packFileName, as: 'fetch', crossorigin: 'anonymous' },
+        injectTo: 'head',
+      }];
+    },
     generateBundle() {
       if (packSource && packFileName) this.emitFile({ type: 'asset', fileName: packFileName, source: packSource });
     },

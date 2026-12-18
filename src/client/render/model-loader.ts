@@ -287,7 +287,7 @@ async function preloadFromPack(urls: string[], onProgress?: (fraction: number) =
   };
 
   try {
-    const response = await fetch(modelPack.url);
+    const response = await fetch(modelPack.url, { mode: 'cors', credentials: 'same-origin' });
     if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
     const contentLength = Number(response.headers.get('content-length'));
     if (Number.isFinite(contentLength) && contentLength > 0) totalCompressed = contentLength;
