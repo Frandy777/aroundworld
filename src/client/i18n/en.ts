@@ -515,7 +515,7 @@ const ui: LocaleCatalog['ui'] = {
   settingsTabs: { general: 'GENERAL', audio: 'AUDIO', video: 'VIDEO' },
   qualityTiers: { low: 'LOW', medium: 'MEDIUM', high: 'HIGH', custom: 'CUSTOM' },
   qualityLevels: { off: 'OFF', low: 'LOW', medium: 'MED', high: 'HIGH' },
-  debugTabs: { scene: 'SCENE', game: 'GAME', cards: 'CARDS', perf: 'PERF' },
+  debugTabs: { scene: 'SCENE', game: 'GAME', audio: 'AUDIO', cards: 'CARDS', perf: 'PERF' },
   debugStatus: {
     none: ['NO GAME', 'Start one with QUICK 4P.'],
     plain: ['NOT DEV', 'This room is not a dev room.'],

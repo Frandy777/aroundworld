@@ -102,6 +102,14 @@ function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: (
           [copy.stepDuration(0.2), false, () => { loop.step(0.2); bump(); }, !loop.paused],
         ]} />
       </Field>
+    </div>
+  );
+}
+
+function Sound({ show }: { show: boolean }) {
+  const { ui: copy } = useLocale();
+  return (
+    <div className="bd" hidden={!show}>
       <Field label={copy.devAudio}>
         <div className="audition">
           {AUDIO_AUDITIONS.map(([label]) => <button key={label} className="btn sm" data-audio="none" onClick={() => auditionSound(label)}>{copy.debugAudio[label]}</button>)}
@@ -321,7 +329,7 @@ function Perf({ show, active, tile, bump }: { show: boolean; active: boolean; ti
   );
 }
 
-const TABS = ['scene', 'game', 'cards', 'perf'] as const;
+const TABS = ['scene', 'game', 'audio', 'cards', 'perf'] as const;
 
 export function Debug() {
   const { ui: copy } = useLocale();
@@ -374,6 +382,7 @@ export function Debug() {
         <nav className="tabs">{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{copy.debugTabs[t]}</button>)}</nav>
         <Scene {...pane('scene')} view={view} bump={bump} />
         <Game {...pane('game')} />
+        <Sound show={tab === 'audio'} />
         <Cards show={tab === 'cards'} />
         <Perf show={tab === 'perf'} active={open && tab === 'perf'} tile={tile} bump={bump} />
       </div>

@@ -104,7 +104,7 @@ interface UiMessages extends Record<UiLabel, string> {
   settingsTabs: Record<'general' | 'audio' | 'video', string>;
   qualityTiers: Record<QualityTier, string>;
   qualityLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
-  debugTabs: Record<'scene' | 'game' | 'cards' | 'perf', string>;
+  debugTabs: Record<'scene' | 'game' | 'audio' | 'cards' | 'perf', string>;
   debugStatus: Record<'none' | 'plain' | 'wait' | 'go', readonly [string, string]>;
 }
 

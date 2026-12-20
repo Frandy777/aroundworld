@@ -517,7 +517,7 @@ const ui: LocaleCatalog['ui'] = {
   settingsTabs: { general: '通用', audio: '音频', video: '视频' },
   qualityTiers: { low: '低', medium: '中', high: '高', custom: '自定义' },
   qualityLevels: { off: '关', low: '低', medium: '中', high: '高' },
-  debugTabs: { scene: '场景', game: '对局', cards: '卡片', perf: '性能' },
+  debugTabs: { scene: '场景', game: '对局', audio: '音效', cards: '卡片', perf: '性能' },
   debugStatus: {
     none: ['无对局', '点击「快速 4 人」开始。'],
     plain: ['非调试房', '当前房间不是调试房间。'],
