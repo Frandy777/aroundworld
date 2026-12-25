@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { playDiceBounce, playDiceDoubles, playTokenHop, playTokenTeleport } from '../audio';
+import { playDiceBounce, playTokenLift } from '../audio';
 import { scene, tween, easeInOut, shakeCamera } from './scene';
 import { LOT, POS } from './layout';
 import { TILES } from '../../shared/data';
@@ -115,7 +115,6 @@ export async function hop(tok: Token, to: number, dur = 0.22) {
   tok.tile = to; tok.slot = slot(tok, to); tok.busy = true;
   const b = spot(tok, to), dir = Math.atan2(b.x - a.x, b.z - a.z);
   tok.g.rotation.y = dir;
-  playTokenHop(b);
   await tween(dur, (k) => {
     const s = Math.sin(k * Math.PI);
     a.y = from.y + bounce;
@@ -136,10 +135,9 @@ function scaleToken(tok: Token, duration: number, growing: boolean) {
 
 export async function jump(tok: Token, to: number) {
   tok.busy = true;
-  playTokenTeleport('out', tok.g.position);
+  playTokenLift(tok.g.position);
   await scaleToken(tok, 0.25, false);
   place(tok, to);
-  playTokenTeleport('in', tok.g.position);
   await scaleToken(tok, 0.25, true);
   tok.busy = false;
 }
@@ -161,8 +159,6 @@ export const initActors = () => {
 
 const DICE_BOUNCES = [0.2, 0.6, 1.0];
 export function rollDice(at: THREE.Vector3, values: number[]) {
-  const doubles = values[0] === values[1];
-  let doublesPlayed = false;
   return Promise.all(dice.map((d, k) => {
     const target = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28)
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[values[k]])));
@@ -180,10 +176,6 @@ export function rollDice(at: THREE.Vector3, values: number[]) {
         if (k === 0) {
           playDiceBounce(idx, d.position);
           if (idx === 0 || idx === 2) shakeCamera(0.18, 0.08);
-        }
-        if (idx === 2 && doubles && !doublesPlayed) {
-          doublesPlayed = true;
-          playDiceDoubles(at);
         }
       }
     });

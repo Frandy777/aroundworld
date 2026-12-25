@@ -378,7 +378,7 @@ export function initDev() {
     scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([k, s]) => [k, s.hint])),
     snapDataUrl: () => (loop.draw(), renderer.domElement.toDataURL('image/png')),
     perf: perfApi,
-    audio: { labels: AUDIO_AUDITIONS.map(([k]) => k), play: auditionSound, renderPcm: renderAuditionPcm },
+    audio: { labels: AUDIO_AUDITIONS, play: auditionSound, renderPcm: renderAuditionPcm },
     refs: {
       G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
       targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion, volume: preview?.volume,

@@ -1,6 +1,7 @@
 import { createElement as h } from 'react';
 import type { Answer, CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
 import { reply } from '../asks';
+import { playCardDeal } from '../audio';
 import { cell, openCard, type Open } from '../store';
 import { AlertCard, CasinoCard, ConfirmCard, DeedCard, DepositCard, MenuCard, NewsCard, NoticeCard, OrderCard, PickCard, ResultsCard, RulesCard } from './dialogs';
 
@@ -10,6 +11,7 @@ export const openNotice = (n: Notice) => openCard((close) => h(NoticeCard, { n, 
 export const openNews = (c: News) => openCard((close) => h(NewsCard, { c, close }));
 
 export function openAsk(id: number, player: number, p: Prompt, onAnswer?: (v: Answer) => void): Open<void> | null {
+  if (p.k !== 'news' && p.k !== 'roll' && p.k !== 'casino') playCardDeal();
   switch (p.k) {
     case 'deed': return openCard(() => h(DeedCard, { id, p }));
     case 'pick': return openCard(() => h(PickCard, { id, player, p }));

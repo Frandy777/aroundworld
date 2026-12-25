@@ -112,7 +112,7 @@ function Sound({ show }: { show: boolean }) {
     <div className="bd" hidden={!show}>
       <Field label={copy.devAudio}>
         <div className="audition">
-          {AUDIO_AUDITIONS.map(([label]) => <button key={label} className="btn sm" data-audio="none" onClick={() => auditionSound(label)}>{copy.debugAudio[label]}</button>)}
+          {AUDIO_AUDITIONS.map((label) => <button key={label} className="btn sm" onClick={() => auditionSound(label)}>{copy.debugAudio[label]}</button>)}
         </div>
       </Field>
     </div>

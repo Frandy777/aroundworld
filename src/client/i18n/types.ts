@@ -96,7 +96,7 @@ interface UiMessages extends Record<UiLabel, string> {
   casinoTally: { bets: string; won: string; net: string };
   ordinals: readonly [string, string, string, string];
   camera: Record<'in' | 'out' | 'follow' | 'map', string>;
-  debugAudio: Record<typeof AUDIO_AUDITIONS[number][0], string>;
+  debugAudio: Record<typeof AUDIO_AUDITIONS[number], string>;
   debugSamples: Record<'notice' | 'news' | 'deed' | 'pick' | 'confirm' | 'deposit', string>;
   debugLods: readonly [string, string, string];
   debugCasino: Record<CasinoVariant, string>;
