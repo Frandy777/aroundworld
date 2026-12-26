@@ -3,7 +3,7 @@
 // can't be mortgaged in the first place: only cities and specials can.
 //   Transport Co.  — a visitor pays rent based on how many transport companies the owner holds.
 //   Construction Co. — the owner's upgrade of any city from empty land to Lv 1 costs nothing (and adds no lot value).
-//   Military Base  — the owner stopping here may pay to bring any built city down by 1 level.
+//   Military Base  — the owner stopping here may pay to lower up to 1/2/3 built regular/special cities (matching bases owned) by 1 level and collect a share of each target's cumulative earnings; buying a base grants one immediate free strike.
 //   Chokepoint     — players passing or stopping pay a toll based on how many chokepoints the owner holds.
 //   Oil Co.        — the owner earns a bonus whenever they pass their own oil tile; stopping there pays nothing.
 //   Media          — whenever anyone triggers News the owner earns a bonus; the owner triggering News may discard it and draw again.
@@ -12,17 +12,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHOKEPOINT_TOLLS, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
+  CHOKEPOINT_TOLLS, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
   START_CASH, TILES, TRANSPORT_COMPANY_RENTS, answer, asked, canMortgage, cash, draw, give, goto, idle, kindAt, lotValue, putAt, roll, setCash, start, tileAt,
 } from './harness.ts';
 
 const [CR, MAE, UA] = ['china-railway', 'maersk', 'united-airlines'].map(tileAt); // transport-company
 const [MAL, BER, PAN, HOR] = ['strait-of-malacca', 'bering-strait', 'panama-canal', 'strait-of-hormuz'].map(tileAt); // chokepoints
 const [CSCEC] = ['cscec'].map(tileAt); // construction-company
-const WSB = tileAt('west-sea-base'); // military-base
+const [WSB, WHB] = ['west-sea-base', 'white-sands-base'].map(tileAt); // military-base
 const PDVSA = tileAt('pdvsa'); // oil
 const BBC = tileAt('bbc'), DEVIL = tileAt('devils-island');
-const WEL = tileAt('wellington'), SYD = tileAt('sydney');
+const WEL = tileAt('wellington'), SYD = tileAt('sydney'), SIN = tileAt('singapore');
 const JAIL = kindAt('jail'), GOJAIL = kindAt('go-to-jail'), NEWS_T = kindAt('news-agency');
 
 test('Transport Co.: rent scales with companies held', async () => {
@@ -143,6 +143,52 @@ test('Military Base: skipping the strike costs nothing', async () => {
   await answer(g, h, null); // SKIP
   assert.equal(g.S.ownedByTile[SYD].level, 2);
   assert.equal(cash(g, A), START_CASH);
+});
+
+test('Military Base: scales target count with bases owned and collects cumulative earnings share', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, WSB, A);
+  give(g, WHB, A); // 2 military bases -> up to 2 targets
+  give(g, SYD, B, 2);
+  give(g, SIN, B, 1);
+  give(g, WEL, B, 1);
+  g.emit({ t: 'earn', tile: SYD, amount: 2500 });
+  g.emit({ t: 'earn', tile: SIN, amount: 1000 });
+
+  await goto(g, h, A, WSB);
+  const a = asked(h, 'pick');
+  assert.deepEqual(a.prompt.rule, { k: 'upTo', max: 2 });
+  await answer(g, h, [SYD, SIN]);
+
+  assert.equal(g.S.ownedByTile[SYD].level, 1);
+  assert.equal(g.S.ownedByTile[SIN].level, 0);
+  assert.equal(g.S.ownedByTile[WEL].level, 1);
+  const expectedLoot = Math.round(2500 * MILITARY_STRIKE_LOOT_RATE) + Math.round(1000 * MILITARY_STRIKE_LOOT_RATE);
+  assert.equal(cash(g, A), START_CASH - MILITARY_STRIKE_FEE + expectedLoot);
+  assert.equal(cash(g, B), START_CASH - expectedLoot);
+  assert.equal(g.S.ownedByTile[WSB].earnedCash, expectedLoot);
+  assert.equal(g.S.ownedByTile[SYD].earnedCash, 2500, 'target cumulative earnings are not deducted');
+});
+
+test('Military Base: buying grants an immediate free strike', async () => {
+  const { g, h } = await start(2);
+  const [A, B] = g.S.turnOrder;
+  give(g, SYD, B, 2);
+  g.emit({ t: 'earn', tile: SYD, amount: 2000 });
+
+  await goto(g, h, A, WSB);
+  assert.equal(asked(h, 'deed').prompt.mode, 'buy');
+  await answer(g, h, true); // buy West Sea Base
+  const a = asked(h, 'pick');
+  assert.equal(a.prompt.context.reason, 'militaryStrike');
+  assert.equal(a.prompt.context.fee, 0);
+  await answer(g, h, [SYD]);
+
+  assert.equal(g.S.ownedByTile[SYD].level, 1);
+  const expectedLoot = Math.round(2000 * MILITARY_STRIKE_LOOT_RATE);
+  assert.equal(cash(g, A), START_CASH - TILES[WSB].price + expectedLoot);
+  assert.equal(cash(g, B), START_CASH - expectedLoot);
 });
 
 test('Media: owner earns a bonus whenever anyone triggers News', async () => {

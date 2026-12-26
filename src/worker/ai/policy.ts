@@ -1,8 +1,8 @@
-import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
+import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
 import type { BotStrategy } from '../../shared/protocol';
 import { lotValue, maxRounds, propertyRedeemPrice } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
-import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections, type OpenAsk, type Random } from './actions';
+import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections, strikeTargetValue, type OpenAsk, type Random } from './actions';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation';
 
 export type Baseline = 'passive' | 'random' | 'greedy' | 'cautious';
@@ -130,6 +130,20 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
         }
         return best;
       }
+      if (prompt.rule.k === 'upTo' && prompt.of === 'tile') {
+        const fee = prompt.context.reason === 'militaryStrike' ? prompt.context.fee : 0;
+        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
+        if (fee > 0 && cash < reserveCash + fee) return null;
+        let best: Answer = null, bestNet = 0;
+        for (const answer of actions) {
+          if (!Array.isArray(answer) || !answer.length) continue;
+          let value = 0;
+          for (const tileIndex of answer) value += strikeTargetValue(state, tileIndex, playerIndex, lootRate);
+          const net = value - fee;
+          if (net > bestNet) { best = answer; bestNet = net; }
+        }
+        return best;
+      }
       return actions[0];
     }
   }
@@ -164,6 +178,22 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
     }
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
+      if (prompt.rule.k === 'upTo') {
+        const { items, rule } = prompt;
+        const fee = prompt.context.reason === 'militaryStrike' ? prompt.context.fee : 0;
+        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
+        const reserve = playoutReserve(random);
+        if (!items.length || (fee > 0 && state.players[playerIndex].cash < reserve + fee) || prompt.of === 'player') return null;
+        const ranked = items
+          .filter(({ index }) => state.ownedByTile[index]?.owner !== playerIndex)
+          .map(({ index }) => ({ index, value: strikeTargetValue(state, index, playerIndex, lootRate) }))
+          .filter((entry) => entry.value > 0)
+          .sort((left, right) => right.value - left.value);
+        if (!ranked.length) return null;
+        const picked = ranked.slice(0, rule.max);
+        const totalValue = picked.reduce((sum, entry) => sum + entry.value, 0);
+        return totalValue > fee ? picked.map((entry) => entry.index) : null;
+      }
       if (prompt.rule.k === 'one') {
         const { items, optional } = prompt;
         if (optional) {

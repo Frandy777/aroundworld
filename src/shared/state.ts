@@ -46,7 +46,7 @@ export function ranking(S: GameState): RankRow[] {
 export const maxRounds = (S: GameState) => (S.settings.mode === 'limited' ? S.settings.rounds : Infinity);
 
 export function canPick(rule: PickRule, count: number, sum: number): boolean {
-  return rule.k === 'one' ? count === 1 : rule.k === 'any' ? count > 0 : rule.k === 'redeem' ? count > 0 && sum <= rule.cash : rule.cash + sum >= rule.need;
+  return rule.k === 'one' ? count === 1 : rule.k === 'upTo' ? count > 0 && count <= rule.max : rule.k === 'any' ? count > 0 : rule.k === 'redeem' ? count > 0 && sum <= rule.cash : rule.cash + sum >= rule.need;
 }
 
 export function hasMonopoly(S: GameState, tile: Tile): boolean {

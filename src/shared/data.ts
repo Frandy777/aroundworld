@@ -35,6 +35,7 @@ export const {
   transportCompanyRents: TRANSPORT_COMPANY_RENTS, chokepointTolls: CHOKEPOINT_TOLLS,
   oilCompanyPassBonus: OIL_COMPANY_PASS_BONUS, mediaOrganizationNewsBonus: MEDIA_ORGANIZATION_NEWS_BONUS,
   prisonIslandJailBonus: PRISON_ISLAND_JAIL_BONUS, militaryStrikeFee: MILITARY_STRIKE_FEE,
+  militaryStrikeLootRate: MILITARY_STRIKE_LOOT_RATE, militaryStrikeTargetsByCount: MILITARY_STRIKE_TARGETS_BY_COUNT,
 } = BALANCE.investment;
 
 export const INVESTMENT_PRICES: Record<InvestmentTileKind, number> = BALANCE.investment.prices;

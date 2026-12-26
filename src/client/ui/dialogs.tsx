@@ -178,10 +178,12 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
   const [sel, setSel] = useState<number[]>([]);
   const sum = sel.reduce((s, i) => s + (p.items.find((x) => x.index === i)?.amount ?? 0), 0);
   const ok = canPick(r, sel.length, sum);
+  const singlePick = r.k === 'one' || (r.k === 'upTo' && r.max === 1);
   const toggle = (i: number) => {
     const selected = sel.includes(i);
+    if (!selected && r.k === 'upTo' && sel.length >= r.max && !singlePick) return;
     playUiStep(!selected);
-    setSel(selected ? sel.filter((x) => x !== i) : r.k === 'one' ? [i] : [...sel, i]);
+    setSel(selected ? sel.filter((x) => x !== i) : singlePick ? [i] : [...sel, i]);
   };
   const priced = p.items.some((x) => x.amount !== undefined);
   const short = r.k === 'raise' ? r.need - r.cash - sum : 0;
@@ -208,7 +210,7 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
         const t: Tile | null = p.of === 'tile' ? TILES[x.index] : null, who = p.of === 'player' ? S?.players[x.index] ?? PLAYER_DEFS[x.index] : null;
         return (
           <div className={`item ${sel.includes(x.index) ? 'sel' : ''}`} key={x.index} onClick={() => toggle(x.index)}>
-            <span className={`check${r.k === 'one' ? ' radio' : ''}`} />
+            <span className={`check${singlePick ? ' radio' : ''}`} />
             {t && <><span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} /><Flag tile={t.id} /><span className="grow">{tileName(t.id, locale)}</span></>}
             {who && <><Face color={who.color} /><span className="grow">{who.name}</span></>}
             {x.level !== undefined && p.context.reason !== 'shoddyConstruction' && <Pips n={x.level} max={maxLevel(TILES[x.index])} />}

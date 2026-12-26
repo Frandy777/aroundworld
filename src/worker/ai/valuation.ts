@@ -1,6 +1,6 @@
 import {
   CHOKEPOINT_TOLLS, STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP,
-  MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
+  MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, MILITARY_STRIKE_TARGETS_BY_COUNT, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, OIL_COMPANY_PASS_BONUS,
   PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES, SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES,
   TRANSPORT_COMPANY_RENTS, ZURICH_BONUSES, type InvestmentTileKind, type PublicTileKind, citiesInRegion, cityRent, depositInterest, maxLevel, tileAt,
@@ -136,6 +136,7 @@ interface PlayerForecast {
   investments: number;
   chokepoints: number;
   transportCompanies: number;
+  militaryBases: number;
   activeInvestmentKinds: Set<InvestmentTileKind>;
   leveledLots: number;
   ownCityGrowth: number;
@@ -180,13 +181,13 @@ export function valueBoard(state: GameState, visits = getVisits()) {
   const forecasts = state.players.map((player): PlayerForecast => ({
     bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
     economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
-    cities: 0, investments: 0, chokepoints: 0, transportCompanies: 0, activeInvestmentKinds: new Set(),
+    cities: 0, investments: 0, chokepoints: 0, transportCompanies: 0, militaryBases: 0, activeInvestmentKinds: new Set(),
     leveledLots: 0, ownCityGrowth: 0, opponentCityGrowth: 0,
     activeFactor: 0.95 * (player.jail ? Math.max(0, 1 - 1 / effectiveRounds) : 1),
     effectiveCash: Math.max(0, player.cash) * cashWeight + cashAnchor * (1 - cashWeight),
     outgoingRentHazard: 0, worstLandingFee: 0, worstPassToll: 0, levyRate: 0,
   }));
-  const workingLots: number[] = [], mortgagedLots: number[] = [];
+  const workingLots: number[] = [], mortgagedLots: number[] = [], builtLots: { owner: number; loot: number }[] = [];
   for (const tile of TILES) {
     const owned = state.ownedByTile[tile.i];
     if (!owned || state.players[owned.owner].bankruptRound) continue;
@@ -196,10 +197,14 @@ export function valueBoard(state: GameState, visits = getVisits()) {
     if (owned.mortgaged) { mortgagedLots.push(tile.i); continue; }
     owner.bookWorth += lotValue(tile, owned);
     workingLots.push(tile.i);
-    if (owned.level > 0) owner.leveledLots++;
+    if (owned.level > 0) {
+      owner.leveledLots++;
+      if (MILITARY_STRIKE_LOOT_RATE > 0) builtLots.push({ owner: owned.owner, loot: (owned.earnedCash ?? 0) * MILITARY_STRIKE_LOOT_RATE });
+    }
     if (tile.type === 'investment') owner.activeInvestmentKinds.add(tile.kind);
     if (tile.kind === 'chokepoint') owner.chokepoints++;
     if (tile.kind === 'transport-company') owner.transportCompanies++;
+    if (tile.kind === 'military-base') owner.militaryBases++;
   }
   if (effectiveRounds === 0) {
     for (const playerIndex of alive) {
@@ -346,9 +351,19 @@ export function valueBoard(state: GameState, visits = getVisits()) {
             owner.netFlowPerRound += expectedJails * PRISON_ISLAND_JAIL_BONUS * owner.activeFactor;
             bankPayoutsPerRound += expectedJails * owner.activeFactor;
             break;
-          case 'military-base':
-            if (cash >= MILITARY_STRIKE_FEE) owner.netFlowPerRound += landChance * Math.min(0.8 * MILITARY_STRIKE_FEE, 0.2 * MILITARY_STRIKE_FEE * (leveledLots - owner.leveledLots));
+          case 'military-base': {
+            const targets = MILITARY_STRIKE_TARGETS_BY_COUNT[Math.min(owner.militaryBases, MILITARY_STRIKE_TARGETS_BY_COUNT.length) - 1] ?? 1;
+            const oppLots = leveledLots - owner.leveledLots;
+            if (cash >= MILITARY_STRIKE_FEE && oppLots > 0) {
+              const topLoot = MILITARY_STRIKE_LOOT_RATE > 0
+                ? builtLots.filter((lot) => lot.owner !== owned.owner).map((lot) => lot.loot).sort((a, b) => b - a).slice(0, targets).reduce((s, v) => s + v, 0)
+                : 0;
+              const baseValue = Math.min(0.8 * MILITARY_STRIKE_FEE * targets, 0.2 * MILITARY_STRIKE_FEE * oppLots);
+              const netStrike = topLoot > 0 ? Math.max(0, 0.7 * topLoot + baseValue - MILITARY_STRIKE_FEE) : baseValue;
+              owner.netFlowPerRound += landChance * netStrike;
+            }
             break;
+          }
         }
     }
   }

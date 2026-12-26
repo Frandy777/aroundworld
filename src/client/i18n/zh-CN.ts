@@ -1,6 +1,6 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, MONOPOLY_RENT_BONUS,
   MORTGAGED_BUYOUT_RATE,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
@@ -68,7 +68,7 @@ const { lucky, stakes } = BALANCE.casino;
 const investments: LocaleCatalog['investments'] = {
   'transport-company': { label: '运输公司', effect: `停留收费：拥有 1 / 2 / 3 家收 ${TRANSPORT_COMPANY_RENTS.map(dollars).join(' / ')}。` },
   'construction-company': { label: '建筑公司', effect: '可免费将任意空地城市升至 1 级。' },
-  'military-base': { label: '军事基地', effect: `停留时可花 ${dollars(MILITARY_STRIKE_FEE)} 将任意城市降 1 级。` },
+  'military-base': { label: '军事基地', effect: `停留时可花 ${dollars(MILITARY_STRIKE_FEE)} 将任意 1/2/3 处常规/特殊地段降 1 级（按基地数），并收取该地段累计收益的 ${percent(MILITARY_STRIKE_LOOT_RATE)}；购买后立即免费使用一次。` },
   chokepoint: { label: '关口', effect: `经过或停留收费：拥有 1 / 2 / 3 / 4 处收 ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')}。` },
   'oil-company': { label: '石油公司', effect: `拥有者经过时获 ${dollars(OIL_COMPANY_PASS_BONUS)}。` },
   'media-organization': { label: '传媒机构', effect: `任意玩家触发新闻获 ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)}；自己触发可重抽一次。` },
@@ -270,7 +270,8 @@ function cashReason(r: CashReason): RichText {
     case 'propertyBuy': return m`购买 ${T(r.tile, true)}`;
     case 'propertyBuyout': return m`强制买下 ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`${T(r.tile, true)} 租金`;
-    case 'militaryStrikeFee': return m`空袭 ${T(r.tile, true)}`;
+    case 'militaryStrikeFee': return m`空袭 ${tileList(r.tiles)}`;
+    case 'militaryStrikeLoot': return m`空袭征收 ${T(r.tile, true)}`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} 股息`];
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} 下注`];
@@ -301,6 +302,7 @@ const log: LocaleCatalog['log'] = (e) => {
     case 'tripleDoubles': return m`${P(e.player)} 连续 3 次掷出对子`;
     case 'stopAt': return m`${P(e.player)} 停留在 ${T(e.tile, true)}`;
     case 'freeUpgrade': return m`${P(e.player)} 免费升级 ${T(e.tile, true)} 至 ${level(e.level)}`;
+    case 'freeMilitaryStrike': return m`${P(e.player)} 免费空袭了 ${tileList(e.tiles)}`;
     case 'lasVegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
     case 'sentToJail': return m`${P(e.player)} 被送进监狱`;
     case 'newsDrawn': return newsDrawn(e.id);
@@ -368,8 +370,11 @@ const pick: LocaleCatalog['pick'] = (player, { context, rule }) => {
       label: '抵押', skip: context.hasDepositStep ? '下一步' : '离开', summary: '筹得金额',
     };
     case 'militaryStrike': return {
-      title: '军事基地', sub, tone: TILES[context.tile].color, hint: '选一座城市降 1 级。',
-      label: `支付 ${money(context.fee)} 降级`, skip: '跳过',
+      title: '军事基地', sub, tone: TILES[context.tile].color,
+      hint: context.maxTargets > 1
+        ? `最多选 ${context.maxTargets} 处已建城市降 1 级，并收取其累计收益的 ${percent(context.lootRate)}。`
+        : `选 1 处已建城市降 1 级，并收取其累计收益的 ${percent(context.lootRate)}。`,
+      label: context.fee > 0 ? `支付 ${money(context.fee)} 空袭` : '免费空袭', skip: '跳过', summary: '预计征收',
     };
     case 'shoddyConstruction': return {
       title: '豆腐渣工程', sub: [name(player)], tone: 0xb13e53, hint: '选名下一座城市降 1 级。',
