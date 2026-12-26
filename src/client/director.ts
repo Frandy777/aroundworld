@@ -2,7 +2,7 @@ import { TILES } from '../shared/data';
 import { apply, ranking } from '../shared/state';
 import type { CasinoView, Ev, GameState, NewsCard, Prompt } from '../shared/types';
 import { close, forget, hold, reply, wasClosed } from './asks';
-import { playBankruptOut, playDiceShake, playExtraRoll, playPurchase, playTokenLand, playTransaction, playTurnMine, stopActiveSounds } from './audio';
+import { playBankruptOut, playExtraRoll, playPurchase, playTokenLand, playTransaction, playTurnMine, stopActiveSounds } from './audio';
 import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
 import { POS } from './render/layout';
@@ -202,11 +202,7 @@ async function play(ev: Ev) {
       apply(S, ev); bump(); return;
     case 'dice': {
       const tok = tokens[cur];
-      if (tok) {
-        // The local roll button handles pickup immediately. Other players and Vegas roll on receipt.
-        if (cur !== G.myPlayer || S.step !== 'roll') playDiceShake(POS[tok.tile]);
-        await live(rollDice(POS[tok.tile], [ev.dieA, ev.dieB]));
-      }
+      if (tok) await live(rollDice(POS[tok.tile], [ev.dieA, ev.dieB]));
       lastRoll.set([ev.dieA, ev.dieB]);
       await pause(0.7);
       await live(hideDice());
@@ -303,7 +299,7 @@ async function ask(id: number, player: number, prompt: Prompt) {
   else if (prompt.k === 'roll') {
     if (mine) actionBtn.set((btn = {
       action: 'rollDice', spaceShortcut: true,
-      click: () => { playDiceShake(); reply(id, true); },
+      click: () => reply(id, true),
       submitAnswer: (v) => reply(id, v),
     }));
   }

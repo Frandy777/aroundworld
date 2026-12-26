@@ -12,7 +12,7 @@ Each entry in [cues.json](cues.json) maps a unique sample name to `[startMs, len
 
 Adjust gain, playback rate and timing in [audio.ts](../../src/client/audio.ts). Menu navigation is silent. Switches, selections and transactions trigger their own tactile feedback. The turn cue uses a card sliding across the table. An extra roll uses two dice in hand.
 
-The local roll button picks up the dice immediately. Each bounce follows the animation. The end of movement adds a soft contact when the game starts resolving the tile. DEV previews use the normal animation speed.
+Board dice sound only on the three landings in the animation. The end of movement adds a soft contact when the game starts resolving the tile. DEV previews use the normal animation speed.
 
 The press is local feedback for a submission. The server confirms the result. Use the transaction log to sound a transfer once across both balances. Purchases wait for the ownership change so completing a region can use the seal. Register cues use the key, drawer and movement of loose change. Only the recipient hears the register bell. Small credits and passive bonuses use the shorter, quieter ring.
 

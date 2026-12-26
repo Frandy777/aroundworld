@@ -32,7 +32,7 @@ const cues = {
   'CARD+': [{ sample: 'deal', gain: 0.32, delayMs: 60 }],
   VOL: [{ sample: 'switchOn', gain: 0.9 }],
   PRESS: [{ sample: 'press', gain: 0.66 }],
-  DICE: [shake, ...bounces.map((hit, i) => ({ ...hit, delayMs: 260 + i * 520 }))],
+  DICE: bounces.map((hit, i) => ({ ...hit, delayMs: 260 + i * 520 })),
   DOUBLES: [{ sample: 'again', gain: 0.7 }],
   HOP: [...steps.map((_, i) => ({ ...footfall(i), delayMs: i * 220 })), { ...landing, delayMs: (steps.length - 1) * 220 + landing.delayMs }],
   TELE: [whoosh, { ...pawn, delayMs: 500 }],
@@ -125,9 +125,8 @@ function playBoard(cue: Cue, at?: Vector3) {
   mix(distant ? quieter(cue, 0.56) : cue, panOf(at));
 }
 
-export function playDiceShake(at?: Vector3) {
+export function playDiceShake() {
   if (loop.paused) return;
-  if (at) return playBoard([shake], at);
   // A fast reroll can start while the previous purchase is still being stamped.
   const overlap = pending?.personal || recent('receipt', 170);
   mix([overlap ? { ...shake, gain: 0.37 } : shake], undefined, 'turn');
