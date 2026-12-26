@@ -3,7 +3,7 @@ import { INVESTMENT_PRICES, MONOPOLY_RENT_BONUS, TILES, cityRent, depositInteres
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
-import { playCashTick, playClockWarn } from '../audio';
+import { playClockWarn } from '../audio';
 import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
@@ -59,7 +59,6 @@ function useRoll(cash: number) {
     const tick = (now: number) => {
       const k = 1 - Math.pow(1e-5, Math.min((now - last) / 1000, 0.1));
       last = now;
-      if (Math.abs(cash - at.current) >= 20) playCashTick();
       at.current = Math.abs(cash - at.current) < 1 ? cash : at.current + (cash - at.current) * k;
       setShown(at.current);
       if (at.current !== cash) raf = requestAnimationFrame(tick);
@@ -73,11 +72,11 @@ function useRoll(cash: number) {
 function Clock({ i }: { i: number }) {
   const c = useCell(countdown), p = useCell(paused);
   useEffect(() => {
-    if (c?.player !== i || p) return;
+    if (c?.player !== i || i !== G.myPlayer || p) return;
     let lastSec = -1;
     const check = () => {
       const sec = Math.ceil((c.expiresAt - performance.now()) / 1000);
-      if (sec >= 1 && sec <= 10 && sec !== lastSec) {
+      if (sec >= 1 && sec <= 3 && sec !== lastSec) {
         lastSec = sec;
         playClockWarn(sec);
       }

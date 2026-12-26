@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
+import { packedSounds } from './scripts/sound-banks.ts';
 
 // Which checkout this dev server is and which process runs it: shot-matrix probes /__aw-id so a server of another
 // worktree (or a stale one from before this endpoint) is never shot as this checkout. Dev only — nothing is served in production.
@@ -157,7 +158,7 @@ function precomputedVisits(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [devId(), modelHmr(), packedModels(), precomputedVisits(), react(), cloudflare()],
+  plugins: [devId(), modelHmr(), packedModels(), packedSounds(), precomputedVisits(), react(), cloudflare()],
   environments: {
     client: {
       build: {

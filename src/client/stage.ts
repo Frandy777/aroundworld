@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_DEFS, TILES, maxLevel } from '../shared/data';
 import type { GameState, Owned } from '../shared/types';
-import { playTileHover, playTileSelect } from './audio';
+import { playTileSelect } from './audio';
 import { addToken, clearTokens, initActors, placeAt, setActive, tokens, updateActors } from './render/actors';
 import { createBoard } from './render/board';
 import { POS } from './render/layout';
@@ -78,11 +78,16 @@ export const CAM = {
   in: () => zoom(1.5), out: () => zoom(1 / 1.5),
   follow: () => focusTok(G.S!.turnOrder[G.S!.turnIndex]), map: () => { resetView(); lookAt(0, 0, 'fit'); },
 };
-export const lookAtTile = (i: number) => { selectTile(i); lookAt(POS[i].x, POS[i].z); };
+function pickTile(i: number) {
+  const changed = i !== selectedTile.get() || !tileOpen.get();
+  selectTile(i);
+  if (i >= 0 && changed) playTileSelect(i);
+}
+export const lookAtTile = (i: number) => { pickTile(i); lookAt(POS[i].x, POS[i].z); };
 
 export function selectTile(i: number) {
   selectedTile.set(i);
-  if (i >= 0) { tileOpen.set(true); playTileSelect(i); }
+  if (i >= 0) tileOpen.set(true);
   board.select(i);
 }
 
@@ -90,13 +95,11 @@ function bindCanvas(signal: AbortSignal) {
   const cv = renderer.domElement;
   let down: [number, number] | null = null, moved: [number, number] | null = null;
   const hover = (i: number, x = 0, y = 0) => {
-    const prev = hoveredTileTip.get()?.tile ?? -1;
-    if (i >= 0 && i !== prev) playTileHover(i);
     board.hover(i); cv.classList.toggle('hot', i >= 0); hoveredTileTip.set(i >= 0 ? { tile: i, x, y } : null);
   };
   cv.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]), { signal });
   cv.addEventListener('pointerup', (e) => {
-    if (hudLive.get() && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) selectTile(pick(e.clientX, e.clientY, board.terrains));
+    if (hudLive.get() && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) pickTile(pick(e.clientX, e.clientY, board.terrains));
     down = null;
   }, { signal });
   cv.addEventListener('pointermove', (e) => { if (hudLive.get() && !e.buttons) moved = [e.clientX, e.clientY]; else { moved = null; hover(-1); } }, { signal });

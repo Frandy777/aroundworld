@@ -1,7 +1,8 @@
+import { TILES } from '../shared/data';
 import { apply, ranking } from '../shared/state';
 import type { CasinoView, Ev, GameState, NewsCard, Prompt } from '../shared/types';
 import { close, forget, hold, reply, wasClosed } from './asks';
-import { playBankruptOut, playCash, playJailClang, playLotBuy, playLotMortgage, playLotUpgrade, playTurnMine, resetHopChain, stopActiveSounds } from './audio';
+import { playBankruptOut, playExtraRoll, playPurchase, playTokenLand, playTransaction, playTurnMine, stopActiveSounds } from './audio';
 import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
 import { POS } from './render/layout';
@@ -15,6 +16,7 @@ import { signedMoney } from './i18n';
 // its animation. A sync acknowledgement tells the server this client has played through the preceding events, so the next question can open.
 const queue: Ev[] = [];
 let running = false;
+let hopIndex = 0;
 let playbackEpoch = 0; // a reset (a snapshot, a new game, leaving) ends whatever was being played
 let onLeaveRoom = () => {};
 
@@ -72,6 +74,7 @@ export function start(onLeave: () => void) {
 
 function reset() {
   playbackEpoch++;
+  hopIndex = 0;
   queue.length = 0;
   running = false;
   forget();
@@ -180,15 +183,23 @@ async function play(ev: Ev) {
     case 'turn': {
       if (S.step === 'resolve' && !S.over && !S.players[cur].bankruptRound) await waitTurnEnd(cur); // a turn that was played to its end
       apply(S, ev);
-      resetHopChain();
+      const player = S.turnOrder[S.turnIndex], p = S.players[player];
+      if (player === G.myPlayer && !p.jail && !p.party && !p.stay && !p.bankruptRound) playTurnMine();
       lastRoll.set(null); actionBtn.set(null); waitingFor.set(-1);
-      setActive(S.turnOrder[S.turnIndex]);
-      focusTurn(S.turnOrder[S.turnIndex]);
+      setActive(player);
+      focusTurn(player);
       bump();
       await pause(0.6);
       return;
     }
-    case 'step': case 'log': apply(S, ev); bump(); return;
+    case 'step':
+      if (ev.step === 'move') hopIndex = 0;
+      // A walk can end early or run beyond the dice total. Only resolve marks the actual stop.
+      if (S.step === 'move' && ev.step === 'resolve' && hopIndex && tokens[cur]) playTokenLand(tokens[cur].g.position, 'stop');
+      apply(S, ev); bump(); return;
+    case 'log':
+      playTransaction(ev.entry);
+      apply(S, ev); bump(); return;
     case 'dice': {
       const tok = tokens[cur];
       if (tok) await live(rollDice(POS[tok.tile], [ev.dieA, ev.dieB]));
@@ -199,7 +210,11 @@ async function play(ev: Ev) {
     }
     case 'move': {
       const tok = tokens[ev.player];
-      if (tok) await live(ev.how === 'hop' ? hop(tok, ev.to) : jump(tok, ev.to));
+      if (tok) {
+        await live(ev.how === 'hop' ? hop(tok, ev.to) : jump(tok, ev.to));
+        if (ev.how === 'hop') playTokenLand(tok.g.position, 'hop', hopIndex++);
+        else playTokenLand(tok.g.position, tok.jailed && TILES[ev.to].kind === 'jail' ? 'jail' : 'jump');
+      }
       apply(S, ev);
       if (ev.how === 'jump' && ev.player === cur) focusTurn(ev.player); // the camera follows a hop by itself; a jump leaves it behind
       bump();
@@ -209,7 +224,6 @@ async function play(ev: Ev) {
     case 'cash': {
       apply(S, ev);
       if (!isTabHidden()) {
-        playCash(ev.delta, tokens[ev.player]?.g.position);
         if (ev.delta <= -500) triggerCardHit(ev.player);
         floatCard(ev.player, signedMoney(ev.delta), ev.delta > 0 ? 'good' : 'bad');
       }
@@ -217,14 +231,8 @@ async function play(ev: Ev) {
       return;
     }
     case 'own': {
-      const prev = S.ownedByTile[ev.tile];
       apply(S, ev);
       setOwner(ev.tile, ev.owned, S);
-      if (!isTabHidden() && ev.owned) {
-        if (!prev || ev.owned.owner !== prev.owner) playLotBuy(ev.tile);
-        else if (ev.owned.level > prev.level) playLotUpgrade(ev.owned.level, ev.tile);
-        else if (ev.owned.mortgaged !== prev.mortgaged) playLotMortgage(ev.owned.mortgaged, ev.tile);
-      }
       bumpAssets();
       return;
     }
@@ -235,7 +243,6 @@ async function play(ev: Ev) {
       const tok = tokens[ev.player];
       if (tok && ev.flag === 'jail') { tok.jailed = ev.active; if (!ev.active) placeAt(tok, tok.tile); } // out of the cage: back to the yard
       if (!isTabHidden() && ev.flag === 'jail' && ev.active) {
-        playJailClang(tok?.g.position);
         shakeCamera(0.4, 0.18);
         triggerCardHit(ev.player);
       }
@@ -253,7 +260,13 @@ async function play(ev: Ev) {
       bumpAssets();
       return;
     }
-    case 'toast': if (!isTabHidden()) toast(ev.toast); return;
+    case 'toast':
+      if (!isTabHidden()) {
+        if (ev.toast.k === 'buy' || ev.toast.k === 'buyout') playPurchase(ev.toast.player, ev.toast.tile);
+        if (ev.toast.k === 'doubles' && ev.toast.player === G.myPlayer) playExtraRoll();
+        toast(ev.toast);
+      }
+      return;
     case 'selectTile': if (ev.player === G.myPlayer) selectTile(ev.tile); return;
     case 'skip': if (!isTabHidden()) toast({ k: 'skip', player: ev.player, reason: ev.reason }); await pause(1.6); return;
     case 'notice': if (!isTabHidden()) await show(openNotice(ev.notice)); return;
@@ -283,11 +296,16 @@ async function ask(id: number, player: number, prompt: Prompt) {
   const over = new Promise<void>((res) => hold(id, res));
   let card: Open<void> | null = null, btn: Button | null = null;
   if (prompt.k === 'casino') void showCasino(prompt.view, { id, mine });
-  else if (prompt.k === 'roll') { if (mine) actionBtn.set((btn = { action: 'rollDice', spaceShortcut: true, click: () => reply(id, true), submitAnswer: (v) => reply(id, v) })); }
+  else if (prompt.k === 'roll') {
+    if (mine) actionBtn.set((btn = {
+      action: 'rollDice', spaceShortcut: true,
+      click: () => reply(id, true),
+      submitAnswer: (v) => reply(id, v),
+    }));
+  }
   else if (mine) card = openAsk(id, player, prompt, (v) => { if (prompt.k === 'news' && v === false) keptRedrawNews = prompt.card; }); // the others only see who is being waited for
   waitingFor.set(mine ? -1 : player);
   askedPlayer = player; showClock();
-  if (mine) playTurnMine();
   await live(over);
   card?.close();
   if (prompt.k === 'casino' && openCasinoModal?.ask.get()?.id === id) openCasinoModal.ask.set(null);

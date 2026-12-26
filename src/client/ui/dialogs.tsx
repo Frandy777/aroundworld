@@ -4,7 +4,7 @@ import { AUTO_CLOSE_MS, type RoomInfo } from '../../shared/protocol';
 import { canPick } from '../../shared/state';
 import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
 import { reply } from '../asks';
-import { playCasinoResult, playCasinoTick, playGameOver, playNewsSpin, playOrderReady, playOrderTick, playUiStep } from '../audio';
+import { playCasinoBet, playCasinoResult, playDiceBounce, playDiceShake, playGameOver, playNewsSpin, playPress, playUiStep } from '../audio';
 import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCell, type Cell } from '../store';
@@ -31,8 +31,8 @@ export function Card({ title, sub = '', tone = 0x333b66, ink = '#fff', cls = '',
     </div>
   );
 }
-export const Btn = ({ id, cls = '', disabled, onClick, children }: { id: string; cls?: string; disabled?: boolean; onClick(): void; children: ReactNode }) => (
-  <button className={`btn ${cls}`} data-id={id} disabled={disabled} onClick={onClick}>{children}</button>
+export const Btn = ({ id, cls = '', disabled, press, onClick, children }: { id: string; cls?: string; disabled?: boolean; press?: boolean; onClick(): void; children: ReactNode }) => (
+  <button className={`btn ${cls}`} data-id={id} disabled={disabled} onClick={press ? () => { playPress(); onClick(); } : onClick}>{children}</button>
 );
 export function CopyBtn({ id, text, children }: { id: string; text: string; children: string }) {
   const { ui: copy } = useLocale();
@@ -66,7 +66,7 @@ export function SpectatorsRow({ room, host }: { room: RoomInfo; host: boolean })
 }
 export function Check({ label, on }: { label: string; on: Cell<boolean> }) {
   const v = useCell(on);
-  return <div className={`item ${v ? 'sel' : ''}`} onClick={() => on.set(!v)}><span className="check" /><span className="grow">{label}</span></div>;
+  return <div className={`item ${v ? 'sel' : ''}`} onClick={() => { playUiStep(!v); on.set(!v); }}><span className="check" /><span className="grow">{label}</span></div>;
 }
 const TICKS = 20;
 function useAuto(ms: number, fn: () => void) {
@@ -95,18 +95,18 @@ function useAuto(ms: number, fn: () => void) {
 const HOLD_FIRST_REPEAT_MS = 400, HOLD_FASTEST_REPEAT_MS = 30;
 // Press-and-hold auto-repeat for stepper buttons: the first step fires on pointerdown, so the click
 // that follows it is ignored — a keyboard click (detail 0) still steps.
-function useHold(step: () => void) {
+function useHold(step: (autoRepeat: boolean) => void) {
   const stepRef = useRef(step), timer = useRef<ReturnType<typeof setTimeout>>(undefined), gapMs = useRef(0);
   stepRef.current = step;
   const stop = () => { clearTimeout(timer.current); timer.current = undefined; };
   useEffect(() => stop, []);
-  const repeat = () => { stepRef.current(); timer.current = setTimeout(repeat, gapMs.current = Math.max(HOLD_FASTEST_REPEAT_MS, gapMs.current * 0.8)); };
+  const repeat = () => { stepRef.current(true); timer.current = setTimeout(repeat, gapMs.current = Math.max(HOLD_FASTEST_REPEAT_MS, gapMs.current * 0.8)); };
   return {
-    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (!e.button) { stop(); stepRef.current(); timer.current = setTimeout(repeat, gapMs.current = HOLD_FIRST_REPEAT_MS); } },
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (!e.button) { stop(); stepRef.current(false); timer.current = setTimeout(repeat, gapMs.current = HOLD_FIRST_REPEAT_MS); } },
     onPointerUp: stop,
     onPointerLeave: stop,
     onPointerCancel: stop,
-    onClick: (e: MouseEvent<HTMLButtonElement>) => { if (!e.detail) stepRef.current(); },
+    onClick: (e: MouseEvent<HTMLButtonElement>) => { if (!e.detail) stepRef.current(false); },
   };
 }
 
@@ -164,7 +164,7 @@ export function DeedCard({ id, p }: { id: number; p: Of<'deed'> }) {
   return (
     <Card title={<Named tile={t.id} z={2} />} sub={<TileSubtitle tile={t} />} tone={t.color} ink={inkOn(t.color)} foot={<>
       <Btn id="skip" onClick={() => reply(id, false)}>{copy.skip}</Btn>
-      <Btn id={p.mode} cls="primary spend" onClick={() => reply(id, true)}>{copy.priceAction(p.mode, p.price)}</Btn>
+      <Btn id={p.mode} press cls="primary spend" onClick={() => reply(id, true)}>{copy.priceAction(p.mode, p.price)}</Btn>
     </>}>
       {p.mode === 'buyout' && <div className="note">{copy.buyoutNote()}</div>}
       <TileBody t={t} bare={p.mode === 'buy'} />
@@ -178,7 +178,11 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
   const [sel, setSel] = useState<number[]>([]);
   const sum = sel.reduce((s, i) => s + (p.items.find((x) => x.index === i)?.amount ?? 0), 0);
   const ok = canPick(r, sel.length, sum);
-  const toggle = (i: number) => setSel(sel.includes(i) ? sel.filter((x) => x !== i) : r.k === 'one' ? [i] : [...sel, i]);
+  const toggle = (i: number) => {
+    const selected = sel.includes(i);
+    playUiStep(!selected);
+    setSel(selected ? sel.filter((x) => x !== i) : r.k === 'one' ? [i] : [...sel, i]);
+  };
   const priced = p.items.some((x) => x.amount !== undefined);
   const short = r.k === 'raise' ? r.need - r.cash - sum : 0;
   const tally = r.k === 'raise' ? (
@@ -197,7 +201,7 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
   return (
     <Card title={view.title} sub={<RichParts parts={view.sub} />} tone={view.tone} foot={<>
       {p.optional && <Btn id="skip" onClick={() => reply(id, null)}>{view.skip}</Btn>}
-      <Btn id="ok" cls="primary" disabled={!ok} onClick={() => reply(id, sel)}>{view.label}</Btn>
+      <Btn id="ok" press={priced} cls="primary" disabled={!ok} onClick={() => reply(id, sel)}>{view.label}</Btn>
     </>}>
       <div className="note">{view.hint}</div>
       <div className="list">{p.items.map((x) => {
@@ -227,6 +231,16 @@ export function ConfirmCard({ id, player, p }: { id: number; player: number; p: 
   );
 }
 
+function stepButton(value: number, next: number, setValue: (value: number) => void) {
+  return {
+    onClick: () => {
+      if (value === next) return;
+      playUiStep(next > value);
+      setValue(next);
+    },
+  };
+}
+
 export function DepositCard({ id, p }: { id: number; p: Of<'deposit'> }) {
   const { ui: copy } = useLocale();
   const [principal, setPrincipal] = useState(Math.min(5 * DEPOSIT_STEP, p.maxPrincipal));
@@ -235,19 +249,19 @@ export function DepositCard({ id, p }: { id: number; p: Of<'deposit'> }) {
   return (
     <Card title={copy.fixedDeposit} sub={copy.depositSubtitle(p.step)} tone={PUBLIC_COLORS.bank} foot={<>
       <Btn id="leave" onClick={() => reply(id, null)}>{copy.leave}</Btn>
-      <Btn id="dep" cls="primary" onClick={() => reply(id, { principal, termRounds })}>{copy.depositAction(principal)}</Btn>
+      <Btn id="dep" press cls="primary" onClick={() => reply(id, { principal, termRounds })}>{copy.depositAction(principal)}</Btn>
     </>}>
       <div className="note">{copy.depositNote()}</div>
       <div className="stepper dep">
-        <button className="btn sm" onClick={() => setPrincipal(Math.max(DEPOSIT_STEP, principal - DEPOSIT_STEP))}><Icon n="minus" /></button>
+        <button className="btn sm" {...stepButton(principal, Math.max(DEPOSIT_STEP, principal - DEPOSIT_STEP), setPrincipal)}><Icon n="minus" /></button>
         <b>{money(principal)}</b>
-        <button className="btn sm" onClick={() => setPrincipal(Math.min(p.maxPrincipal, principal + DEPOSIT_STEP))}><Icon n="plus" /></button>
-        <button className="btn sm max" data-step="up" onClick={() => setPrincipal(p.maxPrincipal)}>{copy.max}</button>
+        <button className="btn sm" {...stepButton(principal, Math.min(p.maxPrincipal, principal + DEPOSIT_STEP), setPrincipal)}><Icon n="plus" /></button>
+        <button className="btn sm max" {...stepButton(principal, p.maxPrincipal, setPrincipal)}>{copy.max}</button>
       </div>
       <div className="stepper dep">
-        <button className="btn sm" onClick={() => setTermRounds(Math.max(DEPOSIT_MIN_ROUNDS, termRounds - 1))}><Icon n="minus" /></button>
+        <button className="btn sm" {...stepButton(termRounds, Math.max(DEPOSIT_MIN_ROUNDS, termRounds - 1), setTermRounds)}><Icon n="minus" /></button>
         <b>{copy.roundCount(termRounds)}</b>
-        <button className="btn sm" onClick={() => setTermRounds(Math.min(DEPOSIT_MAX_ROUNDS, termRounds + 1))}><Icon n="plus" /></button>
+        <button className="btn sm" {...stepButton(termRounds, Math.min(DEPOSIT_MAX_ROUNDS, termRounds + 1), setTermRounds)}><Icon n="plus" /></button>
       </div>
       <div className="rows">
         <div className="row"><span>{copy.ratePerRound}</span><b>{fixedPercent(depositRate(termRounds), 1)}</b></div>
@@ -272,14 +286,19 @@ export function OrderCard({ players, passes, order, close }: { players: Player[]
       for (const [k, pass] of passes.entries()) {
         if (k) { setTie(pass.group); await sleep(1000); }
         for (const [n, i] of pass.group.entries()) {
+          if (dead) return;
           setTie([]);
-          for (let s = 0; s < 7; s++) { put(i, s < 6 ? [d6(), d6()] : pass.rolls[n]); playOrderTick(s === 6); await sleep(70); if (dead) return; }
+          playDiceShake();
+          for (let s = 0; s < 7; s++) {
+            put(i, s < 6 ? [d6(), d6()] : pass.rolls[n]);
+            if (s === 6) playDiceBounce(1);
+            await sleep(70); if (dead) return;
+          }
           await sleep(250);
         }
       }
       setRank(Object.fromEntries(order.map((p, k) => [p, k])));
       setReady(true);
-      playOrderReady();
     })();
     return () => { dead = true; };
   }, []);
@@ -303,7 +322,7 @@ export function ResultsCard({ rank, close }: { rank: RankRow[]; close(v: 'menu' 
   const S = state(), rows = rank.map((r) => ({ ...S.players[r.player], netWorth: r.netWorth }));
   const pod = [1, 0, 2].filter((k) => rows[k]).map((k) => ({ r: rows[k], k }));
   const myRank = rank.findIndex((r) => r.player === G.myPlayer), mine = rows[myRank];
-  useEffect(() => { playGameOver(myRank === 0); }, [myRank]);
+  useEffect(() => { playGameOver(); }, []);
   const sub = !mine ? copy.resultPlayers(rows.length) : mine.bankruptRound ? copy.resultOut(mine.bankruptRound) : copy.resultRank(myRank, rows.length);
   return (
     <Card title={myRank === 0 ? copy.youWin : copy.gameOver} sub={sub} cls="wide" tone={0xb8860b} foot={<>
@@ -335,8 +354,8 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
   const minimumBet = CASINO_MIN_BET[v.variant];
   const [bet, setBet] = useState(v.bet);
   useEffect(() => setBet(v.bet), [v.bet]);
-  const minus = useHold(() => { setBet((b) => Math.max(minimumBet, b - CASINO_BET_STEP)); playUiStep(false); });
-  const plus = useHold(() => { setBet((b) => Math.min(v.maxBet, b + CASINO_BET_STEP)); playUiStep(true); });
+  const minus = useHold((autoRepeat) => { if (bet <= minimumBet) return; setBet((b) => Math.max(minimumBet, b - CASINO_BET_STEP)); playUiStep(false, autoRepeat); });
+  const plus = useHold((autoRepeat) => { if (bet >= v.maxBet) return; setBet((b) => Math.min(v.maxBet, b + CASINO_BET_STEP)); playUiStep(true, autoRepeat); });
   const [num, setNum] = useState(d6);
   const [shown, setShown] = useState(0);
   const [rolling, setRolling] = useState(false);
@@ -359,6 +378,7 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
   }, [rolling, next]);
   useEffect(() => {
     if (!rolling) return;
+    playCasinoBet();
     let n = 0;
     const t = setInterval(() => {
       const r = nextRef.current;
@@ -368,7 +388,7 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
         setShown((s) => s + 1);
         setRolling(false);
         const cur = viewRef.current, isLast = shownRef.current + 1 === cur.rolls.length && cur.stage === 'end';
-        if (isLast && cur.jailed) playCasinoResult('jail');
+        if (isLast && cur.jailed) playDiceBounce(2);
         else if (cur.variant === 'lucky') {
           const h = (r[0] === r[4] ? 1 : 0) + (r[1] === r[4] ? 1 : 0);
           playCasinoResult(h === 2 ? 'jackpot' : h === 1 ? 'hit' : 'miss');
@@ -377,7 +397,7 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
         }
       } else {
         setDice([d6(), d6()]);
-        playCasinoTick();
+        if (n === 4) playDiceShake();
       }
     }, 70);
     return () => clearInterval(t);
@@ -414,10 +434,10 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
       )}
       {betting && mine && (
         <div className="stepper">
-          <button className="btn sm" data-audio="none" {...minus}><Icon n="minus" /></button>
+          <button className="btn sm" {...minus}><Icon n="minus" /></button>
           <b>{copy.casinoBet(bet)}</b>
-          <button className="btn sm" data-audio="none" {...plus}><Icon n="plus" /></button>
-          <button className="btn sm" data-step="up" onClick={() => setBet(v.maxBet)}>{copy.allIn}</button>
+          <button className="btn sm" {...plus}><Icon n="plus" /></button>
+          <button className="btn sm" {...stepButton(bet, v.maxBet, setBet)}>{copy.allIn}</button>
         </div>
       )}
       <div className="dice-row"><Die v={dice[0]} cls={rolling ? 'roll' : ''} n={32} /><Die v={dice[1]} cls={rolling ? 'roll' : ''} n={32} /></div>

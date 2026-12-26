@@ -85,14 +85,19 @@ export function Slider({ value, min, max, step, keyStep = step, label, muted, on
 export function VolumeRow() {
   const { ui: copy } = useLocale();
   const muted = useCell(soundMuted), volume = useCell(soundVolume);
+  const changed = useRef(false);
   const off = muted || volume <= 0;
   const pct = off ? 0 : Math.round(volume * 100);
   const apply = (percent: number) => {
     setSoundVolume(percent / 100);
-    if (!soundMuted.get() && soundVolume.get() > 0) playVolumePreview();
+    if (off || soundVolume.get() !== volume) changed.current = true;
+  };
+  const preview = () => {
+    if (changed.current && !soundMuted.get() && soundVolume.get() > 0) playVolumePreview();
+    changed.current = false;
   };
   return (
-    <div className="vol-row">
+    <div className="vol-row" onPointerUp={preview} onKeyUp={preview} onPointerCancel={() => { changed.current = false; }}>
       <SoundBtn />
       <Slider value={pct} min={0} max={100} step={1} keyStep={5} label={copy.soundVolume} muted={off} onChange={apply} />
       <span className={`vol-val${off ? ' dim' : ''}`}>{off ? copy.mute : `${pct}%`}</span>
