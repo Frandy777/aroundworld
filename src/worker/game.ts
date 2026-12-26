@@ -1,7 +1,7 @@
 import {
   CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
   STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, HONG_KONG_RATES, LAS_VEGAS_PER_PIP, MEDIA_ORGANIZATION_NEWS_BONUS,
-  MILITARY_STRIKE_FEE, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
+  MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, MILITARY_STRIKE_TARGETS_BY_COUNT, NEW_YORK_BONUSES, NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS,
   RIO_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS,
   TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE, TAX_PERCENTAGE_DEPOSIT_RATE, TILES, TILE_COUNT,
   TRANSPORT_COMPANY_RENTS, VOLUNTARY_MORTGAGE_RATE, ZURICH_BONUSES, depositInterest, kindAt, luckyCasinoPayout, maxLevel, stakesCasinoPayout, tileAt, tilesOfKind,
@@ -29,7 +29,7 @@ type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
   | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'devCash' }
-  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee'; tile: number }
+  | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee' | 'militaryStrikeLoot'; tile: number }
   | { source: 'news'; tile?: number }
   | { source: 'depositEarlyPrincipal' | 'depositMaturityPrincipal'; principal: number }
   | { source: 'mortgage'; rate: number; mortgageKind: MortgageKind; tiles: readonly number[] }
@@ -66,6 +66,7 @@ export interface TurnCheckpoint { S: GameState; moveMods: MoveMods[]; nextAskId:
 export interface Saved { checkpoint: TurnCheckpoint; tape: readonly TapeEntry[]; deadlineAt: number; consecutiveTimeouts: number; pausedAt: number; concededPlayers?: number[] } // concededPlayers: a mid-turn bankruptcy is not on the tape: it was no input the game asked for
 
 function cloneLogEntry(entry: LogEntry): LogEntry {
+  if (entry.k === 'freeMilitaryStrike') return { ...entry, tiles: entry.tiles.slice() };
   if (entry.k !== 'cash' && entry.k !== 'transfer') return { ...entry };
   const reason = { ...entry.reason };
   if ('tiles' in reason) reason.tiles = reason.tiles.slice();
@@ -742,6 +743,7 @@ export class Game {
       if (!(await this.offer(player, i, 'buy', price)) || !(await this.pay(player, price, { k: 'propertyBuy', tile: i }, { source: 'propertyBuy', tile: i }))) return;
       this.own(i, { owner: player, level: 0, mortgaged: false, upgradePaid: 0 });
       if (!this.silent) this.toast({ k: 'buy', player, tile: i });
+      if (t.kind === 'military-base') await this.strike(player, i, true);
       return;
     }
     if (o.owner === player) {
@@ -785,15 +787,45 @@ export class Game {
     await this.pay(player, fee, { k: source, tile: i }, { source, tile: i }, o.owner);
   }
 
-  private async strike(player: number, i: number) {
-    const S = this.S, p = S.players[player], items = Object.keys(S.ownedByTile).map(Number).filter((k) => S.ownedByTile[k].level > 0).map((k) => ({ index: k, owned: S.ownedByTile[k] }));
-    if (p.cash < MILITARY_STRIKE_FEE || !items.length) return;
-    const sel = (await this.ask(player, { k: 'pick', of: 'tile', context: { reason: 'militaryStrike', tile: i, fee: MILITARY_STRIKE_FEE },
-      items, rule: { k: 'one' }, optional: true })) as number[] | null;
-    if (!sel || !(await this.pay(player, MILITARY_STRIKE_FEE, { k: 'militaryStrikeFee', tile: sel[0] }, { source: 'militaryStrikeFee', tile: sel[0] }))) return;
-    if (!this.silent) this.toast({ k: 'militaryStrike', player, tile: sel[0], fee: MILITARY_STRIKE_FEE });
-    this.emit({ t: 'militaryStrike', from: i, to: sel[0] });
-    this.lower(sel[0]);
+  private async strike(player: number, i: number, free = false) {
+    const S = this.S, p = S.players[player];
+    const fee = free ? 0 : MILITARY_STRIKE_FEE;
+    const baseCount = Math.max(1, Math.min(this.count(player, 'military-base'), MILITARY_STRIKE_TARGETS_BY_COUNT.length));
+    const maxTargets = MILITARY_STRIKE_TARGETS_BY_COUNT[baseCount - 1];
+    const items = Object.keys(S.ownedByTile).map(Number)
+      .filter((k) => S.ownedByTile[k].level > 0)
+      .map((k) => {
+        const owned = S.ownedByTile[k];
+        const amount = owned.owner !== player && MILITARY_STRIKE_LOOT_RATE > 0
+          ? Math.round((owned.earnedCash ?? 0) * MILITARY_STRIKE_LOOT_RATE) : 0;
+        return { index: k, owned, ...(amount > 0 ? { amount } : {}) };
+      });
+    if (p.cash < fee || maxTargets < 1 || !items.length) return;
+    const sel = (await this.ask(player, {
+      k: 'pick', of: 'tile',
+      context: { reason: 'militaryStrike', tile: i, fee, maxTargets, lootRate: MILITARY_STRIKE_LOOT_RATE },
+      items, rule: { k: 'upTo', max: maxTargets }, optional: true,
+    })) as number[] | null;
+    if (!sel?.length) return;
+    if (fee > 0) {
+      if (!(await this.pay(player, fee, { k: 'militaryStrikeFee', tiles: sel }, { source: 'militaryStrikeFee', tile: i }))) return;
+    } else if (!this.silent) {
+      this.log({ k: 'freeMilitaryStrike', player, tiles: sel }); // a free strike has no payment log to say who launched it
+    }
+    for (const target of sel) {
+      const o = S.ownedByTile[target];
+      if (!o || !o.level) continue;
+      const victim = o.owner;
+      const loot = victim !== player && MILITARY_STRIKE_LOOT_RATE > 0
+        ? Math.round((o.earnedCash ?? 0) * MILITARY_STRIKE_LOOT_RATE) : 0;
+      if (!this.silent) this.toast({ k: 'militaryStrike', player, tile: target, fee });
+      this.emit({ t: 'militaryStrike', from: i, to: target });
+      this.lower(target);
+      if (loot > 0) {
+        await this.pay(victim, loot, { k: 'militaryStrikeLoot', tile: target }, { source: 'militaryStrikeLoot', tile: i }, player);
+        if (p.bankruptRound || this.over()) return;
+      }
+    }
   }
 
   private async vegas(player: number, o: Owned) {

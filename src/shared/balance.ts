@@ -36,6 +36,7 @@ export const DEFAULT_BALANCE = {
     transportCompanyRents: [500, 1000, 2000] as ThreeLevels, chokepointTolls: [100, 150, 200, 250] as FourLevels,
     oilCompanyPassBonus: 400, mediaOrganizationNewsBonus: 200,
     prisonIslandJailBonus: 700, militaryStrikeFee: 500,
+    militaryStrikeLootRate: 0.1, militaryStrikeTargetsByCount: [1, 2, 3] as ThreeLevels,
   },
   specialCity: {
     prices: { singapore: 4000, 'hong-kong': 5000, pyongyang: 3000, zurich: 4000, 'new-york': 5000, 'las-vegas': 3000, rio: 4000, jerusalem: 3000 },
@@ -62,11 +63,13 @@ export type BalanceOverride = DeepPartial<BalanceConfig>;
 
 const rates = new Set([
   'economy.taxPercentageCashRate', 'economy.taxPercentageDepositRate', 'economy.forcedMortgageRate', 'economy.voluntaryMortgageRate',
+  'investment.militaryStrikeLootRate',
   'specialCity.hongKongRates', 'specialCity.pyongyangRentDiscounts', 'specialCity.jerusalemDiscounts',
 ]);
 const multipliers = new Set(['economy.mortgagedBuyoutRate', 'city.upgradeCostRatio', 'city.rentRatios', 'city.monopolyRentBonus', 'specialCity.singaporeRentBonuses']);
 const positiveIntegers = new Set([
   'economy.startCash', 'deposit.step', 'deposit.minRounds', 'deposit.maxRounds',
+  'investment.militaryStrikeTargetsByCount',
   'casino.betStep', 'casino.defaultBet', 'casino.lucky.singleHitMultiplier', 'casino.lucky.doubleHitMultiplier',
 ]);
 const positiveIntegerMaps = new Set(['city.priceOverrides', 'investment.prices', 'specialCity.prices', 'casino.minBet']);

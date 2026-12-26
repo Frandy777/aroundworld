@@ -66,11 +66,11 @@ export type BonusTrigger =
 export type CashReason =
   | { k: 'startPass' | 'startLand' | 'devCash' }
   | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
-  | { k: 'propertyBuy' | 'propertyBuyout' | 'militaryStrikeFee' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
+  | { k: 'propertyBuy' | 'propertyBuyout' | 'militaryStrikeLoot' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
   | { k: 'propertyUpgrade'; tile: number; level: number }
   | { k: 'lasVegas' | 'casinoStakesWin'; tile: number; diceSum: number }
   | { k: 'casinoLuckyWin'; tile: number; dieA: number; dieB: number; pickedNumber: number }
-  | { k: 'mortgage' | 'redeem'; tiles: readonly number[] }
+  | { k: 'mortgage' | 'redeem' | 'militaryStrikeFee'; tiles: readonly number[] }
   | { k: 'depositPlacement' | 'depositEarly'; termRounds: number }
   | { k: 'depositMature'; termRounds: number; principal: number; interest: number }
   | { k: 'bonus'; tile: number; trigger: BonusTrigger }
@@ -84,6 +84,7 @@ export type LogEntry =
   | { k: 'lowered'; tile: number; level: number }
   | { k: 'stopAt'; player: number; tile: number }
   | { k: 'freeUpgrade'; player: number; tile: number; level: number }
+  | { k: 'freeMilitaryStrike'; player: number; tiles: readonly number[] }
   | { k: 'lasVegasRoll'; player: number; tile: number; diceSum: number }
   | { k: 'newsDrawn'; id: NewsId }
   | { k: 'bodySwap'; player: number; other: number }
@@ -125,12 +126,13 @@ export type PickRule =
   | { k: 'redeem'; cash: number } // pay for what you pick, from `cash`
   | { k: 'raise'; cash: number; need: number } // raise enough to cover `need`
   | { k: 'any' } // at least one
-  | { k: 'one' }; // exactly one
+  | { k: 'one' } // exactly one
+  | { k: 'upTo'; max: number }; // 1..max items
 export type PickContext =
   | { reason: 'forcedMortgage' }
   | { reason: 'redeem' }
   | { reason: 'bankMortgage'; hasDepositStep: boolean }
-  | { reason: 'militaryStrike'; tile: number; fee: number }
+  | { reason: 'militaryStrike'; tile: number; fee: number; maxTargets: number; lootRate: number }
   | { reason: 'shoddyConstruction' }
   | { reason: 'bodySwap' };
 export type ConfirmContext = { reason: 'bail'; tile: number; bonus: number };

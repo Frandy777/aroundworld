@@ -1,6 +1,6 @@
 import {
   BALANCE, CASINO_BET_STEP, CASINO_MIN_BET, CHOKEPOINT_TOLLS, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP,
-  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS,
+  STOCK_EXCHANGE_DIVIDEND, FORCED_MORTGAGE_RATE, MEDIA_ORGANIZATION_NEWS_BONUS, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, MONOPOLY_RENT_BONUS,
   MORTGAGED_BUYOUT_RATE,
   NIGHTCLUB_FEE, OIL_COMPANY_PASS_BONUS, PRISON_ISLAND_JAIL_BONUS, PUBLIC_COLORS,
   START_CASH, START_LAND_BONUS, START_PASS_BONUS, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE,
@@ -67,7 +67,7 @@ const { lucky, stakes } = BALANCE.casino;
 const investments: LocaleCatalog['investments'] = {
   'transport-company': { label: 'Transport Co.', effect: `Landing fee: ${TRANSPORT_COMPANY_RENTS.map(dollars).join(' / ')} for 1 / 2 / 3 owned.` },
   'construction-company': { label: 'Construction Co.', effect: 'Upgrade any empty city to Lv 1 for free.' },
-  'military-base': { label: 'Military Base', effect: `On landing, pay ${dollars(MILITARY_STRIKE_FEE)} to lower any city by 1 level.` },
+  'military-base': { label: 'Military Base', effect: `On landing, pay ${dollars(MILITARY_STRIKE_FEE)} to lower up to 1/2/3 cities by 1 level (matching bases owned) and collect ${percent(MILITARY_STRIKE_LOOT_RATE)} of their cumulative earnings. Free strike on purchase.` },
   chokepoint: { label: 'Chokepoint', effect: `Pass or land toll: ${CHOKEPOINT_TOLLS.map(dollars).join(' / ')} for 1 / 2 / 3 / 4 owned.` },
   'oil-company': { label: 'Oil Co.', effect: `Owner earns ${dollars(OIL_COMPANY_PASS_BONUS)} on passing.` },
   'media-organization': { label: 'Media Organization', effect: `Earn ${dollars(MEDIA_ORGANIZATION_NEWS_BONUS)} on any News; owner may redraw once.` },
@@ -269,7 +269,8 @@ function cashReason(r: CashReason): RichText {
     case 'propertyBuy': return m`bought ${T(r.tile, true)}`;
     case 'propertyBuyout': return m`bought out ${T(r.tile, true)}`;
     case 'cityRent': case 'transportCompanyRent': return m`rent at ${T(r.tile, true)}`;
-    case 'militaryStrikeFee': return m`strike on ${T(r.tile, true)}`;
+    case 'militaryStrikeFee': return m`strike on ${tileList(r.tiles)}`;
+    case 'militaryStrikeLoot': return m`strike levy on ${T(r.tile, true)}`;
     case 'stockExchangeDividend': return [`${tileName(r.tile)} dividend`];
     case 'taxFlat': case 'taxPercentage': case 'nightclub': return [tileName(r.tile)];
     case 'casinoBet': return [`${tileName(r.tile)} bet`];
@@ -300,6 +301,7 @@ const log: LocaleCatalog['log'] = (e) => {
     case 'tripleDoubles': return m`${P(e.player)} rolled doubles 3 times`;
     case 'stopAt': return m`${P(e.player)} stops at ${T(e.tile, true)}`;
     case 'freeUpgrade': return m`${P(e.player)} upgraded ${T(e.tile, true)} to ${level(e.level)}`;
+    case 'freeMilitaryStrike': return m`${P(e.player)} launched a free strike on ${tileList(e.tiles)}`;
     case 'lasVegasRoll': return m`${P(e.player)} rolled ${String(e.diceSum)} at ${T(e.tile, true)}`;
     case 'sentToJail': return m`${P(e.player)} was sent to jail`;
     case 'newsDrawn': return newsDrawn(e.id);
@@ -367,8 +369,11 @@ const pick: LocaleCatalog['pick'] = (player, { context, rule }) => {
       label: 'MORTGAGE', skip: context.hasDepositStep ? 'NEXT' : 'LEAVE', summary: 'You receive',
     };
     case 'militaryStrike': return {
-      title: 'MILITARY BASE', sub, tone: TILES[context.tile].color, hint: 'Pick a city to lower by 1 level.',
-      label: `LOWER FOR ${money(context.fee)}`, skip: 'SKIP',
+      title: 'MILITARY BASE', sub, tone: TILES[context.tile].color,
+      hint: context.maxTargets > 1
+        ? `Pick up to ${context.maxTargets} built cities to lower by 1 level and collect ${percent(context.lootRate)} of their earnings.`
+        : `Pick a built city to lower by 1 level and collect ${percent(context.lootRate)} of its earnings.`,
+      label: context.fee > 0 ? `STRIKE FOR ${money(context.fee)}` : 'FREE STRIKE', skip: 'SKIP', summary: 'Estimated levy',
     };
     case 'shoddyConstruction': return {
       title: 'SHODDY CONSTRUCTION', sub: [name(player)], tone: 0xb13e53, hint: 'Pick one of your cities to lower by 1 level.',

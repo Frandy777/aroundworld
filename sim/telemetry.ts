@@ -1,6 +1,6 @@
 import {
   STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP,
-  MILITARY_STRIKE_FEE, MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
+  MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
   SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
   cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
 } from '../src/shared/data.ts';
@@ -135,7 +135,7 @@ class CashLedger {
     this.pending.length = 0;
 
     switch (meta.source) {
-      case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'news':
+      case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'militaryStrikeLoot': case 'news':
         this.balances[payer] -= cashPaid;
         this.post(meta.source === 'news' ? 'newsTransfer' : meta.source, cashPaid ? 'playerTransfers' : 'estateLiquidationIn', amount, recipient, amount);
         if (meta.tile !== undefined && TILES[meta.tile].type !== 'public') this.addTileRevenue(meta.tile, amount, round);
@@ -385,7 +385,7 @@ export class Collector {
         const beforePaid = before.upgradePaid ?? before.level * upgradeCost;
         const lotLoss = Math.min(beforePaid, upgradeCost);
         const sign = before.owner === striker ? -1 : 1;
-        this.addIndirectValue(from, sign * lotLoss - MILITARY_STRIKE_FEE);
+        this.addIndirectValue(from, sign * lotLoss);
         const strikes = this.activeStrikes.get(to) ?? [];
         strikes.push({ baseTile: from, striker, sign });
         this.activeStrikes.set(to, strikes);
@@ -503,6 +503,9 @@ export class Collector {
             }
             break;
           }
+          case 'militaryStrikeFee':
+            this.addIndirectValue(meta.tile, delta);
+            break;
         }
         const { source } = meta;
         if (delta > 0 && this.bailProtectsCollections(player) && (source === 'zurichBonus' || source === 'rioBonus'
@@ -595,13 +598,12 @@ export class Collector {
       case 'pick':
         if (prompt.rule.k === 'any' && this.landed.get(playerIndex)?.kind === 'bank') pickRate(subsystems.voluntaryMortgage, answer !== null);
         if (prompt.rule.k === 'redeem') pickRate(subsystems.redeem, answer !== null);
-        if (prompt.rule.k === 'one' && prompt.of === 'tile' && this.landed.get(playerIndex)?.kind === 'military-base') {
-          pickRate(subsystems.militaryStrike, Array.isArray(answer));
-          if (Array.isArray(answer)) {
-            const target = this.state.ownedByTile[answer[0]].owner;
-            if (target === playerIndex) subsystems.militaryStrike.selfTargets++;
+        if (prompt.context.reason === 'militaryStrike') {
+          pickRate(subsystems.militaryStrike, Array.isArray(answer) && answer.length > 0);
+          if (Array.isArray(answer) && answer.length > 0) {
             const leader = ranking(this.state).find((row) => row.player !== playerIndex)?.player;
-            if (target === leader) subsystems.militaryStrike.leaderTargets++;
+            if (answer.some((tile) => this.state.ownedByTile[tile]?.owner === playerIndex)) subsystems.militaryStrike.selfTargets++;
+            if (leader !== undefined && answer.some((tile) => this.state.ownedByTile[tile]?.owner === leader)) subsystems.militaryStrike.leaderTargets++;
           }
         }
         break;

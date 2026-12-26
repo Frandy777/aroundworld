@@ -1,4 +1,4 @@
-import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, START_CASH, TILES } from '../../shared/data';
+import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, MILITARY_STRIKE_LOOT_RATE, START_CASH, TILES } from '../../shared/data';
 import { maxRounds, ranking } from '../../shared/state';
 import type { Answer, Ev, GameState, PickItem, Prompt } from '../../shared/types';
 import { defaultAnswer, validateAnswer } from '../game';
@@ -66,6 +66,16 @@ export function downgradeValue(state: GameState, tileIndex: number): number {
   return tile.upgradeCost + rentRounds * incomeLoss;
 }
 
+export function strikeTargetValue(state: GameState, tileIndex: number, playerIndex: number, lootRate = MILITARY_STRIKE_LOOT_RATE): number {
+  const owned = state.ownedByTile[tileIndex];
+  if (!owned?.level) return 0;
+  const downgrade = downgradeValue(state, tileIndex);
+  if (owned.owner === playerIndex) return -downgrade;
+  const loot = lootRate > 0 ? Math.round((owned.earnedCash ?? 0) * lootRate) : 0;
+  // Direct loot transfers cash from opponent to striker (double net-worth swing vs pure downgrade).
+  return downgrade + 2 * loot;
+}
+
 export function orderByDowngradeValue(state: GameState, items: PickItem[]) {
   return items.map((item) => ({ item, value: downgradeValue(state, item.index) })).sort((left, right) => right.value - left.value);
 }
@@ -110,6 +120,33 @@ function pickCandidates(
       const leaderTop = leader === undefined ? undefined : opponentItems.find((item) => state.ownedByTile[item.index]?.owner === leader);
       const self = sorted.findLast((item) => !isOpponent(item));
       return [...opponentItems.slice(0, 3), ...(leaderTop ? [leaderTop] : []), ...(self ? [self] : [])].map((item) => [item.index]);
+    }
+    case 'upTo': {
+      const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
+      const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
+      const opponentItems = items.filter(isOpponent);
+      if (!opponentItems.length) return [];
+      const byTotal = [...opponentItems].sort((left, right) =>
+        strikeTargetValue(state, right.index, playerIndex, lootRate) - strikeTargetValue(state, left.index, playerIndex, lootRate));
+      const byLoot = [...opponentItems].sort((left, right) => (right.amount ?? 0) - (left.amount ?? 0));
+      const byDowngrade = orderByDowngradeValue(state, opponentItems).map(({ item }) => item);
+      const leader = ranking(state).find((row) => row.player !== playerIndex)?.player;
+      const leaderFirst = leader === undefined ? byTotal : [
+        ...byTotal.filter((item) => state.ownedByTile[item.index]?.owner === leader),
+        ...byTotal.filter((item) => state.ownedByTile[item.index]?.owner !== leader),
+      ];
+      const max = Math.min(rule.max, opponentItems.length);
+      if (max === 1) {
+        const leaderTop = leader === undefined ? undefined : byTotal.find((item) => state.ownedByTile[item.index]?.owner === leader);
+        return [...byTotal.slice(0, 3), byLoot[0], byDowngrade[0], ...(leaderTop ? [leaderTop] : [])].map((item) => [item.index]);
+      }
+      return [
+        byTotal.slice(0, max),
+        leaderFirst.slice(0, max),
+        byLoot.slice(0, max),
+        byDowngrade.slice(0, max),
+        byTotal.slice(0, 1),
+      ].map((selection) => selection.map((item) => item.index));
     }
     case 'any': {
       const sorted = [...items].sort((left, right) => pickAmount(left) - pickAmount(right));
