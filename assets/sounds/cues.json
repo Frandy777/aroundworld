@@ -26,7 +26,8 @@
     "seal": [3190, 224],
     "again": [3424, 157],
     "registerBell": [3591, 681],
-    "changeBell": [4282, 316]
+    "changeBell": [4282, 316],
+    "tractorBeam": [4608, 565]
   },
   "events": {
     "lock": [0, 183],

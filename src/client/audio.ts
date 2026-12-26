@@ -15,6 +15,7 @@ const footfall = (index: number): Hit => ({ sample: steps[index % steps.length],
 const pawn: Hit = { sample: 'pawn', gain: 0.41 };
 const landing = { sample: 'pawn', gain: 0.3, delayMs: 12 } satisfies Hit;
 const whoosh: Hit = { sample: 'whoosh', gain: 0.39 };
+const tractorBeam: Hit = { sample: 'tractorBeam', gain: 0.34 };
 const drawer: Hit = { sample: 'expense', gain: 0.46, rate: 1.12 };
 const hammerDelayMs = 735;
 const build: Cue = [
@@ -35,7 +36,7 @@ const cues = {
   DICE: bounces.map((hit, i) => ({ ...hit, delayMs: 260 + i * 520 })),
   DOUBLES: [{ sample: 'again', gain: 0.7 }],
   HOP: [...steps.map((_, i) => ({ ...footfall(i), delayMs: i * 220 })), { ...landing, delayMs: (steps.length - 1) * 220 + landing.delayMs }],
-  TELE: [whoosh, { ...pawn, delayMs: 500 }],
+  TELE: [tractorBeam, { ...pawn, delayMs: 500 }],
   BUY: [drawer, { sample: 'stamp', gain: 0.95, delayMs: 26 }],
   UPGRADE: build,
   FREE: build,
@@ -145,8 +146,8 @@ export function playTokenLand(at: Vector3, how: 'hop' | 'stop' | 'jump' | 'jail'
   else if (cooled('pawn', 68)) playBoard([footfall(hopIndex)], at);
 }
 
-export function playTokenLift(at: Vector3) {
-  playBoard([whoosh], at);
+export function playTokenLift(at: Vector3, fromTile: number) {
+  playBoard([TILES[fromTile].kind === 'area-51' ? tractorBeam : whoosh], at);
 }
 
 // The typed ledger describes a transfer once, while the cash events animate both balances.

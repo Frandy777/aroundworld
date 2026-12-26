@@ -135,7 +135,7 @@ function scaleToken(tok: Token, duration: number, growing: boolean) {
 
 export async function jump(tok: Token, to: number) {
   tok.busy = true;
-  playTokenLift(tok.g.position);
+  playTokenLift(tok.g.position, tok.tile);
   await scaleToken(tok, 0.25, false);
   place(tok, to);
   await scaleToken(tok, 0.25, true);
