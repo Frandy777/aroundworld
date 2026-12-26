@@ -1,31 +1,24 @@
-import cuts from '../../../assets/sounds/cues.json';
-import interfaceUrl from '../../../assets/sounds/interface.wav';
-import tableUrl from '../../../assets/sounds/table.wav';
-import eventsUrl from '../../../assets/sounds/events.wav';
+import { sampleRate as bankSampleRate, samples, urls, type Bank, type Sample } from 'virtual:aw-sound-banks';
 import { session, soundMuted, soundVolume } from '../store';
 
-const urls = { interface: interfaceUrl, table: tableUrl, events: eventsUrl };
-type Bank = keyof typeof urls;
-type Sample = keyof typeof cuts.interface | keyof typeof cuts.table | keyof typeof cuts.events;
+const useFlac = urls.interface.flac && new Audio().canPlayType('audio/flac');
 export type Hit = { sample: Sample; gain?: number; rate?: number; delayMs?: number };
 export type Cue = readonly Hit[];
 
-const samples = new Map<string, { bank: Bank; offsetSeconds: number; durationSeconds: number }>();
-for (const bank of Object.keys(urls) as Bank[]) {
-  for (const [name, [startMs, lengthMs]] of Object.entries(cuts[bank])) {
-    samples.set(name, { bank, offsetSeconds: startMs / 1000, durationSeconds: lengthMs / 1000 });
-  }
+// Decode ahead of the first gesture without opening the device or holding up the loading screen.
+async function decode(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(String(res.status));
+  return new OfflineAudioContext(1, 1, bankSampleRate).decodeAudioData(await res.arrayBuffer());
 }
 
 const buffers = new Map<Bank, Promise<AudioBuffer | null>>();
 function load(bank: Bank) {
   const cached = buffers.get(bank);
   if (cached) return cached;
-  // Decode ahead of the first gesture without opening the device or holding up the loading screen.
-  const loading = fetch(urls[bank]).then(async (res) => {
-    if (!res.ok) throw new Error(String(res.status));
-    return new OfflineAudioContext(1, 1, 32000).decodeAudioData(await res.arrayBuffer());
-  }).catch((error) => {
+  const flac = useFlac && urls[bank].flac;
+  const wav = () => decode(urls[bank].wav);
+  const loading = (flac ? decode(flac).catch(wav) : wav()).catch((error) => {
     console.warn('Audio unavailable:', bank, error);
     // A transient failure should recover without starting a fetch on every hop.
     setTimeout(() => buffers.delete(bank), 15000);
@@ -36,9 +29,11 @@ function load(bank: Bank) {
 }
 
 function prefetch() {
-  if (soundMuted.get() || !window.OfflineAudioContext) return;
+  if (!volume() || !window.OfflineAudioContext) return;
+  const { view } = session.get();
   void load('interface');
-  if (session.get().view !== 'title') { void load('table'); void load('events'); }
+  if (view !== 'title') void load('table');
+  if (view === 'game') void load('events');
 }
 
 function output(ctx: BaseAudioContext) {
@@ -54,7 +49,7 @@ function output(ctx: BaseAudioContext) {
 
 function voice(master: GainNode, buffer: AudioBuffer, hit: Hit, at: number, pan?: number, loop = false) {
   const ctx = master.context, source = ctx.createBufferSource(), level = ctx.createGain();
-  const { offsetSeconds, durationSeconds } = samples.get(hit.sample)!;
+  const { offsetSeconds, durationSeconds } = samples[hit.sample];
   const panner = pan !== undefined ? ctx.createStereoPanner() : null;
   const start = at + (hit.delayMs ?? 0) / 1000;
   source.buffer = buffer;
@@ -111,14 +106,14 @@ export function initMixer(stopSounds: () => void) {
   const off = new AbortController();
   function sync() {
     if (!volume()) stopSounds();
+    else prefetch();
     const { ctx, master } = kept;
     if (ctx && master) master.gain.setTargetAtTime(volume(), ctx.currentTime, 0.012);
   }
   window.addEventListener('pointerdown', unlock, { capture: true, signal: off.signal });
   window.addEventListener('keydown', unlock, { capture: true, signal: off.signal });
   document.addEventListener('visibilitychange', sync, { signal: off.signal });
-  const unsubs = [session.sub(prefetch), soundVolume.sub(sync), soundMuted.sub(() => { sync(); prefetch(); })];
-  prefetch();
+  const unsubs = [session.sub(prefetch), soundVolume.sub(sync), soundMuted.sub(sync)];
   sync();
   return () => {
     off.abort();
@@ -137,7 +132,7 @@ async function start(cue: Cue, pan?: number, channel?: Channel, loop = false) {
   const epoch = generation, requested = performance.now();
   const sequence = channel ? ++latest[channel] : 0;
   if (channel) for (const [v, playing] of active) if (playing === channel) stop(v);
-  const decoded = await Promise.all(cue.map((hit) => load(samples.get(hit.sample)!.bank)));
+  const decoded = await Promise.all(cue.map((hit) => load(samples[hit.sample].bank)));
   // Do not replay old inputs when a slow fetch completes, the tab wakes, or a new room takes over.
   if (epoch !== generation || !volume() || (channel && sequence !== latest[channel])) return;
   if (channel !== 'preview' && performance.now() - requested > 120) return;
@@ -180,11 +175,11 @@ export function engine(pan: number) {
 }
 
 export async function render(cue: Cue, sampleRate: number) {
-  const duration = Math.max(...cue.map((hit) => (hit.delayMs ?? 0) / 1000 + samples.get(hit.sample)!.durationSeconds / (hit.rate ?? 1)));
+  const duration = Math.max(...cue.map((hit) => (hit.delayMs ?? 0) / 1000 + samples[hit.sample].durationSeconds / (hit.rate ?? 1)));
   const ctx = new OfflineAudioContext(1, Math.ceil((duration + 0.05) * sampleRate), sampleRate);
   const master = output(ctx);
   for (const hit of cue) {
-    const buffer = await load(samples.get(hit.sample)!.bank);
+    const buffer = await load(samples[hit.sample].bank);
     if (!buffer) return null;
     voice(master, buffer, hit, 0);
   }
