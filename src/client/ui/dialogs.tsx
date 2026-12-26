@@ -322,7 +322,7 @@ export function ResultsCard({ rank, close }: { rank: RankRow[]; close(v: 'menu' 
   const S = state(), rows = rank.map((r) => ({ ...S.players[r.player], netWorth: r.netWorth }));
   const pod = [1, 0, 2].filter((k) => rows[k]).map((k) => ({ r: rows[k], k }));
   const myRank = rank.findIndex((r) => r.player === G.myPlayer), mine = rows[myRank];
-  useEffect(() => { playGameOver(myRank === 0); }, [myRank]);
+  useEffect(() => { playGameOver(); }, []);
   const sub = !mine ? copy.resultPlayers(rows.length) : mine.bankruptRound ? copy.resultOut(mine.bankruptRound) : copy.resultRank(myRank, rows.length);
   return (
     <Card title={myRank === 0 ? copy.youWin : copy.gameOver} sub={sub} cls="wide" tone={0xb8860b} foot={<>

@@ -56,7 +56,11 @@ const cues = {
   JACKPOT: [{ sample: 'jackpot', gain: 0.86 }],
   JAIL: [{ sample: 'gate', gain: 0.85 }],
   OUT: [{ sample: 'gavel' }],
-  WIN: [{ sample: 'ledger', gain: 0.82 }, { sample: 'applause', delayMs: 290 }],
+  WIN: [
+    { sample: 'ledger', gain: 0.82 },
+    { sample: 'xylophone', gain: 0.8, delayMs: 360 },
+    { sample: 'applause', gain: 0.86, delayMs: 850 },
+  ],
   END: [{ sample: 'ledger', gain: 0.82 }],
   IMPACT: [{ sample: 'impact' }],
 } satisfies Record<string, Cue>;
@@ -246,7 +250,7 @@ export function playBankruptOut(at?: Vector3) {
   if (!loop.paused) mix(cues.OUT, panOf(at));
 }
 
-export function playGameOver(won: boolean) { mix(won ? cues.WIN : cues.END); }
+export function playGameOver() { mix(G.myPlayer >= 0 ? cues.WIN : cues.END); }
 
 export function stopActiveSounds() {
   clearTimeout(settleTimer);
