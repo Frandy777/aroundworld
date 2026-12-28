@@ -8,7 +8,7 @@ export type Flag = 'jail' | 'party' | 'stay';
 
 export interface Player { name: string; color: number; cash: number; deposit: Deposit | null; tile: number; jail: boolean; party: boolean; stay: boolean; bankruptRound: number }
 export interface Deposit { principal: number; termRounds: number; placedRound: number } // matures at placedRound + termRounds
-export interface Owned { owner: number; level: number; mortgaged: boolean; upgradePaid?: number; earnedCash?: number } // upgradePaid absent: level × upgradeCost is assumed; earnedCash: what the tile has paid this owner so far, absent: nothing
+export interface Owned { owner: number; level: number; mortgaged: boolean; earnedCash?: number } // earnedCash: what the tile has paid this owner so far, absent: nothing
 export interface LogLine { id: number; round: number; entry: LogEntry } // id: counts up from 1, so a line keeps its React key as newer ones are added above it
 export interface GameState {
   settings: Settings;

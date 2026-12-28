@@ -101,9 +101,8 @@ test('Construction Co.: the upgrade from empty land to Lv 1 is free', async () =
   assert.equal(asked(h, 'deed').prompt.price, 0);
   await answer(g, h, true);
   assert.equal(g.S.ownedByTile[WEL].level, 1);
-  assert.equal(g.S.ownedByTile[WEL].upgradePaid, 0, 'a free upgrade adds no lot value');
   assert.equal(cash(g, A), START_CASH);
-  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price, 'lot value counts price only');
+  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price + TILES[WEL].upgradeCost, 'free upgrade counts toward lot value');
 });
 
 test('without Construction Co. the same upgrade costs its price', async () => {
@@ -115,7 +114,7 @@ test('without Construction Co. the same upgrade costs its price', async () => {
   assert.equal(asked(h, 'deed').prompt.price, upgradeCost);
   await answer(g, h, true);
   assert.equal(g.S.ownedByTile[WEL].level, 1);
-  assert.equal(g.S.ownedByTile[WEL].upgradePaid, upgradeCost);
+  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price + upgradeCost);
   assert.equal(cash(g, A), START_CASH - upgradeCost);
 });
 
@@ -129,7 +128,7 @@ test('Military Base: owner may pay to lower any built city', async () => {
   assert.deepEqual(a.prompt.items.map((x) => x.index), [SYD], 'every built city is a target');
   await answer(g, h, [SYD]);
   assert.equal(g.S.ownedByTile[SYD].level, 1);
-  assert.equal(g.S.ownedByTile[SYD].upgradePaid, TILES[SYD].upgradeCost, 'one upgrade is removed from the lot value');
+  assert.equal(lotValue(TILES[SYD], g.S.ownedByTile[SYD]), TILES[SYD].price + TILES[SYD].upgradeCost, 'one upgrade is removed from the lot value');
   assert.equal(cash(g, A), START_CASH - MILITARY_STRIKE_FEE);
   assert(h.evs.some((e) => e.t === 'militaryStrike' && e.to === SYD));
 });

@@ -136,7 +136,7 @@ const rules: LocaleCatalog['rules'] = {
     { k: 'heading', text: 'REGULAR CITIES' },
     { k: 'list', items: [
       [`Rent: ${BALANCE.city.rentRatios.map(percent).join(' / ')} of price (empty / Lv 1 / Lv 2 / Lv 3).`],
-      [`Upgrade: ${percent(BALANCE.city.upgradeCostRatio)} of price. Lot value = price + paid upgrades.`],
+      [`Upgrade: ${percent(BALANCE.city.upgradeCostRatio)} of price. Lot value = price + level × upgrade cost.`],
       ['Own a full region: ', B(`+${percent(MONOPOLY_RENT_BONUS)} rent`), ' (special cities excluded).'],
     ] },
     { k: 'heading', text: 'SPECIAL CITIES' },

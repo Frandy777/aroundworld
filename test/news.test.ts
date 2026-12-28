@@ -20,7 +20,7 @@
 //  public.test / invest.test.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, tileAt, kindAt, TILES, START_CASH, START_LAND_BONUS } from './harness.ts';
+import { start, give, seize, setCash, putAt, setFlag, draw, goto, roll, idle, answer, asked, settle, cash, lotValue, tileAt, kindAt, TILES, START_CASH, START_LAND_BONUS } from './harness.ts';
 
 const NEWS_T = kindAt('news-agency'), JAIL = kindAt('jail');
 // The deck's positions, 1-based for the draw rig.
@@ -269,7 +269,7 @@ test('Action: Shoddy Construction — a construction company owner lowers one of
   const { g, h } = await start(2);
   const [A, B] = g.S.turnOrder;
   give(g, CSCEC, B);
-  give(g, SYD, B, 2); // assumed paid 2×650
+  give(g, SYD, B, 2);
   await draw(g, h, [CARD.shoddy]);
   await goto(g, h, A, NEWS_T);
   const a = asked(h, 'pick');
@@ -277,7 +277,7 @@ test('Action: Shoddy Construction — a construction company owner lowers one of
   assert.deepEqual(a.prompt.items.map((x) => x.index), [SYD]);
   await answer(g, h, [SYD]);
   assert.equal(g.S.ownedByTile[SYD].level, 1);
-  assert.equal(g.S.ownedByTile[SYD].upgradePaid, 650);
+  assert.equal(lotValue(TILES[SYD], g.S.ownedByTile[SYD]), TILES[SYD].price + TILES[SYD].upgradeCost);
 });
 
 test('Action: Court Martial jails military base owners — the stay costs their next turn', async () => {

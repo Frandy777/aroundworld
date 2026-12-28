@@ -137,7 +137,7 @@ const rules: LocaleCatalog['rules'] = {
     { k: 'heading', text: '普通城市' },
     { k: 'list', items: [
       [`租金：地价的 ${BALANCE.city.rentRatios.map(percent).join(' / ')}（空地 / 1级 / 2级 / 3级）。`],
-      [`升级费：地价的 ${percent(BALANCE.city.upgradeCostRatio)}；地产估值 = 地价 + 已付升级费。`],
+      [`升级费：地价的 ${percent(BALANCE.city.upgradeCostRatio)}；地产估值 = 地价 + 等级 × 升级费。`],
       ['垄断同地区全部普通城市：', B(`租金 +${percent(MONOPOLY_RENT_BONUS)}`), '（不含特殊地标）。'],
     ] },
     { k: 'heading', text: '特殊地标城市' },

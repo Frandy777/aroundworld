@@ -217,9 +217,8 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
       for (const tile of TILES) {
         const owned = state.ownedByTile[tile.i];
         if (tile.type !== 'city' || owned?.owner !== playerIndex || owned.level <= 0) continue;
-        const paid = owned.upgradePaid ?? owned.level * tile.upgradeCost;
         const lostYield = owned.mortgaged ? 0 : lotYieldPerRound(state, tile.i) - lotYieldPerRound(state, tile.i, owned.level - 1);
-        cheapestLoss = Math.min(cheapestLoss, Math.min(paid, tile.upgradeCost) + lostYield * yieldRounds);
+        cheapestLoss = Math.min(cheapestLoss, tile.upgradeCost + lostYield * yieldRounds);
       }
       return cheapestLoss === Infinity ? 0 : -cheapestLoss;
     }
@@ -382,10 +381,8 @@ export class Collector {
         const striker = state.ownedByTile[from]?.owner, before = state.ownedByTile[to];
         if (striker === undefined || !before || before.level <= 0) break;
         const { upgradeCost } = TILES[to];
-        const beforePaid = before.upgradePaid ?? before.level * upgradeCost;
-        const lotLoss = Math.min(beforePaid, upgradeCost);
         const sign = before.owner === striker ? -1 : 1;
-        this.addIndirectValue(from, sign * lotLoss);
+        this.addIndirectValue(from, sign * upgradeCost);
         const strikes = this.activeStrikes.get(to) ?? [];
         strikes.push({ baseTile: from, striker, sign });
         this.activeStrikes.set(to, strikes);
@@ -412,8 +409,8 @@ export class Collector {
           if (!phaseBuyers.includes(owned.owner)) phaseBuyers.push(owned.owner);
           if (state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
         }
-        if ((tile.type === 'city' || tile.type === 'special-city') && owned.level === 1 && owned.upgradePaid === 0
-          && previous?.owner === owned.owner && previous.level === 0 && (previous.upgradePaid ?? 0) === 0) {
+        if ((tile.type === 'city' || tile.type === 'special-city') && owned.level === 1
+          && previous?.owner === owned.owner && previous.level === 0) {
           const constructionCompanyTiles = tilesOfKind('construction-company').filter((index) => {
             const constructionCompany = state.ownedByTile[index];
             return constructionCompany?.owner === owned.owner && !constructionCompany.mortgaged;

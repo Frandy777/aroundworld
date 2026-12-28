@@ -523,7 +523,7 @@ export class Game {
   lower(i: number) {
     const o = this.S.ownedByTile[i];
     if (!o || !o.level) return; // the lot left hands (its owner went bankrupt) since the choice was made
-    this.own(i, { ...o, level: o.level - 1, upgradePaid: Math.max(0, (o.upgradePaid ?? o.level * TILES[i].upgradeCost) - TILES[i].upgradeCost) });
+    this.own(i, { ...o, level: o.level - 1 });
     if (!this.silent) this.log({ k: 'lowered', tile: i, level: o.level - 1 });
   }
 
@@ -741,7 +741,7 @@ export class Game {
     if (!o) {
       const price = propertyBuyPrice(S, t, player);
       if (!(await this.offer(player, i, 'buy', price)) || !(await this.pay(player, price, { k: 'propertyBuy', tile: i }, { source: 'propertyBuy', tile: i }))) return;
-      this.own(i, { owner: player, level: 0, mortgaged: false, upgradePaid: 0 });
+      this.own(i, { owner: player, level: 0, mortgaged: false });
       if (!this.silent) this.toast({ k: 'buy', player, tile: i });
       if (t.kind === 'military-base') await this.strike(player, i, true);
       return;
@@ -753,9 +753,9 @@ export class Game {
       if (o.level >= maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
       const level = o.level + 1;
       if (!(await this.pay(player, price, { k: 'propertyUpgrade', tile: i, level }, { source: 'propertyUpgrade', tile: i }))) return;
-      if (!price && !this.silent) this.log({ k: 'freeUpgrade', player, tile: i, level }); // a free one has no payment to say it — and adds nothing to the lot value
+      if (!price && !this.silent) this.log({ k: 'freeUpgrade', player, tile: i, level }); // a free one has no payment to log it
       if (!price) this.earnFreeUpgrade(player, t.upgradeCost);
-      this.own(i, { ...o, level, upgradePaid: (o.upgradePaid ?? o.level * t.upgradeCost) + price });
+      this.own(i, { ...o, level });
       if (!this.silent) this.toast({ k: 'upgrade', tile: i, level });
       this.bonus('new-york', NEW_YORK_BONUSES, { k: 'upgrade', player, tile: i });
       return;
@@ -765,7 +765,7 @@ export class Game {
       if (price > 0) {
         if (await this.offer(player, i, 'buyout', price)) {
           if (await this.pay(player, price, { k: 'propertyBuyout', tile: i }, { source: 'propertyBuyout', tile: i })) {
-            this.own(i, { owner: player, level: o.level, mortgaged: false, upgradePaid: o.upgradePaid ?? o.level * t.upgradeCost });
+            this.own(i, { owner: player, level: o.level, mortgaged: false });
             if (!this.silent) this.toast({ k: 'buyout', player, tile: i, from: o.owner });
           }
         } else if (S.players[player].cash < price && !this.silent) {

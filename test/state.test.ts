@@ -2,7 +2,7 @@
 //   canPick     — one | any | redeem (within cash) | raise (cash + picks cover the need).
 //   stats       — net = cash + deposit + unmortgaged holdings.
 //   ranking     — the living by net worth, then the bankrupt, last out first.
-//   lotValue    — price + what upgrades actually cost (a free one adds none).
+//   lotValue    — price + level × upgradeCost (including free upgrades).
 //   hasMonopoly — every city of the region in one hand, none mortgaged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ test('canPick: the four rules', () => {
 test('stats: net counts cash, deposit and unmortgaged lot value only', () => {
   const s = S();
   s.players[0].cash = 5000;
-  apply(s, { t: 'own', tile: WEL, owned: { owner: 0, level: 1, mortgaged: false, upgradePaid: 400 } });
+  apply(s, { t: 'own', tile: WEL, owned: { owner: 0, level: 1, mortgaged: false } });
   apply(s, { t: 'own', tile: CAN, owned: { owner: 0, level: 0, mortgaged: true } }); // mortgaged: off the books
   apply(s, { t: 'own', tile: CR, owned: { owner: 0, level: 0, mortgaged: false } });
   apply(s, { t: 'deposit', player: 0, deposit: { principal: 2000, termRounds: 10, placedRound: 1 } });
@@ -48,10 +48,11 @@ test('ranking: the living by net, then the bankrupt last-out-first', () => {
   assert.deepEqual(ranking(s).map((r) => r.player), [1, 0]);
 });
 
-test('lotValue: the free first upgrade adds nothing', () => {
-  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 1, mortgaged: false, upgradePaid: 400 }), 2000);
-  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 1, mortgaged: false, upgradePaid: 0 }), 1600);
-  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 1, mortgaged: false }), 2000, 'no receipt: assume the upgrade was paid');
+test('lotValue: price plus level times upgradeCost', () => {
+  assert.equal(lotValue(TILES[WEL], null), 1600);
+  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 0, mortgaged: false }), 1600);
+  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 1, mortgaged: false }), 2000);
+  assert.equal(lotValue(TILES[WEL], { owner: 0, level: 2, mortgaged: false }), 2400);
 });
 
 test('hasMonopoly: whole region, one hand, nothing mortgaged', () => {

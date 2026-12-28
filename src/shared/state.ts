@@ -21,7 +21,7 @@ export function apply(s: GameState, e: Ev) {
   }
 }
 
-export const lotValue = (t: Tile, o?: Owned | null) => t.price + (o ? (o.upgradePaid ?? o.level * t.upgradeCost) : 0);
+export const lotValue = (t: Tile, o?: Owned | null) => t.price + (o ? o.level * t.upgradeCost : 0);
 export const canMortgage = (t: Tile) => t.type === 'city' || t.type === 'special-city';
 export const mortgagedBuyoutPrice = (t: Tile, o: Owned) => (MORTGAGED_BUYOUT_RATE > 0 ? Math.round(lotValue(t, o) * MORTGAGED_BUYOUT_RATE) : 0);
 
@@ -99,7 +99,7 @@ export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
 // A command of the dev panel, if it fits this game (who it names is in, its numbers are whole): a clean copy, so nothing else of what a client sent is kept.
 // The panel asks it of its own buttons too: one that gets nothing back is grey.
 export function command(S: GameState, v: unknown): Cmd | undefined {
-  const r = v as { c?: unknown; player?: unknown; draws?: unknown; tile?: unknown; resolveLanding?: unknown; cash?: unknown; owned?: { owner?: unknown; level?: unknown; mortgaged?: unknown; upgradePaid?: unknown } | null } | null;
+  const r = v as { c?: unknown; player?: unknown; draws?: unknown; tile?: unknown; resolveLanding?: unknown; cash?: unknown; owned?: { owner?: unknown; level?: unknown; mortgaged?: unknown } | null } | null;
   if (!r || typeof r !== 'object') return undefined;
   const int = (x: unknown, lo: number, hi = Infinity): x is number => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
   const who = (x: unknown): x is number => int(x, 0, S.players.length - 1) && !S.players[x].bankruptRound;
@@ -111,7 +111,7 @@ export function command(S: GameState, v: unknown): Cmd | undefined {
       if (!int(r.tile, 0, TILE_COUNT - 1) || TILES[r.tile].type === 'public') return undefined;
       const o = r.owned;
       if (!o) return { c: 'own', tile: r.tile, owned: null };
-      return who(o.owner) && int(o.level, 0) ? { c: 'own', tile: r.tile, owned: { owner: o.owner, level: Math.min(o.level, maxLevel(TILES[r.tile])), mortgaged: !!o.mortgaged, upgradePaid: int(o.upgradePaid, 0) ? o.upgradePaid : undefined } } : undefined;
+      return who(o.owner) && int(o.level, 0) ? { c: 'own', tile: r.tile, owned: { owner: o.owner, level: Math.min(o.level, maxLevel(TILES[r.tile])), mortgaged: !!o.mortgaged } } : undefined;
     }
   }
 }

@@ -71,8 +71,8 @@ export async function start(n = 2, { dev = true, settings = { mode: 'endless', r
 }
 
 // ---- State setup: the same events the dev commands emit, just without a question ----
-export const give = (g, tile, owner, level = 0, mortgaged = false, upgradePaid) =>
-  g.emit({ t: 'own', tile, owned: { owner, level, mortgaged, ...(upgradePaid === undefined ? {} : { upgradePaid }) } });
+export const give = (g, tile, owner, level = 0, mortgaged = false) =>
+  g.emit({ t: 'own', tile, owned: { owner, level, mortgaged } });
 export const seize = (g, tile) => g.emit({ t: 'own', tile, owned: null });
 export const setCash = (g, player, cash) => g.emit({ t: 'cash', player, delta: cash - g.S.players[player].cash });
 export const putAt = (g, player, tile) => g.emit({ t: 'move', player, to: tile, how: 'jump' });

@@ -1,5 +1,5 @@
 // Regular cities: bought, upgraded, rented.
-//   unowned — a BUY offer at the tile's price; nothing is asked when cash can't reach it. Buying records paid 0.
+//   unowned — a BUY offer at the tile's price; nothing is asked when cash can't reach it.
 //   upgrade — an UPGRADE card at `up` per level, to Lv 3; a maxed lot stays silent.
 //   rent    — a share of price by level; owning a whole region adds a monopoly bonus;
 //             a mortgaged tile or a jailed owner collects nothing.
@@ -25,7 +25,7 @@ test('an unowned city offers a BUY card at its price', async () => {
   assert.equal(a.prompt.tile, WEL);
   assert.equal(a.prompt.price, TILES[WEL].price);
   await answer(g, h, true);
-  assert.deepEqual(g.S.ownedByTile[WEL], { owner: A, level: 0, mortgaged: false, upgradePaid: 0 });
+  assert.deepEqual(g.S.ownedByTile[WEL], { owner: A, level: 0, mortgaged: false });
   assert.equal(cash(g, A), START_CASH - TILES[WEL].price);
 
   await goto(g, h, B, CAN); // B's turn: declining buys nothing
@@ -55,7 +55,7 @@ test('an owned city offers UPGRADE at `up`; a maxed lot stays silent', async () 
   assert.equal(a.prompt.price, upgradeCost);
   await answer(g, h, true);
   assert.equal(g.S.ownedByTile[WEL].level, 1);
-  assert.equal(g.S.ownedByTile[WEL].upgradePaid, upgradeCost);
+  assert.equal(lotValue(TILES[WEL], g.S.ownedByTile[WEL]), TILES[WEL].price + upgradeCost);
   assert.equal(cash(g, A), START_CASH - upgradeCost);
 
   await idle(g, h);
@@ -128,7 +128,7 @@ test('landing on another player’s mortgaged lot offers forced buyout paid to t
   assert.equal(a.prompt.tile, WEL);
   assert.equal(a.prompt.price, expectedPrice);
   await answer(g, h, true);
-  assert.deepEqual(g.S.ownedByTile[WEL], { owner: A, level: 2, mortgaged: false, upgradePaid: 2 * TILES[WEL].upgradeCost });
+  assert.deepEqual(g.S.ownedByTile[WEL], { owner: A, level: 2, mortgaged: false });
   assert.equal(cash(g, A), START_CASH - expectedPrice);
   assert.equal(cash(g, B), START_CASH, 'payment goes to the bank, not the former owner');
   assert.equal(h.pending.player, B);
@@ -156,7 +156,7 @@ test('buyout works for mortgaged special cities and is silent when unaffordable 
   assert.equal(a.prompt.mode, 'buyout');
   assert.equal(a.prompt.price, zurichPrice);
   await answer(g, h, true);
-  assert.deepEqual(g.S.ownedByTile[ZUR], { owner: A, level: 1, mortgaged: false, upgradePaid: TILES[ZUR].upgradeCost });
+  assert.deepEqual(g.S.ownedByTile[ZUR], { owner: A, level: 1, mortgaged: false });
   assert.equal(cash(g, A), 0);
   assert.equal(cash(g, B), START_CASH);
 });

@@ -270,7 +270,6 @@ test('specials are bought and upgraded like cities, at their own prices', async 
   assert.equal(asked(h, 'deed').prompt.price, upgradeCost);
   await answer(g, h, true);
   assert.equal(g.S.ownedByTile[ZUR].level, 1);
-  assert.equal(g.S.ownedByTile[ZUR].upgradePaid, upgradeCost);
-  assert.equal(stats(g.S, A).propertyValue, price + upgradeCost, 'lot value = price + paid upgrades');
+  assert.equal(stats(g.S, A).propertyValue, price + upgradeCost, 'lot value = price + level × upgradeCost');
   assert.equal(cash(g, A), START_CASH - price - upgradeCost);
 });
