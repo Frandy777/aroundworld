@@ -1,5 +1,5 @@
-import type { BalanceConfig, BalanceOverride } from '../src/shared/balance.ts';
-import type { CasinoVariant, InvestmentTileKind, RegionKey, TileType } from '../src/shared/data.ts';
+import type { BalanceConfig, BalanceOverride, CasinoVariant, InvestmentTileKind } from '../src/shared/balance.ts';
+import type { RegionKey, TileType } from '../src/shared/catalog.ts';
 import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
 import type { VisitProbabilities } from './visits.ts';
 

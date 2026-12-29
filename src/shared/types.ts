@@ -1,8 +1,11 @@
-import type { CasinoVariant, InvestmentTileKind, RegionKey } from './data';
+import type { CasinoVariant, InvestmentTileKind } from './balance.ts';
+import type { RegionKey } from './catalog.ts';
+import type { DlcId, MapId } from './match.ts';
 
 // ---- State: what the server decides and every client mirrors (see `apply` in state.ts) ----
 export type Mode = 'limited' | 'endless';
-export interface Settings { mode: Mode; rounds: number }
+export interface Settings { mode: Mode; rounds: number; mapId?: MapId; dlcs?: readonly DlcId[] }
+export type ResolvedSettings = Required<Settings>;
 export type Step = 'redeem' | 'roll' | 'move' | 'resolve';
 export type Flag = 'jail' | 'party' | 'stay';
 

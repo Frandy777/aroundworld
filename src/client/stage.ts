@@ -1,19 +1,55 @@
 import * as THREE from 'three';
-import { PLAYER_DEFS, TILES, maxLevel } from '../shared/data';
+import { PLAYER_DEFS } from '../shared/catalog';
+import type { BoardRuntime, MatchRuntime } from '../shared/match';
 import type { GameState, Owned } from '../shared/types';
 import { playTileSelect } from './audio';
-import { addToken, clearTokens, initActors, placeAt, setActive, tokens, updateActors } from './render/actors';
+import { addToken, clearTokens, initActors, placeAt, setActive, setActorsBoard, tokens, updateActors } from './render/actors';
 import { createBoard } from './render/board';
-import { POS } from './render/layout';
+import { buildLayout, setActiveLayout, type BoardGeometry } from './render/layout';
+import { configureScenery, hydrateScenery } from './render/scenery';
+import { resetShore } from './render/shore';
 import { modelsReady } from './render/models';
 import { QualityCalibrator, matchQualityPreset } from './render/quality';
-import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, profiler, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
+import { camera, controls, finishTweens, focus, frame, initScene, overview, pan, pick, profiler, refreshCameraBounds, render, renderer, resetView, updateCamera, updateTweens } from './render/scene';
 import { strike } from './render/strike';
-import { FLOAT, initWorld, updateWorld } from './render/world';
-import { DEMO_LOTS, DEMO_TOKEN_TILES } from './seed';
-import { G, applyAutoQuality, autoFocus, graphicsQuality, hoveredTileTip, hudLive, markQualityCalibrated, selectedTile, shouldAutoConfigureQuality, tileOpen } from './store';
+import { FLOAT, configureWorld, hydrateWorld, initWorld, updateWorld } from './render/world';
+import { G, applyAutoQuality, autoFocus, currentMatch, graphicsQuality, hoveredTileTip, hudLive, markQualityCalibrated, selectedTile, setActiveMatch, shouldAutoConfigureQuality, tileOpen } from './store';
 
-let board: ReturnType<typeof createBoard>;
+let mountedBoardKey: string | null = null;
+let boardRuntime: BoardRuntime, layout: BoardGeometry, board: ReturnType<typeof createBoard>;
+
+export function mountMatch(match: MatchRuntime) {
+  if (mountedBoardKey === match.board.key) {
+    boardRuntime = match.board;
+    setActiveMatch(match);
+    return;
+  }
+  const next = buildLayout(match.board.layout);
+  if (next.pos.length !== match.board.count) throw new Error('Board layout and tile count disagree');
+  if (mountedBoardKey !== null) {
+    finishTweens();
+    clearTokens();
+    board.dispose();
+    mountedBoardKey = null;
+    cam.follow = -1;
+    selectedTile.set(-1);
+    hoveredTileTip.set(null);
+  }
+  boardRuntime = match.board;
+  layout = next;
+  setActiveLayout(layout);
+  resetShore(layout);
+  configureScenery(layout);
+  configureWorld(layout);
+  setActorsBoard(boardRuntime);
+  refreshCameraBounds();
+  board = createBoard(boardRuntime, layout);
+  mountedBoardKey = boardRuntime.key;
+  hydrateScenery();
+  hydrateWorld();
+  setActiveMatch(match);
+}
+
 export const cam = { follow: -1 };
 export const loop = { paused: false, scale: 1, time: 0, step: (_dt: number) => {}, scrub: (_t: number) => {}, draw: () => {} };
 
@@ -23,11 +59,12 @@ export const setLot = (i: number, lot: { owner?: number; level?: number; mortgag
 export const rebuildTile = (i: number) => board.rebuild(i);
 export const isolateTile = (i: number | null) => board.isolate(i);
 export async function playStrike(from: number, to: number) {
-  const start = board.launcher(from, false);
-  try { await strike(from, to, start, board.impact(to)); }
-  finally { board.launcher(from, true); }
+  const mounted = board;
+  const start = mounted.launcher(from, false);
+  try { await strike(from, to, start, mounted.impact(to)); }
+  finally { if (board === mounted) mounted.launcher(from, true); }
 }
-const eachLot = (f: (i: number) => void) => TILES.forEach((t) => t.type !== 'public' && f(t.i));
+const eachLot = (f: (i: number) => void) => boardRuntime.tiles.forEach((t) => t.type !== 'public' && f(t.i));
 
 export function showState(S: GameState) {
   clearTokens();
@@ -44,10 +81,11 @@ export function showState(S: GameState) {
 
 export function enterDemo() {
   clearTokens();
-  PLAYER_DEFS.forEach((p, i) => addToken(i, p.color, DEMO_TOKEN_TILES[i]));
+  const { demo, tiles, maxLevel } = boardRuntime;
+  PLAYER_DEFS.forEach((p, i) => addToken(i, p.color, demo?.tokenTiles[i] ?? Math.floor(i * tiles.length / PLAYER_DEFS.length)));
   eachLot((i) => {
-    const [owner, level, mortgaged] = DEMO_LOTS[i] ?? [-1, 0];
-    board.setOwner(i, owner < 0 ? null : { color: PLAYER_DEFS[owner].color, level: Math.min(level, maxLevel(TILES[i])), mortgaged: !!mortgaged });
+    const [owner, level, mortgaged] = demo?.lots[i] ?? [-1, 0];
+    board.setOwner(i, owner < 0 ? null : { color: PLAYER_DEFS[owner].color, level: Math.min(level, maxLevel(tiles[i])), mortgaged: !!mortgaged });
   });
   board.select(-1);
   cam.follow = -1;
@@ -83,7 +121,7 @@ function pickTile(i: number) {
   selectTile(i);
   if (i >= 0 && changed) playTileSelect(i);
 }
-export const lookAtTile = (i: number) => { pickTile(i); lookAt(POS[i].x, POS[i].z); };
+export const lookAtTile = (i: number) => { pickTile(i); lookAt(layout.pos[i].x, layout.pos[i].z); };
 
 export function selectTile(i: number) {
   selectedTile.set(i);
@@ -132,7 +170,8 @@ export function initStage() {
   try {
     undo.push(initScene());
     initWorld(); initActors();
-    board = createBoard();
+    mountMatch(currentMatch());
+    undo.push(() => { board.dispose(); mountedBoardKey = null; });
     if (G.S) { showState(G.S); enterGame(); } else enterDemo();
     const off = new AbortController(), unfollow = () => (cam.follow = -1), hoverStep = bindCanvas(off.signal);
     bindPan(off.signal);

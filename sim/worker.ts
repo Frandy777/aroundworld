@@ -1,5 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { PLAYER_DEFS } from '../src/shared/data.ts';
+import { PLAYER_DEFS } from '../src/shared/catalog.ts';
+import { resolveMatch } from '../src/shared/match.ts';
+import { setVisits } from './visits.ts';
 import { Game, fresh } from '../src/worker/game.ts';
 import { legalActions } from './actions.ts';
 import { baselineAction } from './policy.ts';
@@ -29,15 +31,15 @@ function gameLineup(config: SimConfig, gameIndex: number) {
   return { agentsBySeat, riggedDraws };
 }
 
-async function runGame(config: SimConfig, gameIndex: number): Promise<GameTelemetry> {
+async function runGame(gameIndex: number): Promise<GameTelemetry> {
   const seed = deriveSeed(deriveSeed(config.seed, 1), gameIndex);
   const { agentsBySeat, riggedDraws } = gameLineup(config, gameIndex);
   const roundCap = config.settings.mode === 'endless' ? config.maxSimRounds : Infinity;
-  const collector = new Collector(gameIndex, seed, agentsBySeat, roundCap);
+  const collector = new Collector(gameIndex, seed, agentsBySeat, roundCap, match, visits);
   const simulation = simulationHost({ emit: (event) => collector.emit(event), onTelemetry: (entry) => collector.onTelemetry(entry) });
-  const checkpoint = fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings);
+  const checkpoint = fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings, config.balanceOverride);
   checkpoint.riggedDraws = riggedDraws;
-  const game = new Game(simulation.host, checkpoint, { checkpointing: true, silent: true });
+  const game = new Game(simulation.host, checkpoint, { checkpointing: true, silent: true, match });
   const policySeed = deriveSeed(seed, 1);
   let decisionIndex = 0;
   return withRandom(randomFrom(deriveSeed(seed, 0)), async () => {
@@ -47,12 +49,12 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
       while (ask && !collector.capped) {
         const decisionSeed = deriveSeed(policySeed, decisionIndex++);
         const random = randomFrom(decisionSeed);
-        const actions = legalActions(ask, game.S, random);
+        const actions = legalActions(ask, game.S, random, match);
         const agent = agentsBySeat[ask.player];
         let answer = actions[0], probe: DecisionProbe | undefined;
         if (actions.length > 1) {
           if (agent === 'passive' || agent === 'random' || agent === 'greedy' || agent === 'cautious') {
-            answer = baselineAction(agent, ask, game.S, actions, random);
+            answer = baselineAction(agent, ask, game.S, actions, random, match);
           } else {
             const persona = agent.slice('rollout:'.length) as Persona;
             ({ answer, probe } = await rolloutAction(game, ask, actions, persona, config, deriveSeed(decisionSeed, 0)));
@@ -71,13 +73,15 @@ async function runGame(config: SimConfig, gameIndex: number): Promise<GameTeleme
 
 const port = parentPort;
 if (!port) throw new Error('The simulation worker must run in a worker thread');
-const { config } = workerData as WorkerJob;
+const { config, visits } = workerData as WorkerJob;
+const match = resolveMatch(config.settings, config.balanceOverride);
+setVisits(visits, match.board.key);
 
 port.on('message', async (command: WorkerCommand) => {
   if ('done' in command) { port.close(); return; }
   const { gameIndex } = command;
   try {
-    const game = await runGame(config, gameIndex);
+    const game = await runGame(gameIndex);
     port.postMessage({ game } satisfies WorkerMessage);
   } catch (error) {
     const detail = (error instanceof Error ? error.stack ?? error.message : String(error))

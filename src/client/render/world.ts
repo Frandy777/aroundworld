@@ -3,11 +3,11 @@ import { scene, lod } from './scene';
 import { SURFACE_LAYER, WRITE_SURFACE_GLSL } from './gbuffer';
 import { SURFACE_VERTEX } from './materials';
 import { SHADOW_GLSL, SHADOW_UNIFORMS } from './shadow-sampling';
-import { BOARD_K, DENSITY, SEA_Y, TOP } from './layout';
+import { BOARD_K, currentLayout, DENSITY, SEA_Y, TOP, type BoardGeometry } from './layout';
 import { bake, freeBaked } from './builder';
 import { getGlb, instantiateGlb } from './model-loader';
 import { seaTime } from './reflection';
-import { DAIS, SEA_PALETTE, shore, SURF_GLSL, SURF_UNIFORMS, setDiskShore } from './shore';
+import { SEA_PALETTE, shore, SURF_GLSL, SURF_UNIFORMS, setDiskShore } from './shore';
 import { WAKES, SPLASH, scenery, updateScenery } from './scenery';
 
 const U = {
@@ -140,12 +140,23 @@ const globe = new THREE.Group();
 let ball: THREE.Object3D | null = null;
 let initialYaw = 0;
 
+export function configureWorld(layout: BoardGeometry) {
+  globe.visible = !!layout.dais;
+  if (layout.dais) {
+    const [x, z] = layout.dais;
+    globe.position.set(x, 0, z);
+    setDiskShore(layout.dais, !!getGlb(GLOBE_GLB));
+  }
+}
+
 export function hydrateWorld() {
   freeBaked(globe);
   globe.clear();
   ball = null;
+  const { dais } = currentLayout();
+  if (!dais) return;
   const asset = getGlb(GLOBE_GLB);
-  setDiskShore(DAIS, !!asset);
+  setDiskShore(dais, !!asset);
   if (!asset) return;
   globe.add(instantiateGlb(asset));
   bake(globe);

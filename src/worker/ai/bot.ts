@@ -5,7 +5,7 @@ import { immediateOutcomes, legalActions, type Dice, type OpenAsk } from './acti
 import { evaluate, shouldRedrawNews } from './policy';
 
 async function scoreOutcome(
-  saved: Saved, ask: OpenAsk, answer: Answer, strategy: BotStrategy, startRound: number, dice?: Dice,
+  game: Game, saved: Saved, ask: OpenAsk, answer: Answer, strategy: BotStrategy, startRound: number, dice?: Dice,
 ): Promise<number> {
   const startTurnIndex = saved.checkpoint.turnIndex;
   const casinoVisitId = ask.prompt.k === 'casino' ? ask.prompt.view.visitId : undefined;
@@ -61,7 +61,7 @@ async function scoreOutcome(
       finish();
     },
   };
-  const fork = new Game(host, saved.checkpoint, { checkpointing: false, silent: true, rng });
+  const fork = new Game(host, saved.checkpoint, { checkpointing: false, silent: true, rng, match: game.match });
   try {
     void fork.replay(saved).then(finish, (error: unknown) => { failure = { error }; finish(); });
     if (!done) await new Promise<void>((resolve) => { wake = resolve; });
@@ -69,7 +69,7 @@ async function scoreOutcome(
     if (!steps) throw new Error(`bot-replay-incomplete:${ask.id}:${ask.prompt.k}`);
     const casinoLiquidity = casinoVisitId === undefined ? undefined
       : { cashBeforeWager, cashAfterWager: cashAfterWager ?? fork.S.players[ask.player].cash };
-    return evaluate(fork.S, ask.player, startRound, casinoLiquidity).utility[strategy];
+    return evaluate(fork.S, ask.player, startRound, casinoLiquidity, game.match).utility[strategy];
   } finally {
     fork.dispose();
   }
@@ -79,8 +79,8 @@ async function scoreOutcome(
 export async function decideBotAction(game: Game, ask: OpenAsk, strategy: BotStrategy, random = Math.random): Promise<Answer> {
   const { prompt } = ask;
   if (prompt.k === 'roll') return true;
-  if (prompt.k === 'news') return shouldRedrawNews(prompt.card, game.S, ask.player);
-  const actions = legalActions(ask, game.S, random);
+  if (prompt.k === 'news') return shouldRedrawNews(prompt.card, game.S, ask.player, game.match);
+  const actions = legalActions(ask, game.S, random, game.match);
   if (actions.length <= 1) return actions[0] ?? defaultAnswer(prompt);
 
   const saved = game.saved;
@@ -92,7 +92,7 @@ export async function decideBotAction(game: Game, ask: OpenAsk, strategy: BotStr
     const outcomes = immediateOutcomes(ask, candidate);
     let weightedUtility = 0, totalWeight = 0;
     for (const { dice, weight } of outcomes) {
-      weightedUtility += weight * await scoreOutcome(saved, ask, candidate, strategy, startRound, dice);
+      weightedUtility += weight * await scoreOutcome(game, saved, ask, candidate, strategy, startRound, dice);
       totalWeight += weight;
     }
     const score = weightedUtility / totalWeight;

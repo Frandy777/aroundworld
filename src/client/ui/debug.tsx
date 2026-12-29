@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PRISON_ISLAND_JAIL_BONUS, TILES, maxLevel, tileAt } from '../../shared/data';
 import { canMortgage, command } from '../../shared/state';
 import type { Cmd, NewsCard, Notice, Prompt } from '../../shared/types';
 import { hold } from '../asks';
@@ -7,15 +6,15 @@ import { AUDIO_AUDITIONS, auditionSound } from '../audio';
 import { quickGame } from '../controller';
 import { catalog, tileName, useLocale } from '../i18n';
 import { devUrl, send } from '../net';
-import { POS } from '../render/layout';
+import { currentLayout } from '../render/layout';
 import { camera, controls, fitZoom, jumpTo, lod, preview as renderPreview, profiler, resetView, viewAngles } from '../render/scene';
 import { clock, wallHour } from '../render/sky';
 import { FOCUS_VIEW, loop, playStrike } from '../stage';
-import { G, actionBtn, paused, selectedTile, session, stageOnly, useCell, type View } from '../store';
+import { G, currentMatch, actionBtn, paused, selectedTile, session, stageOnly, useCell, useMatch, type View } from '../store';
 import { Slider } from './bits';
 import { openAlert, openAsk, openNews, openNotice } from './open';
 
-const SAMPLES = {
+const samples = ({ board, balance } = currentMatch()) => ({
   notice: { k: 'bankrupt', player: 0, owed: 1200, raised: 800, creditor: null },
   news: { id: 'lostWallet', category: 'money', amount: 100, effect: { k: 'cash', amount: 100 } },
   deed: { k: 'deed', tile: 1, mode: 'buy', price: 1600 },
@@ -23,11 +22,11 @@ const SAMPLES = {
     k: 'pick', of: 'tile', context: { reason: 'forcedMortgage' },
     items: [{ index: 1, level: 2, amount: 800 }, { index: 2, level: 0, amount: 900 }], rule: { k: 'raise', cash: 100, need: 1200 },
   },
-  confirm: { k: 'confirm', context: { reason: 'bail', tile: tileAt('devils-island'), bonus: PRISON_ISLAND_JAIL_BONUS } },
+  confirm: { k: 'confirm', context: { reason: 'bail', tile: board.tileAt('devils-island'), bonus: balance.investment.prisonIslandJailBonus } },
   deposit: { k: 'deposit', maxPrincipal: 12000 },
-} satisfies Record<string, Notice | NewsCard | Prompt>;
-type Sample = keyof typeof SAMPLES;
-const sample = (key: Sample) => JSON.stringify(SAMPLES[key], null, 1);
+} satisfies Record<string, Notice | NewsCard | Prompt>);
+type Sample = keyof ReturnType<typeof samples>;
+const sample = (key: Sample) => JSON.stringify(samples()[key], null, 1);
 
 let fake = 0;
 function preview(text: string) {
@@ -50,13 +49,14 @@ const Seg = ({ opts, cls = '' }: { opts: Opt[]; cls?: string }) => (
 );
 const Field = ({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) => <div className="field"><label>{label}{note !== undefined && <b>{note}</b>}</label>{children}</div>;
 const TilePick = ({ tile, set, children }: { tile: number; set: (i: number) => void; children?: ReactNode }) => {
+  const { tiles } = useMatch().board;
   const locale = useLocale();
   return <div className="pl-row">
-    <select value={tile} onChange={(e) => set(+e.target.value)}>{TILES.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.casinoVariant)}</option>)}</select>
+    <select value={tile} onChange={(e) => set(+e.target.value)}>{tiles.map((t) => <option key={t.i} value={t.i}>{locale.ui.debugTile(t.i, tileName(t.id, locale), t.casinoVariant)}</option>)}</select>
     {children}
   </div>;
 };
-const focusTile = (i: number) => { controls.autoRotate = false; jumpTo(POS[i].x, POS[i].z, FOCUS_VIEW.zoom, FOCUS_VIEW.elev, FOCUS_VIEW.az); loop.draw(); };
+const focusTile = (i: number) => { controls.autoRotate = false; jumpTo(currentLayout().pos[i].x, currentLayout().pos[i].z, FOCUS_VIEW.zoom, FOCUS_VIEW.elev, FOCUS_VIEW.az); loop.draw(); };
 const mod24 = (h: number) => ((h % 24) + 24) % 24;
 const hhmm = (h: number) => new Date(mod24(h) * 36e5).toISOString().slice(11, 16);
 
@@ -71,7 +71,8 @@ function Scene({ show, tile, setTile, view, bump }: Pane & { view: View; bump: (
   const toggleStop = () => setClock(clock.stop === null ? clock.shift : mod24(clock.stop - wall), clock.stop === null ? hour : null);
   const setPace = (paused: boolean, scale = loop.scale) => { loop.paused = paused; loop.scale = scale; loop.draw(); bump(); };
   const cam = (f: () => void) => () => { controls.autoRotate = false; f(); bump(); };
-  const fireStrike = () => { const from = (tile + Math.floor(TILES.length / 2)) % TILES.length; void playStrike(from, tile); };
+  const { count } = useMatch().board;
+  const fireStrike = () => { const from = (tile + Math.floor(count / 2)) % count; void playStrike(from, tile); };
   const orbit: Opt[] = view === 'game' ? [] : [[copy.devOrbit, controls.autoRotate, () => { controls.autoRotate = !controls.autoRotate; bump(); }]];
   return (
     <div className="bd" hidden={!show}>
@@ -120,11 +121,12 @@ function Sound({ show }: { show: boolean }) {
 }
 
 function Game({ show, tile, setTile }: Pane) {
+  const match = useMatch();
   const { ui: copy, level } = useLocale();
   const { room } = useCell(session), run = useCell(actionBtn)?.submitAnswer, isPaused = useCell(paused), S = G.S;
   const [who, setWho] = useState(0), [lv, setLv] = useState(0), [mort, setMort] = useState(false), [draws, setDraws] = useState('3,4'), [cash, setCash] = useState('1000');
-  const aim = TILES[tile], cap = maxLevel(aim), lotLevel = Math.min(lv, cap), mortgaged = mort && canMortgage(aim);
-  const btn = (label: string, c: Cmd, cls = '') => <button className={`btn sm ${cls}`} disabled={!S || !run || !command(S, c)} onClick={() => run?.(c)}>{label}</button>;
+  const aim = match.board.tiles[tile], cap = match.board.maxLevel(aim), lotLevel = Math.min(lv, cap), mortgaged = mort && canMortgage(aim);
+  const btn = (label: string, c: Cmd, cls = '') => <button className={`btn sm ${cls}`} disabled={!S || !run || !command(S, c, match)} onClick={() => run?.(c)}>{label}</button>;
   const st = !S ? 'none' : !room?.dev ? 'plain' : run ? 'go' : 'wait';
   return (
     <div className="bd" hidden={!show}>
@@ -166,7 +168,7 @@ function Cards({ show }: { show: boolean }) {
     <div className="bd" hidden={!show}>
       <Field label={copy.devSample}>
         <div className="pl-row">
-          <select value={kind} onChange={(e) => { const key = e.target.value as Sample; setKind(key); setJson(sample(key)); }}>{(Object.keys(SAMPLES) as Sample[]).map((key) => <option key={key} value={key}>{copy.debugSamples[key]}</option>)}</select>
+          <select value={kind} onChange={(e) => { const key = e.target.value as Sample; setKind(key); setJson(sample(key)); }}>{(Object.keys(samples()) as Sample[]).map((key) => <option key={key} value={key}>{copy.debugSamples[key]}</option>)}</select>
           <button className="btn sm" onClick={() => preview(json)}>{copy.devShow}</button>
         </div>
       </Field>
@@ -244,7 +246,7 @@ function Perf({ show, active, tile, bump }: { show: boolean; active: boolean; ti
     const { elev, az } = viewAngles(), t = controls.target;
     const hour = clock.stop ?? mod24(wallHour() + clock.shift);
     const payload = {
-      tile: TILES[tile]?.id ?? tile,
+      tile: currentMatch().board.tiles[tile]?.id ?? tile,
       hour: +hour.toFixed(2),
       camera: { x: +t.x.toFixed(2), y: +t.y.toFixed(2), z: +t.z.toFixed(2), zoom: +camera.zoom.toFixed(3), elev: +elev.toFixed(1), az: +az.toFixed(1) },
       paused: loop.paused,
@@ -332,10 +334,12 @@ function Perf({ show, active, tile, bump }: { show: boolean; active: boolean; ti
 const TABS = ['scene', 'game', 'audio', 'cards', 'perf'] as const;
 
 export function Debug() {
+  const { count } = useMatch().board;
   const { ui: copy } = useLocale();
   const { view, room } = useCell(session), sel = useCell(selectedTile);
-  const [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number]>('scene'), [tile, setTile] = useState(1), [, setTick] = useState(0), [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number]>('scene'), [pickedTile, setTile] = useState(1), [, setTick] = useState(0), [busy, setBusy] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const tile = Math.min(pickedTile, count - 1);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; baseX: number; baseY: number; moved: boolean } | null>(null);
   const dragMoved = useRef(false);
   useEffect(() => { if (sel >= 0) setTile(sel); }, [sel]);

@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { PublicTileKind, Tile } from '../../../shared/data';
+import type { PublicTileKind, Tile } from '../../../shared/catalog';
 import { applyGlbState } from '../model-loader';
 import { buildTileModel } from './tile-model';
 import type { SurfaceTintState } from '../tinting';

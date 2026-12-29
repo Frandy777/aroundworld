@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { UnlitMaterial } from './unlit';
 import { scene, camera, controls, pxUnit, artH } from './scene';
 import { hoverCursor, selCursor, tokens } from './actors';
-import { TILES } from '../../shared/data';
+import type { BoardRuntime } from '../../shared/match';
 import { reportMetric } from '../metrics';
 import { setLoading } from '../loading';
 import { hydrateLabels, LETTER_UNIT, updateLabel } from './labels';
-import { DENSITY, LOT, PAD, PLATE, POS, TOP } from './layout';
+import { DENSITY, LOT, PAD, PLATE, TOP, type BoardGeometry } from './layout';
 import { setTileShore } from './shore';
 import { PlotGroup } from './plot-group';
 import { bake, freeBaked } from './builder';
@@ -32,15 +32,17 @@ import {
 import { applyGlbState, getGlb } from './model-loader';
 import { MISSILE_NAME } from './models/missile';
 
-export function createBoard() {
+export function createBoard(boardRuntime: BoardRuntime, layout: BoardGeometry) {
+  const { tiles: boardTiles } = boardRuntime;
+  const { pos } = layout;
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
   scene.add(root);
 
-  const tiles = TILES.map((t) => {
+  const tiles = boardTiles.map((t) => {
     const g = new PlotGroup();
-    g.position.set(POS[t.i].x, 0, POS[t.i].z);
-    POS[t.i].y = TOP;
+    g.position.set(pos[t.i].x, 0, pos[t.i].z);
+    pos[t.i].y = TOP;
 
     const terrain = new THREE.Group();
     terrain.position.y = TOP;
@@ -88,13 +90,13 @@ export function createBoard() {
   const syncTerrain = (i: number) => {
     const o = tiles[i];
     o.g.dirty = true;
-    updateTerrainState(o.terrain, TILES[i], { selected: sel === i, mortgaged: o.mortgaged });
+    updateTerrainState(o.terrain, boardTiles[i], { selected: sel === i, mortgaged: o.mortgaged });
   };
   const hydrateTerrain = (i: number) => {
     const o = tiles[i];
     freeBaked(o.terrain);
     o.terrain.clear();
-    buildTerrain(o.terrain, TILES[i], { selected: sel === i, mortgaged: o.mortgaged });
+    buildTerrain(o.terrain, boardTiles[i], { selected: sel === i, mortgaged: o.mortgaged });
     if (o.pad) {
       freeBaked(o.pad);
       o.pad.clear();
@@ -104,7 +106,7 @@ export function createBoard() {
   };
 
   function setOwner(i: number, st: { color: number; level: number; mortgaged: boolean } | null, opts?: { sign?: boolean }, reload = false) {
-    const t = TILES[i], o = tiles[i];
+    const t = boardTiles[i], o = tiles[i];
     if (t.type === 'public') return;
     o.redo = () => setOwner(i, st, opts, true);
     const sameLevel = st && st.level === o.level;
@@ -139,7 +141,7 @@ export function createBoard() {
     const o = tiles[i];
     freeBaked(o.props);
     o.props.clear();
-    buildProps(o.props, TILES[i]);
+    buildProps(o.props, boardTiles[i]);
     bake(o.props);
     const rocket = o.props.getObjectByName(MISSILE_NAME) as THREE.Group | undefined;
     if (rocket) bake(rocket);
@@ -147,14 +149,14 @@ export function createBoard() {
     o.g.refresh();
     o.redo();
   };
-  setModelHandler((keys) => {
+  const unsubscribe = setModelHandler((keys) => {
     const plotsChanged = keys.includes('__labels__') || keys.includes('__terrain__') || keys.includes('__city__');
-    if (keys.includes('__labels__')) hydrateLabels(tiles);
+    if (keys.includes('__labels__')) hydrateLabels(tiles, boardTiles);
     if (plotsChanged) preparePlots();
     tiles.forEach((o, i) => {
       if (plotsChanged) hydrateTerrain(i);
-      if (keys.includes(modelKey(TILES[i]) ?? '')) rebuild(i);
-      else if (plotsChanged && (TILES[i].type === 'city' || (o.pad && o.level === null))) o.redo();
+      if (keys.includes(modelKey(boardTiles[i]) ?? '')) rebuild(i);
+      else if (plotsChanged && (boardTiles[i].type === 'city' || (o.pad && o.level === null))) o.redo();
     });
   });
   // Slice board hydration across frames so low-end CPUs keep painting the loading bar instead of stalling.
@@ -167,7 +169,7 @@ export function createBoard() {
     await preloadModels();
     if (root.parent !== scene) return;
     let sliceStart = performance.now();
-    hydrateLabels(tiles);
+    hydrateLabels(tiles, boardTiles);
     preparePlots();
     setLoading(0.91);
     if (performance.now() - sliceStart >= HYDRATE_BUDGET_MS) {
@@ -177,8 +179,8 @@ export function createBoard() {
     for (let i = 0; i < tiles.length; i++) {
       if (root.parent !== scene) return;
       hydrateTerrain(i);
-      if (defOf(TILES[i])?.glb) rebuild(i);
-      else if (TILES[i].type === 'city') tiles[i].redo();
+      if (defOf(boardTiles[i])?.glb) rebuild(i);
+      else if (boardTiles[i].type === 'city') tiles[i].redo();
       if (i + 1 < tiles.length && performance.now() - sliceStart >= HYDRATE_BUDGET_MS) {
         setLoading(0.91 + ((i + 1) / tiles.length) * 0.09);
         await yieldSlice();
@@ -213,10 +215,17 @@ export function createBoard() {
     if (i < 0) return;
     // The corner seats overlap the floating brackets. Keep just one texel above the deck there.
     const occupied = tokens.some((tok) => tok.g.parent && tok.tile === i);
-    r.position.copy(POS[i]).y += occupied ? -8 / DENSITY : PAD.h + hop;
+    r.position.copy(pos[i]).y += occupied ? -8 / DENSITY : PAD.h + hop;
   };
   return {
     terrains: tiles.map((o) => o.terrain), setOwner, rebuild, isolate,
+    dispose() {
+      unsubscribe();
+      isolate(null);
+      root.removeFromParent();
+      freeBaked(root);
+      root.clear();
+    },
     launcher(i: number, visible: boolean) {
       const rocket = tiles[i].rocket;
       if (!rocket) return undefined;
@@ -254,10 +263,10 @@ export function createBoard() {
         const y = o.g.position.y, popping = o.pop < 1;
         const rise = (i === sel ? 0.6 : i === hov ? 0.3 : 0) - y;
         o.g.position.y += rise * Math.min(1, dt * 14);
-        POS[i].y = TOP + o.g.position.y;
+        pos[i].y = TOP + o.g.position.y;
         // Once the deck is back at TOP even in double precision, a residual
         // lift would keep every plot ever hovered on the moving path.
-        if (POS[i].y === TOP) o.g.position.y = 0;
+        if (pos[i].y === TOP) o.g.position.y = 0;
         o.g.matrixAutoUpdate = y !== o.g.position.y || popping;
         if (popping) { o.pop = Math.min(1, o.pop + dt / 0.45); squash(o); }
       });

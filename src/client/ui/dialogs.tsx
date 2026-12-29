@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { CASINO_BET_STEP, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, PLAYER_DEFS, PUBLIC_COLORS, TILES, depositInterest, depositRate, maxLevel, type Tile } from '../../shared/data';
+import { depositInterestFor, depositRateFor } from '../../shared/balance';
+import { PLAYER_DEFS, PUBLIC_COLORS, type Tile } from '../../shared/catalog';
 import { AUTO_CLOSE_MS, type RoomInfo } from '../../shared/protocol';
 import { canPick } from '../../shared/state';
 import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, RankRow } from '../../shared/types';
@@ -7,7 +8,7 @@ import { reply } from '../asks';
 import { playCasinoBet, playCasinoResult, playDiceBounce, playDiceShake, playGameOver, playNewsSpin, playPress, playUiStep } from '../audio';
 import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
-import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCell, type Cell } from '../store';
+import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCell, useMatch, type Cell } from '../store';
 import { fixedPercent, money, signedMoney, tileName, useLocale, type RuleSection } from '../i18n';
 import { Die, Face, Flag, Icon, LangRow, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
 import { TileBody } from './tile';
@@ -160,7 +161,7 @@ type Of<K extends Prompt['k']> = Extract<Prompt, { k: K }>;
 
 export function DeedCard({ id, p }: { id: number; p: Of<'deed'> }) {
   const { ui: copy } = useLocale();
-  const t = TILES[p.tile];
+  const t = useMatch().board.tiles[p.tile];
   return (
     <Card title={<Named tile={t.id} z={2} />} sub={<TileSubtitle tile={t} />} tone={t.color} ink={inkOn(t.color)} foot={<>
       <Btn id="skip" onClick={() => reply(id, false)}>{copy.skip}</Btn>
@@ -174,6 +175,7 @@ export function DeedCard({ id, p }: { id: number; p: Of<'deed'> }) {
 
 export function PickCard({ id, player, p }: { id: number; player: number; p: Of<'pick'> }) {
   const locale = useLocale(), { ui: copy } = locale, view = locale.pick(player, p);
+  const { tiles, maxLevel } = useMatch().board;
   const S = G.S, r = p.rule;
   const [sel, setSel] = useState<number[]>([]);
   const sum = sel.reduce((s, i) => s + (p.items.find((x) => x.index === i)?.amount ?? 0), 0);
@@ -207,14 +209,14 @@ export function PickCard({ id, player, p }: { id: number; player: number; p: Of<
     </>}>
       <div className="note">{view.hint}</div>
       <div className="list">{p.items.map((x) => {
-        const t: Tile | null = p.of === 'tile' ? TILES[x.index] : null, who = p.of === 'player' ? S?.players[x.index] ?? PLAYER_DEFS[x.index] : null;
+        const t: Tile | null = p.of === 'tile' ? tiles[x.index] : null, who = p.of === 'player' ? S?.players[x.index] ?? PLAYER_DEFS[x.index] : null;
         return (
           <div className={`item ${sel.includes(x.index) ? 'sel' : ''}`} key={x.index} onClick={() => toggle(x.index)}>
             <span className={`check${singlePick ? ' radio' : ''}`} />
             {t && <><span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} /><Flag tile={t.id} /><span className="grow">{tileName(t.id, locale)}</span></>}
             {who && <><Face color={who.color} /><span className="grow">{who.name}</span></>}
-            {x.level !== undefined && p.context.reason !== 'shoddyConstruction' && <Pips n={x.level} max={maxLevel(TILES[x.index])} />}
-            {x.owned ? <><RichParts parts={[{ k: 'player', player: x.owned.owner }]} /><Pips n={x.owned.level} max={maxLevel(TILES[x.index])} /></> : <b>{x.amount !== undefined ? money(x.amount) : x.tile !== undefined ? tileName(x.tile, locale) : x.level === undefined ? undefined : locale.level(x.level)}</b>}
+            {x.level !== undefined && p.context.reason !== 'shoddyConstruction' && <Pips n={x.level} max={maxLevel(tiles[x.index])} />}
+            {x.owned ? <><RichParts parts={[{ k: 'player', player: x.owned.owner }]} /><Pips n={x.owned.level} max={maxLevel(tiles[x.index])} /></> : <b>{x.amount !== undefined ? money(x.amount) : x.tile !== undefined ? tileName(x.tile, locale) : x.level === undefined ? undefined : locale.level(x.level)}</b>}
           </div>
         );
       })}</div>
@@ -245,9 +247,10 @@ function stepButton(value: number, next: number, setValue: (value: number) => vo
 
 export function DepositCard({ id, p }: { id: number; p: Of<'deposit'> }) {
   const { ui: copy } = useLocale();
-  const [principal, setPrincipal] = useState(Math.min(5 * DEPOSIT_STEP, p.maxPrincipal));
-  const [termRounds, setTermRounds] = useState(Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2));
-  const interest = depositInterest(principal, termRounds);
+  const { balance } = useMatch(), { step, minRounds, maxRounds } = balance.deposit;
+  const [principal, setPrincipal] = useState(Math.min(5 * step, p.maxPrincipal));
+  const [termRounds, setTermRounds] = useState(Math.floor((minRounds + maxRounds) / 2));
+  const interest = depositInterestFor(balance, principal, termRounds);
   return (
     <Card title={copy.fixedDeposit} sub={copy.depositSubtitle(p.step)} tone={PUBLIC_COLORS.bank} foot={<>
       <Btn id="leave" onClick={() => reply(id, null)}>{copy.leave}</Btn>
@@ -255,18 +258,18 @@ export function DepositCard({ id, p }: { id: number; p: Of<'deposit'> }) {
     </>}>
       <div className="note">{copy.depositNote()}</div>
       <div className="stepper dep">
-        <button className="btn sm" {...stepButton(principal, Math.max(DEPOSIT_STEP, principal - DEPOSIT_STEP), setPrincipal)}><Icon n="minus" /></button>
+        <button className="btn sm" {...stepButton(principal, Math.max(step, principal - step), setPrincipal)}><Icon n="minus" /></button>
         <b>{money(principal)}</b>
-        <button className="btn sm" {...stepButton(principal, Math.min(p.maxPrincipal, principal + DEPOSIT_STEP), setPrincipal)}><Icon n="plus" /></button>
+        <button className="btn sm" {...stepButton(principal, Math.min(p.maxPrincipal, principal + step), setPrincipal)}><Icon n="plus" /></button>
         <button className="btn sm max" {...stepButton(principal, p.maxPrincipal, setPrincipal)}>{copy.max}</button>
       </div>
       <div className="stepper dep">
-        <button className="btn sm" {...stepButton(termRounds, Math.max(DEPOSIT_MIN_ROUNDS, termRounds - 1), setTermRounds)}><Icon n="minus" /></button>
+        <button className="btn sm" {...stepButton(termRounds, Math.max(minRounds, termRounds - 1), setTermRounds)}><Icon n="minus" /></button>
         <b>{copy.roundCount(termRounds)}</b>
-        <button className="btn sm" {...stepButton(termRounds, Math.min(DEPOSIT_MAX_ROUNDS, termRounds + 1), setTermRounds)}><Icon n="plus" /></button>
+        <button className="btn sm" {...stepButton(termRounds, Math.min(maxRounds, termRounds + 1), setTermRounds)}><Icon n="plus" /></button>
       </div>
       <div className="rows">
-        <div className="row"><span>{copy.ratePerRound}</span><b>{fixedPercent(depositRate(termRounds), 1)}</b></div>
+        <div className="row"><span>{copy.ratePerRound}</span><b>{fixedPercent(depositRateFor(balance, termRounds), 1)}</b></div>
         <div className="row"><span>{copy.interestAtMaturity}</span><b className="good">+{money(interest)}</b></div>
         <div className="row sum"><span>{copy.depositPayout(termRounds)}</span><b>{money(principal + interest)}</b></div>
       </div>
@@ -353,11 +356,12 @@ interface CasinoControls { view: Cell<CasinoView>; ask: Cell<{ id: number; mine:
 export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void }) {
   const { ui: copy } = useLocale();
   const v = useCell(ctl.view), ask = useCell(ctl.ask), lucky = v.variant === 'lucky';
-  const minimumBet = CASINO_MIN_BET[v.variant];
+  const { minBet, betStep } = useMatch().balance.casino;
+  const minimumBet = minBet[v.variant];
   const [bet, setBet] = useState(v.bet);
   useEffect(() => setBet(v.bet), [v.bet]);
-  const minus = useHold((autoRepeat) => { if (bet <= minimumBet) return; setBet((b) => Math.max(minimumBet, b - CASINO_BET_STEP)); playUiStep(false, autoRepeat); });
-  const plus = useHold((autoRepeat) => { if (bet >= v.maxBet) return; setBet((b) => Math.min(v.maxBet, b + CASINO_BET_STEP)); playUiStep(true, autoRepeat); });
+  const minus = useHold((autoRepeat) => { if (bet <= minimumBet) return; setBet((b) => Math.max(minimumBet, b - betStep)); playUiStep(false, autoRepeat); });
+  const plus = useHold((autoRepeat) => { if (bet >= v.maxBet) return; setBet((b) => Math.min(v.maxBet, b + betStep)); playUiStep(true, autoRepeat); });
   const [num, setNum] = useState(d6);
   const [shown, setShown] = useState(0);
   const [rolling, setRolling] = useState(false);

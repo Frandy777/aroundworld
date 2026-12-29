@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { FOOT, SZ } from './layout';
+import { currentLayout, SZ, type BoardGeometry } from './layout';
 
-type Disk = [number, number, number];
-export const ISLETS: Disk[] = [[-33, -30, 4], [33, -30, 4], [-33, 30, 4], [33, 30, 4], [-82, -8, 7], [82, 10, 7]];
-export const DAIS: Disk = [0, 0, 3.75];
+type Disk = BoardGeometry['islets'][number];
+let { foot, shoreHalfExtent } = currentLayout();
+export const uShoreSpan = { value: 2 * shoreHalfExtent };
 
-const SHORE = 100, GRID = 400, RANGE = 8;
+const GRID = 400, RANGE = 8;
 export const SEA_PALETTE = ['#1b3f8e', '#20469a', '#264ea6', '#2c57b2', '#3170c0', '#3a92d0', '#5ec2dc'].map((c) => new THREE.Color(c));
 
 // Zero distance means breaking surf. Until the models arrive every texel is open sea.
@@ -13,17 +13,26 @@ const dist = new Uint16Array(GRID * GRID).fill(THREE.DataUtils.toHalfFloat(RANGE
 export const shore = new THREE.DataTexture(dist, GRID, GRID, THREE.RedFormat, THREE.HalfFloatType);
 shore.minFilter = shore.magFilter = THREE.LinearFilter;
 shore.needsUpdate = true;
-const touchingWater = FOOT.map(() => false);
+let touchingWater = foot.map(() => false);
 const disks = new Set<Disk>();
-const gridAt = (v: number) => Math.max(0, Math.min(GRID, Math.round((v + SHORE) * GRID / (2 * SHORE))));
+const gridAt = (v: number) => Math.max(0, Math.min(GRID, Math.round((v + shoreHalfExtent) * GRID / (2 * shoreHalfExtent))));
+
+export function resetShore(layout: BoardGeometry) {
+  ({ foot, shoreHalfExtent } = layout);
+  uShoreSpan.value = 2 * shoreHalfExtent;
+  touchingWater = foot.map(() => false);
+  disks.clear();
+  dist.fill(THREE.DataUtils.toHalfFloat(RANGE));
+  shore.needsUpdate = true;
+}
 
 function paintShore(x: number, z: number, radius: number) {
   const reach = radius + SZ / 2 + RANGE;
-  const tiles = FOOT.filter(([cx, cz], i) => touchingWater[i] && Math.abs(cx - x) < reach && Math.abs(cz - z) < reach);
+  const tiles = foot.filter(([cx, cz], i) => touchingWater[i] && Math.abs(cx - x) < reach && Math.abs(cz - z) < reach);
   const nearby = [...disks].filter(([cx, cz, r]) => Math.abs(cx - x) < radius + r + RANGE && Math.abs(cz - z) < radius + r + RANGE);
   const left = gridAt(x - radius), right = gridAt(x + radius), bottom = gridAt(z + radius);
   for (let j = gridAt(z - radius); j < bottom; j++) for (let i = left; i < right; i++) {
-    const wx = ((i + 0.5) / GRID * 2 - 1) * SHORE, wz = ((j + 0.5) / GRID * 2 - 1) * SHORE;
+    const wx = ((i + 0.5) / GRID * 2 - 1) * shoreHalfExtent, wz = ((j + 0.5) / GRID * 2 - 1) * shoreHalfExtent;
     let d = RANGE;
     for (const [cx, cz, r] of nearby) d = Math.min(d, Math.hypot(wx - cx, wz - cz) - r);
     for (const [cx, cz, hx, hz] of tiles) {
@@ -46,13 +55,14 @@ export function setDiskShore(disk: Disk, present: boolean) {
 export function setTileShore(i: number, touching: boolean) {
   if (touchingWater[i] === touching) return;
   touchingWater[i] = touching;
-  const [x, z] = FOOT[i];
+  const [x, z] = foot[i];
   paintShore(x, z, SZ / 2 + RANGE);
 }
 
 export const SHORE_GLSL = /* glsl */`
   uniform sampler2D uShore;
-  float shoreDistance(vec2 p) { return textureLod(uShore, p / ${2 * SHORE}. + 0.5, 0.).r; }
+  uniform float uShoreSpan;
+  float shoreDistance(vec2 p) { return textureLod(uShore, p / uShoreSpan + 0.5, 0.).r; }
 `;
 
 export const SWELL_GLSL = /* glsl */`
@@ -64,7 +74,7 @@ export const SWELL_GLSL = /* glsl */`
   }
 `;
 
-export const SURF_UNIFORMS = { uShore: { value: shore }, uSurfTime: { value: 0 } };
+export const SURF_UNIFORMS = { uShoreSpan, uShore: { value: shore }, uSurfTime: { value: 0 } };
 export const SURF_GLSL = /* glsl */`
   ${SHORE_GLSL}
   ${SWELL_GLSL}

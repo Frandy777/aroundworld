@@ -1,3 +1,5 @@
+import type { Tile } from './catalog.ts';
+
 export const BASE_CITY_PRICES = {
   wellington: 1600, canberra: 1800, sydney: 2600,
   jakarta: 1000, 'kuala-lumpur': 1400, bangkok: 1200, hanoi: 800,
@@ -175,5 +177,51 @@ export function resolveBalance(override?: BalanceOverride): BalanceConfig {
   return balance;
 }
 
-export const BALANCE_OVERRIDE: BalanceOverride | undefined = undefined;
-export const BALANCE: BalanceConfig = resolveBalance(BALANCE_OVERRIDE);
+export const BALANCE: BalanceConfig = resolveBalance();
+
+function mergeLayer(previous: unknown, next: unknown): unknown {
+  if (Array.isArray(next)) return next.slice();
+  if (!isRecord(next)) return next;
+  const base = isRecord(previous) ? previous : {};
+  return { ...base, ...Object.fromEntries(Reflect.ownKeys(next).map((key) =>
+    [key, mergeLayer(Reflect.get(base, key), Reflect.get(next, key))])) };
+}
+
+export function mergeBalanceOverrides(...overrides: (BalanceOverride | undefined)[]): BalanceOverride {
+  let result: BalanceOverride = {};
+  for (const override of overrides) {
+    if (override !== undefined) result = mergeLayer(result, override) as BalanceOverride;
+  }
+  return result;
+}
+
+const depositRateBps = (balance: BalanceConfig, termRounds: number) => balance.deposit.rateSlopeBps * termRounds + balance.deposit.rateBaseBps;
+export const depositRateFor = (balance: BalanceConfig, termRounds: number) => depositRateBps(balance, termRounds) / 10000;
+export const depositInterestFor = (balance: BalanceConfig, principal: number, termRounds: number) =>
+  Math.ceil((principal * termRounds * depositRateBps(balance, termRounds)) / 10000);
+
+export function luckyCasinoPayoutFor(balance: BalanceConfig, bet: number, hits: number): number {
+  const { lucky } = balance.casino;
+  return hits === 2 ? bet * lucky.doubleHitMultiplier - lucky.doubleHitFee : hits === 1 ? bet * lucky.singleHitMultiplier - lucky.singleHitFee : 0;
+}
+
+export function stakesCasinoPayoutFor(balance: BalanceConfig, bet: number, diceSum: number): number {
+  const { stakes } = balance.casino;
+  return Math.round(((diceSum - stakes.basePips) / stakes.divisor) * (bet - stakes.fee));
+}
+
+export const cityRentFor = (balance: BalanceConfig, tile: Tile) => balance.city.rentRatios.map((ratio) => Math.round(tile.price * ratio));
+
+export function specialCitySpecFor(balance: BalanceConfig): Record<SpecialCityTileId, { unit: 'percent' | 'money'; values: readonly [number, number, number] }> {
+  const { specialCity } = balance;
+  return {
+    'hong-kong': { unit: 'percent', values: specialCity.hongKongRates },
+    pyongyang: { unit: 'percent', values: specialCity.pyongyangRentDiscounts },
+    zurich: { unit: 'money', values: specialCity.zurichBonuses },
+    'new-york': { unit: 'money', values: specialCity.newYorkBonuses },
+    'las-vegas': { unit: 'money', values: specialCity.lasVegasPerPip },
+    rio: { unit: 'money', values: specialCity.rioBonuses },
+    jerusalem: { unit: 'percent', values: specialCity.jerusalemDiscounts },
+    singapore: { unit: 'percent', values: specialCity.singaporeRentBonuses },
+  };
+}

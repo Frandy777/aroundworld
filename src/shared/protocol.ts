@@ -4,9 +4,7 @@ export const NAME_MAX = 10;
 export const MAX_SPECTATORS = 20;
 export const CODE_RE = /^\d{6}$/;
 export const PLAYER_ID_RE = /^[\w-]{8,64}$/;
-export const ROUNDS_MIN = 5;
-export const ROUNDS_MAX = 300;
-export const DEFAULT_SETTINGS: Settings = { mode: 'limited', rounds: 30 };
+export { DEFAULT_SETTINGS, ROUNDS_MIN, ROUNDS_MAX } from './match.ts';
 export const AUTO_CLOSE_MS = 20_000;
 
 export const BOT_STRATEGIES = ['rational', 'averse', 'gambler', 'shark'] as const;

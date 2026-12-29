@@ -1,31 +1,9 @@
-import { readFile } from 'node:fs/promises';
-import { basename, dirname } from 'node:path';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { build, type Plugin } from 'esbuild';
-import type { BalanceOverride } from '../src/shared/balance.ts';
+import { build } from 'esbuild';
+import { resolveMatch } from '../src/shared/match.ts';
 import type { GameTelemetry, SimConfig, WorkerCommand, WorkerJob, WorkerMessage } from './types.ts';
-import type { VisitProbabilities } from './visits.ts';
-
-const balancePath = fileURLToPath(new URL('../src/shared/balance.ts', import.meta.url));
-const balanceMarker = /^export const BALANCE_OVERRIDE: BalanceOverride \| undefined = undefined;$/m;
-
-function simulationSources(balanceOverride: BalanceOverride | undefined): Plugin {
-  return {
-    name: 'simulation-sources',
-    setup(builder) {
-      if (balanceOverride === undefined) return;
-      builder.onLoad({ filter: /balance\.ts$/ }, async ({ path }) => {
-        if (path !== balancePath) return;
-        const source = await readFile(path, 'utf8');
-        if (!balanceMarker.test(source)) throw new Error('Missing BALANCE_OVERRIDE marker in src/shared/balance.ts');
-        const contents = source.replace(balanceMarker, () =>
-          `export const BALANCE_OVERRIDE: BalanceOverride | undefined = ${JSON.stringify(balanceOverride)};`);
-        return { contents, loader: 'ts', resolveDir: dirname(path) };
-      });
-    },
-  };
-}
 
 export async function runSimulations(
   config: SimConfig, progress: (finished: number, total: number) => void,
@@ -37,7 +15,6 @@ export async function runSimulations(
     },
     outdir: '.',
     bundle: true, format: 'esm', platform: 'node', write: false,
-    plugins: [simulationSources(config.balanceOverride)],
   });
   const bundle = (name: string) => {
     const file = output.outputFiles.find(({ path }) => basename(path) === `${name}.js`);
@@ -46,8 +23,9 @@ export async function runSimulations(
   };
   const code = new URL(bundle('worker'));
   // Visit probabilities depend only on the board and news deck, so compute them once per batch.
-  const { landProb, passProb, jailRate } = await import(bundle('visits')) as VisitProbabilities;
-  const visits = { landProb, passProb, jailRate };
+  const { steadyStateVisits } = await import(bundle('visits')) as typeof import('./visits.ts');
+  const match = resolveMatch(config.settings, config.balanceOverride);
+  const visits = steadyStateVisits(match.board);
   const workerCount = Math.min(config.games, config.workers);
   const workers: Worker[] = [];
   const games: GameTelemetry[] = [];

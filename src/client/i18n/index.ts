@@ -1,10 +1,12 @@
-import { SPECIAL_CITY_SPEC, TILES, type SpecialCityTileId, type Tile, type TileId } from '../../shared/data';
-import { useSyncExternalStore } from 'react';
-import { cell } from '../cell';
-import { en } from './en';
+import { specialCitySpecFor, type SpecialCityTileId } from '../../shared/balance';
+import type { Tile, TileId } from '../../shared/catalog';
+import type { MatchRuntime } from '../../shared/match';
+import { cell, useCell } from '../cell';
+import { activeMatch, currentMatch, useMatch } from '../store';
+import { createEn } from './en';
 import { money, percent } from './format';
 import type { ConnectionError, Locale, LocaleCatalog } from './types';
-import { zhCN } from './zh-CN';
+import { createZhCN } from './zh-CN';
 
 export { fixedPercent, money, percent, shortMoney, signedMoney } from './format';
 export type { ConnectionError, DisconnectReason, Locale, RichPart, RichText, RuleSection, Tone } from './types';
@@ -15,7 +17,17 @@ export const LOCALES: readonly { id: Locale; label: string; short: string }[] = 
 ];
 
 const LANG_KEY = 'lang';
-const catalogs: Record<Locale, LocaleCatalog> = { en, 'zh-CN': zhCN };
+const catalogs = new Map<string, LocaleCatalog>();
+
+function compile(locale: Locale, match: MatchRuntime) {
+  const key = locale + match.cacheKey;
+  let copy = catalogs.get(key);
+  if (!copy) {
+    copy = locale === 'en' ? createEn(match) : createZhCN(match);
+    catalogs.set(key, copy);
+  }
+  return copy;
+}
 
 function parseLocale(raw: string | null | undefined): Locale | null {
   if (!raw) return null;
@@ -37,23 +49,24 @@ function initialLocale(): Locale {
 function syncDocumentLocale(next: Locale) {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = next;
-  document.title = catalogs[next].ui.pageTitle;
+  document.title = compile(next, currentMatch()).ui.pageTitle;
 }
 
 export const locale = cell<Locale>(initialLocale());
 syncDocumentLocale(locale.get());
 locale.sub(() => syncDocumentLocale(locale.get()));
+activeMatch.sub(() => syncDocumentLocale(locale.get()));
 
 export function setLocale(next: Locale) {
   locale.set(next);
   try { localStorage.setItem(LANG_KEY, next); } catch { /* ignore private-mode storage errors */ }
 }
 
-export const catalog = () => catalogs[locale.get()];
-export const useLocale = () => catalogs[useSyncExternalStore(locale.sub, locale.get)];
+export const catalog = (match = currentMatch()) => compile(locale.get(), match);
+export const useLocale = () => compile(useCell(locale), useMatch());
 
-export function tileName(id: TileId | number, copy = catalog()): string {
-  return copy.tiles[typeof id === 'number' ? TILES[id].id : id];
+export function tileName(id: TileId | number, copy?: LocaleCatalog, match = currentMatch()): string {
+  return (copy ?? catalog(match)).tiles[typeof id === 'number' ? match.board.tiles[id].id : id];
 }
 
 export function tileEffect(tile: Tile, copy = catalog()): string {
@@ -69,8 +82,8 @@ export function tileEffect(tile: Tile, copy = catalog()): string {
   }
 }
 
-export function specialValue(id: SpecialCityTileId, level: number): string {
-  const { unit, values } = SPECIAL_CITY_SPEC[id];
+export function specialValue(id: SpecialCityTileId, level: number, match = currentMatch()): string {
+  const { unit, values } = specialCitySpecFor(match.balance)[id];
   return (unit === 'percent' ? percent : money)(values[level]);
 }
 

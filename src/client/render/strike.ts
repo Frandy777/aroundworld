@@ -3,7 +3,7 @@ import { UnlitMaterial } from './unlit';
 import { playStrikeImpact, startStrikeFlight } from '../audio';
 import { exhaust } from './exhaust';
 import { flight } from './flight';
-import { LOT, PAD, POS } from './layout';
+import { LOT, PAD, currentLayout } from './layout';
 import { LAUNCH_PAD, MISSILE_LENGTH, MISSILE_SCALE, missile } from './models/missile';
 import { scene, shakeCamera, tween } from './scene';
 
@@ -15,8 +15,8 @@ const PUFF = new THREE.IcosahedronGeometry(1, 1);
 const RING = new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2);
 const FLASH = new THREE.IcosahedronGeometry(1, 1);
 
-const launchPoint = (i: number) => POS[i].clone().add(new THREE.Vector3(LOT.x + LAUNCH_PAD.x, PAD.h + LAUNCH_PAD.y + MISSILE_LENGTH * MISSILE_SCALE, LOT.z + LAUNCH_PAD.z));
-const impactPoint = (i: number) => POS[i].clone().add(new THREE.Vector3(LOT.x, PAD.h + 0.35, LOT.z));
+const launchPoint = (i: number) => currentLayout().pos[i].clone().add(new THREE.Vector3(LOT.x + LAUNCH_PAD.x, PAD.h + LAUNCH_PAD.y + MISSILE_LENGTH * MISSILE_SCALE, LOT.z + LAUNCH_PAD.z));
+const impactPoint = (i: number) => currentLayout().pos[i].clone().add(new THREE.Vector3(LOT.x, PAD.h + 0.35, LOT.z));
 
 export async function strike(from: number, to: number, start = launchPoint(from), end = impactPoint(to)) {
   const plan = flight(start, end), impactTime = IGNITION_TIME + plan.duration, total = impactTime + BLAST_TIME;

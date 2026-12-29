@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BOARD_K, DENSITY } from './layout';
+import { currentLayout, DENSITY } from './layout';
 import { SURFACE_LAYER } from './gbuffer';
 import { createPipeline } from './pipeline';
 import { detectInitialPreset } from './quality';
@@ -107,7 +107,9 @@ function resize() {
   const cr = framed ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cr')) || 0 : 0;
   const freeW = 1 - cr / w;
   camera.setViewOffset(buf.x, buf.y, Math.round(cr / 2 / pixelStep), 0, buf.x, buf.y);
-  fitZoom = cr ? (VIEW_H / (52 * BOARD_K)) * Math.min(a * freeW, 1 / Math.sin(ELEV)) : Math.min(1, (a * VIEW_H) / 52) / BOARD_K;
+  const { fitSpan } = currentLayout();
+  const zoom = cr ? (VIEW_H / fitSpan) * Math.min(a * freeW, 1 / Math.sin(ELEV)) : Math.min(0.5, (a * VIEW_H) / fitSpan);
+  fitZoom = Math.min(zoom, controls.maxZoom);
   controls.minZoom = fitZoom;
 }
 
@@ -117,6 +119,14 @@ export const focus = (x: number, z: number, zoom?: number | 'fit', view?: { az: 
   (goal = { x, z, zoom: zoom ?? goal?.zoom, view: view ?? goal?.view });
 export const pan = { x: 0, y: 0 };
 
+export function refreshCameraBounds() {
+  goal = null;
+  resize();
+  camera.zoom = THREE.MathUtils.clamp(camera.zoom, controls.minZoom, controls.maxZoom);
+  camera.updateProjectionMatrix();
+  updateCamera(0);
+}
+
 export function updateCamera(dt: number) {
   const t = controls.target;
   if (pan.x || pan.y) {
@@ -125,7 +135,8 @@ export function updateCamera(dt: number) {
     const dx = (pan.x * Math.cos(a) - pan.y * Math.sin(a)) * v, dz = -(pan.x * Math.sin(a) + pan.y * Math.cos(a)) * v;
     t.x += dx; t.z += dz; camera.position.x += dx; camera.position.z += dz;
   }
-  const cx = THREE.MathUtils.clamp(t.x, -45 * BOARD_K, 45 * BOARD_K), cz = THREE.MathUtils.clamp(t.z, -30 * BOARD_K, 30 * BOARD_K);
+  const { x, z } = currentLayout().panBounds;
+  const cx = THREE.MathUtils.clamp(t.x, -x, x), cz = THREE.MathUtils.clamp(t.z, -z, z);
   if (cx !== t.x || cz !== t.z) { camera.position.x += cx - t.x; camera.position.z += cz - t.z; t.set(cx, t.y, cz); }
   if (goal) {
     const k = 1 - Math.pow(0.003, dt), dx = (goal.x - t.x) * k, dy = -t.y * k, dz = (goal.z - t.z) * k;

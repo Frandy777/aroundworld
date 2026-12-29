@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAX_PLAYERS } from '../../shared/data';
+import { MAX_PLAYERS } from '../../shared/catalog';
 import { FULLSCREEN_VERTEX, renderTarget, SURFACE_GLSL, type GBuffer } from './gbuffer';
 import { TRANSPORT_GLSL, type Indirect } from './indirect';
 import { DENSITY } from './layout';

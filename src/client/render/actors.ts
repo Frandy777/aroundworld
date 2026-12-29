@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { playDiceBounce, playTokenLift } from '../audio';
 import { scene, tween, easeInOut, shakeCamera } from './scene';
-import { LOT, POS } from './layout';
-import { TILES } from '../../shared/data';
+import { LOT, currentLayout } from './layout';
+import { DEFAULT_MATCH, type BoardRuntime } from '../../shared/match';
 import { bake, freeBaked } from './builder';
 import { excludeFromMirror } from './gbuffer';
 import { applyGlbState, getGlb, instantiateGlb } from './model-loader';
@@ -22,7 +22,8 @@ export const hoverCursor = new THREE.Group(), selCursor = new THREE.Group();
 const SLOT: [number, number][] = [[-2.3, 2.35], [-1.0, 2.35], [-1.65, 0.75], [-0.35, 0.75]];
 const CAGE = ([[-0.6, -0.45], [0.6, -0.45], [-0.6, 0.45], [0.6, 0.45]] as [number, number][]).map(([x, z]): [number, number] => [LOT.x + x, LOT.z + z]);
 const MARK_Y = 3.3, PIN_Y = 3.2;
-const JAIL = TILES.findIndex((t) => t.kind === 'jail');
+let jailTile = DEFAULT_MATCH.board.kindAt('jail');
+export function setActorsBoard(board: BoardRuntime) { jailTile = board.kindAt('jail'); }
 
 export interface Token {
   idx: number; color: number; g: THREE.Group; visual: THREE.Group; base: THREE.Object3D | null;
@@ -36,8 +37,8 @@ const slot = (tok: Token, i: number) => {
   return [0, 1, 2, 3].find((s) => !used.includes(s))!;
 };
 const spot = (tok: Token, i: number) => {
-  const [x, z] = (tok.jailed && i === JAIL ? CAGE : SLOT)[tok.slot];
-  return new THREE.Vector3(x, 0, z).add(POS[i]);
+  const [x, z] = (tok.jailed && jailTile >= 0 && i === jailTile ? CAGE : SLOT)[tok.slot];
+  return new THREE.Vector3(x, 0, z).add(currentLayout().pos[i]);
 };
 const place = (tok: Token, i: number) => { tok.tile = i; tok.slot = slot(tok, i); tok.g.position.copy(spot(tok, i)); };
 
@@ -70,7 +71,7 @@ function buildTokenVisual(tok: Token) {
   tok.base = inst.getObjectByName('base') ?? null;
   if (tok.base) {
     tok.base.userData.awFootprint = 'base';
-    tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+    tok.base.visible = !(tok.jailed && jailTile >= 0 && tok.tile === jailTile);
   }
   tok.visual.add(inst);
 }
@@ -111,14 +112,14 @@ export function addToken(idx: number, color: number, tile: number) {
 }
 
 export async function hop(tok: Token, to: number, dur = 0.22) {
-  const a = tok.g.position.clone(), from = POS[tok.tile], bounce = a.y - from.y;
+  const a = tok.g.position.clone(), from = currentLayout().pos[tok.tile], bounce = a.y - from.y;
   tok.tile = to; tok.slot = slot(tok, to); tok.busy = true;
   const b = spot(tok, to), dir = Math.atan2(b.x - a.x, b.z - a.z);
   tok.g.rotation.y = dir;
   await tween(dur, (k) => {
     const s = Math.sin(k * Math.PI);
     a.y = from.y + bounce;
-    b.y = POS[to].y;
+    b.y = currentLayout().pos[to].y;
     tok.g.position.lerpVectors(a, b, k); tok.g.position.y += s * 1.4;
     tok.g.scale.set(1 - 0.1 * s, 1 + 0.2 * s, 1 - 0.1 * s);
   }, easeInOut);
@@ -126,7 +127,7 @@ export async function hop(tok: Token, to: number, dur = 0.22) {
 }
 
 function scaleToken(tok: Token, duration: number, growing: boolean) {
-  const at = POS[tok.tile], bounce = tok.g.position.y - at.y;
+  const at = currentLayout().pos[tok.tile], bounce = tok.g.position.y - at.y;
   return tween(duration, (k) => {
     tok.g.position.y = at.y + bounce;
     tok.g.scale.setScalar(growing ? k : 1 - k);
@@ -188,7 +189,7 @@ export function updateActors(t: number, dt: number) {
   for (const tok of tokens) {
     if (!tok || tok.busy) continue;
     const act = tok.active;
-    if (tok.base) tok.base.visible = !(tok.jailed && tok.tile === JAIL);
+    if (tok.base) tok.base.visible = !(tok.jailed && jailTile >= 0 && tok.tile === jailTile);
     tok.g.position.copy(spot(tok, tok.tile)).y += Math.abs(Math.sin(t * (act ? 4 : 2) + tok.idx)) * (act ? 0.35 : 0.08);
     tok.ry -= Math.atan2(Math.sin(tok.ry), Math.cos(tok.ry)) * (1 - Math.exp(-dt * 14));
     tok.g.rotation.y = tok.ry;

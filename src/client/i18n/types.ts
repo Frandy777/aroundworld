@@ -1,4 +1,5 @@
-import type { CasinoVariant, InvestmentTileKind, PublicTileKind, RegionKey, SpecialCityTileId, TaxVariant, TileId } from '../../shared/data';
+import type { CasinoVariant, InvestmentTileKind, SpecialCityTileId } from '../../shared/balance';
+import type { PublicTileKind, RegionKey, TaxVariant, TileId } from '../../shared/catalog';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { QualityTier } from '../render/quality';

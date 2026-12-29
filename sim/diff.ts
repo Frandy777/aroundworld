@@ -1,5 +1,6 @@
+import { resolveMatch } from '../src/shared/match.ts';
 import { DECISION_METRICS, SUBSYSTEM_METRICS, TILE_METRICS, type BalanceDiffInput, type CashFlow, type DiffGame, type TileStats } from './diff-input.ts';
-import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
 import { benjaminiHochberg, compareMedians, compareRatios, formatPValue, MIN_TEST_GAMES, uniformityChiSquare, type ComparisonResult, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecardDiff, markdownTable as table } from './targets.ts';
 
@@ -324,9 +325,9 @@ function attributionSample(game: DiffGame, indices: readonly number[], field: At
 }
 
 function attributionMetric(compare: Comparisons, [name, field, unit]: AttributionMetric, label: string,
-  tile: (report: BalanceDiffInput) => TileStats | undefined, indices: readonly number[], offset?: number): Metric {
+  tile: (report: BalanceDiffInput) => TileStats | undefined, indices: (report: BalanceDiffInput) => readonly number[], offset?: number): Metric {
   return compare.ratio(label, unit, (report) => tile(report)?.[field], (game, report) => {
-    const sample = attributionSample(game, indices, field);
+    const sample = attributionSample(game, indices(report), field);
     // Runs with different player counts have different equal-chance baselines.
     return name === 'Early-buyer win rate added' && offset === undefined
       ? { num: sample.num - sample.den / report.config.agents.length, den: sample.den } : sample;
@@ -337,18 +338,21 @@ const GROUPS = [['Tile type', 'byTileType'], ['Region', 'byRegion'], ['Investmen
 
 function attributionFamilies(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
   const offset = baseline.config.agents.length === candidate.config.agents.length ? 1 / baseline.config.agents.length : undefined;
+  const beforeGroups = tileGroupIndicesFor(resolveMatch(baseline.config.settings).board);
+  const afterGroups = tileGroupIndicesFor(resolveMatch(candidate.config.settings).board);
   const groups = ATTRIBUTION_METRICS.map((definition) => adjustFamily(GROUPS.flatMap(([label, group]) =>
     unionKeys(baseline.summary[group], candidate.summary[group]).flatMap((key) => {
       const lookup = ({ summary }: BalanceDiffInput) => ownEntry(summary[group], key);
+      const before = beforeGroups[group](key), after = afterGroups[group](key);
       return lookup(baseline) && lookup(candidate)
-        ? [attributionMetric(compare, definition, `${label} · ${key}`, lookup, tileGroupIndices[group](key), offset)] : [];
+        ? [attributionMetric(compare, definition, `${label} · ${key}`, lookup, (report) => report === baseline ? before : after, offset)] : [];
     }))));
   const baselineTiles = new Map(baseline.summary.tiles.map((tile) => [tile.tileIndex, tile]));
   const tiles = ATTRIBUTION_METRICS.slice(1).map((definition) => adjustFamily(candidate.summary.tiles.flatMap((after) => {
     const before = baselineTiles.get(after.tileIndex);
     if (!before) return [];
     const metric = attributionMetric(compare, definition, `${after.tileIndex} · ${after.name}`,
-      (report) => report === baseline ? before : after, [after.tileIndex], offset);
+      (report) => report === baseline ? before : after, () => [after.tileIndex], offset);
     return [{ ...metric, earlyBuyers: `${buyerObservations(before)} → ${buyerObservations(after)}` }];
   })));
   return { groups, tiles };

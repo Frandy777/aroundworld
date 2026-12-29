@@ -1,5 +1,5 @@
 import type { Group } from 'three';
-import type { Tile } from '../../../shared/data';
+import type { Tile } from '../../../shared/catalog';
 import { setLoading } from '../../loading';
 import type { ModelDef } from '../builder';
 import { applyGlbState, getGlb, instantiateGlb, preloadGlbs, reloadGlb } from '../model-loader';
@@ -82,7 +82,10 @@ export const modelOwner = (t: Tile, ownerColor: number | null, mortgaged: boolea
 };
 
 let onModelChange: (keys: string[]) => void = () => {};
-export const setModelHandler = (f: typeof onModelChange) => (onModelChange = f);
+export function setModelHandler(handler: typeof onModelChange) {
+  onModelChange = handler;
+  return () => { if (onModelChange === handler) onModelChange = () => {}; };
+}
 
 if (import.meta.hot) {
   import.meta.hot.accept(Object.keys(defs), (mods) => {
