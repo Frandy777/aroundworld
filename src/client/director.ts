@@ -1,14 +1,14 @@
-import { TILES } from '../shared/data';
+import { resolveMatch } from '../shared/match';
 import { apply, ranking } from '../shared/state';
 import type { CasinoView, Ev, GameState, NewsCard, Prompt } from '../shared/types';
 import { close, forget, hold, reply, wasClosed } from './asks';
 import { playBankruptOut, playExtraRoll, playPurchase, playTokenLand, playTransaction, playTurnMine, stopActiveSounds } from './audio';
 import { send } from './net';
 import { clearDice, hideDice, hop, jump, placeAt, removeToken, rollDice, setActive, tokens } from './render/actors';
-import { POS } from './render/layout';
+import { currentLayout } from './render/layout';
 import { finishTweens, shakeCamera, wait } from './render/scene';
-import { enterDemo, enterGame, focusTok, playStrike, selectTile, setOwner, showState } from './stage';
-import { G, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
+import { enterDemo, enterGame, focusTok, mountMatch, playStrike, selectTile, setOwner, showState } from './stage';
+import { G, currentMatch, actionBtn, assetsOpen, autoFocus, bump, bumpAssets, cashEls, clearCards, countdown, floatText, floats, hoveredTileTip, hudLive, lastRoll, paused, selectedTile, session, toast, toasts, triggerCardHit, viewedPlayer, waitingFor, type Button, type Open } from './store';
 import { openAsk, openCasino, openNews, openNotice, openOrder, openResults } from './ui/open';
 import { signedMoney } from './i18n';
 
@@ -123,6 +123,7 @@ async function pump() {
 /** The screen as a snapshot says the game is now (joining a running game, or coming back to it). */
 export function restore(m: { myPlayer: number; state: GameState; openAsk: Ev | null; paused?: boolean }) {
   reset();
+  mountMatch(resolveMatch(m.state.settings));
   paused.set(!!m.paused);
   Object.assign(G, { S: m.state, myPlayer: m.myPlayer });
   viewedPlayer.set(m.myPlayer); selectedTile.set(-1); assetsOpen.set(false); hudLive.set(true);
@@ -131,7 +132,7 @@ export function restore(m: { myPlayer: number; state: GameState; openAsk: Ev | n
   enterGame();
   focusTurn(m.state.turnOrder[m.state.turnIndex]);
   if (m.openAsk) queue.push(m.openAsk);
-  if (m.state.over) queue.push({ t: 'over', rank: ranking(m.state) });
+  if (m.state.over) queue.push({ t: 'over', rank: ranking(m.state, currentMatch()) });
   bumpAssets();
   void pump();
 }
@@ -162,6 +163,7 @@ const myPlayerFromRoom = () => { const r = session.get().room; return r?.seats.f
 
 async function play(ev: Ev) {
   if (ev.t === 'start') {
+    mountMatch(resolveMatch(ev.state.settings));
     Object.assign(G, { S: ev.state, myPlayer: myPlayerFromRoom() });
     viewedPlayer.set(G.myPlayer); selectedTile.set(-1); assetsOpen.set(false); lastRoll.set(null); hudLive.set(false);
     session.set({ ...session.get(), view: 'game' });
@@ -202,7 +204,7 @@ async function play(ev: Ev) {
       apply(S, ev); bump(); return;
     case 'dice': {
       const tok = tokens[cur];
-      if (tok) await live(rollDice(POS[tok.tile], [ev.dieA, ev.dieB]));
+      if (tok) await live(rollDice(currentLayout().pos[tok.tile], [ev.dieA, ev.dieB]));
       lastRoll.set([ev.dieA, ev.dieB]);
       await pause(0.7);
       await live(hideDice());
@@ -213,7 +215,7 @@ async function play(ev: Ev) {
       if (tok) {
         await live(ev.how === 'hop' ? hop(tok, ev.to) : jump(tok, ev.to));
         if (ev.how === 'hop') playTokenLand(tok.g.position, 'hop', hopIndex++);
-        else playTokenLand(tok.g.position, tok.jailed && TILES[ev.to].kind === 'jail' ? 'jail' : 'jump');
+        else playTokenLand(tok.g.position, tok.jailed && currentMatch().board.tiles[ev.to].kind === 'jail' ? 'jail' : 'jump');
       }
       apply(S, ev);
       if (ev.how === 'jump' && ev.player === cur) focusTurn(ev.player); // the camera follows a hop by itself; a jump leaves it behind

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
+import { DEFAULT_MATCH, type MatchRuntime } from '../shared/match';
 import type { RoomInfo } from '../shared/protocol';
 import { stats } from '../shared/state';
 import type { Answer, GameState, ToastData } from '../shared/types';
 
 import { cell, useCell, type Cell } from './cell';
-import { catalog, type Tone } from './i18n';
 import {
   QUALITY_PRESETS,
   matchQualityPreset,
@@ -34,7 +34,16 @@ export const state = () => G.S as GameState;
 
 // A player's `stats`, kept until ownership or cash changes (`bumpAssets`): a card draws again every frame while its cash rolls
 let cachedPlayerStats: ReturnType<typeof stats>[] = [];
-export const statsOf = (i: number) => (cachedPlayerStats[i] ??= stats(state(), i));
+export const activeMatch = cell<MatchRuntime>(DEFAULT_MATCH);
+export const currentMatch = () => activeMatch.get();
+export const useMatch = () => useCell(activeMatch);
+export function setActiveMatch(match: MatchRuntime) {
+  if (match.cacheKey === currentMatch().cacheKey) return;
+  cachedPlayerStats = [];
+  activeMatch.set(match);
+}
+
+export const statsOf = (i: number) => (cachedPlayerStats[i] ??= stats(state(), i, currentMatch()));
 export const bumpAssets = () => { cachedPlayerStats = []; bump(); };
 
 // ---- The rest of the screen: a cell each, so a change wakes only the parts that show it, not everything that shows the game ----
@@ -156,7 +165,7 @@ export const fullscreen: Cell<boolean> = {
 };
 
 // ---- Toasts and floating numbers: they remove themselves ----
-export interface Toast { id: number; data: ToastData; tone: Tone }
+export interface Toast { id: number; data: ToastData }
 export interface Float { id: number; x: number; y: number; text: string; cls: string }
 export const toasts = cell<Toast[]>([]);
 export const floats = cell<Float[]>([]);
@@ -165,7 +174,7 @@ const expire = <T extends { id: number }>(c: Cell<T[]>, item: T, ms: number) => 
   c.set([...c.get(), item]);
   setTimeout(() => c.set(c.get().filter((x) => x.id !== item.id)), ms);
 };
-export const toast = (data: ToastData) => expire(toasts, { id: seq++, data, tone: catalog().toast(data).tone }, 5000);
+export const toast = (data: ToastData) => expire(toasts, { id: seq++, data }, 5000);
 export const floatText = (x: number, y: number, text: string, cls = '') => expire(floats, { id: seq++, x: Math.round(x), y: Math.round(y), text, cls }, 1500);
 // The cash on each player's card, put here by the card itself (a ref): what floats numbers over a card finds it by player, without knowing the HUD's markup
 export const cashEls: (HTMLElement | null)[] = [];

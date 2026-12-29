@@ -3,12 +3,11 @@
 // clocks freeze (`pause`): answers are still taken, but nothing moves on its own and no card times out. Reachable as
 // `window.__aw.scenario(name)` and `?scenario=<name>`; `window.__aw.scenarios` lists the names.
 
-import { kindAt } from '../shared/data';
 import type { C2S } from '../shared/protocol';
 import type { Cmd } from '../shared/types';
 import { dismissAutoCard } from './director';
 import { loop } from './stage';
-import { G, actionBtn, cards, paused, waitingFor } from './store';
+import { G, currentMatch, actionBtn, cards, paused, waitingFor } from './store';
 
 // The few drivers a scene borrows from the dev bridge (the waits live in dev.ts so their errors carry the page's
 // state). Everything that touches a room goes through them: a hot update turns them stale so a scene still in
@@ -60,8 +59,8 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
     hint: 'BUY card up for an unowned Wellington; the deed question is frozen',
     async run(d) {
       await open(d);
-      await dev(d, { c: 'own', tile: 1, owned: null });
-      await dev(d, { c: 'goto', player: myPlayer(), tile: 1, resolveLanding: true });
+      await dev(d, { c: 'own', tile: currentMatch().board.kindAt('city'), owned: null });
+      await dev(d, { c: 'goto', player: myPlayer(), tile: currentMatch().board.kindAt('city'), resolveLanding: true });
       return card(d);
     },
   },
@@ -71,7 +70,7 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
     async run(d) {
       await open(d);
       await dev(d, { c: 'draw', draws: [1, 3] });
-      await dev(d, { c: 'goto', player: myPlayer(), tile: kindAt('news-agency'), resolveLanding: true });
+      await dev(d, { c: 'goto', player: myPlayer(), tile: currentMatch().board.kindAt('news-agency'), resolveLanding: true });
       return card(d);
     },
   },
@@ -80,10 +79,10 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
     hint: 'MORTGAGE TO PAY card up (owe $3,000 rent, $1,000 in hand, three cities to mortgage); frozen',
     async run(d) {
       await open(d);
-      await dev(d, { c: 'own', tile: 18, owned: { owner: other(), level: 3, mortgaged: false } }); // Shanghai Lv3: rent is the price, $3,000
-      for (const tile of [1, 2, 3]) await dev(d, { c: 'own', tile, owned: { owner: myPlayer(), level: 0, mortgaged: false } });
+      await dev(d, { c: 'own', tile: currentMatch().board.tileAt('shanghai'), owned: { owner: other(), level: 3, mortgaged: false } }); // Shanghai Lv3: rent is the price, $3,000
+      for (const tile of currentMatch().board.tilesOfKind('city').slice(0, 3)) await dev(d, { c: 'own', tile, owned: { owner: myPlayer(), level: 0, mortgaged: false } });
       await dev(d, { c: 'cash', player: myPlayer(), cash: 1000 });
-      await dev(d, { c: 'goto', player: myPlayer(), tile: 18, resolveLanding: true });
+      await dev(d, { c: 'goto', player: myPlayer(), tile: currentMatch().board.tileAt('shanghai'), resolveLanding: true });
       return card(d);
     },
   },
@@ -92,7 +91,7 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
     hint: 'LUCKY CASINO card at the bet stage; frozen with the question open',
     async run(d) {
       await open(d);
-      await dev(d, { c: 'goto', player: myPlayer(), tile: kindAt('casino'), resolveLanding: true });
+      await dev(d, { c: 'goto', player: myPlayer(), tile: currentMatch().board.kindAt('casino'), resolveLanding: true });
       return card(d);
     },
   },
@@ -104,7 +103,7 @@ export const SCENARIOS: Record<string, { hint: string; run(d: SceneDrv): Promise
       const err = await d.quickGame(3);
       if (err) throw new Error(`scenario: no room: ${err}`);
       await myTurn(d);
-      await dev(d, { c: 'own', tile: 44, owned: { owner: other(), level: 2, mortgaged: false } }); // London Lv2: something to watch them fight over
+      await dev(d, { c: 'own', tile: currentMatch().board.tileAt('london'), owned: { owner: other(), level: 2, mortgaged: false } }); // London Lv2: something to watch them fight over
       d.send({ t: 'bankrupt' });
       await d.until(() => !!G.S?.players[myPlayer()]?.bankruptRound, 15_000);
       await freeze(d);

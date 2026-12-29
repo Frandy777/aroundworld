@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { MAX_PLAYERS, PLAYER_DEFS, START_CASH } from '../../shared/data';
+import { MAX_PLAYERS, PLAYER_DEFS } from '../../shared/catalog';
 import { BOT_STRATEGIES, CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
 import type { Settings } from '../../shared/types';
 import { enter, leaveRoom } from '../controller';
 import { send } from '../net';
 import { money, useLocale, type ConnectionError } from '../i18n';
 import { PAL, hex, logo } from '../render/art';
-import { fullscreen, session, useCell } from '../store';
+import { fullscreen, session, useCell, useMatch } from '../store';
 import { Face, FullBtn, Icon, LangBtn, LangRow, Slider, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card, Check, CopyBtn, CopySpectateLink, SpectatorsRow } from './dialogs';
 import { openRules } from './open';
@@ -239,6 +239,7 @@ function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(ro
 }
 
 export function Lobby() {
+  const startingCash = useMatch().balance.economy.startCash;
   const { ui: copy, modes } = useLocale();
   const room = useCell(session).room, flushRounds = useRef<() => void>(undefined);
   if (!room) return null;
@@ -278,7 +279,7 @@ export function Lobby() {
               : <b>{copy.roundCount(settings.rounds)}</b>}
           </div>
         )}
-        <div className="row opt"><span>{copy.startingCash}</span><b>{money(START_CASH)}</b></div>
+        <div className="row opt"><span>{copy.startingCash}</span><b>{money(startingCash)}</b></div>
         <SpectatorsRow room={room} host={host} />
       </div>
     </Card>

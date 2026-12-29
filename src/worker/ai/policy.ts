@@ -1,18 +1,19 @@
-import { CASINO_MIN_BET, MILITARY_STRIKE_FEE, MILITARY_STRIKE_LOOT_RATE, START_CASH, TILES, depositInterest, tileRegion, tilesOfKind, type InvestmentTileKind } from '../../shared/data';
+import { depositInterestFor, type InvestmentTileKind } from '../../shared/balance';
+import type { MatchRuntime } from '../../shared/match';
 import type { BotStrategy } from '../../shared/protocol';
-import { lotValue, maxRounds, propertyRedeemPrice } from '../../shared/state';
+import { lotValue, propertyRedeemPrice } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
-import { RESERVE_CASH, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections, strikeTargetValue, type OpenAsk, type Random } from './actions';
-import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation';
+import { reserveCashFor, depositCandidates, downgradeValue, orderByDowngradeValue, playoutRaise, redeemSelections, strikeTargetValue, type OpenAsk, type Random } from './actions';
+import { lotYieldPerRound, matchForState, remainingRounds, valueBoard } from './valuation';
 
 export type Baseline = 'passive' | 'random' | 'greedy' | 'cautious';
 
-export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: number): boolean {
+export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: number, match: MatchRuntime = matchForState(state)): boolean {
   const player = state.players[playerIndex];
   if (player.bankruptRound) return false;
   const { effect } = card;
   if (!effect) return (card.amount ?? 0) < 0;
-  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
+  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => match.board.tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
   }));
@@ -23,15 +24,15 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
     case 'passedPlayers': return effect.amount < 0 && effect.count > 0;
     case 'payNearestBehind': return effect.hasTarget;
     case 'jailOwners': case 'homecoming': case 'stayOwners': return ownsActive(effect.kinds);
-    case 'shoddyConstruction': return ownsActive(effect.kinds) && TILES.some((tile) => {
+    case 'shoddyConstruction': return ownsActive(effect.kinds) && match.board.tiles.some((tile) => {
       const owned = state.ownedByTile[tile.i];
       return tile.type === 'city' && owned?.owner === playerIndex && owned.level > 0;
     });
     case 'tileFee':
       return player.tile === effect.tile && (!effect.toOwner || state.ownedByTile[effect.tile]?.owner !== playerIndex);
-    case 'regionFee': return tileRegion(player.tile) === effect.region;
+    case 'regionFee': return match.board.tileRegion(player.tile) === effect.region;
     case 'weather': {
-      const region = tileRegion(player.tile);
+      const region = match.board.tileRegion(player.tile);
       return region !== null && effect.regions.includes(region);
     }
     case 'collectAll': case 'extraTurn': case 'jumpPlace': case 'extraStepsOwners': case 'shiftOwners':
@@ -39,39 +40,39 @@ export function shouldRedrawNews(card: NewsCard, state: GameState, playerIndex: 
   }
 }
 
-function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'news' }>, state: GameState, playerIndex: number, reserveCash: number) {
+function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'news' }>, state: GameState, playerIndex: number, reserveCash: number, match: MatchRuntime) {
   const { cash } = state.players[playerIndex];
   switch (prompt.k) {
     case 'deed': {
       if (prompt.price === 0) return true;
-      const roundsLeft = remainingRounds(state);
+      const roundsLeft = remainingRounds(state, match);
       if (roundsLeft < 4 || cash - prompt.price < reserveCash) return false;
       if (prompt.mode !== 'buyout') return true;
-      const value = lotValue(TILES[prompt.tile], state.ownedByTile[prompt.tile]);
-      return value + lotYieldPerRound(state, prompt.tile) * Math.min(25, roundsLeft) >= prompt.price;
+      const value = lotValue(match.board.tiles[prompt.tile], state.ownedByTile[prompt.tile]);
+      return value + lotYieldPerRound(state, prompt.tile, undefined, undefined, match) * Math.min(25, roundsLeft) >= prompt.price;
     }
     case 'confirm': return cash >= reserveCash;
-    case 'news': return shouldRedrawNews(prompt.card, state, playerIndex);
+    case 'news': return shouldRedrawNews(prompt.card, state, playerIndex, match);
   }
 }
 
-function preferredDeposit(state: GameState, cash: number, actions: Answer[], reserveCash: number): Answer {
+function preferredDeposit(state: GameState, cash: number, actions: Answer[], reserveCash: number, match: MatchRuntime): Answer {
   let best: Extract<Answer, { principal: number }> | null = null;
   for (const answer of actions) {
     if (answer && typeof answer === 'object' && 'principal' in answer && cash - answer.principal >= reserveCash
-      && state.round + answer.termRounds <= maxRounds(state)
-      && (!best || depositInterest(answer.principal, answer.termRounds) > depositInterest(best.principal, best.termRounds))) best = answer;
+      && state.round + answer.termRounds <= match.victory.maxRounds()
+      && (!best || depositInterestFor(match.balance, answer.principal, answer.termRounds) > depositInterestFor(match.balance, best.principal, best.termRounds))) best = answer;
   }
   return best;
 }
 
-function preferredRedemption(state: GameState, playerIndex: number, cash: number, actions: Answer[], reserveCash: number): Answer {
+function preferredRedemption(state: GameState, playerIndex: number, cash: number, actions: Answer[], reserveCash: number, match: MatchRuntime): Answer {
   let best: number[] | null = null, bestYield = 0, bestCost = Infinity;
   for (const answer of actions) {
     if (!Array.isArray(answer) || !answer.length) continue;
-    const cost = answer.reduce((total, tileIndex) => total + propertyRedeemPrice(state, TILES[tileIndex], state.ownedByTile[tileIndex], playerIndex), 0);
+    const cost = answer.reduce((total, tileIndex) => total + propertyRedeemPrice(state, match.board.tiles[tileIndex], state.ownedByTile[tileIndex], playerIndex, match), 0);
     if (cash - cost < reserveCash) continue;
-    const yieldPerRound = answer.reduce((total, tileIndex) => total + lotYieldPerRound(state, tileIndex), 0);
+    const yieldPerRound = answer.reduce((total, tileIndex) => total + lotYieldPerRound(state, tileIndex, undefined, undefined, match), 0);
     const bestCount = best?.length ?? 0;
     if (yieldPerRound < bestYield || (yieldPerRound === bestYield
       && (answer.length < bestCount || (answer.length === bestCount && cost >= bestCost)))) continue;
@@ -82,9 +83,9 @@ function preferredRedemption(state: GameState, playerIndex: number, cash: number
   return best;
 }
 
-function preferredRaise(state: GameState, items: PickItem[], actions: Answer[]): Answer {
+function preferredRaise(state: GameState, items: PickItem[], actions: Answer[], match: MatchRuntime): Answer {
   if (actions.length === 1) return actions[0];
-  const lots = new Map(items.map((item) => [item.index, { amount: item.amount ?? 0, yieldPerRound: lotYieldPerRound(state, item.index) }]));
+  const lots = new Map(items.map((item) => [item.index, { amount: item.amount ?? 0, yieldPerRound: lotYieldPerRound(state, item.index, undefined, undefined, match) }]));
   let best = actions[0], bestLoss = Infinity, bestRaised = Infinity;
   for (const answer of actions) {
     if (!Array.isArray(answer)) continue;
@@ -102,43 +103,43 @@ function preferredRaise(state: GameState, items: PickItem[], actions: Answer[]):
   return best;
 }
 
-function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], reserveCash: number): Answer {
+function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], reserveCash: number, match: MatchRuntime): Answer {
   const { prompt, player: playerIndex } = ask;
   const cash = state.players[playerIndex].cash;
   switch (prompt.k) {
     case 'roll': return true;
-    case 'deed': case 'confirm': case 'news': return preferredBoolean(prompt, state, playerIndex, reserveCash);
-    case 'deposit': return preferredDeposit(state, cash, actions, reserveCash);
+    case 'deed': case 'confirm': case 'news': return preferredBoolean(prompt, state, playerIndex, reserveCash, match);
+    case 'deposit': return preferredDeposit(state, cash, actions, reserveCash, match);
     case 'casino': {
       if (prompt.view.stage === 'again') return actions[0];
       return actions.find((answer) => answer && typeof answer === 'object' && 'bet' in answer
-        && answer.bet === CASINO_MIN_BET[prompt.view.variant]) ?? actions[0];
+        && answer.bet === match.balance.casino.minBet[prompt.view.variant]) ?? actions[0];
     }
     case 'pick': {
       if (prompt.rule.k === 'any') return null;
-      if (prompt.rule.k === 'redeem') return preferredRedemption(state, playerIndex, cash, actions, reserveCash);
-      if (prompt.rule.k === 'raise') return preferredRaise(state, prompt.items, actions);
+      if (prompt.rule.k === 'redeem') return preferredRedemption(state, playerIndex, cash, actions, reserveCash, match);
+      if (prompt.rule.k === 'raise') return preferredRaise(state, prompt.items, actions, match);
       if (prompt.rule.k === 'one' && prompt.of === 'tile') {
-        let best = actions[0], bestValue = prompt.optional ? MILITARY_STRIKE_FEE : -Infinity;
-        if (prompt.optional && cash < reserveCash + MILITARY_STRIKE_FEE) return best;
+        let best = actions[0], bestValue = prompt.optional ? match.balance.investment.militaryStrikeFee : -Infinity;
+        if (prompt.optional && cash < reserveCash + match.balance.investment.militaryStrikeFee) return best;
         for (const answer of actions) {
           if (!Array.isArray(answer)) continue;
           const [tileIndex] = answer;
           if (prompt.optional && state.ownedByTile[tileIndex]?.owner === playerIndex) continue;
-          const value = downgradeValue(state, tileIndex) * (prompt.optional ? 1 : -1);
+          const value = downgradeValue(state, tileIndex, match) * (prompt.optional ? 1 : -1);
           if (value > bestValue) { best = answer; bestValue = value; }
         }
         return best;
       }
       if (prompt.rule.k === 'upTo' && prompt.of === 'tile') {
         const fee = prompt.context.reason === 'militaryStrike' ? prompt.context.fee : 0;
-        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
+        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : match.balance.investment.militaryStrikeLootRate;
         if (fee > 0 && cash < reserveCash + fee) return null;
         let best: Answer = null, bestNet = 0;
         for (const answer of actions) {
           if (!Array.isArray(answer) || !answer.length) continue;
           let value = 0;
-          for (const tileIndex of answer) value += strikeTargetValue(state, tileIndex, playerIndex, lootRate);
+          for (const tileIndex of answer) value += strikeTargetValue(state, tileIndex, playerIndex, lootRate, match);
           const net = value - fee;
           if (net > bestNet) { best = answer; bestNet = net; }
         }
@@ -149,31 +150,33 @@ function preferredAction(ask: OpenAsk, state: GameState, actions: Answer[], rese
   }
 }
 
-export function baselineAction(agent: Baseline, ask: OpenAsk, state: GameState, actions: Answer[], random: Random): Answer {
+export function baselineAction(agent: Baseline, ask: OpenAsk, state: GameState, actions: Answer[], random: Random, match: MatchRuntime = matchForState(state)): Answer {
   switch (agent) {
     case 'passive': return actions[0];
     case 'random': return actions[Math.floor(random() * actions.length)];
-    case 'greedy': return preferredAction(ask, state, actions, 0);
-    case 'cautious': return preferredAction(ask, state, actions, RESERVE_CASH);
+    case 'greedy': return preferredAction(ask, state, actions, 0, match);
+    case 'cautious': return preferredAction(ask, state, actions, reserveCashFor(match.balance), match);
   }
 }
 
-const minPlayoutReserve = Math.round(START_CASH * 0.05);
-const playoutReserve = (random: Random) => minPlayoutReserve + Math.floor(random() * (RESERVE_CASH - minPlayoutReserve + 1));
+function playoutReserve(random: Random, match: MatchRuntime) {
+  const minPlayoutReserve = Math.round(match.balance.economy.startCash * 0.05);
+  return minPlayoutReserve + Math.floor(random() * (reserveCashFor(match.balance) - minPlayoutReserve + 1));
+}
 
-export function playoutAction(ask: OpenAsk, state: GameState, random: Random): Answer {
+export function playoutAction(ask: OpenAsk, state: GameState, random: Random, match: MatchRuntime = matchForState(state)): Answer {
   const { prompt, player: playerIndex } = ask;
   switch (prompt.k) {
     case 'roll': return true;
     case 'deed': case 'confirm': case 'news': {
-      const reserveCash = prompt.k === 'news' ? 0 : playoutReserve(random);
+      const reserveCash = prompt.k === 'news' ? 0 : playoutReserve(random, match);
       if (prompt.k === 'deed' && prompt.price > 0 && random() < 0.08) return false;
-      return preferredBoolean(prompt, state, playerIndex, reserveCash);
+      return preferredBoolean(prompt, state, playerIndex, reserveCash, match);
     }
     case 'casino': {
       const { stage, variant } = prompt.view;
       if (stage === 'again') return { act: 'cash' };
-      const minimumBet = CASINO_MIN_BET[variant];
+      const minimumBet = match.balance.casino.minBet[variant];
       return variant === 'lucky' ? { act: 'roll', bet: minimumBet, pickedNumber: 6 } : { act: 'roll', bet: minimumBet };
     }
     case 'pick': {
@@ -181,12 +184,12 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       if (prompt.rule.k === 'upTo') {
         const { items, rule } = prompt;
         const fee = prompt.context.reason === 'militaryStrike' ? prompt.context.fee : 0;
-        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
-        const reserve = playoutReserve(random);
+        const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : match.balance.investment.militaryStrikeLootRate;
+        const reserve = playoutReserve(random, match);
         if (!items.length || (fee > 0 && state.players[playerIndex].cash < reserve + fee) || prompt.of === 'player') return null;
         const ranked = items
           .filter(({ index }) => state.ownedByTile[index]?.owner !== playerIndex)
-          .map(({ index }) => ({ index, value: strikeTargetValue(state, index, playerIndex, lootRate) }))
+          .map(({ index }) => ({ index, value: strikeTargetValue(state, index, playerIndex, lootRate, match) }))
           .filter((entry) => entry.value > 0)
           .sort((left, right) => right.value - left.value);
         if (!ranked.length) return null;
@@ -197,11 +200,11 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
       if (prompt.rule.k === 'one') {
         const { items, optional } = prompt;
         if (optional) {
-          if (!items.length || state.players[playerIndex].cash < playoutReserve(random) + MILITARY_STRIKE_FEE || prompt.of === 'player') return null;
-          let best: number | undefined, bestValue: number = MILITARY_STRIKE_FEE;
+          if (!items.length || state.players[playerIndex].cash < playoutReserve(random, match) + match.balance.investment.militaryStrikeFee || prompt.of === 'player') return null;
+          let best: number | undefined, bestValue: number = match.balance.investment.militaryStrikeFee;
           for (const { index } of items) {
             if (state.ownedByTile[index]?.owner === playerIndex) continue;
-            const value = downgradeValue(state, index);
+            const value = downgradeValue(state, index, match);
             if (value > bestValue) { best = index; bestValue = value; }
           }
           return best === undefined ? null : [best];
@@ -209,22 +212,22 @@ export function playoutAction(ask: OpenAsk, state: GameState, random: Random): A
         const first = items[0].index;
         if (items.length === 1) return [first];
         if (prompt.of === 'player') return [first];
-        const ordered = orderByDowngradeValue(state, items);
+        const ordered = orderByDowngradeValue(state, items, match);
         const cheapest = ordered[ordered.length - 1], runnerUp = ordered[ordered.length - 2];
-        if (downgradeValue(state, first) <= cheapest.value) return [first];
+        if (downgradeValue(state, first, match) <= cheapest.value) return [first];
         // The old candidate order takes the last two from the stable descending sort.
         return [runnerUp.value === cheapest.value ? runnerUp.item.index : cheapest.item.index];
       }
       if (prompt.rule.k === 'redeem') {
         const cash = state.players[playerIndex].cash;
-        return preferredRedemption(state, playerIndex, cash, redeemSelections(state, prompt.items, prompt.rule.cash), RESERVE_CASH);
+        return preferredRedemption(state, playerIndex, cash, redeemSelections(state, prompt.items, prompt.rule.cash, match), reserveCashFor(match.balance), match);
       }
-      return playoutRaise(prompt, state, prompt.rule.need - prompt.rule.cash);
+      return playoutRaise(prompt, state, prompt.rule.need - prompt.rule.cash, match);
     }
     case 'deposit': {
       const cash = state.players[playerIndex].cash;
-      const deposits = depositCandidates(prompt, state, cash);
-      return deposits.length ? preferredDeposit(state, cash, deposits, playoutReserve(random)) : null;
+      const deposits = depositCandidates(prompt, state, cash, match);
+      return deposits.length ? preferredDeposit(state, cash, deposits, playoutReserve(random, match), match) : null;
     }
   }
 }
@@ -240,6 +243,7 @@ export interface Evaluation {
 
 export function evaluate(
   state: GameState, playerIndex: number, startRound: number, casinoLiquidity?: { cashBeforeWager: number; cashAfterWager: number },
+  match: MatchRuntime = matchForState(state),
 ): Evaluation {
   const player = state.players[playerIndex];
   if (player.bankruptRound) {
@@ -254,7 +258,7 @@ export function evaluate(
       firstPlace: false, win: false, bookWorth: 0, economicWorth: 0, depositExpectedInterest: 0,
     };
   }
-  const { forecasts, effectiveRounds } = valueBoard(state);
+  const { forecasts, effectiveRounds } = valueBoard(state, undefined, match);
   const { bookWorth, economicWorth, depositExpectedInterest, liquiditySafety } = forecasts[playerIndex];
   const worthField = state.over ? 'bookWorth' : 'economicWorth';
   const rankWorth = forecasts[playerIndex][worthField];
@@ -282,8 +286,8 @@ export function evaluate(
     const { cashBeforeWager, cashAfterWager } = casinoLiquidity;
     const cashChange = cashAfterWager - cashBeforeWager;
     // Cash losses consume the reserve for mandatory bills, so they cost more than equal gains add.
-    liquidityAdjustment = 0.10 * (cashChange / (cashAfterWager + cashBeforeWager + RESERVE_CASH)
-      + Math.min(0, cashChange) / (cashBeforeWager + RESERVE_CASH));
+    liquidityAdjustment = 0.10 * (cashChange / (cashAfterWager + cashBeforeWager + reserveCashFor(match.balance))
+      + Math.min(0, cashChange) / (cashBeforeWager + reserveCashFor(match.balance)));
   }
   const rationalUtility = 0.10 + (0.75 - 0.35 * endgameWeight) * share
     + (0.25 + 0.35 * endgameWeight) * rationalRank + 0.25 * endgameWeight * rationalFirst + liquidityAdjustment;

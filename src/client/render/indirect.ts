@@ -3,7 +3,7 @@ import { createEmitters } from './emitters';
 import type { GBuffer } from './gbuffer';
 import { SEA_Y } from './layout';
 import type { NightLights } from './night-lights';
-import { SEA_PALETTE, shore, SHORE_GLSL } from './shore';
+import { SEA_PALETTE, shore, SHORE_GLSL, uShoreSpan } from './shore';
 import { SURFACE_UNIFORMS } from './toon';
 
 export const TRANSPORT_GLSL = /* glsl */`
@@ -83,7 +83,7 @@ export function createIndirect(g: GBuffer, lights: NightLights, camera: THREE.Or
   const emitters = createEmitters(g, camera, unit, texel);
   const uniforms = {
     ...SURFACE_UNIFORMS, uReflected: { value: lights.reflected }, uSourceCount: lights.count,
-    uShore: { value: shore }, uShallowWater: { value: SEA_PALETTE[5] },
+    uShoreSpan, uShore: { value: shore }, uShallowWater: { value: SEA_PALETTE[5] },
     uSurfaceBounce: { value: true }, uEnvironment: { value: true },
   };
   return {

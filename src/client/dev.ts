@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { TILES } from '../shared/data';
 import { catalog } from './i18n';
 import { command } from '../shared/state';
 import type { Cmd } from '../shared/types';
@@ -7,7 +6,7 @@ import { AUDIO_AUDITIONS, auditionSound, renderAuditionPcm } from './audio';
 import { leaveRoom, quickGame } from './controller';
 import { busy } from './director';
 import { send, socketReadyState } from './net';
-import { LOT, PAD, POS } from './render/layout';
+import { LOT, PAD, currentLayout } from './render/layout';
 import { SURFACE_UNIFORMS as U } from './render/toon';
 import { modelsReady } from './render/models';
 import type { BufferView } from './render/preview';
@@ -17,7 +16,7 @@ import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
 import { FOCUS_VIEW, cam, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
-import { G, actionBtn, cards, cardsSetAside, graphicsQuality, overrideQualitySettings, paused, session, stageOnly, waitingFor } from './store';
+import { G, currentMatch, actionBtn, cards, cardsSetAside, graphicsQuality, overrideQualitySettings, paused, session, stageOnly, waitingFor } from './store';
 
 // ---- Dev bridge (development builds only, loaded from main.tsx) ----
 // URL flags set the stage on boot (?dev=1&hour=0&tile=1&zoom=2&autostart=1&clean=1&ui=0);
@@ -83,8 +82,8 @@ async function setView(opts: ViewOpts = {}) {
     let tx = opts.x ?? controls.target.x, tz = opts.z ?? controls.target.z;
     let lift = opts.lift ?? (opts.tile !== undefined || opts.x !== undefined || opts.z !== undefined || opts.zoom !== undefined ? 0 : controls.target.y);
     if (opts.tile !== undefined) {
-      const i = THREE.MathUtils.clamp(Math.trunc(opts.tile), 0, TILES.length - 1);
-      tx = POS[i].x; tz = POS[i].z; lift = opts.lift ?? 0;
+      const i = THREE.MathUtils.clamp(Math.trunc(opts.tile), 0, currentMatch().board.count - 1);
+      tx = currentLayout().pos[i].x; tz = currentLayout().pos[i].z; lift = opts.lift ?? 0;
       if (opts.select) selectTile(i);
     }
     const cur = viewAngles();
@@ -223,7 +222,7 @@ function ui() {
 
 const runCmd = (c: Cmd) => {
   const run = actionBtn.get()?.submitAnswer, S = G.S;
-  if (!run || !S || !command(S, c)) return false;
+  if (!run || !S || !command(S, c, currentMatch())) return false;
   run(c);
   return true;
 };
@@ -380,7 +379,7 @@ export function initDev() {
     perf: perfApi,
     audio: { labels: AUDIO_AUDITIONS, play: auditionSound, renderPcm: renderAuditionPcm },
     refs: {
-      G, TILES, POS, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
+      G, get TILES() { return currentMatch().board.tiles; }, get POS() { return currentLayout().pos; }, LOT, PAD, FOCUS_VIEW, clock, sky, U, camera, controls, renderer, scene, loop,
       targets: preview?.targets, shadows: preview?.shadows, occlusion: preview?.occlusion, volume: preview?.volume,
       reflection: preview?.reflection, bloom: preview?.bloom, profiler,
     },

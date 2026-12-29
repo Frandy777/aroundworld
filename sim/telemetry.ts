@@ -1,18 +1,13 @@
-import {
-  STOCK_EXCHANGE_DIVIDEND, HONG_KONG_RATES, JERUSALEM_DISCOUNTS, LAS_VEGAS_PER_PIP,
-  MONOPOLY_RENT_BONUS, NEW_YORK_BONUSES, PRISON_ISLAND_JAIL_BONUS, PYONGYANG_RENT_DISCOUNTS, RIO_BONUSES,
-  SINGAPORE_RENT_BONUSES, START_CASH, START_LAND_BONUS, START_PASS_BONUS, TILES, TILE_COUNT, ZURICH_BONUSES,
-  cityRent, tileAt, tileRegion, tilesOfKind, type InvestmentTileKind, type Tile,
-} from '../src/shared/data.ts';
+import type { InvestmentTileKind } from '../src/shared/balance.ts';
+import type { Tile } from '../src/shared/catalog.ts';
+import type { BoardRuntime, MatchRuntime } from '../src/shared/match.ts';
 import { apply, cityRentQuote, hasMonopoly, lotValue, mortgagedBuyoutPrice, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, NewsCard, RankRow } from '../src/shared/types.ts';
 import type { TelemetryEntry } from '../src/worker/game.ts';
 import { actionKind } from './actions.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, tilePhase, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TilePhaseTotals, type TileTotals } from './types.ts';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation.ts';
-import { landProb, passProb } from './visits.ts';
-
-export const BIG_SWING_MIN_CASH = Math.round(START_CASH * 0.1);
+import type { VisitProbabilities } from './visits.ts';
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const emptyTilePhase = (): TilePhaseTotals => ({ buyOpportunities: 0, buys: 0, revenue: 0, indirectValue: 0, buyers: [] });
@@ -31,7 +26,7 @@ class CashLedger {
   private readonly pending: CashEvent[] = [];
   private readonly balances: number[];
 
-  constructor(initialCash: number[], private tiles: TileTotals[], private subsystemsByPlayer: Subsystems[]) {
+  constructor(initialCash: number[], private tiles: TileTotals[], private subsystemsByPlayer: Subsystems[], private match: MatchRuntime) {
     this.balances = [...initialCash];
     this.totals.initialCash = sum(initialCash);
   }
@@ -85,7 +80,7 @@ class CashLedger {
         subsystems.casino[meta.variant].totalPayouts += delta;
         break;
       case 'mortgage': {
-        const value = sum(meta.tiles.map((tile) => Math.floor(lotValue(TILES[tile], state.ownedByTile[tile]) * meta.rate)));
+        const value = sum(meta.tiles.map((tile) => Math.floor(lotValue(this.match.board.tiles[tile], state.ownedByTile[tile]) * meta.rate)));
         if (delta !== value) throw new Error(`Mortgage amount ${delta} disagrees with lot value ${value}`);
         if (meta.mortgageKind === 'voluntary') {
           category = 'voluntaryMortgage';
@@ -138,7 +133,7 @@ class CashLedger {
       case 'cityRent': case 'transportCompanyRent': case 'chokepointToll': case 'hongKongLevy': case 'lasVegas': case 'militaryStrikeLoot': case 'news':
         this.balances[payer] -= cashPaid;
         this.post(meta.source === 'news' ? 'newsTransfer' : meta.source, cashPaid ? 'playerTransfers' : 'estateLiquidationIn', amount, recipient, amount);
-        if (meta.tile !== undefined && TILES[meta.tile].type !== 'public') this.addTileRevenue(meta.tile, amount, round);
+        if (meta.tile !== undefined && this.match.board.tiles[meta.tile].type !== 'public') this.addTileRevenue(meta.tile, amount, round);
         break;
       default: throw new Error(`Unexpected transfer source: ${meta.source}`);
     }
@@ -162,10 +157,6 @@ class CashLedger {
   }
 }
 
-const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang'), jerusalemTile = tileAt('jerusalem');
-const bbcTile = tileAt('bbc'), devilsIslandTile = tileAt('devils-island');
-const startExpectedBonus = sum(tilesOfKind('start').map((tile) => passProb[tile] * START_PASS_BONUS + landProb[tile] * START_LAND_BONUS));
-
 interface StrikeLayer {
   baseTile: number;
   striker: number;
@@ -185,11 +176,12 @@ interface CityRentAttribution {
   strikeCredits: StrikeCredit[];
 }
 
-function estimateNewsCardValue(state: GameState, playerIndex: number, card: NewsCard): number {
+function estimateNewsCardValue(state: GameState, playerIndex: number, card: NewsCard, match: MatchRuntime, visits: VisitProbabilities): number {
+  const { board, balance } = match;
   const effect = card.effect;
   const player = state.players[playerIndex];
   const opponents = state.players.length - state.bankruptOrder.length - 1;
-  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => tilesOfKind(kind).some((tile) => {
+  const ownsActive = (kinds: readonly InvestmentTileKind[]) => kinds.some((kind) => board.tilesOfKind(kind).some((tile) => {
     const owned = state.ownedByTile[tile];
     return owned?.owner === playerIndex && !owned.mortgaged;
   }));
@@ -208,39 +200,42 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
         index !== playerIndex && !other.bankruptRound && other.tile === effect.tile).length;
       return effect.amount * opponentsOnTile;
     }
-    case 'regionFee': return tileRegion(player.tile) === effect.region ? -effect.amount : 0;
-    case 'homecoming': return ownsActive(effect.kinds) ? START_LAND_BONUS - effect.fee : 0;
+    case 'regionFee': return board.tileRegion(player.tile) === effect.region ? -effect.amount : 0;
+    case 'homecoming': return ownsActive(effect.kinds) ? balance.economy.startLandBonus - effect.fee : 0;
     case 'shoddyConstruction': {
       if (!ownsActive(effect.kinds)) return 0;
-      const yieldRounds = Math.min(13, remainingRounds(state));
+      const yieldRounds = Math.min(13, remainingRounds(state, match));
       let cheapestLoss = Infinity;
-      for (const tile of TILES) {
+      for (const tile of board.tiles) {
         const owned = state.ownedByTile[tile.i];
         if (tile.type !== 'city' || owned?.owner !== playerIndex || owned.level <= 0) continue;
-        const lostYield = owned.mortgaged ? 0 : lotYieldPerRound(state, tile.i) - lotYieldPerRound(state, tile.i, owned.level - 1);
+        const lostYield = owned.mortgaged ? 0 : lotYieldPerRound(state, tile.i, owned.level, visits, match)
+          - lotYieldPerRound(state, tile.i, owned.level - 1, visits, match);
         cheapestLoss = Math.min(cheapestLoss, tile.upgradeCost + lostYield * yieldRounds);
       }
       return cheapestLoss === Infinity ? 0 : -cheapestLoss;
     }
     case 'jailOwners': {
       if (!ownsActive(effect.kinds)) return 0;
-      const { netFlowPerRound } = valueBoard(state).forecasts[playerIndex];
-      return ownsActive(['prison-island']) ? Math.max(0, PRISON_ISLAND_JAIL_BONUS - netFlowPerRound) : -netFlowPerRound;
+      const { netFlowPerRound } = valueBoard(state, visits, match).forecasts[playerIndex];
+      return ownsActive(['prison-island']) ? Math.max(0, balance.investment.prisonIslandJailBonus - netFlowPerRound) : -netFlowPerRound;
     }
     case 'stayOwners':
     case 'extraTurn': {
       if (effect.k === 'stayOwners' && !ownsActive(effect.kinds)) return 0;
-      const turnFlow = startExpectedBonus - valueBoard(state).forecasts[playerIndex].outgoingRentHazard;
+      const startExpectedBonus = sum(board.tilesOfKind('start').map((tile) =>
+        visits.passProb[tile] * balance.economy.startPassBonus + visits.landProb[tile] * balance.economy.startLandBonus));
+      const turnFlow = startExpectedBonus - valueBoard(state, visits, match).forecasts[playerIndex].outgoingRentHazard;
       return effect.k === 'extraTurn' ? turnFlow : -turnFlow;
     }
     case 'jumpPlace': {
-      const tile = TILES[effect.tile], owned = state.ownedByTile[effect.tile];
+      const tile = board.tiles[effect.tile], owned = state.ownedByTile[effect.tile];
       if (!owned || owned.mortgaged) return 0;
       if (owned.owner === playerIndex) return 0;
       if (state.players[owned.owner].jail) return 0;
-      if (tile.type === 'city') return -(cityRentQuote(state, tile, playerIndex)?.fullRent ?? 0);
-      if (tile.id === 'hong-kong') return -Math.round(player.cash * HONG_KONG_RATES[owned.level] / 10) * 10;
-      if (tile.id === 'las-vegas') return -7 * LAS_VEGAS_PER_PIP[owned.level];
+      if (tile.type === 'city') return -(cityRentQuote(state, tile, playerIndex, match)?.fullRent ?? 0);
+      if (tile.id === 'hong-kong') return -Math.round(player.cash * balance.specialCity.hongKongRates[owned.level] / 10) * 10;
+      if (tile.id === 'las-vegas') return -7 * balance.specialCity.lasVegasPerPip[owned.level];
       return 0;
     }
     case 'backward': case 'extraStepsOwners': case 'shiftOwners': case 'bodySwap':
@@ -248,10 +243,10 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
   }
 }
 
-function netWorth(state: GameState): number[] {
+function netWorth(state: GameState, board: BoardRuntime): number[] {
   const values = state.players.map((player) => player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0));
   for (const [index, owned] of Object.entries(state.ownedByTile)) {
-    if (!owned.mortgaged && !state.players[owned.owner].bankruptRound) values[owned.owner] += lotValue(TILES[Number(index)], owned);
+    if (!owned.mortgaged && !state.players[owned.owner].bankruptRound) values[owned.owner] += lotValue(board.tiles[Number(index)], owned);
   }
   return values;
 }
@@ -277,7 +272,13 @@ interface TurnSlice {
 export class Collector {
   private state!: GameState;
   private ledger!: CashLedger;
-  private readonly tiles = TILES.map(tileTotals);
+  private readonly tiles: TileTotals[];
+  private readonly bigSwingMinCash: number;
+  private readonly singaporeTile: number;
+  private readonly pyongyangTile: number;
+  private readonly jerusalemTile: number;
+  private readonly bbcTile: number;
+  private readonly devilsIslandTile: number;
   private readonly subsystemsByPlayer: Subsystems[];
   private readonly rounds: RoundSlice[] = [];
   private readonly decisions: GameTelemetry['decisions'] = {};
@@ -299,7 +300,17 @@ export class Collector {
   private bigSwings = 0;
   capped = false;
 
-  constructor(private gameIndex: number, private seed: number, private agentsBySeat: AgentSpec[], private roundCap: number) {
+  constructor(
+    private gameIndex: number, private seed: number, private agentsBySeat: AgentSpec[], private roundCap: number,
+    private readonly match: MatchRuntime, private readonly visits: VisitProbabilities,
+  ) {
+    this.tiles = match.board.tiles.map(tileTotals);
+    this.bigSwingMinCash = Math.round(match.balance.economy.startCash * 0.1);
+    this.singaporeTile = match.board.tileAt('singapore');
+    this.pyongyangTile = match.board.tileAt('pyongyang');
+    this.jerusalemTile = match.board.tileAt('jerusalem');
+    this.bbcTile = match.board.tileAt('bbc');
+    this.devilsIslandTile = match.board.tileAt('devils-island');
     this.subsystemsByPlayer = agentsBySeat.map(emptySubsystems);
     this.players = agentsBySeat.map(() => ({
       turns: 0, passiveTurns: 0, activeTurns: 0, activePassiveTurns: 0,
@@ -309,6 +320,7 @@ export class Collector {
   }
 
   private addIndirectValue(tile: number, amount: number): void {
+    if (tile < 0) return;
     this.tiles[tile].indirectValue += amount;
     this.tiles[tile].phase[tilePhase(this.state.round)].indirectValue += amount;
   }
@@ -317,7 +329,7 @@ export class Collector {
     if (this.capped) return;
     if (event.t === 'start') {
       this.state = event.state;
-      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystemsByPlayer);
+      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystemsByPlayer, this.match);
       return;
     }
     const state = this.state;
@@ -330,7 +342,7 @@ export class Collector {
         const playerIndex = state.turnOrder[event.turnIndex];
         const bail = this.pendingBail.get(playerIndex);
         if (bail?.phase === 'waitingTurn') bail.phase = 'awaitingStep';
-        this.turn = { playerIndex, netWorth: netWorth(state), choices: 0, skipped: false };
+        this.turn = { playerIndex, netWorth: netWorth(state, this.match.board), choices: 0, skipped: false };
         this.players[playerIndex].turns++;
         this.roundMovers.add(playerIndex);
         this.landed.clear();
@@ -345,7 +357,7 @@ export class Collector {
         const bail = this.pendingBail.get(playerIndex);
         if (bail?.phase === 'awaitingStep') {
           bail.phase = 'inRescuedTurn';
-          bail.turnStartNetWorth = netWorth(state)[playerIndex];
+          bail.turnStartNetWorth = netWorth(state, this.match.board)[playerIndex];
         }
         break;
       }
@@ -353,12 +365,14 @@ export class Collector {
         if (!this.pendingBbcRedraw) break;
         const { playerIndex, discardedCard } = this.pendingBbcRedraw;
         this.pendingBbcRedraw = undefined;
-        this.addIndirectValue(bbcTile, estimateNewsCardValue(state, playerIndex, event.card) - estimateNewsCardValue(state, playerIndex, discardedCard));
+        if (this.bbcTile < 0) break;
+        const estimate = (card: NewsCard) => estimateNewsCardValue(state, playerIndex, card, this.match, this.visits);
+        this.addIndirectValue(this.bbcTile, estimate(event.card) - estimate(discardedCard));
         break;
       }
       case 'move':
         this.flushHop();
-        if (event.how === 'hop' && event.to === (state.players[event.player].tile + 1) % TILE_COUNT) {
+        if (event.how === 'hop' && event.to === (state.players[event.player].tile + 1) % this.match.board.count) {
           this.pendingHop = { playerIndex: event.player, tileIndex: event.to };
         }
         break;
@@ -370,7 +384,7 @@ export class Collector {
       }
       case 'bankrupt': {
         const bail = this.pendingBail.get(event.player);
-        if (bail?.phase === 'inRescuedTurn') this.addIndirectValue(devilsIslandTile, -bail.turnStartNetWorth);
+        if (bail?.phase === 'inRescuedTurn') this.addIndirectValue(this.devilsIslandTile, -bail.turnStartNetWorth);
         this.pendingBail.delete(event.player);
         this.ledger.bankruptcy(event.player, state.players[event.player].cash);
         if (this.removedDeposits.delete(event.player)) this.subsystemsByPlayer[event.player].deposits.forfeited++;
@@ -380,7 +394,7 @@ export class Collector {
         const { from, to } = event;
         const striker = state.ownedByTile[from]?.owner, before = state.ownedByTile[to];
         if (striker === undefined || !before || before.level <= 0) break;
-        const { upgradeCost } = TILES[to];
+        const { upgradeCost } = this.match.board.tiles[to];
         const sign = before.owner === striker ? -1 : 1;
         this.addIndirectValue(from, sign * upgradeCost);
         const strikes = this.activeStrikes.get(to) ?? [];
@@ -401,7 +415,7 @@ export class Collector {
           }
         }
         if (!owned) break;
-        const totals = this.tiles[tileIndex], tile = TILES[tileIndex];
+        const totals = this.tiles[tileIndex], tile = this.match.board.tiles[tileIndex];
         totals.peakLevel = Math.max(totals.peakLevel, owned.level);
         if (!previous) {
           totals.firstBuyRound ??= state.round;
@@ -411,7 +425,7 @@ export class Collector {
         }
         if ((tile.type === 'city' || tile.type === 'special-city') && owned.level === 1
           && previous?.owner === owned.owner && previous.level === 0) {
-          const constructionCompanyTiles = tilesOfKind('construction-company').filter((index) => {
+          const constructionCompanyTiles = this.match.board.tilesOfKind('construction-company').filter((index) => {
             const constructionCompany = state.ownedByTile[index];
             return constructionCompany?.owner === owned.owner && !constructionCompany.mortgaged;
           });
@@ -448,13 +462,14 @@ export class Collector {
   onTelemetry(entry: TelemetryEntry): void {
     if (this.capped) return;
     const state = this.state;
+    const { specialCity, economy } = this.match.balance;
     switch (entry.t) {
       case 'land': {
-        const { player, tile } = entry, landedTile = TILES[tile];
+        const { player, tile } = entry, landedTile = this.match.board.tiles[tile];
         if (this.pendingHop?.playerIndex === player && this.pendingHop.tileIndex === tile) this.pendingHop = undefined;
         this.landed.set(player, landedTile);
         // Snapshot rent modifiers and strike credits before any forced mortgage during payment.
-        const rent = cityRentQuote(state, landedTile, player);
+        const rent = cityRentQuote(state, landedTile, player, this.match);
         this.rentByPayer.delete(player);
         if (rent) {
           const { fullRent, singaporeBonus, pyongyangSavings } = rent;
@@ -471,32 +486,32 @@ export class Collector {
         this.ledger.cash(entry, state, this.removedDeposits);
         const { meta, player, delta } = entry;
         switch (meta.source) {
-          case 'zurichBonus': this.creditStrikeLayers(meta.tile, ZURICH_BONUSES, delta); break;
-          case 'rioBonus': this.creditStrikeLayers(meta.tile, RIO_BONUSES, delta); break;
-          case 'newYorkBonus': this.creditStrikeLayers(meta.tile, NEW_YORK_BONUSES, delta); break;
+          case 'zurichBonus': this.creditStrikeLayers(meta.tile, specialCity.zurichBonuses, delta); break;
+          case 'rioBonus': this.creditStrikeLayers(meta.tile, specialCity.rioBonuses, delta); break;
+          case 'newYorkBonus': this.creditStrikeLayers(meta.tile, specialCity.newYorkBonuses, delta); break;
           case 'propertyBuy': {
-            const savings = TILES[meta.tile].price + delta;
+            const savings = this.match.board.tiles[meta.tile].price + delta;
             if (savings > 0) {
-              this.addIndirectValue(jerusalemTile, savings);
-              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+              this.addIndirectValue(this.jerusalemTile, savings);
+              this.creditStrikeLayers(this.jerusalemTile, specialCity.jerusalemDiscounts, savings);
             }
             break;
           }
           case 'propertyBuyout': {
             const prevOwned = state.ownedByTile[meta.tile];
-            const savings = prevOwned ? mortgagedBuyoutPrice(TILES[meta.tile], prevOwned) + delta : 0;
+            const savings = prevOwned ? mortgagedBuyoutPrice(this.match.board.tiles[meta.tile], prevOwned, this.match) + delta : 0;
             if (savings > 0) {
-              this.addIndirectValue(jerusalemTile, savings);
-              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+              this.addIndirectValue(this.jerusalemTile, savings);
+              this.creditStrikeLayers(this.jerusalemTile, specialCity.jerusalemDiscounts, savings);
             }
             break;
           }
           case 'redeem': {
-            const full = meta.tiles.reduce((total, tileIndex) => total + lotValue(TILES[tileIndex], state.ownedByTile[tileIndex]), 0);
+            const full = meta.tiles.reduce((total, tileIndex) => total + lotValue(this.match.board.tiles[tileIndex], state.ownedByTile[tileIndex]), 0);
             const savings = full + delta;
             if (savings > 0) {
-              this.addIndirectValue(jerusalemTile, savings);
-              this.creditStrikeLayers(jerusalemTile, JERUSALEM_DISCOUNTS, savings);
+              this.addIndirectValue(this.jerusalemTile, savings);
+              this.creditStrikeLayers(this.jerusalemTile, specialCity.jerusalemDiscounts, savings);
             }
             break;
           }
@@ -507,12 +522,12 @@ export class Collector {
         const { source } = meta;
         if (delta > 0 && this.bailProtectsCollections(player) && (source === 'zurichBonus' || source === 'rioBonus'
           || source === 'newYorkBonus' || source === 'mediaOrganizationBonus' || source === 'prisonIslandBonus' || source === 'news')) {
-          this.addIndirectValue(devilsIslandTile, delta);
+          this.addIndirectValue(this.devilsIslandTile, delta);
         }
         if (source === 'stockExchangeDividend') {
           for (const [index, owned] of Object.entries(state.ownedByTile)) {
             const tile = Number(index);
-            if (owned.owner === player && TILES[tile].type === 'investment') this.addIndirectValue(tile, STOCK_EXCHANGE_DIVIDEND);
+            if (owned.owner === player && this.match.board.tiles[tile].type === 'investment') this.addIndirectValue(tile, economy.stockExchangeDividend);
           }
         }
         break;
@@ -524,18 +539,18 @@ export class Collector {
         if (this.bailProtectsCollections(recipient) && (source === 'cityRent' || source === 'transportCompanyRent'
           || source === 'chokepointToll' || source === 'hongKongLevy' || source === 'lasVegas'
           || (source === 'news' && meta.tile !== undefined))) {
-          this.addIndirectValue(devilsIslandTile, amount);
+          this.addIndirectValue(this.devilsIslandTile, amount);
         }
         switch (meta.source) {
-          case 'hongKongLevy': this.creditStrikeLayers(meta.tile, HONG_KONG_RATES, amount); break;
-          case 'lasVegas': this.creditStrikeLayers(meta.tile, LAS_VEGAS_PER_PIP, amount); break;
+          case 'hongKongLevy': this.creditStrikeLayers(meta.tile, specialCity.hongKongRates, amount); break;
+          case 'lasVegas': this.creditStrikeLayers(meta.tile, specialCity.lasVegasPerPip, amount); break;
           case 'cityRent': {
             const rent = this.rentByPayer.get(entry.payer);
             if (rent?.tileIndex !== meta.tile) break;
             const paidShare = amount / rent.fullRent;
-            this.addIndirectValue(singaporeTile, rent.singaporeBonus * paidShare);
+            this.addIndirectValue(this.singaporeTile, rent.singaporeBonus * paidShare);
             // One rent can post multiple cash transfers, but the discount applies once.
-            this.addIndirectValue(pyongyangTile, rent.pendingPyongyangSavings);
+            this.addIndirectValue(this.pyongyangTile, rent.pendingPyongyangSavings);
             rent.pendingPyongyangSavings = 0;
             for (const { baseTile, value } of rent.strikeCredits) this.addIndirectValue(baseTile, value * paidShare);
             break;
@@ -598,7 +613,7 @@ export class Collector {
         if (prompt.context.reason === 'militaryStrike') {
           pickRate(subsystems.militaryStrike, Array.isArray(answer) && answer.length > 0);
           if (Array.isArray(answer) && answer.length > 0) {
-            const leader = ranking(this.state).find((row) => row.player !== playerIndex)?.player;
+            const leader = ranking(this.state, this.match).find((row) => row.player !== playerIndex)?.player;
             if (answer.some((tile) => this.state.ownedByTile[tile]?.owner === playerIndex)) subsystems.militaryStrike.selfTargets++;
             if (leader !== undefined && answer.some((tile) => this.state.ownedByTile[tile]?.owner === leader)) subsystems.militaryStrike.leaderTargets++;
           }
@@ -645,6 +660,7 @@ export class Collector {
   }
 
   private creditStrikeLayers(tileIndex: number, rates: readonly number[], actualAmount: number): void {
+    if (tileIndex < 0) return;
     const owned = this.state.ownedByTile[tileIndex];
     if (!owned) return;
     const actualRate = rates[owned.level];
@@ -657,13 +673,16 @@ export class Collector {
   private cityStrikeCredits(landedTile: Tile, payer: number): StrikeCredit[] {
     const credits: StrikeCredit[] = [];
     const state = this.state, owned = state.ownedByTile[landedTile.i];
-    if (!owned || !(this.activeStrikes.has(landedTile.i) || this.activeStrikes.has(singaporeTile) || this.activeStrikes.has(pyongyangTile))) return credits;
-    const singapore = state.ownedByTile[singaporeTile], pyongyang = state.ownedByTile[pyongyangTile];
+    if (!owned || !(this.activeStrikes.has(landedTile.i) || this.activeStrikes.has(this.singaporeTile) || this.activeStrikes.has(this.pyongyangTile))) return credits;
+    const { singaporeRentBonuses, pyongyangRentDiscounts } = this.match.balance.specialCity;
+    const singapore = this.singaporeTile >= 0 ? state.ownedByTile[this.singaporeTile] : undefined;
+    const pyongyang = this.pyongyangTile >= 0 ? state.ownedByTile[this.pyongyangTile] : undefined;
     const singaporeActive = singapore?.owner === owned.owner && !singapore.mortgaged;
     const pyongyangActive = pyongyang?.owner === payer && !pyongyang.mortgaged;
-    const boost = singaporeActive ? SINGAPORE_RENT_BONUSES[singapore.level] : 0;
-    const discount = pyongyangActive ? PYONGYANG_RENT_DISCOUNTS[pyongyang.level] : 0;
-    const rents = cityRent(landedTile), monopolyBoost = hasMonopoly(state, landedTile) ? MONOPOLY_RENT_BONUS : 0;
+    const boost = singaporeActive ? singaporeRentBonuses[singapore.level] : 0;
+    const discount = pyongyangActive ? pyongyangRentDiscounts[pyongyang.level] : 0;
+    const rents = this.match.board.cityRent(landedTile);
+    const monopolyBoost = hasMonopoly(state, landedTile, this.match) ? this.match.balance.city.monopolyRentBonus : 0;
     const rentAt = (cityLevel: number, sgBoost: number, pyDiscount: number) =>
       Math.round(rents[cityLevel] * (1 + (monopolyBoost + sgBoost)) * (1 - pyDiscount));
     const addCredit = (strike: StrikeLayer, difference: number) => credits.push({ baseTile: strike.baseTile, value: strike.sign * difference });
@@ -672,15 +691,15 @@ export class Collector {
       addCredit(strike, rentAt(higherLevel, boost, discount) - rentAt(higherLevel - 1, boost, discount));
     });
     if (singaporeActive) {
-      this.forEachStrikeLayer(singaporeTile, singapore.level, SINGAPORE_RENT_BONUSES.length, (strike, higherLevel) => {
-        addCredit(strike, rentAt(owned.level, SINGAPORE_RENT_BONUSES[higherLevel], discount)
-          - rentAt(owned.level, SINGAPORE_RENT_BONUSES[higherLevel - 1], discount));
+      this.forEachStrikeLayer(this.singaporeTile, singapore.level, singaporeRentBonuses.length, (strike, higherLevel) => {
+        addCredit(strike, rentAt(owned.level, singaporeRentBonuses[higherLevel], discount)
+          - rentAt(owned.level, singaporeRentBonuses[higherLevel - 1], discount));
       });
     }
     if (pyongyangActive) {
-      this.forEachStrikeLayer(pyongyangTile, pyongyang.level, PYONGYANG_RENT_DISCOUNTS.length, (strike, higherLevel) => {
-        addCredit(strike, rentAt(owned.level, boost, PYONGYANG_RENT_DISCOUNTS[higherLevel - 1])
-          - rentAt(owned.level, boost, PYONGYANG_RENT_DISCOUNTS[higherLevel]));
+      this.forEachStrikeLayer(this.pyongyangTile, pyongyang.level, pyongyangRentDiscounts.length, (strike, higherLevel) => {
+        addCredit(strike, rentAt(owned.level, boost, pyongyangRentDiscounts[higherLevel - 1])
+          - rentAt(owned.level, boost, pyongyangRentDiscounts[higherLevel]));
       });
     }
     return credits;
@@ -693,7 +712,7 @@ export class Collector {
   private settleRescuedTurn(playerIndex: number): void {
     const bail = this.pendingBail.get(playerIndex);
     if (bail?.phase !== 'inRescuedTurn') return;
-    this.addIndirectValue(devilsIslandTile, netWorth(this.state)[playerIndex] - bail.turnStartNetWorth);
+    this.addIndirectValue(this.devilsIslandTile, netWorth(this.state, this.match.board)[playerIndex] - bail.turnStartNetWorth);
     this.pendingBail.delete(playerIndex);
   }
 
@@ -717,17 +736,17 @@ export class Collector {
       experience.passiveTurns++;
       if (!turn.skipped) experience.activePassiveTurns++;
     }
-    const values = netWorth(this.state);
+    const values = netWorth(this.state, this.match.board);
     for (let playerIndex = 0; playerIndex < values.length; playerIndex++) {
       const before = turn.netWorth[playerIndex];
       const swing = Math.abs(values[playerIndex] - before);
-      if (before > 0 && swing >= before * 0.2 && swing >= BIG_SWING_MIN_CASH) this.bigSwings++;
+      if (before > 0 && swing >= before * 0.2 && swing >= this.bigSwingMinCash) this.bigSwings++;
     }
   }
 
   private finishRound(completed = true): void {
     const state = this.state;
-    const values = netWorth(state);
+    const values = netWorth(state, this.match.board);
     const rank = state.players.map((_, index) => index).filter((index) => !state.players[index].bankruptRound)
       .sort((left, right) => values[right] - values[left]);
     this.rounds.push({
@@ -749,7 +768,7 @@ export class Collector {
     const state = this.state;
     const outcome = this.capped ? 'truncated' : state.bankruptOrder.length >= state.players.length - 1 ? 'lastSurvivor' : 'roundLimit';
     if (!this.capped && (!state.over || !this.rank)) throw new Error('Game ended without a rank');
-    const finalRank = this.rank ?? ranking(state), winner = finalRank[0].player;
+    const finalRank = this.rank ?? ranking(state, this.match), winner = finalRank[0].player;
     const partialRound = outcome === 'lastSurvivor' && state.turnOrder.indexOf(winner) > state.turnIndex;
     if (!this.capped) {
       this.finishTurn();
@@ -758,7 +777,7 @@ export class Collector {
     for (const [index, owned] of Object.entries(state.ownedByTile)) {
       if (owned.mortgaged || state.players[owned.owner].bankruptRound) continue;
       const tileIndex = Number(index);
-      this.tiles[tileIndex].endingAssetValue += lotValue(TILES[tileIndex], owned);
+      this.tiles[tileIndex].endingAssetValue += lotValue(this.match.board.tiles[tileIndex], owned);
     }
     const subsystems = emptySubsystems();
     for (const [playerIndex, player] of state.players.entries()) {

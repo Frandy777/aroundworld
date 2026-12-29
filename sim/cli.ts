@@ -4,8 +4,9 @@ import { availableParallelism } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { BALANCE } from '../src/shared/balance.ts';
-import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
+import { resolveMatch } from '../src/shared/match.ts';
+import type { BalanceOverride } from '../src/shared/balance.ts';
+import { balanceErrorMessage } from './balance-params.ts';
 import { balanceParameterChanges, diffSummary, HEADLINE_METRICS, headlineMetrics, markdownDiff, readBalanceReport, type BalanceDiffInput } from './diff.ts';
 import { buildReport, markdownReport } from './report.ts';
 import { runSimulations } from './runner.ts';
@@ -165,13 +166,13 @@ async function gitOutput(...args: string[]): Promise<string | null> {
 type RunParameters = Pick<ReportMeta, 'paramsPath' | 'paramsOverrides' | 'balance'>;
 type RunProvenance = Omit<ReportMeta, keyof RunParameters>;
 
-async function readParameters(path?: string, inlineOverride?: string): Promise<RunParameters> {
+async function readParameters(settings: SimConfig['settings'], path?: string, inlineOverride?: string): Promise<RunParameters> {
   const paramsPath = path === undefined ? null : resolve(path);
   try {
     const json = paramsPath === null ? inlineOverride : await readFile(paramsPath, 'utf8');
-    if (json === undefined) return { paramsPath: null, paramsOverrides: null, balance: BALANCE };
-    const { overrides, balance } = resolveRunParameters(JSON.parse(json));
-    return { paramsPath, paramsOverrides: overrides, balance };
+    const overrides = json === undefined ? undefined : JSON.parse(json) as BalanceOverride;
+    const { balance } = resolveMatch(settings, overrides);
+    return { paramsPath, paramsOverrides: overrides ?? null, balance };
   } catch (error) {
     const source = paramsPath === null ? 'Invalid --override' : `Cannot read balance parameters ${paramsPath}`;
     throw new Error(`${source}: ${balanceErrorMessage(error)}`);
@@ -187,7 +188,8 @@ async function runStudy(
 ) {
   const startedAt = performance.now();
   let lastProgressAt = startedAt;
-  const games = await runSimulations({ ...config, balanceOverride: meta.paramsOverrides ?? undefined }, (finished, total) => {
+  const runConfig = { ...config, balanceOverride: meta.paramsOverrides ?? undefined };
+  const games = await runSimulations(runConfig, (finished, total) => {
     if (quiet) return;
     const now = performance.now();
     if (finished < total && now - lastProgressAt < 1000) return;
@@ -195,7 +197,7 @@ async function runStudy(
     const seconds = (now - startedAt) / 1000;
     process.stderr.write(`${finished}/${total} games · ${seconds.toFixed(2)} s · ${(finished / seconds).toFixed(2)} games/s\n`);
   });
-  const report = buildReport(config, games, meta);
+  const report = buildReport(runConfig, games, meta);
   await mkdir(outputDirectory, { recursive: true });
   await Promise.all([
     writeFile(join(outputDirectory, 'balance.json'), jsonReport(report)),
@@ -249,9 +251,9 @@ async function runSweep(
 ): Promise<void> {
   const paths = sweep.split(',').map((path) => path.trim());
   if (paths.some((path) => !path)) throw new Error('--sweep requires a comma-separated list of parameter JSON files');
-  const candidates = await Promise.all(paths.map((path) => readParameters(path)));
+  const candidates = await Promise.all(paths.map((path) => readParameters(config.settings, path)));
   const baseline = baselinePath !== undefined ? await readBalanceReport(baselinePath) : (await runStudy(
-    config, { ...provenance, ...await readParameters() }, join(outputDirectory, 'baseline'), quiet,
+    config, { ...provenance, ...await readParameters(config.settings) }, join(outputDirectory, 'baseline'), quiet,
   )).report;
   const baselineScorecard = evaluateScorecard(baseline);
   const baselineName = baselinePath === undefined ? '[Baseline](baseline/balance.md)' : 'Baseline';
@@ -348,7 +350,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   const [gitSha, gitStatus] = await Promise.all([gitOutput('rev-parse', '--short', 'HEAD'), gitOutput('status', '--porcelain')]);
   const provenance: RunProvenance = { createdAt, label, gitSha, gitDirty: gitStatus === null ? null : gitStatus !== '' };
   if (sweep !== undefined) return runSweep(sweep, config, provenance, outputDirectory, quiet, vs);
-  const meta = { ...provenance, ...await readParameters(params, override) };
+  const meta = { ...provenance, ...await readParameters(config.settings, params, override) };
   if (suite !== undefined) return runSuite(suite, config, meta, outputDirectory, quiet, vs);
   const baseline = vs === undefined ? undefined : await readBalanceReport(vs);
   await runStudy(config, meta, outputDirectory, quiet, baseline);

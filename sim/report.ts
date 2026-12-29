@@ -1,6 +1,8 @@
-import { INVESTMENT_PRICES, REGION_KEYS, TILES, type InvestmentTileKind, type RegionKey, type TileId } from '../src/shared/data.ts';
+import type { InvestmentTileKind } from '../src/shared/balance.ts';
+import type { RegionKey, TileId } from '../src/shared/catalog.ts';
+import { resolveMatch, type MatchRuntime } from '../src/shared/match.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, TILE_PHASES, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance, type TilePhase, type TilePhaseBalance } from './types.ts';
-import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndices } from './measures.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
 
@@ -139,9 +141,10 @@ const TILE_SUM_KEYS = ['passes', 'lands', 'buyOpportunities', 'buys', 'upgradeOp
 
 const PHASE_SUM_KEYS = ['buyOpportunities', 'buys', 'revenue', 'indirectValue', 'buyerObservations', 'buyerWins'] as const;
 
-function aggregateTiles(games: GameTelemetry[], playerCount: number) {
+function aggregateTiles(games: GameTelemetry[], playerCount: number, match: MatchRuntime) {
+  const tileGroupIndices = tileGroupIndicesFor(match.board);
   const equalChance = 1 / playerCount;
-  const tiles = TILES.map((tile) => {
+  const tiles = match.board.tiles.map((tile) => {
     const total = keyed(TILE_SUM_KEYS, () => 0);
     const firstBuyRounds: number[] = [];
     const phaseTotals = keyed(TILE_PHASES, () => keyed(PHASE_SUM_KEYS, () => 0));
@@ -213,10 +216,10 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number) {
     };
   };
   return {
-    tiles: TILES.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investmentKind: investmentKind(tile), ...measure([tile.i]) })),
+    tiles: match.board.tiles.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investmentKind: investmentKind(tile), ...measure([tile.i]) })),
     byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
-    byRegion: keyed(REGION_KEYS, (region) => measure(tileGroupIndices.byRegion(region))),
-    byInvestmentKind: keyed(Object.keys(INVESTMENT_PRICES) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestmentKind(kind))),
+    byRegion: keyed(match.board.regions, (region) => measure(tileGroupIndices.byRegion(region))),
+    byInvestmentKind: keyed(Object.keys(match.balance.investment.prices) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestmentKind(kind))),
   };
 }
 
@@ -252,7 +255,7 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry
   };
 }
 
-export function buildReport({ workers: _workers, balanceOverride: _balanceOverride, ...config }: SimConfig, games: GameTelemetry[], meta: ReportMeta): BalanceReport {
+export function buildReport({ workers: _workers, balanceOverride, ...config }: SimConfig, games: GameTelemetry[], meta: ReportMeta): BalanceReport {
   const gameCount = games.length, playerCount = config.agents.length;
   const uniqueAgents = [...new Set(config.agents)];
   const seatCounts = config.agents.map(fairnessCounts), slotCounts = config.agents.map(fairnessCounts);
@@ -315,7 +318,7 @@ export function buildReport({ workers: _workers, balanceOverride: _balanceOverri
         meanGini: sum(slices.map((slice) => slice.gini)) / slices.length, meanAlive: sum(slices.map((slice) => slice.alive)) / slices.length }];
     }),
     fairness: { bySeat: seatCounts.map(fairness), byTurnOrderSlot: slotCounts.map(fairness), byAgent: keyed(uniqueAgents, (agent) => fairness(agentCounts[agent])) },
-    ledger, ledgerMacro: summarizeLedger(ledger, games), ...aggregateTiles(games, playerCount), subsystems, subsystemRates: subsystemRates(subsystems),
+    ledger, ledgerMacro: summarizeLedger(ledger, games), ...aggregateTiles(games, playerCount, resolveMatch(config.settings, balanceOverride)), subsystems, subsystemRates: subsystemRates(subsystems),
     subsystemsByAgent, subsystemRatesByAgent: keyed(uniqueAgents, (agent) => subsystemRates(subsystemsByAgent[agent])),
     fun: {
       nontrivialDecisionsPerGame: decisions.nontrivial / gameCount, decisions: decisionBalance(decisions),

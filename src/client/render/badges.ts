@@ -1,4 +1,4 @@
-import type { TileId } from '../../shared/data';
+import type { TileId } from '../../shared/catalog';
 import { BADGE_PAL, frameBadge, shadeCell } from './flags';
 
 export { BADGE_PAL };

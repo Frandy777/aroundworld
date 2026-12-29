@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { TILE_COUNT } from '../src/shared/data.ts';
+import { resolveMatch } from '../src/shared/match.ts';
 import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
 import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
@@ -110,7 +110,7 @@ function isTileStats(value: unknown): value is Record<string, unknown> {
     && typeof value.lowSampleEarlyBuyer === 'boolean';
 }
 
-function validGame(value: unknown, playerCount: number, schemaVersion: BalanceDiffInput['schemaVersion']): boolean {
+function validGame(value: unknown, playerCount: number, tileCount: number, schemaVersion: BalanceDiffInput['schemaVersion']): boolean {
   const isPlayer = (player: unknown) => typeof player === 'number' && Number.isInteger(player) && player >= 0 && player < playerCount;
   const isPlayerOrder = (players: unknown[]) => players.length === playerCount && players.every(isPlayer) && new Set(players).size === playerCount;
   const isRateCounts = (counts: unknown) => hasNumbers(counts, ['picks', 'opportunities']);
@@ -138,7 +138,7 @@ function validGame(value: unknown, playerCount: number, schemaVersion: BalanceDi
     && isRecord(subsystems) && ACTIONS.every((action) => isRateCounts(subsystems[action]))
     && hasNumbers(subsystems.deposits, ['earlyWithdrawals'])
     && isCasino(subsystems.casino)
-    && Array.isArray(tiles) && tiles.length === TILE_COUNT && tiles.every((tile) =>
+    && Array.isArray(tiles) && tiles.length === tileCount && tiles.every((tile) =>
       hasNumbers(tile, TILE_FIELDS) && Array.isArray(tile.earlyBuyers) && tile.earlyBuyers.every(isPlayer));
 }
 
@@ -206,7 +206,8 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
   const schemaVersion = report.schemaVersion;
   const playerCount = config.agents.length;
-  const invalidGame = games.findIndex((game) => !validGame(game, playerCount, schemaVersion));
+  const tileCount = resolveMatch(config.settings).board.count;
+  const invalidGame = games.findIndex((game) => !validGame(game, playerCount, tileCount, schemaVersion));
   if (invalidGame >= 0) throw new Error(`invalid game telemetry at games[${invalidGame}]`);
   const { fun, fairness, ledger, subsystemRates } = summary;
   if (!hasNumbers(fun, ['leadChangesPerGame', 'bigSwingsPerGame'])
@@ -240,7 +241,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     return hasNumbers(stats, ['net']) && hasNullableNumbers(stats, ['meanStake', 'continueRate']);
   })) throw new Error('invalid casino rates');
   if (!Array.isArray(summary.tiles) || !summary.tiles.every((tile) => isTileStats(tile)
-    && isNumber(tile.tileIndex) && Number.isSafeInteger(tile.tileIndex) && tile.tileIndex >= 0 && tile.tileIndex < TILE_COUNT
+    && isNumber(tile.tileIndex) && Number.isSafeInteger(tile.tileIndex) && tile.tileIndex >= 0 && tile.tileIndex < tileCount
     && typeof tile.name === 'string')
     || ![summary.byTileType, summary.byRegion, summary.byInvestmentKind].every((group) => valuesMatch(group, isTileStats))) {
     throw new Error('invalid tile summary');

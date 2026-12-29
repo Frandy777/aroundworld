@@ -1,3 +1,4 @@
+import type { MatchRuntime } from '../src/shared/match.ts';
 import type { Answer } from '../src/shared/types.ts';
 import { Game, type Saved } from '../src/worker/game.ts';
 import { immediateOutcomes, type Dice, type Outcome } from './actions.ts';
@@ -9,7 +10,7 @@ import { PERSONAS, type DecisionProbe, type OpenAsk, type Persona, type RolloutC
 interface Trajectory extends Evaluation { stepLimited: boolean }
 
 async function trajectory(
-  saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number, dice?: Dice,
+  match: MatchRuntime, saved: Saved, ask: OpenAsk, answer: Answer, startRound: number, config: RolloutConfig, seed: number, dice?: Dice,
 ): Promise<Trajectory> {
   let engineRandom = randomFrom(seed);
   let forcedDice: Dice | undefined, nextCasinoDie = 0;
@@ -62,14 +63,14 @@ async function trajectory(
           forcedDice = dice;
         } else {
           if (steps >= config.maxRolloutSteps) return false;
-          answerAsk(fork, pending, playoutAction(pending, fork.S, policyRandom));
+          answerAsk(fork, pending, playoutAction(pending, fork.S, policyRandom, match));
         }
         steps++;
         return true;
       },
       stopAtTurn,
     });
-    const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true });
+    const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true, match });
     try {
       simulation.track(fork.replay(saved));
       const pending = await simulation.nextAsk();
@@ -77,7 +78,7 @@ async function trajectory(
       const casinoLiquidity = casinoVisitId === undefined ? undefined
         : { cashBeforeWager, cashAfterWager: cashAfterWager ?? fork.S.players[ask.player].cash };
       return {
-        ...evaluate(fork.S, ask.player, startRound, casinoLiquidity),
+        ...evaluate(fork.S, ask.player, startRound, casinoLiquidity, match),
         stepLimited: !!pending,
       };
     } finally {
@@ -113,7 +114,7 @@ export async function rolloutAction(
       for (const [sampleIndex, actionIndex] of actionIndices.entries()) {
         const samples: Trajectory[] = [];
         for (const { dice } of outcomesByAction[actionIndex]) {
-          const sample = await trajectory(saved, ask, actions[actionIndex], startRound, config, seed, dice);
+          const sample = await trajectory(game.match, saved, ask, actions[actionIndex], startRound, config, seed, dice);
           samples.push(sample);
           rollouts++;
           stepLimitedRollouts += Number(sample.stepLimited);

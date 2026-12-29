@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { INVESTMENT_PRICES, MONOPOLY_RENT_BONUS, TILES, cityRent, depositInterest, maxLevel } from '../../shared/data';
+import { depositInterestFor } from '../../shared/balance';
 import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
@@ -7,18 +7,15 @@ import { playClockWarn } from '../audio';
 import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
-import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, viewedPlayer, waitingFor } from '../store';
+import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, useMatch, viewedPlayer, waitingFor } from '../store';
 import { money, shortMoney, signedMoney, specialValue, tileName, useLocale } from '../i18n';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, SpBadge, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
 import { TileBody } from './tile';
 
-const monopolyRentBadge = `×${1 + MONOPOLY_RENT_BONUS}`;
-const investmentKindRank = new Map(Object.keys(INVESTMENT_PRICES).map((kind, rank) => [kind, rank]));
-
 function Topbar() {
   const { ui: copy } = useLocale();
-  const S = useGame(), last = maxRounds(S), p = useCell(paused), room = useCell(session).room;
+  const S = useGame(), last = maxRounds(S, useMatch()), p = useCell(paused), room = useCell(session).room;
   return (
     <header id="topbar" className="box">
       <div id="round">
@@ -158,10 +155,11 @@ function Players() {
 }
 
 function TilePane() {
+  const { tiles } = useMatch().board;
   const locale = useLocale(), { ui: copy } = locale;
   const sel = useCell(selectedTile);
   if (sel < 0) return <div className="empty">{copy.chooseTile}<br />{copy.hoverTile}</div>;
-  const t = TILES[sel], name = tileName(t.id, locale);
+  const t = tiles[sel], name = tileName(t.id, locale);
   return (
     <>
       <div className="hd" style={{ '--tone': hex(t.color), color: inkOn(t.color) } as CSSProperties}>
@@ -178,10 +176,11 @@ function TilePane() {
 }
 
 function TilePanel() {
+  const { tiles } = useMatch().board;
   const locale = useLocale(), { ui: copy } = locale;
   const open = useCell(tileOpen), sel = useCell(selectedTile);
   if (!open) {
-    const t = sel >= 0 ? TILES[sel] : null;
+    const t = sel >= 0 ? tiles[sel] : null;
     return (
       <button type="button" id="tile-tab" className="fold-tab box" title={copy.showTile} onClick={() => tileOpen.set(true)}>
         {t ? <><Flag tile={t.id} /><span>{tileName(t.id, locale)}</span></> : <><Icon n="city" /><span>{copy.tile}</span></>}
@@ -242,6 +241,8 @@ function LogPanel() {
 }
 
 function AssetsSheet() {
+  const match = useMatch(), { tiles, maxLevel } = match.board;
+  const monopolyRentBadge = `×${1 + match.balance.city.monopolyRentBonus}`;
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
   useEffect(() => {
@@ -254,7 +255,7 @@ function AssetsSheet() {
   const pi = view >= 0 && S.players[view] ? view : (G.myPlayer >= 0 ? G.myPlayer : S.turnOrder[0]);
   const p = S.players[pi], st = statsOf(pi);
   const seat = room?.seats.find((x) => x.playerIndex === pi);
-  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [TILES[+k], o] as const);
+  const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [tiles[+k], o] as const);
   const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
   const total = Math.max(1, p.cash + st.deposit + st.propertyValue);
   const cashPct = (Math.max(0, p.cash) / total) * 100;
@@ -302,14 +303,14 @@ function AssetsSheet() {
             <span><i className="dot b-dep" />{copy.deposit} <b className="good">{money(st.deposit)}</b></span>
             <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
           </div>
-          {p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterest(p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
+          {p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
         </div>
         <div className="as-body">
           {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
             <div className="as-grid">
               {keys.map((k) => {
                 const items = mine.filter(([t]) => (t.region || 'inv') === k);
-                const mono = k !== 'inv' && items.some(([t]) => hasMonopoly(S, t));
+                const mono = k !== 'inv' && items.some(([t]) => hasMonopoly(S, t, match));
                 return (
                   <div className="as-grp" key={k}>
                     <div className="as-grp-hd">
@@ -362,8 +363,11 @@ function Actions() {
 }
 
 function DeedHand() {
+  const match = useMatch(), { tiles, maxLevel } = match.board;
+  const monopolyRentBadge = `×${1 + match.balance.city.monopolyRentBonus}`;
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), view = useCell(viewedPlayer);
+  const investmentKinds = Object.keys(match.balance.investment.prices);
   const trackRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -371,13 +375,13 @@ function DeedHand() {
   const owner = meLive ? G.myPlayer : (view >= 0 && !S.players[view]?.bankruptRound ? view : S.turnOrder[S.turnIndex]);
   const mine = Object.entries(S.ownedByTile)
     .filter(([, o]) => o.owner === owner)
-    .map(([k, o]) => [TILES[+k], o] as const)
+    .map(([k, o]) => [tiles[+k], o] as const)
     .sort(([a], [b]) => {
       const rank = (t: typeof a) => (t.type === 'investment' ? 1 : 0);
       const rankDiff = rank(a) - rank(b);
       if (rankDiff) return rankDiff;
       if (a.type === 'investment' && b.type === 'investment') {
-        return investmentKindRank.get(a.kind)! - investmentKindRank.get(b.kind)! || a.i - b.i;
+        return investmentKinds.indexOf(a.kind) - investmentKinds.indexOf(b.kind) || a.i - b.i;
       }
       return a.i - b.i;
     });
@@ -417,10 +421,10 @@ function DeedHand() {
       <div className="hand-track" ref={trackRef}>
         <div className="hand-row" ref={rowRef}>
           {mine.map(([t, o]) => {
-            const mono = t.type === 'city' && hasMonopoly(S, t);
-            const rent = t.type === 'city' ? cityRent(t)[o.level] : null;
+            const mono = t.type === 'city' && hasMonopoly(S, t, match);
+            const rent = t.type === 'city' ? match.board.cityRent(t)[o.level] : null;
             const spVal = t.type === 'special-city' ? specialValue(t.id, o.level) : null;
-            const invGroup = t.type === 'investment' ? TILES.filter((x) => x.kind === t.kind) : null;
+            const invGroup = t.type === 'investment' ? tiles.filter((x) => x.kind === t.kind) : null;
             const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
             return (
               <button
@@ -493,6 +497,7 @@ export function Hud() {
 }
 
 export function Tip() {
+  const { tiles } = useMatch().board;
   const locale = useLocale(), { ui: copy } = locale;
   const t = useCell(hoveredTileTip);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -517,7 +522,7 @@ export function Tip() {
     el.style.top = `${Math.round(top)}px`;
   });
   if (!t || !G.S) return null;
-  const S = G.S, tile = TILES[t.tile], o = S.ownedByTile[t.tile], p = o && S.players[o.owner];
+  const S = G.S, tile = tiles[t.tile], o = S.ownedByTile[t.tile], p = o && S.players[o.owner];
   return (
     <div id="tip" ref={tipRef} className="box">
       <b><Named tile={tile.id} /></b>{tile.type !== 'public' && <span className="tip-price">{money(tile.price)}</span>}
@@ -531,7 +536,10 @@ export function Overlays() {
   const ts = useCell(toasts), fs = useCell(floats), cs = useCell(cards), aside = useCell(cardsSetAside);
   return (
     <>
-      <div id="toasts">{ts.map((t) => <div key={t.id} className={`toast box ${t.tone}`}><RichParts parts={toast(t.data).parts} /></div>)}</div>
+      <div id="toasts">{ts.map((t) => {
+        const { tone, parts } = toast(t.data);
+        return <div key={t.id} className={`toast box ${tone}`}><RichParts parts={parts} /></div>;
+      })}</div>
       <div id="floats">{fs.map((f) => <div key={f.id} className={`float ${f.cls}`} style={{ left: f.x, top: f.y }}>{f.text}</div>)}</div>
       <div id="modals" hidden={aside}>{cs.map((c) => <Fragment key={c.key}>{c.node}</Fragment>)}</div>
     </>

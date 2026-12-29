@@ -1,9 +1,11 @@
-import { MAX_PLAYERS } from '../shared/data';
+import { MAX_PLAYERS } from '../shared/catalog';
+import { DEFAULT_MATCH, resolveMatch } from '../shared/match';
 import { CODE_RE } from '../shared/protocol';
 import * as director from './director';
 import * as net from './net';
 import { catalog, connectionMessage } from './i18n';
-import { cards, hudLive, session } from './store';
+import { mountMatch } from './stage';
+import { cards, currentMatch, hudLive, session } from './store';
 import { openAlert } from './ui/open';
 
 // Where this tab is: the title, a room's lobby, or a game. The room it is in survives a reload (the same seat comes back).
@@ -17,6 +19,7 @@ function forgetRoom() {
 
 /** Back to the title's board. */
 function toTitle() {
+  mountMatch(DEFAULT_MATCH);
   director.exitToDemo();
   session.set({ view: 'title', room: null });
 }
@@ -57,8 +60,11 @@ export function boot() {
       if (r.mySeat < 0) sessionStorage.setItem(SPECTATE_STORAGE_KEY, '1');
       else sessionStorage.removeItem(SPECTATE_STORAGE_KEY);
       const { view } = session.get();
+      const match = resolveMatch(r.settings);
+      const changedBoard = currentMatch().board.key !== match.board.key;
+      mountMatch(match);
       if (r.started) return session.set({ view, room: r }); // the game's own messages move the view on
-      if (view === 'game') director.exitToDemo(); // the game is over: everyone back to the lobby
+      if (view === 'game' || changedBoard) director.exitToDemo(); // the game is over: everyone back to the lobby
       session.set({ view: 'lobby', room: r });
     },
     game: director.restore,

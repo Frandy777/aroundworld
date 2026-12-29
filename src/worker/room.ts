@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../shared/data';
-import { BOT_STRATEGIES, DEFAULT_SETTINGS, MAX_SPECTATORS, NAME_MAX, PLAYER_ID_RE, ROUNDS_MAX, ROUNDS_MIN, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
-import type { Ev, Settings } from '../shared/types';
+import { BOT_STRATEGIES, DEFAULT_SETTINGS, MAX_SPECTATORS, NAME_MAX, PLAYER_ID_RE, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
+import { normalizeSettings, validateMatchConfig } from '../shared/match';
+import type { Ev, ResolvedSettings, Settings } from '../shared/types';
 import { decideBotAction } from './ai/bot';
 import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
 
@@ -54,7 +55,7 @@ export class Room extends DurableObject<Env> implements Host {
   private seats: Seat[] = [];
   private hostPlayerId = '';
   dev = false; // a dev room (made with ?dev=1, in development only: see DEV_ROOMS): its roll question takes the commands of the dev panel (see `Host`)
-  private settings: Settings = { ...DEFAULT_SETTINGS };
+  private settings: ResolvedSettings = { ...DEFAULT_SETTINGS };
   private allowSpectators = true;
   private game: Game | null = null;
   private nextSyncId = 0;
@@ -87,6 +88,7 @@ export class Room extends DurableObject<Env> implements Host {
       if (room.dev && !DEV_ROOMS) return this.dissolve(); // a dev room that storage holds from before they were shut off in production: it ends here
       this.lastSavedRoomJson = json;
       Object.assign(this, room);
+      this.settings = normalizeSettings(this.settings);
       this.allowSpectators = room.allowSpectators ?? true;
       const now = Date.now();
       this.lifetimeExpiresAt ||= now + LIFE_MS; // old rooms have no creation time: grant one bounded lifetime on their first wake
@@ -419,9 +421,10 @@ export class Room extends DurableObject<Env> implements Host {
         this.changed();
         break;
       case 'settings': {
-        const { mode, rounds } = msg.settings ?? {};
-        if (this.game || !isHost || (mode !== 'limited' && mode !== 'endless') || !Number.isInteger(rounds) || rounds < ROUNDS_MIN || rounds > ROUNDS_MAX) return;
-        this.settings = { mode, rounds };
+        if (this.game || !isHost || !msg.settings) return;
+        const validated = validateMatchConfig(msg.settings);
+        if (!validated.ok) return;
+        this.settings = validated.settings;
         this.changed();
         break;
       }

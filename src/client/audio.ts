@@ -1,12 +1,11 @@
 import type { Vector3 } from 'three';
-import { maxLevel, TILES } from '../shared/data';
 import { hasMonopoly } from '../shared/state';
 import type { LogEntry } from '../shared/types';
 import { audible, engine, initMixer, mix, render, silence, unlock, type Cue, type Hit } from './audio/mixer';
-import { POS } from './render/layout';
+import { currentLayout } from './render/layout';
 import { toScreen } from './render/scene';
 import { loop } from './stage';
-import { G } from './store';
+import { G, currentMatch } from './store';
 
 const shake: Hit = { sample: 'shake', gain: 0.85 };
 const bounces: Hit[] = [{ sample: 'throw', gain: 0.89 }, { sample: 'bounce', gain: 0.79 }, { sample: 'settle', gain: 0.8 }];
@@ -68,7 +67,7 @@ type Label = keyof typeof cues;
 export const AUDIO_AUDITIONS = Object.keys(cues) as Label[];
 
 function panOf(at?: Vector3 | number) {
-  const pos = typeof at === 'number' ? POS[at] : at;
+  const pos = typeof at === 'number' ? currentLayout().pos[at] : at;
   if (!pos) return undefined;
   const [x] = toScreen(pos);
   return Number.isFinite(x) ? Math.max(-0.48, Math.min(0.48, x - 0.5)) : 0;
@@ -151,7 +150,7 @@ export function playTokenLand(at: Vector3, how: 'hop' | 'stop' | 'jump' | 'jail'
 }
 
 export function playTokenLift(at: Vector3, fromTile: number) {
-  playBoard([TILES[fromTile].kind === 'area-51' ? tractorBeam : whoosh], at);
+  playBoard([currentMatch().board.tiles[fromTile].kind === 'area-51' ? tractorBeam : whoosh], at);
 }
 
 // The typed ledger describes a transfer once, while the cash events animate both balances.
@@ -188,7 +187,8 @@ function queueTransaction(tx: Transaction) {
 export function playPurchase(player: number, tile: number) {
   if (loop.paused || !audible()) return;
   const personal = player === G.myPlayer;
-  const complete = personal && G.S && TILES[tile].type === 'city' && hasMonopoly(G.S, TILES[tile]);
+  const match = currentMatch(), lot = match.board.tiles[tile];
+  const complete = personal && G.S && lot.type === 'city' && hasMonopoly(G.S, lot, match);
   queueTransaction({ label: complete ? 'COMPLETE' : 'BUY', personal, tile });
 }
 
@@ -210,7 +210,11 @@ export function playTransaction(entry: LogEntry) {
     let label: Label = entry.delta > 0 ? income(entry.delta) : 'LOSS';
     switch (reason.k) {
       case 'propertyBuy': case 'propertyBuyout': return;
-      case 'propertyUpgrade': label = reason.level === maxLevel(TILES[reason.tile]) ? 'ROOF' : 'UPGRADE'; break;
+      case 'propertyUpgrade': {
+        const { board } = currentMatch();
+        label = reason.level === board.maxLevel(board.tiles[reason.tile]) ? 'ROOF' : 'UPGRADE';
+        break;
+      }
       case 'bonus': case 'depositEarly': label = 'CHANGE'; break;
       case 'mortgage': label = 'MORT'; break;
       case 'redeem': label = 'REDEEM'; break;

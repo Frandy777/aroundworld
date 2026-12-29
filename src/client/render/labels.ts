@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { TILES, type InvestmentTileKind, type Tile, type TileId } from '../../shared/data';
+import type { InvestmentTileKind } from '../../shared/balance';
+import { TILE_CODES, type Tile } from '../../shared/catalog';
 import { TEXEL_DENSITY } from '../../shared/materials';
 import { lum } from './art';
 import { bake, freeBaked, memo } from './builder';
@@ -14,17 +15,6 @@ export const LABEL_GLBS = [ALPHABET, STANDARD, SPECIAL];
 export const LETTER_UNIT = 3.5 / TEXEL_DENSITY;
 const LETTER_ADVANCE = 4 * LETTER_UNIT;
 
-const CODE: Record<TileId, string> = {
-  'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
-  'wellington': 'WLG', 'canberra': 'CBR', 'sydney': 'SYD', 'jakarta': 'JKT', 'singapore': 'SIN', 'strait-of-malacca': 'MAL', 'kuala-lumpur': 'KUL', 'bangkok': 'BKK', 'hanoi': 'HAN',
-  'hong-kong': 'HKG', 'shenzhen': 'SZX', 'cscec': 'CSC', 'taipei': 'TPE', 'shanghai': 'SHA', 'china-railway': 'CRH', 'beijing': 'BJS', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL',
-  'west-sea-base': 'WSB', 'pyongyang': 'FNJ', 'vladivostok': 'VVO', 'yekaterinburg': 'SVX', 'moscow': 'MOW', 'saint-petersburg': 'LED', 'warsaw': 'WAW', 'prague': 'PRG', 'vienna': 'VIE',
-  'budapest': 'BUD', 'berlin': 'BER', 'zurich': 'ZRH', 'vinci': 'VIN', 'paris': 'PAR', 'madrid': 'MAD', 'bbc': 'BBC', 'london': 'LON', 'maersk': 'MSK', 'copenhagen': 'CPH', 'oslo': 'OSL',
-  'bering-strait': 'BRG', 'ottawa': 'YOW', 'new-york': 'NYC', 'washington': 'WAS', 'united-airlines': 'UAL', 'chicago': 'CHI', 'devils-island': 'DEV', 'san-francisco': 'SFO',
-  'las-vegas': 'LAS', 'white-sands-base': 'WHS', 'area-51': 'UFO', 'mexico-city': 'MEX', 'havana': 'HAV', 'san-jose': 'SJO', 'panama-canal': 'PAN', 'bogota': 'BOG', pdvsa: 'PDV',
-  'buenos-aires': 'BUE', 'rio': 'RIO', 'brasilia': 'BSB', 'pretoria': 'PRY', 'tunis': 'TUN', 'djibouti': 'JIB', 'cairo': 'CAI', 'jerusalem': 'JRS', 'damascus-base': 'DAM', 'abu-dhabi': 'AUH',
-  'saudi-aramco': 'ARA', 'dubai': 'DXB', 'strait-of-hormuz': 'HRZ', 'tehran': 'THR', 'islamabad': 'ISB', 'new-delhi': 'DEL', 'mumbai': 'BOM',
-};
 const ACCENT: Record<InvestmentTileKind, number> = { 'transport-company': 0x4da3ff, 'construction-company': 0xf0a020, 'military-base': 0x6a8a4a, chokepoint: 0xe0524e, 'oil-company': 0x4a4f6e, 'media-organization': 0xd9423e, 'prison-island': 0x2fa84f };
 const rgbScale = (c: number, k: number) => [16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k)) << s), 0);
 const toHsv = (c: number): [number, number, number] => {
@@ -68,7 +58,7 @@ export function updateLabel({ plate, letters, mortgaged }: LabelPlot, t: Tile) {
   applyGlbState(letters, { accentColor: lightInk(surface), role: 'letter', mortgaged });
 }
 
-export function hydrateLabels(plots: LabelPlot[]) {
+export function hydrateLabels(plots: LabelPlot[], tiles: readonly Tile[]) {
   const alphabet = getGlb(ALPHABET);
   // Cache only for this atlas revision so hot reloads pick up edited strokes.
   const word = memo((code: string) => {
@@ -91,7 +81,7 @@ export function hydrateLabels(plots: LabelPlot[]) {
   });
 
   plots.forEach((plot, i) => {
-    const t = TILES[i], { plate, letters } = plot;
+    const t = tiles[i], { plate, letters } = plot;
     const asset = getGlb(t.type === 'special-city' ? SPECIAL : STANDARD);
     if (!asset) return;
     freeBaked(plate);
@@ -102,7 +92,7 @@ export function hydrateLabels(plots: LabelPlot[]) {
     if (asset.fx.ink && alphabet) {
       letters.position.copy(plate.position).add(asset.fx.ink);
       letters.updateMatrix();
-      letters.add(word(CODE[t.id]).clone());
+      letters.add(word(TILE_CODES[t.id]).clone());
     }
     updateLabel(plot, t);
   });

@@ -1,5 +1,8 @@
-import { JERUSALEM_DISCOUNTS, MONOPOLY_RENT_BONUS, MORTGAGED_BUYOUT_RATE, PYONGYANG_RENT_DISCOUNTS, SINGAPORE_RENT_BONUSES, TILES, TILE_COUNT, citiesInRegion, cityRent, maxLevel, tileAt, type Tile } from './data';
-import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types';
+import type { Tile } from './catalog.ts';
+import { DEFAULT_MATCH, roundLimit, type MatchRuntime } from './match.ts';
+import { lotValue, statsFor } from './valuation.ts';
+export { lotValue } from './valuation.ts';
+import type { Cmd, Ev, GameState, Owned, PickRule, RankRow } from './types.ts';
 
 const LOG_MAX = 80;
 
@@ -21,72 +24,70 @@ export function apply(s: GameState, e: Ev) {
   }
 }
 
-export const lotValue = (t: Tile, o?: Owned | null) => t.price + (o ? o.level * t.upgradeCost : 0);
 export const canMortgage = (t: Tile) => t.type === 'city' || t.type === 'special-city';
-export const mortgagedBuyoutPrice = (t: Tile, o: Owned) => (MORTGAGED_BUYOUT_RATE > 0 ? Math.round(lotValue(t, o) * MORTGAGED_BUYOUT_RATE) : 0);
-
-export function stats(S: GameState, i: number) {
-  let cities = 0, investments = 0, mortgaged = 0, propertyValue = 0, levels = 0;
-  for (const [k, o] of Object.entries(S.ownedByTile)) {
-    if (o.owner !== i) continue;
-    const t = TILES[+k];
-    t.type === 'investment' ? investments++ : cities++;
-    levels += o.level;
-    o.mortgaged ? mortgaged++ : (propertyValue += lotValue(t, o));
-  }
-  const deposit = S.players[i].deposit?.principal ?? 0;
-  return { cities, investments, mortgaged, propertyValue, levels, deposit, netWorth: S.players[i].cash + deposit + propertyValue };
+export function mortgagedBuyoutPrice(tile: Tile, owned: Owned, match: MatchRuntime = DEFAULT_MATCH) {
+  const rate = match.balance.economy.mortgagedBuyoutRate;
+  return rate > 0 ? Math.round(lotValue(tile, owned) * rate) : 0;
 }
 
-export function ranking(S: GameState): RankRow[] {
-  const alive = S.players.map((_, player) => ({ player, netWorth: stats(S, player).netWorth })).filter((r) => !S.players[r.player].bankruptRound).sort((a, b) => b.netWorth - a.netWorth);
-  return [...alive, ...[...S.bankruptOrder].reverse().map((player) => ({ player, netWorth: 0 }))];
+export function stats(state: GameState, player: number, match: MatchRuntime = DEFAULT_MATCH) {
+  return statsFor(state, player, match.board);
 }
 
-export const maxRounds = (S: GameState) => (S.settings.mode === 'limited' ? S.settings.rounds : Infinity);
+export function ranking(state: GameState, match: MatchRuntime = DEFAULT_MATCH): RankRow[] {
+  return match.victory.rank(state, match);
+}
+
+// Legacy callers pass only the state, including for endless games and custom round limits.
+export const maxRounds = (state: GameState, match?: MatchRuntime) => match ? match.victory.maxRounds() : roundLimit(state.settings);
 
 export function canPick(rule: PickRule, count: number, sum: number): boolean {
   return rule.k === 'one' ? count === 1 : rule.k === 'upTo' ? count > 0 && count <= rule.max : rule.k === 'any' ? count > 0 : rule.k === 'redeem' ? count > 0 && sum <= rule.cash : rule.cash + sum >= rule.need;
 }
 
-export function hasMonopoly(S: GameState, tile: Tile): boolean {
+export function hasMonopoly(S: GameState, tile: Tile, match: MatchRuntime = DEFAULT_MATCH): boolean {
   const o = S.ownedByTile[tile.i];
   if (!o) return false;
-  for (const index of citiesInRegion(tile.region)) {
+  const cities = match.board.citiesInRegion(tile.region);
+  if (!cities.length) return false;
+  for (const index of cities) {
     const city = S.ownedByTile[index];
     if (city?.owner !== o.owner || city.mortgaged) return false;
   }
   return true;
 }
 
-const singaporeTile = tileAt('singapore'), pyongyangTile = tileAt('pyongyang'), jerusalemTile = tileAt('jerusalem');
-
-export function jerusalemDiscount(state: GameState, player: number): number {
-  const jerusalem = state.ownedByTile[jerusalemTile];
-  return jerusalem?.owner === player && !jerusalem.mortgaged ? JERUSALEM_DISCOUNTS[jerusalem.level] : 0;
+function specialCityRate(state: GameState, tileIndex: number, player: number, rates: readonly number[]): number {
+  if (tileIndex < 0) return 0;
+  const owned = state.ownedByTile[tileIndex];
+  return owned?.owner === player && !owned.mortgaged ? rates[owned.level] : 0;
 }
 
-export function propertyBuyPrice(state: GameState, tile: Tile, player: number): number {
-  return Math.round(tile.price * (1 - jerusalemDiscount(state, player)));
+export function jerusalemDiscount(state: GameState, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
+  return specialCityRate(state, match.board.tileAt('jerusalem'), player, match.balance.specialCity.jerusalemDiscounts);
 }
 
-export function propertyBuyoutPrice(state: GameState, tile: Tile, owned: Owned, player: number): number {
-  const base = mortgagedBuyoutPrice(tile, owned);
-  return base > 0 ? Math.round(base * (1 - jerusalemDiscount(state, player))) : 0;
+export function propertyBuyPrice(state: GameState, tile: Tile, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
+  return Math.round(tile.price * (1 - jerusalemDiscount(state, player, match)));
 }
 
-export function propertyRedeemPrice(state: GameState, tile: Tile, owned: Owned, player: number): number {
-  return Math.round(lotValue(tile, owned) * (1 - jerusalemDiscount(state, player)));
+export function propertyBuyoutPrice(state: GameState, tile: Tile, owned: Owned, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
+  const base = mortgagedBuyoutPrice(tile, owned, match);
+  return base > 0 ? Math.round(base * (1 - jerusalemDiscount(state, player, match))) : 0;
 }
 
-export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
+export function propertyRedeemPrice(state: GameState, tile: Tile, owned: Owned, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
+  return Math.round(lotValue(tile, owned) * (1 - jerusalemDiscount(state, player, match)));
+}
+
+export function cityRentQuote(state: GameState, tile: Tile, payer: number, match: MatchRuntime = DEFAULT_MATCH) {
   const owned = state.ownedByTile[tile.i];
   if (tile.type !== 'city' || !owned || owned.owner === payer) return null;
 
-  const singapore = state.ownedByTile[singaporeTile], pyongyang = state.ownedByTile[pyongyangTile];
-  const boost = singapore?.owner === owned.owner && !singapore.mortgaged ? SINGAPORE_RENT_BONUSES[singapore.level] : 0;
-  const discount = pyongyang?.owner === payer && !pyongyang.mortgaged ? PYONGYANG_RENT_DISCOUNTS[pyongyang.level] : 0;
-  const base = cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile) ? MONOPOLY_RENT_BONUS : 0;
+  const { board, balance } = match;
+  const boost = specialCityRate(state, board.tileAt('singapore'), owned.owner, balance.specialCity.singaporeRentBonuses);
+  const discount = specialCityRate(state, board.tileAt('pyongyang'), payer, balance.specialCity.pyongyangRentDiscounts);
+  const base = board.cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile, match) ? balance.city.monopolyRentBonus : 0;
   const increasedRent = base * (1 + (monopolyBoost + boost));
   const fullRent = Math.round(increasedRent * (1 - discount));
   return {
@@ -98,7 +99,7 @@ export function cityRentQuote(state: GameState, tile: Tile, payer: number) {
 
 // A command of the dev panel, if it fits this game (who it names is in, its numbers are whole): a clean copy, so nothing else of what a client sent is kept.
 // The panel asks it of its own buttons too: one that gets nothing back is grey.
-export function command(S: GameState, v: unknown): Cmd | undefined {
+export function command(S: GameState, v: unknown, match: MatchRuntime = DEFAULT_MATCH): Cmd | undefined {
   const r = v as { c?: unknown; player?: unknown; draws?: unknown; tile?: unknown; resolveLanding?: unknown; cash?: unknown; owned?: { owner?: unknown; level?: unknown; mortgaged?: unknown } | null } | null;
   if (!r || typeof r !== 'object') return undefined;
   const int = (x: unknown, lo: number, hi = Infinity): x is number => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
@@ -106,12 +107,12 @@ export function command(S: GameState, v: unknown): Cmd | undefined {
   switch (r.c) {
     case 'draw': return Array.isArray(r.draws) && r.draws.length <= 20 && r.draws.every((x) => int(x, 1)) ? { c: 'draw', draws: r.draws } : undefined;
     case 'cash': return who(r.player) && int(r.cash, 0) ? { c: 'cash', player: r.player, cash: r.cash } : undefined;
-    case 'goto': return who(r.player) && int(r.tile, 0, TILE_COUNT - 1) ? { c: 'goto', player: r.player, tile: r.tile, resolveLanding: !!r.resolveLanding } : undefined;
+    case 'goto': return who(r.player) && int(r.tile, 0, match.board.count - 1) ? { c: 'goto', player: r.player, tile: r.tile, resolveLanding: !!r.resolveLanding } : undefined;
     case 'own': {
-      if (!int(r.tile, 0, TILE_COUNT - 1) || TILES[r.tile].type === 'public') return undefined;
+      if (!int(r.tile, 0, match.board.count - 1) || match.board.tiles[r.tile].type === 'public') return undefined;
       const o = r.owned;
       if (!o) return { c: 'own', tile: r.tile, owned: null };
-      return who(o.owner) && int(o.level, 0) ? { c: 'own', tile: r.tile, owned: { owner: o.owner, level: Math.min(o.level, maxLevel(TILES[r.tile])), mortgaged: !!o.mortgaged } } : undefined;
+      return who(o.owner) && int(o.level, 0) ? { c: 'own', tile: r.tile, owned: { owner: o.owner, level: Math.min(o.level, match.board.maxLevel(match.board.tiles[r.tile])), mortgaged: !!o.mortgaged } } : undefined;
     }
   }
 }

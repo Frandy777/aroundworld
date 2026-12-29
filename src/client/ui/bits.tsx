@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { COUNTRY, PLAYER_DEFS, TILES, type Tile, type TileId } from '../../shared/data';
+import { COUNTRY, PLAYER_DEFS, type Tile, type TileId } from '../../shared/catalog';
 import { playVolumePreview } from '../audio';
 import { ICONS, PAL, dieRows, faceRows, facePal, hex, svgParts, type Pal } from '../render/art';
 import { FLAG_PAL, flagRows } from '../render/flags';
 import { badgeRows, spBadgeRows } from '../render/badges';
-import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell } from '../store';
+import { G, fullscreen, setSoundVolume, soundMuted, soundVolume, toggleSoundMute, useCell, useMatch } from '../store';
 
 import { LOCALES, locale, setLocale, signedMoney, tileName, useLocale, type RichText } from '../i18n';
 
@@ -145,6 +145,7 @@ export function Die({ v, cls = '', n = 16, z = 2 }: { v: number; cls?: string; n
 }
 
 export function RichParts({ parts, z, MoneyTag = 'b' }: { parts: RichText; z?: number; MoneyTag?: 'b' | 'span' }) {
+  const { tiles } = useMatch().board;
   return <>{parts.map((part, index) => {
     if (typeof part === 'string') return part;
     switch (part.k) {
@@ -153,7 +154,7 @@ export function RichParts({ parts, z, MoneyTag = 'b' }: { parts: RichText; z?: n
         return part.plain ? player.name : <b key={index} className="pl-ref" style={{ '--pc': hex(player.color) } as CSSProperties}>{player.name}</b>;
       }
       case 'tile': {
-        const name = <Named tile={TILES[part.tile].id} z={z} />;
+        const name = <Named tile={tiles[part.tile].id} z={z} />;
         return part.bold ? <b key={index}>{name}</b> : <Fragment key={index}>{name}</Fragment>;
       }
       case 'bold': return <b key={index} className={part.tone}>{part.text}</b>;

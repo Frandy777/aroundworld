@@ -1,8 +1,9 @@
-import { CASINO_BET_STEP, CASINO_DEFAULT_BET, CASINO_MIN_BET, DEPOSIT_MAX_ROUNDS, DEPOSIT_MIN_ROUNDS, DEPOSIT_STEP, MILITARY_STRIKE_LOOT_RATE, START_CASH, TILES } from '../../shared/data';
-import { maxRounds, ranking } from '../../shared/state';
+import type { BalanceConfig } from '../../shared/balance';
+import { DEFAULT_MATCH, type MatchRuntime } from '../../shared/match';
+import { ranking } from '../../shared/state';
 import type { Answer, Ev, GameState, PickItem, Prompt } from '../../shared/types';
 import { defaultAnswer, validateAnswer } from '../game';
-import { lotYieldPerRound, remainingRounds } from './valuation';
+import { lotYieldPerRound, matchForState, remainingRounds } from './valuation';
 
 export type OpenAsk = Extract<Ev, { t: 'ask' }>;
 export type PromptKind = Prompt['k'] | 'deed:buyout' | `pick:${Extract<Prompt, { k: 'pick' }>['rule']['k']}`;
@@ -11,7 +12,8 @@ export type Dice = readonly [number, number];
 // Dice weights count ordered pairs and are normalized over the outcome classes for each seed.
 export interface Outcome { dice?: Dice; weight: number }
 
-export const RESERVE_CASH = Math.round(START_CASH * 0.15);
+export const reserveCashFor = (balance: BalanceConfig) => Math.round(balance.economy.startCash * 0.15);
+export const RESERVE_CASH = reserveCashFor(DEFAULT_MATCH.balance);
 export const actionKind = (prompt: Prompt): PromptKind =>
   prompt.k === 'pick' ? `pick:${prompt.rule.k}` : prompt.k === 'deed' && prompt.mode === 'buyout' ? 'deed:buyout' : prompt.k;
 
@@ -54,83 +56,85 @@ function minimalRaise(items: PickItem[], need: number): number[] {
   return selection.map((item) => item.index);
 }
 
-function mortgageSacrificeRatio(state: GameState, item: PickItem): number {
-  return lotYieldPerRound(state, item.index) / Math.max(1, pickAmount(item));
+function mortgageSacrificeRatio(state: GameState, item: PickItem, match: MatchRuntime): number {
+  return lotYieldPerRound(state, item.index, undefined, undefined, match) / Math.max(1, pickAmount(item));
 }
 
-export function downgradeValue(state: GameState, tileIndex: number): number {
-  const tile = TILES[tileIndex], owned = state.ownedByTile[tileIndex];
+export function downgradeValue(state: GameState, tileIndex: number, match: MatchRuntime = matchForState(state)): number {
+  const tile = match.board.tiles[tileIndex], owned = state.ownedByTile[tileIndex];
   if (!owned?.level) return 0;
-  const incomeLoss = owned.mortgaged ? 0 : lotYieldPerRound(state, tileIndex) - lotYieldPerRound(state, tileIndex, owned.level - 1);
-  const rentRounds = Math.min(20, Math.max(2, remainingRounds(state)));
+  const incomeLoss = owned.mortgaged ? 0 : lotYieldPerRound(state, tileIndex, undefined, undefined, match) - lotYieldPerRound(state, tileIndex, owned.level - 1, undefined, match);
+  const rentRounds = Math.min(20, Math.max(2, remainingRounds(state, match)));
   return tile.upgradeCost + rentRounds * incomeLoss;
 }
 
-export function strikeTargetValue(state: GameState, tileIndex: number, playerIndex: number, lootRate = MILITARY_STRIKE_LOOT_RATE): number {
+export function strikeTargetValue(state: GameState, tileIndex: number, playerIndex: number, lootRate?: number, match: MatchRuntime = matchForState(state)): number {
   const owned = state.ownedByTile[tileIndex];
   if (!owned?.level) return 0;
-  const downgrade = downgradeValue(state, tileIndex);
+  const downgrade = downgradeValue(state, tileIndex, match);
   if (owned.owner === playerIndex) return -downgrade;
+  lootRate ??= match.balance.investment.militaryStrikeLootRate;
   const loot = lootRate > 0 ? Math.round((owned.earnedCash ?? 0) * lootRate) : 0;
   // Direct loot transfers cash from opponent to striker (double net-worth swing vs pure downgrade).
   return downgrade + 2 * loot;
 }
 
-export function orderByDowngradeValue(state: GameState, items: PickItem[]) {
-  return items.map((item) => ({ item, value: downgradeValue(state, item.index) })).sort((left, right) => right.value - left.value);
+export function orderByDowngradeValue(state: GameState, items: PickItem[], match: MatchRuntime = matchForState(state)) {
+  return items.map((item) => ({ item, value: downgradeValue(state, item.index, match) })).sort((left, right) => right.value - left.value);
 }
 
-function orderByMortgageSacrifice(state: GameState, items: PickItem[]): PickItem[] {
-  return items.map((item) => ({ item, ratio: mortgageSacrificeRatio(state, item) }))
+function orderByMortgageSacrifice(state: GameState, items: PickItem[], match: MatchRuntime): PickItem[] {
+  return items.map((item) => ({ item, ratio: mortgageSacrificeRatio(state, item, match) }))
     .sort((left, right) => left.ratio - right.ratio).map(({ item }) => item);
 }
 
-export function redeemSelections(state: GameState, items: PickItem[], cash: number): number[][] {
+export function redeemSelections(state: GameState, items: PickItem[], cash: number, match: MatchRuntime = matchForState(state)): number[][] {
   const sorted = items.filter((item) => pickAmount(item) <= cash).sort((left, right) => pickAmount(left) - pickAmount(right));
-  const byYieldPerDollar = orderByMortgageSacrifice(state, sorted).reverse();
+  const byYieldPerDollar = orderByMortgageSacrifice(state, sorted, match).reverse();
   return [
     sorted.slice(0, 1).map((item) => item.index),
     sorted.slice(-1).map((item) => item.index),
     takeWithin(sorted, cash),
     takeWithin([...sorted].reverse(), cash),
-    takeWithin(sorted, cash - RESERVE_CASH),
+    takeWithin(sorted, cash - reserveCashFor(match.balance)),
     takeWithin(byYieldPerDollar, cash),
-    takeWithin(byYieldPerDollar, cash - RESERVE_CASH),
+    takeWithin(byYieldPerDollar, cash - reserveCashFor(match.balance)),
   ];
 }
 
 const descendingAmount = (left: PickItem, right: PickItem) => pickAmount(right) - pickAmount(left);
 
-export function playoutRaise(prompt: Extract<Prompt, { k: 'pick' }>, state: GameState, need: number): number[] {
-  return minimalRaise(orderByMortgageSacrifice(state, prompt.items), need);
+export function playoutRaise(prompt: Extract<Prompt, { k: 'pick' }>, state: GameState, need: number, match: MatchRuntime = matchForState(state)): number[] {
+  return minimalRaise(orderByMortgageSacrifice(state, prompt.items, match), need);
 }
 
 function pickCandidates(
   prompt: Extract<Prompt, { k: 'pick' }>, state: GameState, playerIndex: number, random: Random,
+  match: MatchRuntime,
 ): Answer[] {
   const { items, rule } = prompt;
   switch (rule.k) {
     case 'one': {
       if (prompt.of === 'player') return items.slice(0, 4).map((item) => [item.index]);
-      const sorted = orderByDowngradeValue(state, items).map(({ item }) => item);
+      const sorted = orderByDowngradeValue(state, items, match).map(({ item }) => item);
       if (!prompt.optional) return [...sorted.slice(-2), ...sorted.slice(0, 1)].map((item) => [item.index]);
       const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
       const opponentItems = sorted.filter(isOpponent);
-      const leader = ranking(state).find((row) => row.player !== playerIndex)?.player;
+      const leader = ranking(state, match).find((row) => row.player !== playerIndex)?.player;
       const leaderTop = leader === undefined ? undefined : opponentItems.find((item) => state.ownedByTile[item.index]?.owner === leader);
       const self = sorted.findLast((item) => !isOpponent(item));
       return [...opponentItems.slice(0, 3), ...(leaderTop ? [leaderTop] : []), ...(self ? [self] : [])].map((item) => [item.index]);
     }
     case 'upTo': {
-      const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : MILITARY_STRIKE_LOOT_RATE;
+      const lootRate = prompt.context.reason === 'militaryStrike' ? prompt.context.lootRate : match.balance.investment.militaryStrikeLootRate;
       const isOpponent = (item: PickItem) => state.ownedByTile[item.index]?.owner !== playerIndex;
       const opponentItems = items.filter(isOpponent);
       if (!opponentItems.length) return [];
       const byTotal = [...opponentItems].sort((left, right) =>
-        strikeTargetValue(state, right.index, playerIndex, lootRate) - strikeTargetValue(state, left.index, playerIndex, lootRate));
+        strikeTargetValue(state, right.index, playerIndex, lootRate, match) - strikeTargetValue(state, left.index, playerIndex, lootRate, match));
       const byLoot = [...opponentItems].sort((left, right) => (right.amount ?? 0) - (left.amount ?? 0));
-      const byDowngrade = orderByDowngradeValue(state, opponentItems).map(({ item }) => item);
-      const leader = ranking(state).find((row) => row.player !== playerIndex)?.player;
+      const byDowngrade = orderByDowngradeValue(state, opponentItems, match).map(({ item }) => item);
+      const leader = ranking(state, match).find((row) => row.player !== playerIndex)?.player;
       const leaderFirst = leader === undefined ? byTotal : [
         ...byTotal.filter((item) => state.ownedByTile[item.index]?.owner === leader),
         ...byTotal.filter((item) => state.ownedByTile[item.index]?.owner !== leader),
@@ -150,46 +154,46 @@ function pickCandidates(
     }
     case 'any': {
       const sorted = [...items].sort((left, right) => pickAmount(left) - pickAmount(right));
-      const byLowestYield = orderByMortgageSacrifice(state, items);
+      const byLowestYield = orderByMortgageSacrifice(state, items, match);
       return [
         sorted.slice(0, 1), sorted.slice(-1), sorted.slice(0, 3),
         byLowestYield.slice(0, 1), byLowestYield.slice(0, 2), byLowestYield.slice(0, 3),
       ].map((selection) => selection.map((item) => item.index));
     }
-    case 'redeem': return redeemSelections(state, items, rule.cash);
+    case 'redeem': return redeemSelections(state, items, rule.cash, match);
     case 'raise': {
       const need = rule.need - rule.cash;
       const sorted = [...items].sort(descendingAmount);
-      const byLowestYield = orderByMortgageSacrifice(state, items);
+      const byLowestYield = orderByMortgageSacrifice(state, items, match);
       return [byLowestYield, sorted, [...sorted].reverse(), shuffleItems(items, random)].map((order) => minimalRaise(order, need));
     }
   }
 }
 
-export function depositCandidates(prompt: Extract<Prompt, { k: 'deposit' }>, state: GameState, cash: number) {
-  const maxTerm = Math.min(DEPOSIT_MAX_ROUNDS, maxRounds(state) - state.round);
-  if (maxTerm < DEPOSIT_MIN_ROUNDS) return [];
-  const maxUnits = Math.floor(prompt.maxPrincipal / DEPOSIT_STEP);
-  const reservedUnits = Math.floor((cash - RESERVE_CASH) / DEPOSIT_STEP);
-  const middleTerm = Math.floor((DEPOSIT_MIN_ROUNDS + DEPOSIT_MAX_ROUNDS) / 2);
+export function depositCandidates(prompt: Extract<Prompt, { k: 'deposit' }>, state: GameState, cash: number, match: MatchRuntime = matchForState(state)) {
+  const maxTerm = Math.min(match.balance.deposit.maxRounds, match.victory.maxRounds() - state.round);
+  if (maxTerm < match.balance.deposit.minRounds) return [];
+  const maxUnits = Math.floor(prompt.maxPrincipal / match.balance.deposit.step);
+  const reservedUnits = Math.floor((cash - reserveCashFor(match.balance)) / match.balance.deposit.step);
+  const middleTerm = Math.floor((match.balance.deposit.minRounds + match.balance.deposit.maxRounds) / 2);
   return [
-    [1, DEPOSIT_MIN_ROUNDS], [Math.ceil(maxUnits / 2), Math.min(middleTerm, maxTerm)],
-    [Math.max(1, reservedUnits), DEPOSIT_MIN_ROUNDS], [Math.max(1, reservedUnits), maxTerm], [maxUnits, maxTerm],
-  ].map(([units, termRounds]) => ({ principal: units * DEPOSIT_STEP, termRounds }));
+    [1, match.balance.deposit.minRounds], [Math.ceil(maxUnits / 2), Math.min(middleTerm, maxTerm)],
+    [Math.max(1, reservedUnits), match.balance.deposit.minRounds], [Math.max(1, reservedUnits), maxTerm], [maxUnits, maxTerm],
+  ].map(([units, termRounds]) => ({ principal: units * match.balance.deposit.step, termRounds }));
 }
 
-function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
+function candidates(ask: OpenAsk, state: GameState, random: Random, match: MatchRuntime): Answer[] {
   const { prompt, player: playerIndex } = ask;
   switch (prompt.k) {
     case 'roll': return [];
     case 'deed': case 'confirm': case 'news': return [true];
-    case 'pick': return pickCandidates(prompt, state, playerIndex, random);
-    case 'deposit': return depositCandidates(prompt, state, state.players[playerIndex].cash);
+    case 'pick': return pickCandidates(prompt, state, playerIndex, random, match);
+    case 'deposit': return depositCandidates(prompt, state, state.players[playerIndex].cash, match);
     case 'casino': {
       const { variant, maxBet } = prompt.view;
-      const minimumBet = CASINO_MIN_BET[variant];
-      const modestBet = Math.min(maxBet, CASINO_DEFAULT_BET), oneThirdBet = Math.floor(maxBet / (3 * CASINO_BET_STEP)) * CASINO_BET_STEP;
-      const intermediateBet = Math.max(modestBet, Math.round(Math.sqrt(modestBet * oneThirdBet) / CASINO_BET_STEP) * CASINO_BET_STEP);
+      const minimumBet = match.balance.casino.minBet[variant];
+      const modestBet = Math.min(maxBet, match.balance.casino.defaultBet), oneThirdBet = Math.floor(maxBet / (3 * match.balance.casino.betStep)) * match.balance.casino.betStep;
+      const intermediateBet = Math.max(modestBet, Math.round(Math.sqrt(modestBet * oneThirdBet) / match.balance.casino.betStep) * match.balance.casino.betStep);
       // Keep the symmetric Lucky number fixed across stakes so comparisons share the same hits.
       return [minimumBet, modestBet, intermediateBet, oneThirdBet, maxBet]
         .map((bet) => ({ act: 'roll', bet, ...(variant === 'lucky' ? { pickedNumber: 6 } : {}) }));
@@ -197,15 +201,15 @@ function candidates(ask: OpenAsk, state: GameState, random: Random): Answer[] {
   }
 }
 
-export function legalActions(ask: OpenAsk, state: GameState, random: Random): Answer[] {
+export function legalActions(ask: OpenAsk, state: GameState, random: Random, match: MatchRuntime = matchForState(state)): Answer[] {
   const { prompt } = ask;
-  const fallback = validateAnswer(prompt, defaultAnswer(prompt));
+  const fallback = validateAnswer(prompt, defaultAnswer(prompt), match.balance);
   if (fallback === undefined) throw new Error(`invalid-fallback:${actionKind(prompt)}:${ask.id}`);
   if (prompt.k === 'roll') return [fallback];
   const key = (answer: Answer) => JSON.stringify(Array.isArray(answer) ? [...answer].sort((left, right) => left - right) : answer);
   const byChoice = new Map([[key(fallback), fallback]]);
-  for (const candidate of candidates(ask, state, random)) {
-    const answer = validateAnswer(prompt, candidate);
+  for (const candidate of candidates(ask, state, random, match)) {
+    const answer = validateAnswer(prompt, candidate, match.balance);
     if (answer === undefined) continue;
     const choice = key(answer);
     if (!byChoice.has(choice)) byChoice.set(choice, answer);
