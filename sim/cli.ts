@@ -4,7 +4,7 @@ import { availableParallelism } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { resolveMatch } from '../src/shared/match.ts';
+import { DEFAULT_MAP_ID, DLCS, MAPS, resolveMatch, ROUNDS_MAX, ROUNDS_MIN, validateMatchConfig, type DlcId, type MapId } from '../src/shared/match.ts';
 import type { BalanceOverride } from '../src/shared/balance.ts';
 import { balanceErrorMessage } from './balance-params.ts';
 import { balanceParameterChanges, diffSummary, HEADLINE_METRICS, headlineMetrics, markdownDiff, readBalanceReport, type BalanceDiffInput } from './diff.ts';
@@ -56,6 +56,9 @@ Options
   --games N                   Number of games
   --seed N                    Unsigned 32-bit seed (default 1)
   --workers N                 Parallel workers (default ${DEFAULT_WORKERS})
+  --map ID                    ${Object.keys(MAPS).join(' | ')} (default ${DEFAULT_MAP_ID})
+  --dlcs CSV|none             DLC IDs (${Object.keys(DLCS).join(', ')}). Defaults to the map's required DLCs.
+                             Use none or an empty string for no DLCs.
   --mode limited|endless      Game mode (default limited)
   --rounds N                  Limited-game rounds (default ${DEFAULT_ROUNDS})
   --max-sim-rounds N          Endless-game observation cap (default ${DEFAULT_MAX_SIM_ROUNDS})
@@ -282,6 +285,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     args,
     allowPositionals: true,
     options: {
+      map: { type: 'string' }, dlcs: { type: 'string' },
       study: { type: 'string' }, players: { type: 'string' },
       games: { type: 'string' }, seed: { type: 'string' }, workers: { type: 'string' }, mode: { type: 'string' }, rounds: { type: 'string' },
       'max-sim-rounds': { type: 'string' }, 'max-rounds': { type: 'string' }, agents: { type: 'string' },
@@ -330,11 +334,20 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   const { study, agents } = resolveStudyAndAgents(values.study, values.players, values.agents);
   const mode = values.mode ?? 'limited';
   if (mode !== 'limited' && mode !== 'endless') throw new Error('--mode must be limited or endless');
+  const mapId = values.map ?? DEFAULT_MAP_ID;
+  const csv = values.dlcs?.trim();
+  const dlcs = csv === undefined ? undefined : !csv || csv === 'none' ? [] : csv.split(',').map((id) => id.trim());
+  const rounds = integer(values.rounds, DEFAULT_ROUNDS, 'rounds', ROUNDS_MIN, ROUNDS_MAX);
+  const match = validateMatchConfig({ mapId: mapId as MapId, mode, rounds, dlcs: dlcs as DlcId[] | undefined });
+  if (!match.ok) {
+    const reason = match.reason === 'missingMapTag' ? 'DLC incompatible with map' : match.reason;
+    throw new Error(`Invalid --map ${mapId} with --dlcs ${csv ?? '(default)'} and --mode ${mode}: ${reason}`);
+  }
   const config: SimConfig = {
     study,
     games: integer(values.games, defaults.games, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
     workers: integer(values.workers, DEFAULT_WORKERS, 'workers'),
-    settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
+    settings: match.settings,
     agents,
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
     rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, defaults.rolloutsPerAction, 'rollouts-per-action'),

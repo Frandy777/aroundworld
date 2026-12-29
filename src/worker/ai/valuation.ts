@@ -3,7 +3,7 @@ import type { PublicTileKind } from '../../shared/catalog';
 import { resolveMatch, type MatchRuntime } from '../../shared/match';
 import { hasMonopoly, lotValue, propertyRedeemPrice } from '../../shared/state';
 import type { GameState } from '../../shared/types';
-import { buildNewsDeck, getNewsMeta, type NewsMeta } from '../news';
+import { buildLuckDeck, buildNewsDeck, getNewsMeta, type NewsMeta } from '../news';
 import { getVisits, type VisitProbabilities } from './visits';
 
 const DISCOUNT = 0.985;
@@ -29,6 +29,7 @@ interface VisitAggregates {
   startLandVisits: number;
   startPayoutVisits: number;
   newsVisits: number;
+  luckBankPayouts: number;
   exchangeVisits: number;
   flatTaxVisits: number;
   percentageTaxVisits: number;
@@ -48,6 +49,8 @@ function aggregatesFor(visits: VisitProbabilities, match: MatchRuntime): VisitAg
   const totalLand = (kind: PublicTileKind) => board.tiles.reduce((total, tile) => total + (tile.kind === kind ? landProb[tile.i] : 0), 0);
   const startPassVisits = board.tiles.reduce((total, tile) => total + (tile.kind === 'start' ? passProb[tile.i] : 0), 0);
   const startLandVisits = totalLand('start');
+  const luckVisits = totalLand('luck');
+  const luckDeck = luckVisits > 0 ? buildLuckDeck(board) : [];
   const aggregates = {
     cityRents: board.tiles.map(board.cityRent),
     newsCardCount: newsMeta.length,
@@ -59,6 +62,7 @@ function aggregatesFor(visits: VisitProbabilities, match: MatchRuntime): VisitAg
     startLandVisits,
     startPayoutVisits: (balance.economy.startPassBonus > 0 ? startPassVisits : 0) + (balance.economy.startLandBonus > 0 ? startLandVisits : 0),
     newsVisits: totalLand('news-agency'),
+    luckBankPayouts: luckDeck.length ? luckVisits * luckDeck.filter((draw) => draw.meta?.k === 'bankGain').length / luckDeck.length : 0,
     exchangeVisits: totalLand('stock-exchange'),
     flatTaxVisits: board.tiles.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'flat' ? landProb[tile.i] : 0), 0),
     percentageTaxVisits: board.tiles.reduce((total, tile) => total + (tile.kind === 'tax-bureau' && tile.taxVariant === 'percentage' ? landProb[tile.i] : 0), 0),
@@ -188,7 +192,7 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
   const { landProb, passProb, jailRate } = visits;
   const {
     cityRents, newsCardCount, bankGainCardCount, investmentIncentiveCardCount, boomCards, militaryBaseJailCardCount,
-    startPassVisits, startLandVisits, startPayoutVisits, newsVisits, exchangeVisits, flatTaxVisits, percentageTaxVisits, casinoPayouts,
+    startPassVisits, startLandVisits, startPayoutVisits, newsVisits, luckBankPayouts, exchangeVisits, flatTaxVisits, percentageTaxVisits, casinoPayouts,
   } = aggregatesFor(visits, match);
   const roundsLeft = remainingRounds(state, match);
   const effectiveRounds = (1 - DISCOUNT ** roundsLeft) / (1 - DISCOUNT);
@@ -405,6 +409,7 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
     const positiveNews = bankGainCardCount + investmentIncentiveCardCount * Number(forecast.investments > 0)
       + expectedBoomGains * forecast.activeFactor;
     if (newsCardCount) bankPayoutsPerRound += newsVisits * positiveNews / newsCardCount;
+    if (luckBankPayouts) bankPayoutsPerRound += luckBankPayouts;
     if (forecast.investments) bankPayoutsPerRound += exchangeVisits;
     for (const first of passTolls) {
       if (first.owner === playerIndex) continue;

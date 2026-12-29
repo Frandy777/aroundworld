@@ -1,5 +1,6 @@
 import { MAX_PLAYERS } from '../shared/catalog';
-import { DEFAULT_MATCH, resolveMatch } from '../shared/match';
+import { DEFAULT_MATCH, normalizeSettings, resolveMatch } from '../shared/match';
+import type { Settings } from '../shared/types';
 import { CODE_RE } from '../shared/protocol';
 import * as director from './director';
 import * as net from './net';
@@ -34,12 +35,13 @@ export function leaveRoom() {
 }
 
 /** Dev: open a fresh dev room, fill `bots` seats and skip the opening order card. */
-export async function quickGame(bots = 3): Promise<string | null> {
+export async function quickGame(bots = 3, settings?: Partial<Settings>): Promise<string | null> {
   leaveRoom();
   const err = await enter('', '', true);
   if (err) return connectionMessage(err);
   const mySeat = session.get().room?.mySeat ?? 0, cap = Math.max(1, Math.min(MAX_PLAYERS - 1, bots));
   for (let i = 0, n = 0; i < MAX_PLAYERS && n < cap; i++) if (i !== mySeat) { net.send({ t: 'bot', seat: i }); n++; }
+  if (settings) net.send({ t: 'settings', settings: normalizeSettings(settings) });
   net.send({ t: 'start' });
   await new Promise<void>((res) => {
     const done = () => { clearTimeout(timer); unCards(); unHud(); res(); };

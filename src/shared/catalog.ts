@@ -29,10 +29,10 @@ export const COUNTRY: Partial<Record<TileId, string>> = {
   jerusalem: 'il', 'abu-dhabi': 'ae', dubai: 'ae', tehran: 'ir', islamabad: 'pk', 'new-delhi': 'in', mumbai: 'in',
 };
 
-export type PublicTileKind = 'start' | 'jail' | 'go-to-jail' | 'stock-exchange' | 'tax-bureau' | 'casino' | 'nightclub' | 'bank' | 'news-agency' | 'area-51';
+export type PublicTileKind = 'start' | 'jail' | 'go-to-jail' | 'stock-exchange' | 'tax-bureau' | 'casino' | 'nightclub' | 'bank' | 'news-agency' | 'luck' | 'area-51';
 export const PUBLIC_COLORS: Record<PublicTileKind, number> = {
   start: 0x38b764, jail: 0x8a8fa3, 'go-to-jail': 0xd9423e, 'stock-exchange': 0x2d7d6f, 'tax-bureau': 0x7a5c3e,
-  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, 'area-51': 0x2bb5c8,
+  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, luck: 0xe8b53a, 'area-51': 0x2bb5c8,
 };
 
 export type InvestmentTileId =
@@ -47,7 +47,7 @@ export type TileType = 'city' | 'special-city' | 'investment' | 'public';
 export type TaxVariant = 'flat' | 'percentage';
 
 export const TILE_CODES: Record<TileId, string> = {
-  'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
+  'start': 'GO', 'casino': 'CAS', 'nightclub': 'CLB', 'hkex': 'HKX', 'news-agency': 'NWS', luck: 'LCK', 'jail': 'JAL', 'tax-bureau': 'TAX', 'bank': 'BNK', 'lse': 'LSE', 'go-to-jail': 'GTJ', 'nasdaq': 'NAS',
   'wellington': 'WLG', 'canberra': 'CBR', 'sydney': 'SYD', 'jakarta': 'JKT', 'singapore': 'SIN', 'strait-of-malacca': 'MAL', 'kuala-lumpur': 'KUL', 'bangkok': 'BKK', 'hanoi': 'HAN',
   'hong-kong': 'HKG', 'shenzhen': 'SZX', 'cscec': 'CSC', 'taipei': 'TPE', 'shanghai': 'SHA', 'china-railway': 'CRH', 'beijing': 'BJS', 'tokyo': 'TYO', 'osaka': 'OSA', 'seoul': 'SEL',
   'west-sea-base': 'WSB', 'pyongyang': 'FNJ', 'vladivostok': 'VVO', 'yekaterinburg': 'SVX', 'moscow': 'MOW', 'saint-petersburg': 'LED', 'warsaw': 'WAW', 'prague': 'PRG', 'vienna': 'VIE',

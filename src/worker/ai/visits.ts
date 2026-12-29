@@ -1,5 +1,5 @@
 import { DEFAULT_MATCH, type BoardRuntime } from '../../shared/match';
-import { buildNewsDeck, getNewsMeta, type NewsMeta } from '../news';
+import { buildLuckDeck, buildNewsDeck, getNewsMeta, type NewsMeta } from '../news';
 
 const dice = Array.from({ length: 11 }, (_, index) => {
   const steps = index + 2;
@@ -19,19 +19,24 @@ function landingOutcomes(board: BoardRuntime, newsMeta: readonly NewsMeta[], jai
   const { tiles, count } = board;
   const startTile = board.kindAt('start');
   const places = tiles.filter((tile) => tile.type === 'city' || tile.type === 'special-city');
-  const newsCardChance = newsMeta.length ? 1 / newsMeta.length : 0;
-  const jumpPlaceCount = places.length ? newsMeta.filter((card) => card.k === 'jumpPlace').length : 0;
-  const homecomingCount = startTile >= 0 ? newsMeta.filter((card) => card.k === 'homecoming').length : 0;
+  const luckMeta = board.kindAt('luck') >= 0 ? getNewsMeta(buildLuckDeck(board)) : [];
   const ordinaryLandings: Landing[][] = tiles.map((tile) => {
     switch (tile.kind) {
       case 'go-to-jail': return jailTile < 0 ? [{ tile: tile.i, chance: 1 }] : [{ tile: tile.i, chance: 1, jump: jailTile, jailed: true }];
       case 'nightclub': return [{ tile: tile.i, chance: 1, stops: true }];
-      case 'news-agency': return [
-        { tile: tile.i, chance: 1 - (jumpPlaceCount + homecomingCount) * newsCardChance },
-        ...places.map(({ i }) => ({ tile: tile.i, chance: jumpPlaceCount * newsCardChance / places.length, jump: i })),
-        // Approximate Homecoming as the active player making the transport company owner jump.
-        ...(homecomingCount ? [{ tile: tile.i, chance: homecomingCount * newsCardChance, jump: startTile }] : []),
-      ];
+      case 'news-agency':
+      case 'luck': {
+        const deck = tile.kind === 'luck' ? luckMeta : newsMeta;
+        const cardChance = deck.length ? 1 / deck.length : 0;
+        const jumpPlaceCount = places.length ? deck.filter((card) => card.k === 'jumpPlace').length : 0;
+        const homecomingCount = startTile >= 0 ? deck.filter((card) => card.k === 'homecoming').length : 0;
+        return [
+          { tile: tile.i, chance: 1 - (jumpPlaceCount + homecomingCount) * cardChance },
+          ...places.map(({ i }) => ({ tile: tile.i, chance: jumpPlaceCount * cardChance / places.length, jump: i })),
+          // Approximate Homecoming as the active player making the transport company owner jump.
+          ...(homecomingCount ? [{ tile: tile.i, chance: homecomingCount * cardChance, jump: startTile }] : []),
+        ];
+      }
       default: return [{ tile: tile.i, chance: 1 }];
     }
   });
@@ -40,7 +45,7 @@ function landingOutcomes(board: BoardRuntime, newsMeta: readonly NewsMeta[], jai
   const exits = destinations.flatMap(({ i }) => ordinaryLandings[i].map((outcome) => ({ ...outcome, chance: outcome.chance / destinations.length })));
   return tiles.map(({ i, kind }) => {
     if (kind === 'area-51' && !destinations.length) return null;
-    if (kind !== 'go-to-jail' && kind !== 'nightclub' && kind !== 'news-agency' && kind !== 'area-51') return null;
+    if (kind !== 'go-to-jail' && kind !== 'nightclub' && kind !== 'news-agency' && kind !== 'luck' && kind !== 'area-51') return null;
     return {
       outcomes: (kind === 'area-51' ? exits : ordinaryLandings[i]).map(({ tile, chance, jump, jailed, stops }) => ({
         tile, chance, end: jump ?? tile, landsAgain: jump !== undefined && !jailed, jailed: !!jailed, stops: !!(jailed || stops),

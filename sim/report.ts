@@ -1,6 +1,6 @@
 import type { InvestmentTileKind } from '../src/shared/balance.ts';
 import type { RegionKey, TileId } from '../src/shared/catalog.ts';
-import { resolveMatch, type MatchRuntime } from '../src/shared/match.ts';
+import { DEFAULT_SETTINGS, normalizeSettings, resolveMatch, type MatchRuntime } from '../src/shared/match.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, TILE_PHASES, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance, type TilePhase, type TilePhaseBalance } from './types.ts';
 import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
@@ -11,7 +11,7 @@ const tileNames: Record<TileId, string> = {
   jakarta: 'Jakarta', singapore: 'Singapore', 'strait-of-malacca': 'Strait of Malacca', 'kuala-lumpur': 'Kuala Lumpur',
   casino: 'Casino', bangkok: 'Bangkok', nightclub: 'Nightclub', hanoi: 'Hanoi',
   hkex: 'HKEX', 'hong-kong': 'Hong Kong', shenzhen: 'Shenzhen', cscec: 'CSCEC',
-  taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
+  luck: 'Luck', taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
   beijing: 'Beijing', tokyo: 'Tokyo', osaka: 'Osaka', seoul: 'Seoul',
   'west-sea-base': 'West Sea Base', pyongyang: 'Pyongyang', jail: 'Jail', vladivostok: 'Vladivostok',
   yekaterinburg: 'Yekaterinburg', moscow: 'Moscow', 'saint-petersburg': 'Saint Petersburg', warsaw: 'Warsaw',
@@ -215,11 +215,17 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number, match: Matc
       byPhase,
     };
   };
+  const groups = <Key extends string>(keys: readonly Key[], indicesFor: (key: Key) => number[]) =>
+    Object.fromEntries(keys.flatMap((key) => {
+      const indices = indicesFor(key);
+      return indices.length ? [[key, measure(indices)]] : [];
+    })) as Partial<Record<Key, TileBalance>>;
+  const investmentKinds = Object.keys(match.balance.investment.prices) as InvestmentTileKind[];
   return {
     tiles: match.board.tiles.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investmentKind: investmentKind(tile), ...measure([tile.i]) })),
-    byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
-    byRegion: keyed(match.board.regions, (region) => measure(tileGroupIndices.byRegion(region))),
-    byInvestmentKind: keyed(Object.keys(match.balance.investment.prices) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestmentKind(kind))),
+    byTileType: groups(TILE_TYPES, tileGroupIndices.byTileType),
+    byRegion: groups(match.board.regions, tileGroupIndices.byRegion),
+    byInvestmentKind: groups(investmentKinds, tileGroupIndices.byInvestmentKind),
   };
 }
 
@@ -572,6 +578,7 @@ function timingRow(label: string, tile: TileBalance): Cell[] {
 }
 
 function tileSections(summary: BatchTelemetry): string[] {
+  const timingGroup = (label: string, tile?: TileBalance) => tile ? [timingRow(label, tile)] : [];
   const specialTiles = summary.tiles.filter((tile) => tile.type === 'special-city');
   return [
     section('Tile groups', [
@@ -584,10 +591,10 @@ function tileSections(summary: BatchTelemetry): string[] {
     ].join('\n\n')),
     section('Tile timing by phase (Early R1–30 / Mid R31–80 / Late R81+)', [
       table(['Tile / Group', 'First-buy med', 'Buy pick (E / M / L)', 'Value share (E / M / L)', 'Buyer win lift (E / M / L)', 'Attributed ROI (×)'], [
-        timingRow('All cities', summary.byTileType.city),
-        timingRow('All special cities', summary.byTileType['special-city']),
+        ...timingGroup('All cities', summary.byTileType.city),
+        ...timingGroup('All special cities', summary.byTileType['special-city']),
         ...specialTiles.map((tile) => timingRow(tile.name, tile)),
-        timingRow('All investments', summary.byTileType.investment),
+        ...timingGroup('All investments', summary.byTileType.investment),
         ...Object.entries(summary.byInvestmentKind).map(([key, tile]) => timingRow(investmentNames[key as InvestmentTileKind], tile)),
       ]),
       'Phases partition rounds into Early (1–30), Mid (31–80), and Late (81+). Value share splits total direct revenue plus indirect value by the round it occurred. Buyer win lift counts unique buyers who acquired an unowned tile during that phase, with buyer count in parentheses (\\* marks fewer than 20 observations).',
@@ -610,6 +617,10 @@ export function markdownReport(report: BalanceReport): string {
     `${number(summary.games)} games · seed ${config.seed} · study ${config.study} · ${lineup}.`,
     config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
   ];
+  const { mapId, dlcs } = normalizeSettings(config.settings);
+  if (mapId !== DEFAULT_SETTINGS.mapId || dlcs.join() !== DEFAULT_SETTINGS.dlcs.join()) {
+    metadata.push(`Map ${mapId} · DLCs ${dlcs.join(', ') || 'none'}.`);
+  }
   if (meta.label) metadata.push(`Label ${meta.label}.`);
   if (meta.gitSha) metadata.push(`Git SHA ${meta.gitSha}${meta.gitDirty ? ' (dirty)' : ''}.`);
   if (meta.paramsPath) metadata.push(`Parameters ${meta.paramsPath}.`);

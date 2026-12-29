@@ -1,6 +1,6 @@
 import type { BalanceConfig, BalanceOverride, CasinoVariant, InvestmentTileKind } from '../src/shared/balance.ts';
 import type { RegionKey, TileType } from '../src/shared/catalog.ts';
-import type { Ev, Flag, Prompt, RankRow, Settings } from '../src/shared/types.ts';
+import type { Ev, Flag, Prompt, RankRow, ResolvedSettings } from '../src/shared/types.ts';
 import type { VisitProbabilities } from './visits.ts';
 
 export const PERSONAS = ['rational', 'averse', 'gambler', 'shark'] as const;
@@ -26,7 +26,7 @@ export interface SimConfig extends RolloutConfig {
   games: number;
   seed: number;
   workers: number;
-  settings: Settings;
+  settings: ResolvedSettings;
   maxSimRounds: number;
   agents: AgentSpec[];
   balanceOverride?: BalanceOverride;
@@ -300,9 +300,9 @@ export interface BatchTelemetry {
     postExpansionCashDriftPerRound: number | null;
   };
   tiles: (TileBalance & { tileIndex: number; name: string; type: TileType; region: RegionKey | null; investmentKind: InvestmentTileKind | null })[];
-  byTileType: Record<TileType, TileBalance>;
-  byRegion: Record<RegionKey, TileBalance>;
-  byInvestmentKind: Record<InvestmentTileKind, TileBalance>;
+  byTileType: Partial<Record<TileType, TileBalance>>;
+  byRegion: Partial<Record<RegionKey, TileBalance>>;
+  byInvestmentKind: Partial<Record<InvestmentTileKind, TileBalance>>;
   subsystems: Subsystems;
   subsystemRates: SubsystemRates;
   subsystemsByAgent: Partial<Record<AgentSpec, Subsystems>>;

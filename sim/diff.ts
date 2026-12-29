@@ -32,7 +32,12 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
   const left = baseline.config, right = candidate.config;
   const lineup = (config: BalanceDiffInput['config']) => config.agents.join(', ');
   const settings = (config: BalanceDiffInput['config']) => config.settings.mode === 'endless' ? config.maxSimRounds : MISSING;
+  const boardRows = [
+    ['Map', left.settings.mapId, right.settings.mapId],
+    ['DLCs', left.settings.dlcs.join(', ') || 'none', right.settings.dlcs.join(', ') || 'none'],
+  ];
   const mismatches = [
+    ...boardRows,
     ['study', left.study, right.study],
     ['mode', left.settings.mode, right.settings.mode],
     ['rounds', left.settings.rounds, right.settings.rounds],
@@ -46,6 +51,7 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
       return before || after ? [[key === 'label' ? 'Label' : 'Git SHA', before ?? MISSING, after ?? MISSING]] : [];
     }),
     ['Study', left.study, right.study], ['Games', left.games, right.games],
+    ...boardRows,
     ['Mode', left.settings.mode, right.settings.mode], ['Round setting', left.settings.rounds, right.settings.rounds],
     ['Endless observation cap', settings(left), settings(right)],
     ['Seed', left.seed, right.seed], ['Lineup', lineup(left), lineup(right)],
@@ -120,18 +126,21 @@ export function headlineMetrics({ summary, games }: BalanceDiffInput): string[] 
     format(summary.fun.leadChangesPerGame), format(netTableCash(summary.ledger) / summary.games),
   ];
 }
-const sameLineup = (left: readonly string[], right: readonly string[]) =>
-  left.length === right.length && left.every((agent, seat) => agent === right[seat]);
+const sameList = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
+
+const sameBoard = (left: BalanceDiffInput, right: BalanceDiffInput) =>
+  left.config.settings.mapId === right.config.settings.mapId && sameList(left.config.settings.dlcs, right.config.settings.dlcs);
 
 export function detectPairing(baseline: BalanceDiffInput, candidate: BalanceDiffInput): boolean {
   const left = baseline.config, right = candidate.config;
   const baselineGames = baseline.games, candidateGames = candidate.games;
   return baselineGames !== undefined && candidateGames !== undefined && baselineGames.length === candidateGames.length
-    && left.study === right.study && left.settings.mode === right.settings.mode && left.settings.rounds === right.settings.rounds
-    && left.seed === right.seed && sameLineup(left.agents, right.agents)
+    && sameBoard(baseline, candidate) && left.study === right.study && left.settings.mode === right.settings.mode && left.settings.rounds === right.settings.rounds
+    && left.seed === right.seed && sameList(left.agents, right.agents)
     && baselineGames.every((game, index) => {
       const other = candidateGames[index];
-      return game.gameIndex === other.gameIndex && game.seed === other.seed && sameLineup(game.agentsBySeat, other.agentsBySeat);
+      return game.gameIndex === other.gameIndex && game.seed === other.seed && sameList(game.agentsBySeat, other.agentsBySeat);
     });
 }
 
@@ -343,10 +352,12 @@ function attributionFamilies(compare: Comparisons, baseline: BalanceDiffInput, c
   const groups = ATTRIBUTION_METRICS.map((definition) => adjustFamily(GROUPS.flatMap(([label, group]) =>
     unionKeys(baseline.summary[group], candidate.summary[group]).flatMap((key) => {
       const lookup = ({ summary }: BalanceDiffInput) => ownEntry(summary[group], key);
+      if (!lookup(baseline) || !lookup(candidate)) return [];
       const before = beforeGroups[group](key), after = afterGroups[group](key);
-      return lookup(baseline) && lookup(candidate)
+      return before.length && after.length
         ? [attributionMetric(compare, definition, `${label} · ${key}`, lookup, (report) => report === baseline ? before : after, offset)] : [];
     }))));
+  if (!sameBoard(baseline, candidate)) return { groups, tiles: null };
   const baselineTiles = new Map(baseline.summary.tiles.map((tile) => [tile.tileIndex, tile]));
   const tiles = ATTRIBUTION_METRICS.slice(1).map((definition) => adjustFamily(candidate.summary.tiles.flatMap((after) => {
     const before = baselineTiles.get(after.tileIndex);
@@ -427,7 +438,7 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
     ], [
       ['Cash categories', categories],
       ...ATTRIBUTION_METRICS.map(([name], index): [string, Metric[]] => [`Tile groups · ${name}`, groups[index]]),
-      ['Tiles · Attributed ROI', tiles[0]], ['Tiles · Early-buyer win rate added', tiles[1]],
+      ...(tiles ?? []).map((metrics, index): [string, Metric[]] => [`Tiles · ${ATTRIBUTION_METRICS[index + 1][0]}`, metrics]),
     ]),
     section('Pacing and drama', metricTable(pacing)),
     section('Agent and position fairness', metricTable(agentMetrics, 'Agent · Metric'), metricTable(slotMetrics, 'Turn order'),
@@ -443,12 +454,13 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
       '### Tile group attribution significance',
       ...ATTRIBUTION_METRICS.map(([name, field], index) => `#### ${name}\n\n${metricTable(groups[index], 'Group',
         { fdr: true, addedRate: field === 'earlyBuyerWinRateAdded' })}`)),
-    section('Largest individual tile shifts',
+    tiles ? section('Largest individual tile shifts',
       '### Attributed ROI', tileMoverSection(tiles[0], false),
       '### Early-buyer win rate added', tileMoverSection(tiles[1], true),
-      'An asterisk marks fewer than 20 early-buyer observations.'),
+      'An asterisk marks fewer than 20 early-buyer observations.')
+      : section('Largest individual tile shifts', 'Skipped because tile indices can refer to different tiles across maps or DLCs.'),
     section('Statistical methodology',
-      `Ratio estimates pool the numerator and denominator across games. Intervals and two-sided t-tests use game-level ratio influences. Pairing requires matching study, mode, round setting, run seed, lineup, and game-by-game indices, seeds, and seating. Independent runs use Welch degrees of freedom. Each run needs at least ${MIN_TEST_GAMES} games with a positive denominator (or an observed value for medians).`,
+      `Ratio estimates pool the numerator and denominator across games. Intervals and two-sided t-tests use game-level ratio influences. Pairing requires matching study, map, DLCs, mode, round setting, run seed, lineup, and game-by-game indices, seeds, and seating. Independent runs use Welch degrees of freedom. Each run needs at least ${MIN_TEST_GAMES} games with a positive denominator (or an observed value for medians).`,
       'Median differences use percentile intervals from 2,000 fixed-seed game-level bootstrap replicates. Rank-test p-values use the normal approximation with tie adjustment. Fully observed pairs use the Wilcoxon signed-rank test. Independent or conditionally observed values use the Mann–Whitney U test.',
       'Win uniformity compares wins with expected counts proportional to completed seats and requires at least five expected wins per slot. Early-buyer win rate added subtracts each run’s equal-chance win rate.',
       'Core metrics use raw p-values. Benjamini–Hochberg adjusts tested p-values separately for cash categories, for each attribution metric across all tile groups, and for each attribution metric across all individual tiles. Intervals are pointwise.'),

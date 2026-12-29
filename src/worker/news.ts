@@ -1,6 +1,6 @@
 import type { InvestmentTileKind } from '../shared/balance';
 import type { RegionKey } from '../shared/catalog';
-import { DEFAULT_MATCH, type BoardRuntime } from '../shared/match';
+import { DEFAULT_MATCH, resolveMatch, type BoardRuntime } from '../shared/match';
 import { stats } from '../shared/state';
 import type { CashReason, NewsCard, NewsId } from '../shared/types';
 import type { Game } from './game';
@@ -25,6 +25,12 @@ const lose = (id: NewsId, vals: number[]): Def => (g, pi) => {
   const v = g.pick(vals);
   return { card: { category: 'money', id, amount: -v, effect: { k: 'cash', amount: -v } }, run: async (reason) => { await g.pay(pi, v, reason, newsCash); } };
 };
+const lostWallet = win('lostWallet', [20, 40, 60, 80, 100]);
+const scratchCard = win('scratchCard', [10, 20, 30, 40, 50]);
+const distantWill = win('distantWill', [60, 80, 100, 120, 140]);
+const insuranceAdjustment = lose('insuranceAdjustment', [30, 50, 70]);
+const luxuryScam = lose('luxuryScam', [100, 200, 300]);
+const hushMoney = lose('hushMoney', [50, 100, 150]);
 const incentive = withMeta({ k: 'investmentIncentive' }, (g, pi) => {
   const v = 50 * g.owned(pi, 'investment');
   return { card: { category: 'money', id: 'investmentIncentive', amount: v || undefined, effect: { k: 'cash', amount: v } }, run: async (reason) => g.give(pi, v, reason, newsCash) };
@@ -240,6 +246,25 @@ const weatherStory = (id: NewsId, regions: RegionKey[]): Def => (g) => ({
   },
 });
 
+function asLuck(draw: Def): Def {
+  const deal: Def = (g, player) => {
+    const story = draw(g, player);
+    story.card.deck = 'luck';
+    return story;
+  };
+  return draw.meta ? withMeta(draw.meta, deal) : deal;
+}
+
+const luckCards = [
+  lostWallet, scratchCard, distantWill, insuranceAdjustment, luxuryScam, hushMoney, repairs,
+  wedding, banquet, pickpocket, finders,
+  another, worldTour, destination, swap, meet, blindDate, runningMan,
+].map(asLuck);
+
+export function buildLuckDeck(board: BoardRuntime): Def[] {
+  return placesOn(board).length ? luckCards.slice() : luckCards.filter((draw) => draw.meta?.k !== 'jumpPlace');
+}
+
 export function buildNewsDeck(board: BoardRuntime): Def[] {
   const hasPlaces = placesOn(board).length > 0;
   const present = (kind: InvestmentTileKind) => board.tilesOfKind(kind).length > 0;
@@ -255,14 +280,7 @@ export function buildNewsDeck(board: BoardRuntime): Def[] {
   };
 
   return [
-    win('lostWallet', [20, 40, 60, 80, 100]),
-    win('scratchCard', [10, 20, 30, 40, 50]),
-    incentive,
-    win('distantWill', [60, 80, 100, 120, 140]),
-    lose('insuranceAdjustment', [30, 50, 70]),
-    lose('luxuryScam', [100, 200, 300]),
-    lose('hushMoney', [50, 100, 150]),
-    repairs,
+    lostWallet, scratchCard, incentive, distantWill, insuranceAdjustment, luxuryScam, hushMoney, repairs,
     boom(['oil-company'], 'oilDiscovery', 'greenEnergy', [100, 150, 200]),
     boom(['transport-company'], 'touristSeason', 'offSeason', [50, 70, 90]),
     boom(['chokepoint'], 'cargoPeak', 'piracy', [60, 90, 120]),
@@ -290,5 +308,6 @@ export function getNewsMeta(deck: readonly Def[]): readonly NewsMeta[] {
   return deck.map((draw) => draw.meta ?? { k: 'other' });
 }
 
+export const LUCK = buildLuckDeck(resolveMatch({ mapId: 'core-44' }).board);
 export const NEWS = buildNewsDeck(DEFAULT_MATCH.board);
 export const NEWS_META = getNewsMeta(NEWS);

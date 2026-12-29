@@ -60,7 +60,7 @@ export type NewsEffect =
   | { k: 'blindDate' }
   | { k: 'runningMan' }
   | { k: 'weather'; regions: readonly RegionKey[] };
-export interface NewsCard { id: NewsId; category: NewsCategory; amount?: number; effect: NewsEffect }
+export interface NewsCard { id: NewsId; deck?: 'news' | 'luck'; category: NewsCategory; amount?: number; effect: NewsEffect }
 
 export type BonusTrigger =
   | { k: 'bankMoney' | 'doubles' | 'news' | 'jail'; player: number }
@@ -89,7 +89,7 @@ export type LogEntry =
   | { k: 'freeUpgrade'; player: number; tile: number; level: number }
   | { k: 'freeMilitaryStrike'; player: number; tiles: readonly number[] }
   | { k: 'lasVegasRoll'; player: number; tile: number; diceSum: number }
-  | { k: 'newsDrawn'; id: NewsId }
+  | { k: 'newsDrawn'; id: NewsId; deck?: 'news' | 'luck' }
   | { k: 'bodySwap'; player: number; other: number }
   | { k: 'waitForMe'; player: number; other: number; met: boolean };
 

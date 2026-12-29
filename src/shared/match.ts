@@ -1,11 +1,12 @@
 import { cityRentFor, mergeBalanceOverrides, resolveBalance, type BalanceConfig, type BalanceOverride } from './balance.ts';
 import { compileTile, REGION_KEYS, type RegionKey, type Tile, type TileId, type TileSlotEntry } from './catalog.ts';
+import { CORE_44_MAP } from './maps/core-44.ts';
 import { WORLD_92_MAP } from './maps/world-92.ts';
 import type { GameState, Mode, RankRow, ResolvedSettings, Settings } from './types.ts';
 import { statsFor } from './valuation.ts';
 
-export type MapId = 'world-92';
-export type MapTag = 'world-92';
+export type MapId = 'world-92' | 'core-44';
+export type MapTag = 'world-92' | 'core';
 export type DlcId = 'legacy-world';
 
 export interface TileSlotSpec {
@@ -29,6 +30,7 @@ export interface MapDemoSpec {
 export interface MapDef {
   id: MapId;
   tags: readonly MapTag[];
+  requiredDlcs?: readonly DlcId[];
   allowedModes: readonly Mode[];
   layout: BoardLayoutSpec;
   slots: readonly TileSlotSpec[];
@@ -45,7 +47,7 @@ export interface DlcDef {
 }
 export interface MatchPreset { id: string; settings: ResolvedSettings }
 
-export const MAPS: Record<MapId, MapDef> = { 'world-92': WORLD_92_MAP };
+export const MAPS: Record<MapId, MapDef> = { 'world-92': WORLD_92_MAP, 'core-44': CORE_44_MAP };
 export const DLCS: Record<DlcId, DlcDef> = {
   'legacy-world': { id: 'legacy-world', requiresMapTags: ['world-92'] },
 };
@@ -53,33 +55,46 @@ export const DLCS: Record<DlcId, DlcDef> = {
 export const DEFAULT_MAP_ID: MapId = 'world-92';
 export const DEFAULT_DLCS: readonly DlcId[] = ['legacy-world'];
 export const DEFAULT_SETTINGS: ResolvedSettings = { mode: 'limited', rounds: 30, mapId: DEFAULT_MAP_ID, dlcs: DEFAULT_DLCS };
-export const MATCH_PRESETS: readonly MatchPreset[] = [{ id: 'world-92', settings: DEFAULT_SETTINGS }];
+export const MATCH_PRESETS: readonly MatchPreset[] = [
+  { id: 'core-44', settings: { mapId: 'core-44', mode: 'endless', rounds: 30, dlcs: [] } },
+  { id: 'world-92', settings: DEFAULT_SETTINGS },
+];
 export const ROUNDS_MIN = 5;
 export const ROUNDS_MAX = 300;
 
 export function normalizeSettings(raw: Partial<Settings> = {}): ResolvedSettings {
-  const { mode = DEFAULT_SETTINGS.mode, rounds = DEFAULT_SETTINGS.rounds, mapId = DEFAULT_MAP_ID, dlcs = DEFAULT_DLCS } = raw ?? {};
+  const { mode = DEFAULT_SETTINGS.mode, rounds = DEFAULT_SETTINGS.rounds, mapId = DEFAULT_MAP_ID } = raw ?? {};
+  const { dlcs = MAPS[mapId]?.requiredDlcs ?? [] } = raw ?? {};
   return { mode, rounds, mapId, dlcs: Object.values(DLCS).map(({ id }) => id).filter((id) => Array.isArray(dlcs) && dlcs.includes(id)) };
+}
+
+export function dlcAvailability(mapId: MapId, activeDlcs: readonly DlcId[], dlcId: DlcId): { allowed: boolean; required: boolean; reason?: string } {
+  const map = MAPS[mapId], dlc = DLCS[dlcId];
+  const required = map.requiredDlcs?.includes(dlcId) ?? false;
+  if (dlc.requiresMapTags?.some((tag) => !map.tags.includes(tag))) return { allowed: false, required, reason: 'missingMapTag' };
+  if (dlc.minTiles !== undefined && map.slots.length < dlc.minTiles) return { allowed: false, required, reason: 'tooFewTiles' };
+  if (dlc.requiresDlcs?.some((dependency) => !activeDlcs.includes(dependency))) return { allowed: false, required, reason: 'missingDlc' };
+  if (dlc.conflictsDlcs?.some((conflict) => activeDlcs.includes(conflict))) return { allowed: false, required, reason: 'conflictingDlcs' };
+  return { allowed: true, required };
 }
 
 type MatchValidation = { ok: true; settings: ResolvedSettings } | { ok: false; reason: string };
 export function validateMatchConfig(raw: Settings, bounds = { minRounds: ROUNDS_MIN, maxRounds: ROUNDS_MAX }): MatchValidation {
-  const { mapId = DEFAULT_MAP_ID, dlcs = DEFAULT_DLCS, mode, rounds } = raw;
+  const { mapId = DEFAULT_MAP_ID, mode, rounds } = raw;
   if (typeof mapId !== 'string' || !Object.hasOwn(MAPS, mapId)) return { ok: false, reason: 'unknownMap' };
   const map = MAPS[mapId];
   if (!map.allowedModes.includes(mode)) return { ok: false, reason: 'unsupportedMode' };
   if (!Number.isInteger(rounds) || rounds < bounds.minRounds || rounds > bounds.maxRounds) return { ok: false, reason: 'invalidRounds' };
+  const { dlcs = map.requiredDlcs ?? [] } = raw;
   if (!Array.isArray(dlcs)) return { ok: false, reason: 'invalidDlcs' };
   for (const id of dlcs) {
     if (typeof id !== 'string' || !Object.hasOwn(DLCS, id)) return { ok: false, reason: 'unknownDlc' };
   }
   const settings = normalizeSettings(raw);
+  if (map.requiredDlcs?.some((id) => !settings.dlcs.includes(id))) return { ok: false, reason: 'missingRequiredDlc' };
   for (const id of settings.dlcs) {
-    const dlc = DLCS[id];
-    if (dlc.requiresMapTags?.some((tag) => !map.tags.includes(tag))) return { ok: false, reason: 'missingMapTag' };
-    if (dlc.minTiles !== undefined && map.slots.length < dlc.minTiles) return { ok: false, reason: 'tooFewTiles' };
-    if (dlc.requiresDlcs?.some((required) => !settings.dlcs.includes(required))) return { ok: false, reason: 'missingDlc' };
-    if (dlc.conflictsDlcs?.some((conflict) => settings.dlcs.includes(conflict))) return { ok: false, reason: 'conflictingDlcs' };
+    const { reason } = dlcAvailability(mapId, settings.dlcs, id);
+    if (reason) return { ok: false, reason };
   }
   return { ok: true, settings };
 }
