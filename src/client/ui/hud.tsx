@@ -283,18 +283,6 @@ function AssetsSheet() {
           <div className="as-worth"><Icon n="worth" /><b>{money(st.netWorth)}</b></div>
           <button type="button" className="panel-fold" title={copy.closePortfolio} onClick={() => assetsOpen.set(false)}><Icon n="close" /></button>
         </div>
-        <div className="as-switch">
-          {S.turnOrder.map((i) => {
-            const pl = S.players[i], ps = statsOf(i);
-            return (
-              <button key={i} type="button" className={i === pi ? 'on' : ''} style={{ '--pc': hex(pl.color) } as CSSProperties}
-                onClick={() => { viewedPlayer.set(i); focusTok(i); }}>
-                <span className="pl-ref">{pl.name}</span>
-                <small>{money(ps.netWorth)}</small>
-              </button>
-            );
-          })}
-        </div>
         <div className="as-summary">
           <div className="as-bar">
             {cashPct > 0 && <i className="b-cash" style={{ width: `${cashPct}%` }} />}
