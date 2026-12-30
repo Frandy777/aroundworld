@@ -54,7 +54,7 @@ export const DLCS: Record<DlcId, DlcDef> = {
 
 export const DEFAULT_MAP_ID: MapId = 'world-92';
 export const DEFAULT_DLCS: readonly DlcId[] = ['legacy-world'];
-export const DEFAULT_SETTINGS: ResolvedSettings = { mode: 'limited', rounds: 30, mapId: DEFAULT_MAP_ID, dlcs: DEFAULT_DLCS };
+export const DEFAULT_SETTINGS: ResolvedSettings = { mode: 'limited', rounds: 100, mapId: DEFAULT_MAP_ID, dlcs: DEFAULT_DLCS };
 export const MATCH_PRESETS: readonly MatchPreset[] = [
   { id: 'core-44', settings: { mapId: 'core-44', mode: 'endless', rounds: 30, dlcs: [] } },
   { id: 'world-92', settings: DEFAULT_SETTINGS },
