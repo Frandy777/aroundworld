@@ -1,11 +1,12 @@
 import type { InvestmentTileKind } from '../src/shared/balance.ts';
 import type { Tile } from '../src/shared/catalog.ts';
-import type { BoardRuntime, MatchRuntime } from '../src/shared/match.ts';
+import { boardLapRounds, type BoardRuntime, type MatchRuntime } from '../src/shared/match.ts';
 import { apply, cityRentQuote, hasMonopoly, lotValue, mortgagedBuyoutPrice, ranking } from '../src/shared/state.ts';
 import type { Answer, Deposit, Ev, GameState, NewsCard, RankRow } from '../src/shared/types.ts';
 import type { TelemetryEntry } from '../src/worker/game.ts';
 import { actionKind } from './actions.ts';
-import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, tilePhase, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TilePhaseTotals, type TileTotals } from './types.ts';
+import { boardPacing, tilePhaseFor, type BoardPacing } from './measures.ts';
+import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, type AgentSpec, type DecisionProbe, type GameTelemetry, type Ledger, type LedgerCategory, type LedgerFlow, type OpenAsk, type PlayerExperience, type RateCounts, type RoundSlice, type Subsystems, type TilePhaseTotals, type TileTotals } from './types.ts';
 import { lotYieldPerRound, remainingRounds, valueBoard } from './valuation.ts';
 import type { VisitProbabilities } from './visits.ts';
 
@@ -26,7 +27,7 @@ class CashLedger {
   private readonly pending: CashEvent[] = [];
   private readonly balances: number[];
 
-  constructor(initialCash: number[], private tiles: TileTotals[], private subsystemsByPlayer: Subsystems[], private match: MatchRuntime) {
+  constructor(initialCash: number[], private tiles: TileTotals[], private subsystemsByPlayer: Subsystems[], private match: MatchRuntime, private pacing: BoardPacing) {
     this.balances = [...initialCash];
     this.totals.initialCash = sum(initialCash);
   }
@@ -50,7 +51,7 @@ class CashLedger {
 
   private addTileRevenue(tile: number, amount: number, round: number): void {
     this.tiles[tile].revenue += amount;
-    this.tiles[tile].phase[tilePhase(round)].revenue += amount;
+    this.tiles[tile].phase[tilePhaseFor(round, this.pacing)].revenue += amount;
   }
 
   cash({ player, delta, meta }: CashTelemetry, state: GameState, removedDeposits: Map<number, Deposit>): void {
@@ -204,7 +205,7 @@ function estimateNewsCardValue(state: GameState, playerIndex: number, card: News
     case 'homecoming': return ownsActive(effect.kinds) ? balance.economy.startLandBonus - effect.fee : 0;
     case 'shoddyConstruction': {
       if (!ownsActive(effect.kinds)) return 0;
-      const yieldRounds = Math.min(13, remainingRounds(state, match));
+      const yieldRounds = Math.min(boardLapRounds(board.count), remainingRounds(state, match));
       let cheapestLoss = Infinity;
       for (const tile of board.tiles) {
         const owned = state.ownedByTile[tile.i];
@@ -272,6 +273,7 @@ interface TurnSlice {
 export class Collector {
   private state!: GameState;
   private ledger!: CashLedger;
+  private readonly pacing: BoardPacing;
   private readonly tiles: TileTotals[];
   private readonly bigSwingMinCash: number;
   private readonly singaporeTile: number;
@@ -304,6 +306,7 @@ export class Collector {
     private gameIndex: number, private seed: number, private agentsBySeat: AgentSpec[], private roundCap: number,
     private readonly match: MatchRuntime, private readonly visits: VisitProbabilities,
   ) {
+    this.pacing = boardPacing(match.board);
     this.tiles = match.board.tiles.map(tileTotals);
     this.bigSwingMinCash = Math.round(match.balance.economy.startCash * 0.1);
     this.singaporeTile = match.board.tileAt('singapore');
@@ -322,14 +325,14 @@ export class Collector {
   private addIndirectValue(tile: number, amount: number): void {
     if (tile < 0) return;
     this.tiles[tile].indirectValue += amount;
-    this.tiles[tile].phase[tilePhase(this.state.round)].indirectValue += amount;
+    this.tiles[tile].phase[tilePhaseFor(this.state.round, this.pacing)].indirectValue += amount;
   }
 
   emit(event: Ev): void {
     if (this.capped) return;
     if (event.t === 'start') {
       this.state = event.state;
-      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystemsByPlayer, this.match);
+      this.ledger = new CashLedger(this.state.players.map((player) => player.cash), this.tiles, this.subsystemsByPlayer, this.match, this.pacing);
       return;
     }
     const state = this.state;
@@ -419,9 +422,9 @@ export class Collector {
         totals.peakLevel = Math.max(totals.peakLevel, owned.level);
         if (!previous) {
           totals.firstBuyRound ??= state.round;
-          const phaseBuyers = totals.phase[tilePhase(state.round)].buyers;
+          const phaseBuyers = totals.phase[tilePhaseFor(state.round, this.pacing)].buyers;
           if (!phaseBuyers.includes(owned.owner)) phaseBuyers.push(owned.owner);
-          if (state.round <= 30 && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
+          if (state.round <= this.pacing.earlyEndRound && !totals.earlyBuyers.includes(owned.owner)) totals.earlyBuyers.push(owned.owner);
         }
         if ((tile.type === 'city' || tile.type === 'special-city') && owned.level === 1
           && previous?.owner === owned.owner && previous.level === 0) {
@@ -596,7 +599,7 @@ export class Collector {
         const tile = this.tiles[prompt.tile];
         if (prompt.mode === 'buy') {
           tile.buyOpportunities++;
-          const phase = tile.phase[tilePhase(this.state.round)];
+          const phase = tile.phase[tilePhaseFor(this.state.round, this.pacing)];
           phase.buyOpportunities++;
           if (answer === true) { tile.buys++; phase.buys++; }
         } else if (prompt.mode === 'upgrade') {

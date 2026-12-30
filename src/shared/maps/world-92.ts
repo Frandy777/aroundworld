@@ -41,6 +41,7 @@ const DEMO_TOKEN_TILES = [0, 23, 46, 69];
 export const WORLD_92_MAP: MapDef = {
   id: 'world-92',
   tags: ['world-92'],
+  requiredDlcs: ['legacy-world'],
   allowedModes: ['limited', 'endless'],
   layout: {
     moves: 'N6 W4 N3 E4 N6 W4 S4 W7 N4 W4 S6 E4 S3 W4 S6 E4 N4 E7 S4 E4',

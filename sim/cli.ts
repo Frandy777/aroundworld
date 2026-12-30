@@ -4,10 +4,11 @@ import { availableParallelism } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { resolveMatch } from '../src/shared/match.ts';
+import { DEFAULT_MAP_ID, DLCS, MAPS, resolveMatch, ROUNDS_MAX, ROUNDS_MIN, validateMatchConfig, type DlcId, type MapId } from '../src/shared/match.ts';
 import type { BalanceOverride } from '../src/shared/balance.ts';
 import { balanceErrorMessage } from './balance-params.ts';
-import { balanceParameterChanges, diffSummary, HEADLINE_METRICS, headlineMetrics, markdownDiff, readBalanceReport, type BalanceDiffInput } from './diff.ts';
+import { balanceParameterChanges, diffSummary, headlineHeaders, headlineMetrics, markdownDiff, readBalanceReport, type BalanceDiffInput } from './diff.ts';
+import { boardPacing } from './measures.ts';
 import { buildReport, markdownReport } from './report.ts';
 import { runSimulations } from './runner.ts';
 import { diffScorecards, evaluateScorecard, markdownScorecard, markdownTable, scorecardCounts } from './targets.ts';
@@ -30,9 +31,7 @@ const STUDY_LINEUPS: Record<Exclude<Study, 'balance'>, AgentSpec[]> = {
 };
 const DEFAULT_WORKERS = Math.max(1, availableParallelism() - 1);
 const DEFAULT_OUTPUT_DIRECTORY = '/tmp/aw-balance';
-const DEFAULT_ROUNDS = 200;
 const DEFAULT_MAX_SIM_ROUNDS = 300;
-const DEFAULT_HORIZON_ROUNDS = 13;
 const DEFAULT_MAX_ROLLOUT_STEPS = 600;
 const HELP = `Aroundworld Monte Carlo simulation and evaluation
 
@@ -56,19 +55,22 @@ Options
   --games N                   Number of games
   --seed N                    Unsigned 32-bit seed (default 1)
   --workers N                 Parallel workers (default ${DEFAULT_WORKERS})
-  --mode limited|endless      Game mode (default limited)
-  --rounds N                  Limited-game rounds (default ${DEFAULT_ROUNDS})
+  --map ID                    ${Object.keys(MAPS).join(' | ')} (default ${DEFAULT_MAP_ID})
+  --dlcs CSV|none             DLC IDs (${Object.keys(DLCS).join(', ')}). Defaults to the map's required DLCs.
+                             Use none or an empty string for no DLCs.
+  --mode limited|endless      Game mode (default: map default; limited for world-92, endless for core-44)
+  --rounds N                  Limited-game rounds (default: map-scaled, 200 for world-92, 95 for core-44)
   --max-sim-rounds N          Endless-game observation cap (default ${DEFAULT_MAX_SIM_ROUNDS})
   --rollouts-per-action N     Shared screening seeds for every candidate
   --finalist-rollouts N       Additional shared seeds for up to three finalists (0 skips refinement)
   --probe-rollouts N          Fresh shared decision probe seeds (0 reuses selection samples)
-  --horizon-rounds N          Lookahead rounds (default ${DEFAULT_HORIZON_ROUNDS}, about one lap)
+  --horizon-rounds N          Lookahead rounds (default: about one lap, 13 for world-92, 6 for core-44)
   --max-rollout-steps N       Answer cap per trajectory (default ${DEFAULT_MAX_ROLLOUT_STEPS})
   --params FILE.json          Apply a validated balance override for this run
   --override JSON             Apply an inline balance override (incompatible with --params and --sweep)
   --label NAME                Record a run label and default to ${DEFAULT_OUTPUT_DIRECTORY}/runs/<timestamp>-<label>
   --suite standard|full       Standard runs 4p balance, 3p balance, and meta. Full adds 2p balance and ladder.
-                             Both use the selected --mode (default limited).
+                             Both use the selected --mode (or the map's default mode).
                              Incompatible with --study, --agents, --players, --diff, and --sweep.
   --sweep FILE1.json,FILE2.json
                              Compare overlays on common seeds, running a default baseline if --vs is omitted.
@@ -237,9 +239,10 @@ async function runSuite(
     scorecards.push(`## ${name}\n\n${markdownScorecard(scorecard, '###')}`);
     if (diff) diffs.push(`## ${name}\n\n${diff.slice(diff.indexOf('\n\n') + 2).trim().replace(/^#/gm, '##')}`);
   }
+  const headers = headlineHeaders(resolveMatch(config.settings).board);
   const summaryPath = join(outputDirectory, 'summary.md');
   await writeFile(summaryPath, [
-    '# Balance suite summary', markdownTable(['Study', 'Scorecard P/W/F', ...HEADLINE_METRICS], rows), ...scorecards,
+    '# Balance suite summary', markdownTable(['Study', 'Scorecard P/W/F', ...headers], rows), ...scorecards,
   ].join('\n\n') + '\n');
   if (diffs.length) await writeFile(join(outputDirectory, 'diff.md'), ['# Balance suite A/B diff', ...diffs].join('\n\n') + '\n');
   process.stdout.write(`Suite summary · ${summaryPath}\n`);
@@ -272,7 +275,7 @@ async function runSweep(
       `${regressions.length}/${resolved.length}`, ...headlineMetrics(report)]);
   }
   const sweepPath = join(outputDirectory, 'sweep.md');
-  const headers = ['Candidate', 'Param changes', 'Scorecard P/W/F', 'Regressions/Resolved', ...HEADLINE_METRICS];
+  const headers = ['Candidate', 'Param changes', 'Scorecard P/W/F', 'Regressions/Resolved', ...headlineHeaders(resolveMatch(config.settings).board)];
   await writeFile(sweepPath, `# Balance parameter sweep\n\n${markdownTable(headers, rows)}\n`);
   process.stdout.write(`Sweep summary · ${sweepPath}\n`);
 }
@@ -282,6 +285,7 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
     args,
     allowPositionals: true,
     options: {
+      map: { type: 'string' }, dlcs: { type: 'string' },
       study: { type: 'string' }, players: { type: 'string' },
       games: { type: 'string' }, seed: { type: 'string' }, workers: { type: 'string' }, mode: { type: 'string' }, rounds: { type: 'string' },
       'max-sim-rounds': { type: 'string' }, 'max-rounds': { type: 'string' }, agents: { type: 'string' },
@@ -328,19 +332,36 @@ export async function main(args: string[] = process.argv.slice(2)): Promise<void
   if (label !== null && !label.trim()) throw new Error('--label requires a non-empty name');
   const defaults = PROFILES[profile];
   const { study, agents } = resolveStudyAndAgents(values.study, values.players, values.agents);
-  const mode = values.mode ?? 'limited';
+  const mapId = values.map ?? DEFAULT_MAP_ID;
+  if (!Object.hasOwn(MAPS, mapId)) {
+    throw new Error(`Invalid --map ${mapId} (expected ${Object.keys(MAPS).join(', ')})`);
+  }
+  const map = MAPS[mapId as MapId];
+  const mode = values.mode ?? map.allowedModes[0];
   if (mode !== 'limited' && mode !== 'endless') throw new Error('--mode must be limited or endless');
+  const csv = values.dlcs?.trim();
+  const dlcs = csv === undefined ? undefined : !csv || csv === 'none' ? [] : csv.split(',').map((id) => id.trim());
+  const baseMatch = validateMatchConfig({ mapId: mapId as MapId, mode, rounds: ROUNDS_MIN, dlcs: dlcs as DlcId[] | undefined });
+  if (!baseMatch.ok) {
+    const reason = baseMatch.reason === 'missingMapTag' ? 'DLC incompatible with map' : baseMatch.reason;
+    throw new Error(`Invalid --map ${mapId} with --dlcs ${csv ?? '(default)'} and --mode ${mode}: ${reason}`);
+  }
+  const pacing = boardPacing(resolveMatch(baseMatch.settings).board);
+  const defaultRounds = Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, pacing.defaultLimitedRounds));
+  const rounds = integer(values.rounds, defaultRounds, 'rounds', ROUNDS_MIN, ROUNDS_MAX);
+  const match = validateMatchConfig({ ...baseMatch.settings, rounds });
+  if (!match.ok) throw new Error(`Invalid --rounds ${rounds}: ${match.reason}`);
   const config: SimConfig = {
     study,
     games: integer(values.games, defaults.games, 'games'), seed: integer(values.seed, 1, 'seed', 0, 0xffffffff),
     workers: integer(values.workers, DEFAULT_WORKERS, 'workers'),
-    settings: { mode, rounds: integer(values.rounds, DEFAULT_ROUNDS, 'rounds') },
+    settings: match.settings,
     agents,
     maxSimRounds: integer(values['max-sim-rounds'] ?? values['max-rounds'], DEFAULT_MAX_SIM_ROUNDS, 'max-sim-rounds'),
     rolloutsPerAction: integer(values['rollouts-per-action'] ?? values.rollouts, defaults.rolloutsPerAction, 'rollouts-per-action'),
     finalistRollouts: integer(values['finalist-rollouts'], defaults.finalistRollouts, 'finalist-rollouts', 0),
     probeRollouts: integer(values['probe-rollouts'], defaults.probeRollouts, 'probe-rollouts', 0),
-    horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, DEFAULT_HORIZON_ROUNDS, 'horizon-rounds'),
+    horizonRounds: integer(values['horizon-rounds'] ?? values.horizon, pacing.lapRounds, 'horizon-rounds'),
     maxRolloutSteps: integer(values['max-rollout-steps'], DEFAULT_MAX_ROLLOUT_STEPS, 'max-rollout-steps'),
   };
   const createdAt = new Date().toISOString();

@@ -11,7 +11,9 @@ const out = await build({
   stdin: {
     contents: [
       `export { Game, fresh } from '../src/worker/game.ts';`,
-      `export { NEWS } from '../src/worker/news.ts';`,
+      `export * from '../src/worker/news.ts';`,
+      `export { compileBoard, resolveMatch, validateMatchConfig } from '../src/shared/match.ts';`,
+      `export { investment } from '../src/shared/catalog.ts';`,
       `export * from '../src/shared/data.ts';`,
       `export * from '../src/shared/state.ts';`,
     ].join('\n'),
@@ -22,7 +24,7 @@ const out = await build({
 });
 const W = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
 
-export const { Game, fresh, NEWS, TILES, TILE_COUNT, PLAYER_DEFS, MAX_PLAYERS, START_CASH,
+export const { Game, fresh, NEWS, LUCK, buildLuckDeck, compileBoard, resolveMatch, validateMatchConfig, investment, TILES, TILE_COUNT, PLAYER_DEFS, MAX_PLAYERS, START_CASH,
   BALANCE, START_PASS_BONUS, START_LAND_BONUS, STOCK_EXCHANGE_DIVIDEND, TAX_FLAT_CITY_RATE, TAX_FLAT_INVESTMENT_RATE, TAX_PERCENTAGE_CASH_RATE,
   TAX_PERCENTAGE_DEPOSIT_RATE, NIGHTCLUB_FEE, FORCED_MORTGAGE_RATE, VOLUNTARY_MORTGAGE_RATE, TRANSPORT_COMPANY_RENTS,
   CHOKEPOINT_TOLLS, OIL_COMPANY_PASS_BONUS, MEDIA_ORGANIZATION_NEWS_BONUS, PRISON_ISLAND_JAIL_BONUS,
@@ -61,9 +63,9 @@ export const players = (n) => PLAYER_DEFS.slice(0, n).map((p) => ({ name: p.name
 export const orderRig = (n) => Array.from({ length: n }, (_, i) => [i + 1, i + 1]).flat();
 
 // Start a game (a dev room by default: its roll question also takes panel commands); returns once the first question is up.
-export async function start(n = 2, { dev = true, settings = { mode: 'endless', rounds: 30 }, rig } = {}) {
+export async function start(n = 2, { dev = true, settings = { mode: 'endless', rounds: 30 }, rig, match } = {}) {
   const h = host({ dev });
-  const g = new Game(h, { ...fresh(players(n), settings), riggedDraws: rig ?? orderRig(n) });
+  const g = new Game(h, { ...fresh(players(n), settings), riggedDraws: rig ?? orderRig(n) }, { match });
   g.done = g.run();
   void g.done.catch(() => {});
   await settle();

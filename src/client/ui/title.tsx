@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../../shared/catalog';
+import { DLCS, MAPS, MATCH_PRESETS, dlcAvailability } from '../../shared/match';
 import { BOT_STRATEGIES, CODE_RE, NAME_MAX, ROUNDS_MAX, ROUNDS_MIN, type SeatInfo } from '../../shared/protocol';
 import type { Settings } from '../../shared/types';
 import { enter, leaveRoom } from '../controller';
@@ -195,22 +196,24 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
   );
 }
 
+const GAME_MAPS = Object.values(MAPS).sort((a, b) => a.id.localeCompare(b.id));
 const GAME_MODES = ['limited', 'endless'] as const;
 const ROUNDS_STEP = 5, ROUNDS_DELAY_MS = 300;
 const clampRounds = (rounds: number) => Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, Math.round(rounds)));
 
 // The room is told once the host has stopped changing the value: a drag would otherwise send a `settings` message per pixel, and the room closes a seat that sends them faster than its pace.
 // `flushRef` sends a change still waiting at once: START must not outrun it, or the game begins with the old rounds while the host's screen shows the new ones.
-function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(rounds: number): void; flushRef: { current?: () => void } }) {
+function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(rounds: number): void; flushRef: { current?: (presetRounds?: number) => void } }) {
   const { ui: copy } = useLocale();
   const [draft, setDraft] = useState(rounds), [typed, setTyped] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined), unsentRounds = useRef<number>(undefined), commitRef = useRef(commit);
   commitRef.current = commit;
-  const sendNow = () => {
+  const sendNow = (presetRounds?: number) => {
     clearTimeout(timer.current);
     const next = unsentRounds.current;
     unsentRounds.current = undefined;
-    if (next !== undefined) commitRef.current(next);
+    if (presetRounds !== undefined) setDraft(presetRounds);
+    else if (next !== undefined) commitRef.current(next);
   };
   flushRef.current = sendNow;
   useEffect(() => { if (unsentRounds.current === undefined) setDraft(rounds); }, [rounds]); // follow the room, but never over a change that is still waiting to be sent
@@ -239,11 +242,12 @@ function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(ro
 }
 
 export function Lobby() {
-  const startingCash = useMatch().balance.economy.startCash;
+  const { settings, map, balance } = useMatch();
+  const { mapId, dlcs, mode, rounds } = settings;
   const { ui: copy, modes } = useLocale();
-  const room = useCell(session).room, flushRounds = useRef<() => void>(undefined);
+  const room = useCell(session).room, flushRounds = useRef<(presetRounds?: number) => void>(undefined);
   if (!room) return null;
-  const { seats, settings } = room, spectating = room.mySeat < 0, host = !spectating && !!seats.find((s) => s.seat === room.mySeat)?.host;
+  const { seats } = room, spectating = room.mySeat < 0, host = !spectating && !!seats.find((s) => s.seat === room.mySeat)?.host;
   const put = (s: Partial<Settings>) => send({ t: 'settings', settings: { ...settings, ...s } });
   const start = () => { flushRounds.current?.(); send({ t: 'start' }); };
   return (
@@ -261,26 +265,50 @@ export function Lobby() {
         <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
         {room.allowSpectators && <CopySpectateLink code={room.code} />}
       </div>
-      <div className="grp">{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</div>
-      <div className="rows">
-        {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host} />)}
-      </div>
-      <div className="grp">{copy.gameSetup}</div>
-      <div className="rows">
-        <div className="row opt"><span>{copy.gameModeLabel}</span>
-          {host
-            ? <div className="seg">{GAME_MODES.map((m) => <button key={m} className={settings.mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>)}</div>
-            : <b>{modes[settings.mode]}</b>}
+      <div className="lobby-columns">
+        <div className="rows">
+          <div className="grp">{copy.lobbyPlayers(seats.length, MAX_PLAYERS)}</div>
+          {PLAYER_DEFS.map((_, i) => <Seat key={i} i={i} s={seats.find((s) => s.seat === i)} me={i === room.mySeat} bots={host} />)}
+          <SpectatorsRow room={room} host={host} />
         </div>
-        {settings.mode === 'limited' && (
-          <div className="row opt"><span>{copy.roundsLabel}</span>
-            {host
-              ? <RoundsControl rounds={settings.rounds} commit={(rounds) => put({ rounds })} flushRef={flushRounds} />
-              : <b>{copy.roundCount(settings.rounds)}</b>}
+        <div className="rows">
+          <div className="grp">{copy.gameSetup}</div>
+          {host && <div className="row opt"><span>{copy.presetsLabel}</span>
+            <div className="seg">{MATCH_PRESETS.map(({ id, settings: preset }) => {
+              const active = preset.mapId === mapId && preset.mode === mode && (mode === 'endless' || preset.rounds === rounds)
+                && preset.dlcs.length === dlcs.length && preset.dlcs.every((id) => dlcs.includes(id));
+              return <button key={id} aria-pressed={active} className={active ? 'on' : ''} onClick={() => { flushRounds.current?.(preset.rounds); put(preset); }}>{copy.presets[id]}</button>;
+            })}</div>
+          </div>}
+          <div className="row opt"><span>{copy.mapLabel}</span>
+            {host ? <div className="seg">{GAME_MAPS.map(({ id, requiredDlcs, allowedModes }) => (
+              <button key={id} aria-pressed={mapId === id} className={mapId === id ? 'on' : ''}
+                onClick={() => put({ mapId: id, dlcs: requiredDlcs ?? [], mode: allowedModes.includes(mode) ? mode : allowedModes[0] })}>{copy.maps[id]}</button>
+            ))}</div> : <b>{copy.maps[mapId]}</b>}
           </div>
-        )}
-        <div className="row opt"><span>{copy.startingCash}</span><b>{money(startingCash)}</b></div>
-        <SpectatorsRow room={room} host={host} />
+          <div className="row opt"><span>{copy.gameModeLabel}</span>
+            {host ? <div className="seg">{GAME_MODES.filter((m) => map.allowedModes.includes(m)).map((m) => (
+              <button key={m} aria-pressed={mode === m} className={mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>
+            ))}</div> : <b>{modes[mode]}</b>}
+          </div>
+          {mode === 'limited' && (
+            <div className="row opt"><span>{copy.roundsLabel}</span>
+              {host
+                ? <RoundsControl rounds={rounds} commit={(rounds) => put({ rounds })} flushRef={flushRounds} />
+                : <b>{copy.roundCount(rounds)}</b>}
+            </div>
+          )}
+          <div className="row opt"><span>{copy.dlcsLabel}</span>
+            {host ? <div className="seg">{Object.values(DLCS).map(({ id }) => {
+              const active = dlcs.includes(id);
+              const { required, allowed, reason } = dlcAvailability(mapId, dlcs, id);
+              return <button key={id} aria-pressed={active} className={active ? 'on' : ''} disabled={required || !allowed}
+                title={required ? copy.dlcReasons.requiredByMap : reason && copy.dlcReasons[reason]}
+                onClick={() => put({ dlcs: active ? dlcs.filter((item) => item !== id) : [...dlcs, id] })}>{copy.dlcs[id]}</button>;
+            })}</div> : <b>{dlcs.map((id) => copy.dlcs[id]).join(', ') || copy.noDlcs}</b>}
+          </div>
+          <div className="row opt"><span>{copy.startingCash}</span><b>{money(balance.economy.startCash)}</b></div>
+        </div>
       </div>
     </Card>
   );

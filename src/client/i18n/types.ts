@@ -1,5 +1,6 @@
 import type { CasinoVariant, InvestmentTileKind, SpecialCityTileId } from '../../shared/balance';
 import type { PublicTileKind, RegionKey, TaxVariant, TileId } from '../../shared/catalog';
+import type { DlcId, MapId } from '../../shared/match';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { QualityTier } from '../render/quality';
@@ -31,7 +32,7 @@ export interface NewsStory { title: string; text: string | ((effect: NewsEffect)
 type UiLabel =
   | 'pageTitle' | 'language' | 'switchLanguageTooltip' | 'settings'
   | 'viewBoard' | 'gotIt' | 'ok' | 'skip' | 'leave' | 'cancel' | 'howToPlay' | 'helpTooltip'
-  | 'rulesSubtitle' | 'news' | 'drawAgain' | 'keep' | 'newsRedraw' | 'selectedRaises' | 'stillToPay' | 'covered'
+  | 'rulesSubtitle' | 'luck' | 'news' | 'drawAgain' | 'keep' | 'newsRedraw' | 'selectedRaises' | 'stillToPay' | 'covered'
   | 'cost' | 'cashLeft' | 'fixedDeposit' | 'max' | 'ratePerRound' | 'interestAtMaturity' | 'orderTitle' | 'orderSubtitle'
   | 'letsGo' | 'youWin' | 'gameOver' | 'mainMenu' | 'playAgain' | 'you' | 'luckyCasino'
   | 'stakesCasino' | 'luckySubtitle' | 'stakesSubtitle' | 'cashOut' | 'goToJail' | 'collect' | 'allIn' | 'pickNumber'
@@ -48,6 +49,7 @@ type UiLabel =
   | 'titleHint' | 'version' | 'waitingPlayer' | 'addBot' | 'host' | 'offline' | 'remove' | 'copied'
   | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'gameModeLabel'
   | 'copySpectateLink' | 'spectators' | 'allow' | 'spectatorsOff' | 'spectatingLobby' | 'spectatingMode'
+  | 'presetsLabel' | 'mapLabel' | 'dlcsLabel' | 'noDlcs'
   | 'roundsLabel' | 'startingCash' | 'disconnected' | 'quitTitle' | 'quit' | 'quitNote' | 'menu' | 'resume'
   | 'autoFocus' | 'fullscreen' | 'forfeit' | 'bankruptTitle' | 'bankrupt' | 'bankruptNote' | 'preview' | 'previewInvalid'
   | 'graphicsQuality' | 'fpsLimit' | 'fpsUnlimited' | 'resolution' | 'shadows' | 'waterReflection' | 'ambientOcclusion'
@@ -58,6 +60,10 @@ type UiLabel =
   | 'devSample' | 'devShow' | 'devJson' | 'dev' | 'devQuick';
 
 interface UiMessages extends Record<UiLabel, string> {
+  presets: Record<string, string>;
+  maps: Record<MapId, string>;
+  dlcs: Record<DlcId, string>;
+  dlcReasons: Record<string, string>;
   priceAction(mode: 'buy' | 'upgrade' | 'buyout', price: number): string;
   buyoutNote(): string;
   depositSubtitle(step?: [current: number, total: number]): string;

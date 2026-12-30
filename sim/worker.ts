@@ -39,10 +39,11 @@ async function runGame(gameIndex: number): Promise<GameTelemetry> {
   const simulation = simulationHost({ emit: (event) => collector.emit(event), onTelemetry: (entry) => collector.onTelemetry(entry) });
   const checkpoint = fresh(PLAYER_DEFS.slice(0, agentsBySeat.length), config.settings, config.balanceOverride);
   checkpoint.riggedDraws = riggedDraws;
-  const game = new Game(simulation.host, checkpoint, { checkpointing: true, silent: true, match });
+  const rng = randomFrom(deriveSeed(seed, 0));
+  const game = new Game(simulation.host, checkpoint, { checkpointing: true, silent: true, rng, match });
   const policySeed = deriveSeed(seed, 1);
   let decisionIndex = 0;
-  return withRandom(randomFrom(deriveSeed(seed, 0)), async () => {
+  return withRandom(rng, async () => {
     try {
       simulation.track(game.run());
       let ask = await simulation.nextAsk();

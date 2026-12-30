@@ -70,7 +70,7 @@ async function trajectory(
       },
       stopAtTurn,
     });
-    const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true, match });
+    const fork = new Game(simulation.host, saved.checkpoint, { checkpointing: false, silent: true, rng: random, match });
     try {
       simulation.track(fork.replay(saved));
       const pending = await simulation.nextAsk();

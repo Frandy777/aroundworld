@@ -9,6 +9,7 @@ const PUBLIC_TERRAIN: Record<PublicTileKind, string> = {
   bank: '/models/terrain/public-finance.glb',
   'stock-exchange': '/models/terrain/public-finance.glb',
   'tax-bureau': '/models/terrain/public-tax-bureau.glb',
+  luck: '/models/terrain/public-luck.glb',
   'news-agency': '/models/terrain/public-news-agency.glb',
   casino: '/models/terrain/public-nightlife.glb',
   nightclub: '/models/terrain/public-nightlife.glb',
