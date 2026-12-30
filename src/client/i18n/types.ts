@@ -4,7 +4,7 @@ import type { DlcId, MapId } from '../../shared/match';
 import type { BotStrategy, Fail } from '../../shared/protocol';
 import type { AUDIO_AUDITIONS } from '../audio';
 import type { QualityTier } from '../render/quality';
-import type { LogEntry, Mode, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
+import type { LogEntry, NewsCard, NewsCategory, NewsEffect, NewsId, Notice, Prompt, ToastData } from '../../shared/types';
 
 export type Locale = 'en' | 'zh-CN';
 export type Tone = '' | 'good' | 'bad';
@@ -47,7 +47,7 @@ type UiLabel =
   | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'back' | 'join' | 'spectate'
   | 'roomNumber' | 'roomPlaceholder' | 'yourName' | 'defaultName' | 'gameName' | 'logoAround' | 'logoWorld'
   | 'titleHint' | 'version' | 'waitingPlayer' | 'addBot' | 'host' | 'offline' | 'remove' | 'copied'
-  | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'gameModeLabel'
+  | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'endless'
   | 'copySpectateLink' | 'spectators' | 'allow' | 'spectatorsOff' | 'spectatingLobby' | 'spectatingMode'
   | 'presetsLabel' | 'mapLabel' | 'dlcsLabel' | 'noDlcs'
   | 'roundsLabel' | 'startingCash' | 'disconnected' | 'quitTitle' | 'quit' | 'quitNote' | 'menu' | 'resume'
@@ -136,6 +136,5 @@ export interface LocaleCatalog {
   notice(notice: Notice): NoticePresentation;
   connection: Record<ConnectionError, string>;
   bots: Record<BotStrategy, { label: string; hint: string }>;
-  modes: Record<Mode, string>;
   rules: Record<RuleSection, RulePage>;
 }

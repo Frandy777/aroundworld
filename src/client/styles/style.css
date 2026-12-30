@@ -501,4 +501,4 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .lobby .opt .seg, .lobby .opt .rounds { width: 286px; flex: none; }
 .opt .badge { display: inline-block; margin-left: 8px; white-space: nowrap; }
 .rounds .btn { margin: 0; flex: none; }
-.pl-row.rounds input { flex: none; width: 64px; text-align: center; font-weight: 700; }
+.pl-row.rounds input { flex: none; width: 64px; padding-inline: 2px; text-align: center; font-weight: 700; }

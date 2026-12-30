@@ -468,7 +468,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
       missingDlc: '请先启用所需的前置扩展包。', conflictingDlcs: '与已启用的扩展包冲突。',
       requiredByMap: '当前地图必须启用此扩展包。',
     },
-    gameModeLabel: '游戏模式', roundsLabel: '总回合数', startingCash: '初始现金',
+    endless: '无尽', roundsLabel: '总回合数', startingCash: '初始现金',
     disconnected: '连接已断开', quitTitle: '返回主菜单？', quit: '退出对局',
     quitNote: '放弃本局，资产归还银行且无法重连。', menu: '菜单', resume: '继续游戏',
     autoFocus: '自动聚焦当前行动玩家', fullscreen: '全屏显示', forfeit: '认输 / 退出',
@@ -571,6 +571,5 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
       gambler: { label: '赌徒型', hint: '激进下注，偏好高风险高回报' },
       shark: { label: '鲨鱼型', hint: '主动针对领先者施压' },
     },
-    modes: { limited: '限回合模式', endless: '无尽模式' },
   };
 }

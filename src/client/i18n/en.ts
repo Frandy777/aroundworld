@@ -470,7 +470,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
       missingDlc: 'Enable the required DLC first.', conflictingDlcs: 'This DLC conflicts with an active DLC.',
       requiredByMap: 'This map requires this DLC.',
     },
-    gameModeLabel: 'Game mode', roundsLabel: 'Rounds', startingCash: 'Starting cash',
+    endless: 'Endless', roundsLabel: 'Rounds', startingCash: 'Starting cash',
     disconnected: 'DISCONNECTED', quitTitle: 'QUIT TO TITLE?', quit: 'QUIT TO TITLE',
     quitNote: 'Forfeit this game. Your properties return to the bank and you cannot rejoin.', menu: 'MENU', resume: 'RESUME',
     autoFocus: 'Auto-focus on current player', fullscreen: 'Fullscreen', forfeit: 'FORFEIT',
@@ -573,6 +573,5 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
       gambler: { label: 'GAMBLER', hint: 'Bold bets and high-risk plays' },
       shark: { label: 'SHARK', hint: 'Targets the leader aggressively' },
     },
-    modes: { limited: 'LIMITED ROUNDS', endless: 'ENDLESS' },
   };
 }
