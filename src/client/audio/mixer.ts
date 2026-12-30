@@ -72,7 +72,8 @@ const latest = { preview: 0, casino: 0, turn: 0 };
 type Channel = keyof typeof latest;
 const active = new Map<Voice, Channel | undefined>();
 const kept = (import.meta.hot?.data ?? {}) as { ctx?: AudioContext; master?: GainNode };
-const volume = () => soundMuted.get() || document.hidden ? 0 : soundVolume.get() ** 2;
+const fullVolumeGain = 1.6;
+const volume = () => soundMuted.get() || document.hidden ? 0 : fullVolumeGain * soundVolume.get() ** 2;
 export const audible = () => !!kept.ctx && volume() > 0;
 let generation = 0;
 
@@ -178,6 +179,7 @@ export async function render(cue: Cue, sampleRate: number) {
   const duration = Math.max(...cue.map((hit) => (hit.delayMs ?? 0) / 1000 + samples[hit.sample].durationSeconds / (hit.rate ?? 1)));
   const ctx = new OfflineAudioContext(1, Math.ceil((duration + 0.05) * sampleRate), sampleRate);
   const master = output(ctx);
+  master.gain.value = fullVolumeGain;
   for (const hit of cue) {
     const buffer = await load(samples[hit.sample].bank);
     if (!buffer) return null;
