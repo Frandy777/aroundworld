@@ -257,7 +257,7 @@ function AssetsSheet() {
   const p = S.players[pi], st = statsOf(pi);
   const seat = room?.seats.find((x) => x.playerIndex === pi);
   const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [tiles[+k], o] as const);
-  const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
+  const regions = [...new Set([null, ...mine.map(([t]) => t.region)])];
   const showDeposit = hasBank || !!p.deposit;
   const depositValue = showDeposit ? st.deposit : 0;
   const total = Math.max(1, p.cash + depositValue + st.propertyValue);
@@ -299,13 +299,14 @@ function AssetsSheet() {
         <div className="as-body">
           {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
             <div className="as-grid">
-              {keys.map((k) => {
-                const items = mine.filter(([t]) => (t.region || 'inv') === k);
-                const mono = items.some(([t]) => monopolyBonusOf(t) > 0);
+              {regions.map((region) => {
+                const items = mine.filter(([t]) => t.region === region);
+                if (!items.length) return null;
+                const mono = region && items.some(([t]) => monopolyBonusOf(t) > 0);
                 return (
-                  <div className="as-grp" key={k}>
+                  <div className={region ? 'as-grp' : 'as-grp as-investments'} key={region ?? 'inv'}>
                     <div className="as-grp-hd">
-                      <span className={mono ? 'gold' : undefined}>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
+                      <span className={mono ? 'gold' : undefined}>{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
                       <span className="as-earned-hd">{copy.earned}</span>
                     </div>
                     <div className="as-list">
