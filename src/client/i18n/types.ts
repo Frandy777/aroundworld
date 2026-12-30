@@ -90,7 +90,6 @@ interface UiMessages extends Record<UiLabel, string> {
   spectatorCount(count: number): string;
   waitingFor(player: number): RichText;
   deedValue(value: number): string;
-  monopolyRent(): RichText;
   tileCount(count: number): string;
   owns(player: string): string;
   joiningRoom(code: string): string;

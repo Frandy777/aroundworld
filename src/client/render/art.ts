@@ -314,7 +314,6 @@ const BTN = (k: string, top: string, side: string, bot: string) => ({ [k]: SLIM(
 const FRAMES = {
   win: SLIM('h', 'Z', 'z'),
   hi: SLIM('a', 'b', 'c'),
-  gold: SLIM('y', 'Y', 'G'),
   red: SLIM('r', 'R', 'q'),
   green: SLIM('n', 'N', 'm'),
   paper: F(4, 'oxtk', 'otkK'),

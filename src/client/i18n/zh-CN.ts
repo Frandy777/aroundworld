@@ -515,7 +515,6 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     spectatorCount: (count) => `${count} 人观战`,
     waitingFor: (player) => m`等待 ${P(player)} 行动`,
     deedValue: (value) => `估值 ${money(value)}`,
-    monopolyRent: () => m`同地区垄断：${{ k: 'bold', text: `租金 +${percent(city.monopolyRentBonus)}`, tone: 'gold' }}。`,
     tileCount: (count) => `共 ${count} 处`,
     owns: (player) => `${player} 持有`,
     joiningRoom: (code) => `正在加入房间 ${code}`,

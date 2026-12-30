@@ -2,6 +2,7 @@
   --ink: #080b14; --well: #0c101d; --bg: rgba(13, 18, 32, 0.88); --bg-solid: #131a2e; --bg-hi: #1b2440; --line: #273354;
   --navy: #0e1424; --indigo: #1d2745; --blue: #324475; --peri: #5d74ab; --sky: #8b9bc4; --mist: #dce4ff; --paper: #eef2ff;
   --gold-hi: #fff6b0; --gold: #ffd23f; --gold-lo: #e39a20; --amber: #b36a14; --brown: #4f2808;
+  --monopoly-gold: linear-gradient(#d69946 12%, #fff3c6 32%, #ffdb89 49%, #dc923e 51%, #ffcf76 70%, #b56c29 90%);
   --red-hi: #ff9aa4; --red: #f0485f; --red-lo: #b02a4e; --wine: #541428;
   --green-hi: #b8f4a4; --green: #38c972; --green-lo: #1f8a4c; --pine: #0e4226;
   --cyan-hi: #a6e0ff; --cyan: #4da3ff; --cyan-lo: #2b68d4;
@@ -391,7 +392,17 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   z-index: 30; background: #1c2747 padding-box;
   transform: translateY(-48px);
 }
-.deed.mono { border-image-source: var(--fr-gold); }
+.deed.mono { border-image-source: none; }
+.deed.mono::before {
+  content: ''; position: absolute; inset: -2px; pointer-events: none;
+  border: 2px solid transparent;
+  border-image: linear-gradient(145deg, #d99f50, #fff0bc 19%, #e5b465 40%, #be8039 59%, #f4ca80 80%, #b77632) 1;
+  box-shadow: 0 -2px var(--ink), 2px 0 var(--ink), 0 2px var(--ink), -2px 0 var(--ink);
+}
+.deed.mono .deed-v, .as-grp-hd .gold, .tbl.mono .cur td:last-child span {
+  display: inline-block; background: var(--monopoly-gold); background-clip: text;
+  color: transparent; text-shadow: none; filter: drop-shadow(0 1px #693916) drop-shadow(1px 1px var(--ink));
+}
 .hand-row:has(.deed:hover) .deed:hover ~ .deed { transform: translateX(var(--push, 14px)); }
 .deed.mort { background: #1b1322 padding-box; border-image-source: var(--fr-red); }
 .deed.mort .deed-hd, .deed.mort .deed-bd { opacity: 0.55; }
@@ -409,7 +420,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed-pips { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .deed-pips .lv { gap: 3px; }
 .deed-pips .lv i { width: 8px; height: 8px; }
-.deed-mono { font: 700 var(--fs-xs) / 12px var(--font); padding: 1px 4px; background: var(--gold); color: var(--brown); box-shadow: 0 0 0 2px var(--brown); }
 .deed-bar { height: 8px; background: var(--well); box-shadow: 0 0 0 2px var(--ink); margin-top: 2px; }
 .deed-bar > i { display: block; height: 100%; background: var(--green); }
 .deed-val { margin-top: auto; padding-top: 4px; border-top: 2px solid var(--line); font: 700 var(--fs-xs) / 12px var(--font); color: var(--dim); }

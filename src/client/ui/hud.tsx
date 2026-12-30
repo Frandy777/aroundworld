@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { depositInterestFor } from '../../shared/balance';
-import { hasMonopoly, lotValue, maxRounds } from '../../shared/state';
+import { lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
 import { playClockWarn } from '../audio';
 import { send } from '../net';
 import { hex, inkOn, outlineVar } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
-import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, useMatch, viewedPlayer, waitingFor } from '../store';
+import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, cityRentsOf, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, monopolyBonusOf, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, useMatch, viewedPlayer, waitingFor } from '../store';
 import { money, shortMoney, signedMoney, specialValue, tileName, useLocale } from '../i18n';
 import { Die, Face, Flag, FullBtn, Icon, Named, Pips, RichParts, SoundBtn, SpBadge, TileSubtitle } from './bits';
 import { openMenu, openRules } from './open';
@@ -244,8 +244,6 @@ function LogPanel() {
 function AssetsSheet() {
   const match = useMatch(), { tiles, maxLevel } = match.board;
   const hasBank = match.board.kindAt('bank') >= 0;
-  const hasMonopolyBonus = match.balance.city.monopolyRentBonus > 0;
-  const monopolyRentBadge = `×${1 + match.balance.city.monopolyRentBonus}`;
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
   useEffect(() => {
@@ -315,12 +313,11 @@ function AssetsSheet() {
             <div className="as-grid">
               {keys.map((k) => {
                 const items = mine.filter(([t]) => (t.region || 'inv') === k);
-                const mono = hasMonopolyBonus && k !== 'inv' && items.some(([t]) => hasMonopoly(S, t, match));
+                const mono = items.some(([t]) => monopolyBonusOf(t) > 0);
                 return (
                   <div className="as-grp" key={k}>
                     <div className="as-grp-hd">
-                      <span>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
-                      {mono && <span className="deed-mono">{monopolyRentBadge}</span>}
+                      <span className={mono ? 'gold' : undefined}>{k === 'inv' ? copy.investmentsHeading : locale.regions[k].toUpperCase()}</span>
                       <span className="as-earned-hd">{copy.earned}</span>
                     </div>
                     <div className="as-list">
@@ -369,7 +366,6 @@ function Actions() {
 
 function DeedHand() {
   const match = useMatch(), { tiles, maxLevel } = match.board;
-  const monopolyRentBadge = `×${1 + match.balance.city.monopolyRentBonus}`;
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), view = useCell(viewedPlayer);
   const investmentKinds = Object.keys(match.balance.investment.prices);
@@ -426,8 +422,7 @@ function DeedHand() {
       <div className="hand-track" ref={trackRef}>
         <div className="hand-row" ref={rowRef}>
           {mine.map(([t, o]) => {
-            const mono = t.type === 'city' && hasMonopoly(S, t, match);
-            const rent = t.type === 'city' ? match.board.cityRent(t)[o.level] : null;
+            const rent = cityRentsOf(t);
             const spVal = t.type === 'special-city' ? specialValue(t.id, o.level) : null;
             const invGroup = t.type === 'investment' ? tiles.filter((x) => x.kind === t.kind) : null;
             const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
@@ -435,7 +430,7 @@ function DeedHand() {
               <button
                 key={t.i}
                 type="button"
-                className={`deed${o.mortgaged ? ' mort' : ''}${mono ? ' mono' : ''}`}
+                className={`deed${o.mortgaged ? ' mort' : ''}${rent?.monopoly ? ' mono' : ''}`}
                 style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
                 onClick={() => lookAtTile(t.i)}
               >
@@ -444,11 +439,11 @@ function DeedHand() {
                   <span>{tileName(t.id, locale)}</span>
                 </div>
                 <div className="deed-bd">
-                  {t.type === 'city' && (
+                  {t.type === 'city' && rent && (
                     <>
                       <div className="deed-k">{locale.regions[t.region]}</div>
-                      <div className="deed-v">{money(rent!)}</div>
-                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} />{mono && <span className="deed-mono">{monopolyRentBadge}</span>}</div>
+                      <div className="deed-v">{money(rent.rents[o.level])}</div>
+                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
                       <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
                     </>
                   )}

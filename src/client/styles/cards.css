@@ -31,6 +31,14 @@
 .tbl tr:nth-child(odd) td { background: #131a2e; }
 .tbl th:first-child, .tbl td:first-child { text-align: left; }
 .tbl tr.cur td { background: rgba(77, 163, 255, 0.18); color: #fff; }
+.rent-bonus {
+  display: inline-block; margin-right: 6px; vertical-align: 1px;
+  padding: 0 4px; font: 700 11px / 14px var(--font); color: #3b200d; text-shadow: 0 1px #fff3c680;
+  background: linear-gradient(115deg, transparent 22%, #fff8dc6b 36%, transparent 52%), linear-gradient(#ffdf98, #e4a854 56%, #edbb71);
+  box-shadow: 0 -1px #fff2c3, 0 1px #a45d25, 1px 0 #bb7934, -1px 0 #ffdb89, 0 2px var(--ink);
+}
+.tbl.mono tr.cur td { background: #302621; }
+.tbl.mono tr.cur td:first-child { background: var(--monopoly-gold) left / 3px 100% no-repeat, linear-gradient(90deg, #483125, #302621 80%); }
 
 .note, .owner, .bar { background: var(--well) padding-box; border: 4px solid transparent; border-image: var(--fr-well) 2 / 4px; }
 .note { padding: 5px 9px; color: var(--mist); line-height: 22px; }

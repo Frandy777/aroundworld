@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import type { Tile } from '../shared/catalog';
 import { DEFAULT_MATCH, type MatchRuntime } from '../shared/match';
 import type { RoomInfo } from '../shared/protocol';
-import { stats } from '../shared/state';
+import { hasMonopoly, stats } from '../shared/state';
 import type { Answer, GameState, ToastData } from '../shared/types';
 
 import { cell, useCell, type Cell } from './cell';
@@ -45,6 +46,17 @@ export function setActiveMatch(match: MatchRuntime) {
 
 export const statsOf = (i: number) => (cachedPlayerStats[i] ??= stats(state(), i, currentMatch()));
 export const bumpAssets = () => { cachedPlayerStats = []; bump(); };
+
+export function monopolyBonusOf(tile: Tile) {
+  const match = currentMatch();
+  return tile.type === 'city' && hasMonopoly(state(), tile, match) ? match.balance.city.monopolyRentBonus : 0;
+}
+
+export function cityRentsOf(tile: Tile) {
+  if (tile.type !== 'city') return null;
+  const bonus = monopolyBonusOf(tile), base = currentMatch().board.cityRent(tile);
+  return { monopoly: bonus > 0, rents: bonus ? base.map((rent) => Math.round(rent * (1 + bonus))) : base };
+}
 
 // ---- The rest of the screen: a cell each, so a change wakes only the parts that show it, not everything that shows the game ----
 export interface Button { action: 'rollDice' | 'endTurn'; click(): void; spaceShortcut?: boolean; submitAnswer?(value: Answer): void } // submitAnswer: the question behind the button takes other answers too (the roll question: the dev panel's commands)

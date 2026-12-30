@@ -517,7 +517,6 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     spectatorCount: (count) => `${count} WATCHING`,
     waitingFor: (player) => m`WAITING FOR ${P(player)}`,
     deedValue: (value) => `VAL ${money(value)}`,
-    monopolyRent: () => m`Region monopoly: ${{ k: 'bold', text: `+${percent(city.monopolyRentBonus)} rent`, tone: 'gold' }}.`,
     tileCount: (count) => `${count} tiles`,
     owns: (player) => `${player} owns`,
     joiningRoom: (code) => `Joining room ${code}`,
