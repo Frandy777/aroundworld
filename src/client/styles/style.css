@@ -322,8 +322,9 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .as-metrics .dot { display: inline-block; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--ink); }
 
 .as-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; }
-.as-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
-.as-grp { display: flex; flex-direction: column; gap: 4px; background: rgba(10, 14, 26, 0.65); padding: 6px; box-shadow: inset 0 0 0 2px var(--line); }
+.as-grid { column-count: 2; column-gap: 10px; }
+.as-grp { break-inside: avoid; display: flex; flex-direction: column; gap: 4px; background: rgba(10, 14, 26, 0.65); padding: 6px; box-shadow: inset 0 0 0 2px var(--line); }
+.as-grp + .as-grp { margin-top: 10px; }
 .as-grp-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 700 var(--fs) / 18px var(--font); color: var(--sky); padding: 0 2px 2px; border-bottom: 2px solid var(--line); }
 .as-earned-hd { margin-left: auto; padding-right: 6px; font-weight: 500; color: var(--dim); }
 .as-earned { flex: none; min-width: 6ch; text-align: right; }
