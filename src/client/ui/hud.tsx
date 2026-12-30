@@ -376,14 +376,17 @@ function DeedHand() {
       return a.i - b.i;
     });
   const n = mine.length;
-  const overlap = n <= 6 ? 6 : Math.max(-56, Math.round(6 - (n - 6) * 10));
-  const push = Math.max(10, -overlap + 6);
+  const overlap = n <= 6 ? 8 : Math.max(-56, 8 - (n - 6) * 8);
+  const push = Math.max(12, -overlap + 8);
 
   useEffect(() => {
     const el = trackRef.current, row = rowRef.current;
     if (!el || !row) return;
-    // Measure row.offsetWidth (+ 16px horizontal track padding) rather than el.scrollWidth so hover translateX never triggers false overflow.
-    const contentWidth = () => row.offsetWidth + 16;
+    // Measure row.offsetWidth (+ track horizontal padding) rather than el.scrollWidth so hover translateX never triggers false overflow.
+    const contentWidth = () => {
+      const cs = getComputedStyle(el);
+      return row.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    };
     const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < contentWidth() - 2 });
     const onWheel = (e: WheelEvent) => {
       if (contentWidth() <= el.clientWidth + 2) return;
@@ -487,7 +490,7 @@ export function Tip() {
     el.style.left = '0px';
     el.style.top = '0px';
     const w = el.offsetWidth, h = el.offsetHeight;
-    const pad = 8, aboveGap = 14, sideRight = 56, sideLeft = 32;
+    const pad = 8, aboveGap = 16, sideRight = 56, sideLeft = 32;
     const aboveTop = t.y - h - aboveGap;
     let left: number, top: number;
     if (aboveTop >= pad) {
