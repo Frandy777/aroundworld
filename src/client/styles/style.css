@@ -2,6 +2,7 @@
   --ink: #080b14; --well: #0c101d; --bg: rgba(13, 18, 32, 0.88); --bg-solid: #131a2e; --bg-hi: #1b2440; --line: #273354;
   --navy: #0e1424; --indigo: #1d2745; --blue: #324475; --peri: #5d74ab; --sky: #8b9bc4; --mist: #dce4ff; --paper: #eef2ff;
   --gold-hi: #fff6b0; --gold: #ffd23f; --gold-lo: #e39a20; --amber: #b36a14; --brown: #4f2808;
+  --monopoly-gold: linear-gradient(#d69946 12%, #fff3c6 32%, #ffdb89 49%, #dc923e 51%, #ffcf76 70%, #b56c29 90%);
   --red-hi: #ff9aa4; --red: #f0485f; --red-lo: #b02a4e; --wine: #541428;
   --green-hi: #b8f4a4; --green: #38c972; --green-lo: #1f8a4c; --pine: #0e4226;
   --cyan-hi: #a6e0ff; --cyan: #4da3ff; --cyan-lo: #2b68d4;
@@ -303,21 +304,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 .as-worth .ic { vertical-align: 0; }
 
-.as-switch {
-  flex: none; display: flex; gap: 2px; padding: 4px 8px;
-  background: #0a0e1a; border-bottom: 2px solid var(--line);
-}
-.as-switch button {
-  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 4px 8px 3px; border: 0; background: var(--well); color: var(--dim);
-  font: 500 var(--fs) / 18px var(--font);
-}
-.as-switch button:hover { color: #fff; background: var(--bg-hi); }
-.as-switch button.on { background: var(--bg-hi); color: #fff; box-shadow: inset 0 2px var(--cyan), inset 0 -2px var(--ink); }
-.as-switch button .pl-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-switch button small { flex: none; color: var(--mist); font: 500 var(--fs) / 16px var(--font); }
-.as-switch button.on small { color: #fff; }
-
 .as-summary {
   flex: none; display: flex; flex-direction: column; gap: 6px;
   padding: 8px 12px; border-bottom: 2px solid var(--line); background: rgba(16, 22, 40, 0.7);
@@ -327,16 +313,19 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
 }
 .as-bar > i { display: block; height: 100%; }
-.b-cash { background: var(--paper); }
-.b-dep { background: var(--green); }
+.b-cash { background: #78b28c; }
+.b-dep { background: #aa92de; }
 .b-lot { background: var(--cyan); }
+.as-metrics .deposit { color: #d3bdff; }
 .as-metrics { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 500 var(--fs) / 18px var(--font); color: var(--dim); }
 .as-metrics span { display: inline-flex; align-items: center; gap: 6px; }
 .as-metrics .dot { display: inline-block; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--ink); }
 
 .as-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; }
-.as-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
-.as-grp { display: flex; flex-direction: column; gap: 4px; background: rgba(10, 14, 26, 0.65); padding: 6px; box-shadow: inset 0 0 0 2px var(--line); }
+.as-grid { column-count: 2; column-gap: 10px; }
+.as-grp { break-inside: avoid; display: flex; flex-direction: column; gap: 4px; background: rgba(10, 14, 26, 0.65); padding: 6px; box-shadow: inset 0 0 0 2px var(--line); }
+.as-grp:not(:last-child) { margin-bottom: 10px; }
+.as-investments { column-span: all; }
 .as-grp-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 700 var(--fs) / 18px var(--font); color: var(--sky); padding: 0 2px 2px; border-bottom: 2px solid var(--line); }
 .as-earned-hd { margin-left: auto; padding-right: 6px; font-weight: 500; color: var(--dim); }
 .as-earned { flex: none; min-width: 6ch; text-align: right; }
@@ -379,7 +368,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .hand-arrow[disabled] { opacity: 0.3; pointer-events: none; }
 
 .deed {
-  pointer-events: auto; position: relative; flex: none; width: 108px; height: 146px; padding: 0;
+  pointer-events: auto; position: relative; flex: none; width: 112px; height: 152px; padding: 0;
   display: flex; flex-direction: column; text-align: left; color: var(--txt);
   border: 4px solid transparent; border-image: var(--fr-win) 2 / 4px;
   background: #141c33 padding-box; filter: drop-shadow(0 6px 0 rgba(4, 6, 14, 0.65));
@@ -391,7 +380,17 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   z-index: 30; background: #1c2747 padding-box;
   transform: translateY(-48px);
 }
-.deed.mono { border-image-source: var(--fr-gold); }
+.deed.mono { border-image-source: none; }
+.deed.mono::before {
+  content: ''; position: absolute; inset: -2px; pointer-events: none;
+  border: 2px solid transparent;
+  border-image: linear-gradient(145deg, #d99f50, #fff0bc 19%, #e5b465 40%, #be8039 59%, #f4ca80 80%, #b77632) 1;
+  box-shadow: 0 -2px var(--ink), 2px 0 var(--ink), 0 2px var(--ink), -2px 0 var(--ink);
+}
+.deed.mono .deed-v, .as-grp-hd .gold, .tbl.mono .cur td:last-child span {
+  display: inline-block; background: var(--monopoly-gold); background-clip: text;
+  color: transparent; text-shadow: none; filter: drop-shadow(0 1px #693916) drop-shadow(1px 1px var(--ink));
+}
 .hand-row:has(.deed:hover) .deed:hover ~ .deed { transform: translateX(var(--push, 14px)); }
 .deed.mort { background: #1b1322 padding-box; border-image-source: var(--fr-red); }
 .deed.mort .deed-hd, .deed.mort .deed-bd { opacity: 0.55; }
@@ -404,12 +403,10 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed-hd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deed-bd { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 5px 6px 6px; min-height: 0; }
 .deed-k { display: flex; align-items: center; gap: 3px; font: 700 var(--fs-xs) / 12px var(--font); color: var(--dim); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deed-k .ic { vertical-align: 0; }
 .deed-v { font: 700 var(--fs-md) / 24px var(--font); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
 .deed-pips { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .deed-pips .lv { gap: 3px; }
 .deed-pips .lv i { width: 8px; height: 8px; }
-.deed-mono { font: 700 var(--fs-xs) / 12px var(--font); padding: 1px 4px; background: var(--gold); color: var(--brown); box-shadow: 0 0 0 2px var(--brown); }
 .deed-bar { height: 8px; background: var(--well); box-shadow: 0 0 0 2px var(--ink); margin-top: 2px; }
 .deed-bar > i { display: block; height: 100%; background: var(--green); }
 .deed-val { margin-top: auto; padding-top: 4px; border-top: 2px solid var(--line); font: 700 var(--fs-xs) / 12px var(--font); color: var(--dim); }
@@ -501,4 +498,4 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .lobby .opt .seg, .lobby .opt .rounds { width: 286px; flex: none; }
 .opt .badge { display: inline-block; margin-left: 8px; white-space: nowrap; }
 .rounds .btn { margin: 0; flex: none; }
-.pl-row.rounds input { flex: none; width: 64px; text-align: center; font-weight: 700; }
+.pl-row.rounds input { flex: none; width: 64px; padding-inline: 2px; text-align: center; font-weight: 700; }

@@ -10,7 +10,7 @@ import { PAL, hex, logo } from '../render/art';
 import { fullscreen, session, useCell, useMatch } from '../store';
 import { Face, FullBtn, Icon, LangBtn, LangRow, Slider, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card, Check, CopyBtn, CopySpectateLink, SpectatorsRow } from './dialogs';
-import { openRules } from './open';
+import { openAlert, openRules } from './open';
 import { GraphicsSettings } from './video';
 
 const P = PAL;
@@ -47,33 +47,31 @@ function takeInvite() {
 
 const NAME_KEY = 'name';
 
-function RoomCard({ join, invite, initialError, back }: { join: boolean; invite: string; initialError: ConnectionError | null; back(): void }) {
+function JoinRoomCard({ invite, initialError, back }: { invite: string; initialError: ConnectionError | null; back(): void }) {
   const { ui: copy, connection } = useLocale();
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState(initialError), [busy, setBusy] = useState(false);
-  const ok = !busy && (!join || CODE_RE.test(code));
+  const ok = !busy && CODE_RE.test(code);
   const go = async (spectate = false) => {
     if (!ok) return;
     setBusy(true);
     setError(null);
     if (!spectate) localStorage.setItem(NAME_KEY, name);
-    const err = await enter(join ? code : '', spectate ? '' : name, undefined, spectate);
+    const err = await enter(code, spectate ? '' : name, undefined, spectate);
     setBusy(false);
     if (err) setError(err);
   };
   const enterKey = (e: KeyboardEvent) => { if (e.key === 'Enter') void go(); };
   return (
-    <Card title={join ? copy.joinRoom : copy.createRoom} sub={join ? (invite ? copy.joiningRoom(invite) : copy.enterRoomCode) : copy.roomCapacity} dismiss="back" foot={<>
+    <Card title={copy.joinRoom} sub={invite ? copy.joiningRoom(invite) : copy.enterRoomCode} dismiss="back" foot={<>
       <Btn id="back" onClick={back}>{copy.back}</Btn>
-      {join && <Btn id="spectate" disabled={!ok} onClick={() => void go(true)}>{copy.spectate}</Btn>}
-      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{join ? copy.join : copy.create}</Btn>
+      <Btn id="spectate" disabled={!ok} onClick={() => void go(true)}>{copy.spectate}</Btn>
+      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{copy.join}</Btn>
     </>}>
-      {join && (
-        <div className="field"><label>{copy.roomNumber}</label>
-          <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder={copy.roomPlaceholder} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
-        </div>
-      )}
+      <div className="field"><label>{copy.roomNumber}</label>
+        <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder={copy.roomPlaceholder} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
+      </div>
       <div className="field"><label>{copy.yourName}</label>
-        <div className="pl-row"><input autoFocus={!join || !!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
+        <div className="pl-row"><input autoFocus={!!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
       </div>
       {error && <div className="note bad">{connection[error]}</div>}
     </Card>
@@ -115,11 +113,18 @@ function SettingsCard({ back }: { back(): void }) {
 }
 
 export function Title() {
-  const { ui: copy } = useLocale();
+  const { ui: copy, connection } = useLocale();
   const { view } = useCell(session);
-  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | 'settings' | null>(invite && !invite.spectate ? 'join' : null);
+  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'join' | 'settings' | null>(invite && !invite.spectate ? 'join' : null);
   const [inviteError, setInviteError] = useState<ConnectionError | null>(null);
-  const joiningSpectator = !!invite?.spectate && !inviteError;
+  const [creating, setCreating] = useState(false);
+  const busy = creating || (!!invite?.spectate && !inviteError);
+  const createRoom = async () => {
+    setCreating(true);
+    const err = await enter('', localStorage.getItem(NAME_KEY) ?? '');
+    setCreating(false);
+    if (err) void openAlert(copy.createRoom, connection[err]);
+  };
   const back = () => { setDialog(null); setInvite(null); setInviteError(null); };
   useEffect(() => { if (view !== 'title') back(); }, [view]);
   useEffect(() => {
@@ -138,8 +143,8 @@ export function Title() {
         <h1 className="logo" aria-label={copy.gameName}><Banner text={copy.logoAround} i={0} /><Banner text={copy.logoWorld} i={1} /></h1>
         {view === 'title' && (
           <nav className="menu">
-            <button className="btn primary big" disabled={joiningSpectator} onClick={() => setDialog('create')}>{copy.createRoom}</button>
-            <button className="btn big" disabled={joiningSpectator} onClick={() => setDialog('join')}>{copy.joinRoom}</button>
+            <button className="btn primary big" disabled={busy} onClick={() => void createRoom()}>{copy.createRoom}</button>
+            <button className="btn big" disabled={busy} onClick={() => setDialog('join')}>{copy.joinRoom}</button>
             <div className="menu-row">
               <button className="btn" onClick={() => void openRules()}>{copy.howToPlay}</button>
               <button className="btn" onClick={() => setDialog('settings')}>{copy.settings}</button>
@@ -151,7 +156,7 @@ export function Title() {
       </section>
       <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
       {view === 'title' && dialog === 'settings' && <SettingsCard back={back} />}
-      {view === 'title' && (dialog === 'create' || dialog === 'join') && <RoomCard join={dialog === 'join'} invite={invite?.code ?? ''} initialError={inviteError} back={back} />}
+      {view === 'title' && dialog === 'join' && <JoinRoomCard invite={invite?.code ?? ''} initialError={inviteError} back={back} />}
     </>
   );
 }
@@ -197,9 +202,9 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
 }
 
 const GAME_MAPS = Object.values(MAPS).sort((a, b) => a.id.localeCompare(b.id));
-const GAME_MODES = ['limited', 'endless'] as const;
 const ROUNDS_STEP = 5, ROUNDS_DELAY_MS = 300;
-const clampRounds = (rounds: number) => Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, Math.round(rounds)));
+const ENDLESS_POSITION = ROUNDS_MAX + ROUNDS_STEP;
+const roundsPosition = ({ mode, rounds }: Settings) => mode === 'endless' ? ENDLESS_POSITION : rounds;
 
 // The room is told once the host has stopped changing the value: a drag would otherwise send a `settings` message per pixel, and the room closes a seat that sends them faster than its pace.
 // `flushRef` sends a change still waiting at once: START must not outrun it, or the game begins with the old rounds while the host's screen shows the new ones.
@@ -219,20 +224,21 @@ function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(ro
   useEffect(() => { if (unsentRounds.current === undefined) setDraft(rounds); }, [rounds]); // follow the room, but never over a change that is still waiting to be sent
   useEffect(() => () => { clearTimeout(timer.current); flushRef.current = undefined; }, [flushRef]);
   const set = (value: number) => {
-    const next = clampRounds(value);
+    const next = Math.max(ROUNDS_MIN, Math.min(ENDLESS_POSITION, value));
     if (next === draft) return;
     setDraft(next);
     unsentRounds.current = next;
     clearTimeout(timer.current);
     timer.current = setTimeout(sendNow, ROUNDS_DELAY_MS);
   };
-  const finishTyping = () => { if (typed) set(Number(typed)); setTyped(null); };
+  const endless = draft === ENDLESS_POSITION;
+  const finishTyping = () => { if (typed) set(Math.min(ROUNDS_MAX, Number(typed))); setTyped(null); };
   return (
     <div className="pl-row rounds">
       <button className="btn sm" onClick={() => set(draft - ROUNDS_STEP)}><Icon n="minus" /></button>
-      <Slider value={draft} min={ROUNDS_MIN} max={ROUNDS_MAX} step={ROUNDS_STEP} label={copy.roundsLabel} onChange={set} />
-      <button className="btn sm" onClick={() => set(draft + ROUNDS_STEP)}><Icon n="plus" /></button>
-      <input inputMode="numeric" maxLength={String(ROUNDS_MAX).length} aria-label={copy.roundsLabel} value={typed ?? String(draft)}
+      <Slider value={draft} min={ROUNDS_MIN} max={ENDLESS_POSITION} valueText={endless ? copy.endless : undefined} step={ROUNDS_STEP} label={copy.roundsLabel} onChange={set} />
+      <button className="btn sm" onClick={() => set(draft >= ROUNDS_MAX ? ENDLESS_POSITION : Math.min(ROUNDS_MAX, draft + ROUNDS_STEP))}><Icon n="plus" /></button>
+      <input inputMode="numeric" maxLength={String(ROUNDS_MAX).length} aria-label={copy.roundsLabel} value={typed ?? (endless ? copy.endless : String(draft))}
         onFocus={(e) => e.target.select()}
         onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
         onBlur={finishTyping}
@@ -242,9 +248,9 @@ function RoundsControl({ rounds, commit, flushRef }: { rounds: number; commit(ro
 }
 
 export function Lobby() {
-  const { settings, map, balance } = useMatch();
+  const { settings, balance } = useMatch();
   const { mapId, dlcs, mode, rounds } = settings;
-  const { ui: copy, modes } = useLocale();
+  const { ui: copy } = useLocale();
   const room = useCell(session).room, flushRounds = useRef<(presetRounds?: number) => void>(undefined);
   if (!room) return null;
   const { seats } = room, spectating = room.mySeat < 0, host = !spectating && !!seats.find((s) => s.seat === room.mySeat)?.host;
@@ -277,7 +283,7 @@ export function Lobby() {
             <div className="seg">{MATCH_PRESETS.map(({ id, settings: preset }) => {
               const active = preset.mapId === mapId && preset.mode === mode && (mode === 'endless' || preset.rounds === rounds)
                 && preset.dlcs.length === dlcs.length && preset.dlcs.every((id) => dlcs.includes(id));
-              return <button key={id} aria-pressed={active} className={active ? 'on' : ''} onClick={() => { flushRounds.current?.(preset.rounds); put(preset); }}>{copy.presets[id]}</button>;
+              return <button key={id} aria-pressed={active} className={active ? 'on' : ''} onClick={() => { flushRounds.current?.(roundsPosition(preset)); put(preset); }}>{copy.presets[id]}</button>;
             })}</div>
           </div>}
           <div className="row opt"><span>{copy.mapLabel}</span>
@@ -286,18 +292,12 @@ export function Lobby() {
                 onClick={() => put({ mapId: id, dlcs: requiredDlcs ?? [], mode: allowedModes.includes(mode) ? mode : allowedModes[0] })}>{copy.maps[id]}</button>
             ))}</div> : <b>{copy.maps[mapId]}</b>}
           </div>
-          <div className="row opt"><span>{copy.gameModeLabel}</span>
-            {host ? <div className="seg">{GAME_MODES.filter((m) => map.allowedModes.includes(m)).map((m) => (
-              <button key={m} aria-pressed={mode === m} className={mode === m ? 'on' : ''} onClick={() => put({ mode: m })}>{modes[m]}</button>
-            ))}</div> : <b>{modes[mode]}</b>}
+          <div className="row opt"><span>{copy.roundsLabel}</span>
+            {host
+              ? <RoundsControl rounds={roundsPosition(settings)} flushRef={flushRounds}
+                  commit={(value) => put(value === ENDLESS_POSITION ? { mode: 'endless' } : { mode: 'limited', rounds: value })} />
+              : <b>{mode === 'endless' ? copy.endless : copy.roundCount(rounds)}</b>}
           </div>
-          {mode === 'limited' && (
-            <div className="row opt"><span>{copy.roundsLabel}</span>
-              {host
-                ? <RoundsControl rounds={rounds} commit={(rounds) => put({ rounds })} flushRef={flushRounds} />
-                : <b>{copy.roundCount(rounds)}</b>}
-            </div>
-          )}
           <div className="row opt"><span>{copy.dlcsLabel}</span>
             {host ? <div className="seg">{Object.values(DLCS).map(({ id }) => {
               const active = dlcs.includes(id);

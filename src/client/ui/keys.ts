@@ -14,6 +14,8 @@ export function bindKeys() {
       return;
     }
     if ((e.key !== ' ' && e.key !== 'Enter') || typing) return;
+    // Let focused menu controls handle activation without also hitting Resume.
+    if (e.target instanceof HTMLElement && top?.contains(e.target) && e.target.closest('.game-menu')) return;
     const btn = (top ?? document.getElementById('actions'))?.querySelector<HTMLElement>('.btn.primary:not([disabled], .spend)');
     if (btn) { e.preventDefault(); btn.click(); }
   }, { signal: off.signal });

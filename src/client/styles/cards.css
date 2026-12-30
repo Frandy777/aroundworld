@@ -31,6 +31,14 @@
 .tbl tr:nth-child(odd) td { background: #131a2e; }
 .tbl th:first-child, .tbl td:first-child { text-align: left; }
 .tbl tr.cur td { background: rgba(77, 163, 255, 0.18); color: #fff; }
+.rent-bonus {
+  display: inline-block; margin-right: 6px; vertical-align: 1px;
+  padding: 0 4px; font: 700 11px / 14px var(--font); color: #3b200d; text-shadow: 0 1px #fff3c680;
+  background: linear-gradient(115deg, transparent 22%, #fff8dc6b 36%, transparent 52%), linear-gradient(#ffdf98, #e4a854 56%, #edbb71);
+  box-shadow: 0 -1px #fff2c3, 0 1px #a45d25, 1px 0 #bb7934, -1px 0 #ffdb89, 0 2px var(--ink);
+}
+.tbl.mono tr.cur td { background: #302621; }
+.tbl.mono tr.cur td:first-child { background: var(--monopoly-gold) left / 3px 100% no-repeat, linear-gradient(90deg, #483125, #302621 80%); }
 
 .note, .owner, .bar { background: var(--well) padding-box; border: 4px solid transparent; border-image: var(--fr-well) 2 / 4px; }
 .note { padding: 5px 9px; color: var(--mist); line-height: 22px; }
@@ -56,6 +64,7 @@
 
 .list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
 .item { display: flex; align-items: center; gap: 10px; padding: 4px 8px 3px; background: var(--well); box-shadow: inset 0 -2px var(--ink); color: var(--txt); }
+button.item { border: 0; font: inherit; text-align: left; }
 .item:hover { background: var(--bg-hi); }
 .item .grow { flex: 1; }
 .item.sel { outline: 2px solid var(--cyan); outline-offset: -2px; background: #222c4d; }
@@ -121,6 +130,29 @@
 .gfx-opt { min-height: 34px; padding: 2px 6px 2px 10px; }
 .gfx-opt > span { white-space: nowrap; }
 .gfx-opt .seg { width: 224px; flex: none; }
+
+.card.game-menu { width: min(668px, 94vw); }
+.game-menu .bd { display: grid; grid-template-columns: 178px 1fr; height: 406px; gap: 0; padding: 0; overflow: hidden; }
+.menu-rail { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px; background: var(--navy); border-right: 2px solid var(--line); }
+.menu-rail [role=tab] {
+  display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 46px;
+  color: var(--mist); font: 700 var(--fs) / 20px var(--font); background: transparent; border: 0;
+}
+.menu-rail [role=tab]:hover { background: var(--bg-hi); }
+.menu-rail [role=tab][aria-selected=true] { color: white; background: var(--cyan-lo); box-shadow: inset 4px 0 var(--cyan-hi), inset 0 -2px #1a3f8f; }
+#menu-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; padding: 16px 18px; }
+#menu-panel .field { gap: 8px; }
+#menu-panel > .field + .field { margin-top: 12px; }
+#menu-panel .field > label, #menu-panel .grp { display: flex; align-items: center; gap: 10px; font: 700 var(--fs-md) / 26px var(--font); color: var(--mist); text-transform: uppercase; }
+#menu-panel .field > label::after { content: ''; flex: 1; height: 2px; background: var(--line); }
+#menu-panel .grp:first-child { margin-top: 0; }
+#menu-panel .item, #menu-panel .vol-row { min-height: 48px; padding-inline: 12px; }
+#menu-panel .item { flex-direction: row-reverse; }
+#menu-panel .item.sel { outline: none; background: var(--well); }
+#menu-panel .item:hover { background: var(--bg-hi); }
+#menu-panel .gfx-opt .seg { width: 260px; }
+.game-menu .ft .primary { margin-left: auto; min-width: 150px; }
+.game-menu button:focus-visible, #menu-panel .item:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 .pl-row { display: flex; align-items: center; gap: 10px; }
 .pl-row input, #dev select, #dev textarea { flex: 1; min-width: 0; font: 500 var(--fs) / 20px var(--font); color: var(--txt); background: var(--well) padding-box; border: 4px solid transparent; border-image: var(--fr-well) 2 / 4px; padding: 4px 8px 2px; outline: 0; user-select: text; cursor: text; caret-color: var(--cyan); }

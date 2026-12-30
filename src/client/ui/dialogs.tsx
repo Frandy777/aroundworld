@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { depositInterestFor, depositRateFor } from '../../shared/balance';
 import { PLAYER_DEFS, PUBLIC_COLORS, type Tile } from '../../shared/catalog';
 import { AUTO_CLOSE_MS, type RoomInfo } from '../../shared/protocol';
@@ -67,7 +67,7 @@ export function SpectatorsRow({ room, host }: { room: RoomInfo; host: boolean })
 }
 export function Check({ label, on }: { label: string; on: Cell<boolean> }) {
   const v = useCell(on);
-  return <div className={`item ${v ? 'sel' : ''}`} onClick={() => { playUiStep(!v); on.set(!v); }}><span className="check" /><span className="grow">{label}</span></div>;
+  return <button aria-pressed={v} className={`item ${v ? 'sel' : ''}`} onClick={() => { playUiStep(!v); on.set(!v); }}><span className="check" /><span className="grow">{label}</span></button>;
 }
 const TICKS = 20;
 function useAuto(ms: number, fn: () => void) {
@@ -484,36 +484,85 @@ export function AlertCard(props: { title: string; text: string; close(): void } 
   );
 }
 
-export function MenuCard({ quit, bankrupt, close, openRules, confirm }: {
-  quit(): void; bankrupt?(): void; close(): void; openRules(): Promise<string>; confirm(action: MenuAction): Promise<boolean>;
+function RoomPanel({ room }: { room: RoomInfo }) {
+  const { ui: copy } = useLocale();
+  const { mapId, mode, rounds, dlcs } = useMatch().settings;
+  const host = room.seats.some((s) => s.seat === room.mySeat && s.host);
+  return (
+    <>
+      <div className="grp">{copy.roomNumber}</div>
+      <div className="invite">
+        <b className="code">{room.code}</b>
+        {room.allowSpectators && <>
+          <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
+          <CopySpectateLink code={room.code} />
+        </>}
+      </div>
+      <SpectatorsRow room={room} host={host} />
+      <div className="grp">{copy.gameSetup}</div>
+      <div className="rows">
+        <div className="row opt"><span>{copy.mapLabel}</span><b>{copy.maps[mapId]}</b></div>
+        <div className="row opt"><span>{copy.roundsLabel}</span><b>{mode === 'endless' ? copy.endless : copy.roundCount(rounds)}</b></div>
+        <div className="row opt"><span>{copy.dlcsLabel}</span><b>{dlcs.map((id) => copy.dlcs[id]).join(', ') || copy.noDlcs}</b></div>
+      </div>
+    </>
+  );
+}
+
+type MenuTab = 'general' | 'video' | 'room';
+
+export function MenuCard({ quit, bankrupt, close, confirm }: {
+  quit(): void; bankrupt?(): void; close(): void; confirm(action: MenuAction): Promise<boolean>;
 }) {
   const { ui: copy } = useLocale();
   const room = useCell(session).room;
-  const host = room?.seats.some((s) => s.seat === room.mySeat && s.host) ?? false;
-  const onQuit = bankrupt ? () => void confirm('quit').then((yes) => { if (yes) { close(); quit(); } }) : () => { close(); quit(); };
+  const [tab, setTab] = useState<MenuTab>('general');
+  const tabs: [MenuTab, string, string][] = [
+    ['general', 'menu', copy.generalSettings],
+    ['video', 'pixel', copy.videoSettings],
+  ];
+  if (room) tabs.push(['room', 'globe', copy.roomSettings]);
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (tabs.findIndex(([id]) => id === tab) + step + tabs.length) % tabs.length;
+    setTab(tabs[next][0]);
+    (e.currentTarget.children[next] as HTMLElement).focus();
+  };
+  const leave = async (action: MenuAction) => {
+    if (bankrupt && !await confirm(action)) return;
+    close();
+    if (action === 'quit') quit();
+    else bankrupt?.();
+  };
   return (
-    <Card title={copy.menu} sub={room && copy.room(room.code)} dismiss="resume" foot={<>
-      {!bankrupt && <Btn id="quit" onClick={onQuit}>{copy.quit}</Btn>}
-      <Btn id="rules" onClick={() => void openRules()}>{copy.howToPlay}</Btn>
-      <Btn id="resume" cls="primary" onClick={close}>{copy.resume}</Btn>
+    <Card cls="game-menu" title={copy.menu} sub={room && copy.room(room.code)} dismiss="resume" foot={<>
+      {bankrupt && <Btn id="bankrupt" cls="danger" onClick={() => void leave('bankrupt')}>{copy.bankrupt}</Btn>}
+      <Btn id="quit" cls="danger" onClick={() => void leave('quit')}>{copy.quit}</Btn>
+      <Btn id="resume" cls="primary" onClick={close}>{copy.resume}<kbd>Esc</kbd></Btn>
     </>}>
-      <VolumeRow />
-      <LangRow />
-      <Check label={copy.autoFocus} on={autoFocus} />
-      {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
-      <GraphicsSettings />
-      {room?.allowSpectators && <div className="invite">
-        <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
-        <CopySpectateLink code={room.code} />
-      </div>}
-      {room && host && <SpectatorsRow room={room} host />}
-      {bankrupt && <>
-        <div className="grp">{copy.forfeit}</div>
-        <div className="pl-row">
-          <Btn id="bankrupt" cls="danger" onClick={() => void confirm('bankrupt').then((yes) => { if (yes) { close(); bankrupt(); } })}>{copy.bankrupt}</Btn>
-          <Btn id="quit" cls="danger" onClick={onQuit}>{copy.quit}</Btn>
-        </div>
-      </>}
+      <div className="menu-rail" role="tablist" aria-label={copy.menu} aria-orientation="vertical" onKeyDown={onKey}>
+        {tabs.map(([id, icon, label]) => (
+          <button key={id} id={`menu-${id}`} role="tab" aria-controls="menu-panel" aria-selected={tab === id}
+            autoFocus={id === 'general'} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
+            <Icon n={icon} />{label}
+          </button>
+        ))}
+      </div>
+      <div id="menu-panel" role="tabpanel" aria-labelledby={`menu-${tab}`}>
+        {tab === 'general' && <>
+          <div className="field"><label>{copy.soundVolume}</label><VolumeRow /></div>
+          <LangRow />
+          <div className="field">
+            <label>{copy.cameraDisplay}</label>
+            <Check label={copy.autoFocus} on={autoFocus} />
+            {document.fullscreenEnabled && <Check label={copy.fullscreen} on={fullscreen} />}
+          </div>
+        </>}
+        {tab === 'video' && <GraphicsSettings />}
+        {tab === 'room' && room && <RoomPanel room={room} />}
+      </div>
     </Card>
   );
 }

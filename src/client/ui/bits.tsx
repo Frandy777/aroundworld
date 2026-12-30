@@ -35,9 +35,9 @@ export function LangRow() {
   return (
     <div className="field">
       <label>{copy.language}</label>
-      <div className="seg">
+      <div className="seg" role="group" aria-label={copy.language}>
         {LOCALES.map((item) => (
-          <button key={item.id} className={current === item.id ? 'on' : ''} onClick={() => setLocale(item.id)}>{item.label}</button>
+          <button key={item.id} className={current === item.id ? 'on' : ''} aria-pressed={current === item.id} onClick={() => setLocale(item.id)}>{item.label}</button>
         ))}
       </div>
     </div>
@@ -50,8 +50,8 @@ export function SoundBtn({ corner }: { corner?: boolean }) {
   const toggle = () => { toggleSoundMute(); if (!soundMuted.get()) playVolumePreview(); };
   return <button className={`btn sm${corner ? ' corner' : ''}`} id="btn-sound" title={off ? copy.unmuteSound : copy.muteSound} onClick={toggle}><Icon n={off ? 'mute' : 'sound'} /></button>;
 }
-export function Slider({ value, min, max, step, keyStep = step, label, muted, onChange }: {
-  value: number; min: number; max: number; step: number; keyStep?: number; label: string; muted?: boolean; onChange(value: number): void;
+export function Slider({ value, min, max, step, keyStep = step, label, valueText, muted, onChange }: {
+  value: number; min: number; max: number; step: number; keyStep?: number; label: string; valueText?: string; muted?: boolean; onChange(value: number): void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const pct = ((value - min) / (max - min)) * 100;
@@ -76,7 +76,7 @@ export function Slider({ value, min, max, step, keyStep = step, label, muted, on
     else if (e.key === 'End') { e.preventDefault(); set(max); }
   };
   return (
-    <div ref={trackRef} className={`slider${muted ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
+    <div ref={trackRef} className={`slider${muted ? ' muted' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={valueText} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey}>
       <i style={{ width: `${pct}%` }} />
       <b style={{ left: `${pct}%` }} />
     </div>

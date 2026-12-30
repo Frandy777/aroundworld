@@ -140,10 +140,6 @@ export const ICONS: Record<string, string[]> = {
     '...oyyYYYYYgo...', '...oyyYYYYYgo...', '...oyYYYYYYgo...', '..oyYYgoogYYgo..',
     '..oyYgo..ogYgo..', '..oyGo....oGgo..', '..ooo......ooo..', '................',
   ],
-  starSm: [
-    '...oo...', '..oyYo..', 'ooyYYyoo', 'oyYYYYgo',
-    '.oyYYgo.', '.oYooYo.', 'oYo..oYo', 'oo....oo',
-  ],
   pixel: [
     '................', '................', '..ooooo..ooooo..', '..oYYYo..oLLLo..',
     '..oYYYo..oLLLo..', '..oYYYo..oLLLo..', '..ooooo..ooooo..', '................',
@@ -314,7 +310,6 @@ const BTN = (k: string, top: string, side: string, bot: string) => ({ [k]: SLIM(
 const FRAMES = {
   win: SLIM('h', 'Z', 'z'),
   hi: SLIM('a', 'b', 'c'),
-  gold: SLIM('y', 'Y', 'G'),
   red: SLIM('r', 'R', 'q'),
   green: SLIM('n', 'N', 'm'),
   paper: F(4, 'oxtk', 'otkK'),

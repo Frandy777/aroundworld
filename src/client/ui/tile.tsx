@@ -1,27 +1,37 @@
 import type { CSSProperties } from 'react';
 import { specialCitySpecFor } from '../../shared/balance';
 import type { Tile } from '../../shared/catalog';
-import { hasMonopoly, lotValue } from '../../shared/state';
-import { useGame, useMatch } from '../store';
-import { money, specialValue, tileEffect, useLocale } from '../i18n';
+import { lotValue } from '../../shared/state';
+import { cityRentsOf, useGame, useMatch } from '../store';
+import { money, percent, specialValue, tileEffect, useLocale } from '../i18n';
 import { hex } from '../render/art';
-import { Face, Pips, RichParts, Rows } from './bits';
+import { Face, Pips, Rows } from './bits';
 
 export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
   const locale = useLocale(), { ui: copy, levels } = locale;
   const S = useGame(), o = S.ownedByTile[t.i], p = o && S.players[o.owner];
   const match = useMatch(), { board, balance } = match;
-  const mono = hasMonopoly(S, t, match);
+  const rent = cityRentsOf(t);
   return (
     <>
-      {t.type === 'city' && (
+      {rent && (
         <>
           <Rows a={[[copy.price, money(t.price)], [copy.upgrade, money(t.upgradeCost)], [copy.lotValue, money(lotValue(t, o))]]} />
-          <table className="tbl"><tbody>
-            <tr><th>{copy.levelHeading}</th><th>{copy.rentHeading}</th></tr>
-            {board.cityRent(t).map((v, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{levels[i]}</td><td>{money(v)}</td></tr>)}
+          <table className={rent.monopoly ? 'tbl mono' : 'tbl'}><tbody>
+            <tr>
+              <th>{copy.levelHeading}</th>
+              <th>
+                {rent.monopoly && <span className="rent-bonus">+{percent(balance.city.monopolyRentBonus)}</span>}
+                {copy.rentHeading}
+              </th>
+            </tr>
+            {rent.rents.map((v, i) => (
+              <tr key={i} className={o?.level === i ? 'cur' : ''}>
+                <td>{levels[i]}</td>
+                <td><span>{money(v)}</span></td>
+              </tr>
+            ))}
           </tbody></table>
-          {mono && <div className="note"><RichParts parts={copy.monopolyRent()} /></div>}
         </>
       )}
       {t.type === 'special-city' && (
