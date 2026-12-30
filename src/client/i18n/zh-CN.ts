@@ -448,8 +448,8 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     rentHeading: '租金', specialValue: 'X', notUpgradable: '不可升级',
     group: '所属组合', unowned: '无主空地', mortgaged: '已抵押',
     joinRoom: '加入房间', createRoom: '创建房间', enterRoomCode: '输入 6 位房间号',
-    roomCapacity: '最多支持 4 名玩家', back: '返回', join: '加入', spectate: '观战',
-    create: '创建', roomNumber: '房间号', roomPlaceholder: '000000',
+    back: '返回', join: '加入', spectate: '观战',
+    roomNumber: '房间号', roomPlaceholder: '000000',
     yourName: '你的昵称', defaultName: '留空使用默认昵称', gameName: 'AroundWorld',
     // Keep English pixel logo unchanged.
     logoAround: 'AROUND', logoWorld: 'WORLD',

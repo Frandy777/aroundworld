@@ -10,7 +10,7 @@ import { PAL, hex, logo } from '../render/art';
 import { fullscreen, session, useCell, useMatch } from '../store';
 import { Face, FullBtn, Icon, LangBtn, LangRow, Slider, SoundBtn, VolumeRow } from './bits';
 import { Btn, Card, Check, CopyBtn, CopySpectateLink, SpectatorsRow } from './dialogs';
-import { openRules } from './open';
+import { openAlert, openRules } from './open';
 import { GraphicsSettings } from './video';
 
 const P = PAL;
@@ -47,33 +47,31 @@ function takeInvite() {
 
 const NAME_KEY = 'name';
 
-function RoomCard({ join, invite, initialError, back }: { join: boolean; invite: string; initialError: ConnectionError | null; back(): void }) {
+function JoinRoomCard({ invite, initialError, back }: { invite: string; initialError: ConnectionError | null; back(): void }) {
   const { ui: copy, connection } = useLocale();
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [code, setCode] = useState(invite), [error, setError] = useState(initialError), [busy, setBusy] = useState(false);
-  const ok = !busy && (!join || CODE_RE.test(code));
+  const ok = !busy && CODE_RE.test(code);
   const go = async (spectate = false) => {
     if (!ok) return;
     setBusy(true);
     setError(null);
     if (!spectate) localStorage.setItem(NAME_KEY, name);
-    const err = await enter(join ? code : '', spectate ? '' : name, undefined, spectate);
+    const err = await enter(code, spectate ? '' : name, undefined, spectate);
     setBusy(false);
     if (err) setError(err);
   };
   const enterKey = (e: KeyboardEvent) => { if (e.key === 'Enter') void go(); };
   return (
-    <Card title={join ? copy.joinRoom : copy.createRoom} sub={join ? (invite ? copy.joiningRoom(invite) : copy.enterRoomCode) : copy.roomCapacity} dismiss="back" foot={<>
+    <Card title={copy.joinRoom} sub={invite ? copy.joiningRoom(invite) : copy.enterRoomCode} dismiss="back" foot={<>
       <Btn id="back" onClick={back}>{copy.back}</Btn>
-      {join && <Btn id="spectate" disabled={!ok} onClick={() => void go(true)}>{copy.spectate}</Btn>}
-      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{join ? copy.join : copy.create}</Btn>
+      <Btn id="spectate" disabled={!ok} onClick={() => void go(true)}>{copy.spectate}</Btn>
+      <Btn id="go" cls="primary" disabled={!ok} onClick={() => void go()}>{copy.join}</Btn>
     </>}>
-      {join && (
-        <div className="field"><label>{copy.roomNumber}</label>
-          <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder={copy.roomPlaceholder} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
-        </div>
-      )}
+      <div className="field"><label>{copy.roomNumber}</label>
+        <div className="pl-row"><input autoFocus={!invite} inputMode="numeric" maxLength={6} placeholder={copy.roomPlaceholder} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={enterKey} /></div>
+      </div>
       <div className="field"><label>{copy.yourName}</label>
-        <div className="pl-row"><input autoFocus={!join || !!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
+        <div className="pl-row"><input autoFocus={!!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
       </div>
       {error && <div className="note bad">{connection[error]}</div>}
     </Card>
@@ -115,11 +113,18 @@ function SettingsCard({ back }: { back(): void }) {
 }
 
 export function Title() {
-  const { ui: copy } = useLocale();
+  const { ui: copy, connection } = useLocale();
   const { view } = useCell(session);
-  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'create' | 'join' | 'settings' | null>(invite && !invite.spectate ? 'join' : null);
+  const [invite, setInvite] = useState(takeInvite), [dialog, setDialog] = useState<'join' | 'settings' | null>(invite && !invite.spectate ? 'join' : null);
   const [inviteError, setInviteError] = useState<ConnectionError | null>(null);
-  const joiningSpectator = !!invite?.spectate && !inviteError;
+  const [creating, setCreating] = useState(false);
+  const busy = creating || (!!invite?.spectate && !inviteError);
+  const createRoom = async () => {
+    setCreating(true);
+    const err = await enter('', localStorage.getItem(NAME_KEY) ?? '');
+    setCreating(false);
+    if (err) void openAlert(copy.createRoom, connection[err]);
+  };
   const back = () => { setDialog(null); setInvite(null); setInviteError(null); };
   useEffect(() => { if (view !== 'title') back(); }, [view]);
   useEffect(() => {
@@ -138,8 +143,8 @@ export function Title() {
         <h1 className="logo" aria-label={copy.gameName}><Banner text={copy.logoAround} i={0} /><Banner text={copy.logoWorld} i={1} /></h1>
         {view === 'title' && (
           <nav className="menu">
-            <button className="btn primary big" disabled={joiningSpectator} onClick={() => setDialog('create')}>{copy.createRoom}</button>
-            <button className="btn big" disabled={joiningSpectator} onClick={() => setDialog('join')}>{copy.joinRoom}</button>
+            <button className="btn primary big" disabled={busy} onClick={() => void createRoom()}>{copy.createRoom}</button>
+            <button className="btn big" disabled={busy} onClick={() => setDialog('join')}>{copy.joinRoom}</button>
             <div className="menu-row">
               <button className="btn" onClick={() => void openRules()}>{copy.howToPlay}</button>
               <button className="btn" onClick={() => setDialog('settings')}>{copy.settings}</button>
@@ -151,7 +156,7 @@ export function Title() {
       </section>
       <div className="corner-tools"><LangBtn /><SoundBtn /><FullBtn /></div>
       {view === 'title' && dialog === 'settings' && <SettingsCard back={back} />}
-      {view === 'title' && (dialog === 'create' || dialog === 'join') && <RoomCard join={dialog === 'join'} invite={invite?.code ?? ''} initialError={inviteError} back={back} />}
+      {view === 'title' && dialog === 'join' && <JoinRoomCard invite={invite?.code ?? ''} initialError={inviteError} back={back} />}
     </>
   );
 }

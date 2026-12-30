@@ -44,7 +44,7 @@ type UiLabel =
   | 'scrollRight' | 'special' | 'widerScreen' | 'widerScreenNote' | 'fullscreenButton' | 'fullscreenKey' | 'rollDice' | 'endTurn'
   | 'exitFullscreenTooltip' | 'fullscreenTooltip' | 'muteSound' | 'unmuteSound' | 'soundVolume' | 'mute' | 'publicTile' | 'price'
   | 'upgrade' | 'lotValue' | 'levelHeading' | 'rentHeading' | 'specialValue' | 'notUpgradable' | 'group' | 'unowned'
-  | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'roomCapacity' | 'back' | 'join' | 'spectate' | 'create'
+  | 'mortgaged' | 'joinRoom' | 'createRoom' | 'enterRoomCode' | 'back' | 'join' | 'spectate'
   | 'roomNumber' | 'roomPlaceholder' | 'yourName' | 'defaultName' | 'gameName' | 'logoAround' | 'logoWorld'
   | 'titleHint' | 'version' | 'waitingPlayer' | 'addBot' | 'host' | 'offline' | 'remove' | 'copied'
   | 'lobby' | 'extraPlayerNeeded' | 'startGame' | 'waitingHost' | 'copyCode' | 'copyLink' | 'gameSetup' | 'gameModeLabel'
