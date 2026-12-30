@@ -302,8 +302,8 @@ function AssetsSheet() {
             {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
           </div>
           <div className="as-metrics">
-            <span><i className="dot b-cash" />{copy.cash} <b>{money(p.cash)}</b></span>
-            {showDeposit && <span><i className="dot b-dep" />{copy.deposit} <b className="good">{money(st.deposit)}</b></span>}
+            <span><i className="dot b-cash" />{copy.cash} <b className="good">{money(p.cash)}</b></span>
+            {showDeposit && <span><i className="dot b-dep" />{copy.deposit} <b className="deposit">{money(st.deposit)}</b></span>}
             <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
           </div>
           {showDeposit && p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}

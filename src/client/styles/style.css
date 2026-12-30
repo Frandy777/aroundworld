@@ -328,9 +328,10 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   box-shadow: 0 0 0 2px var(--ink); overflow: hidden;
 }
 .as-bar > i { display: block; height: 100%; }
-.b-cash { background: var(--paper); }
-.b-dep { background: var(--green); }
+.b-cash { background: #78b28c; }
+.b-dep { background: #aa92de; }
 .b-lot { background: var(--cyan); }
+.as-metrics .deposit { color: #d3bdff; }
 .as-metrics { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 500 var(--fs) / 18px var(--font); color: var(--dim); }
 .as-metrics span { display: inline-flex; align-items: center; gap: 6px; }
 .as-metrics .dot { display: inline-block; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--ink); }
