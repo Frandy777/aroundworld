@@ -1,12 +1,15 @@
 import { depositInterestFor, type InvestmentTileKind } from '../../shared/balance';
 import type { PublicTileKind } from '../../shared/catalog';
-import { resolveMatch, type MatchRuntime } from '../../shared/match';
+import { REFERENCE_BOARD_TILES, resolveMatch, type MatchRuntime } from '../../shared/match';
 import { hasMonopoly, lotValue, propertyRedeemPrice } from '../../shared/state';
 import type { GameState } from '../../shared/types';
 import { buildLuckDeck, buildNewsDeck, getNewsMeta, type NewsMeta } from '../news';
 import { getVisits, type VisitProbabilities } from './visits';
 
-const DISCOUNT = 0.985;
+const REFERENCE_DISCOUNT = 0.985;
+// Keep the per-lap discount invariant across board lengths so present values scale with lap time.
+const roundDiscountFor = (tileCount: number) =>
+  tileCount === REFERENCE_BOARD_TILES ? REFERENCE_DISCOUNT : REFERENCE_DISCOUNT ** (REFERENCE_BOARD_TILES / tileCount);
 
 // Sim callers still supply only the state. Settings stay fixed for the life of a game.
 const matchesBySettings = new WeakMap<GameState['settings'], MatchRuntime>();
@@ -167,7 +170,7 @@ interface PlayerForecast {
   levyRate: number;
 }
 
-function forecastDeposit(state: GameState, playerIndex: number, forecast: PlayerForecast, roundsLeft: number, percentageTaxVisits: number, match: MatchRuntime) {
+function forecastDeposit(state: GameState, playerIndex: number, forecast: PlayerForecast, roundsLeft: number, percentageTaxVisits: number, discount: number, match: MatchRuntime) {
   const { balance } = match;
   const { cash, deposit } = state.players[playerIndex];
   if (!deposit) return { interest: 0, tax: 0, survival: 0 };
@@ -180,10 +183,10 @@ function forecastDeposit(state: GameState, playerIndex: number, forecast: Player
   // A large bill makes the same average rent more likely to force an early withdrawal.
   const shockExposure = worstTurnBill / (cashBuffer + worstTurnBill);
   const survival = Math.exp(-activeRounds * forecast.outgoingRentHazard * (1 + shockExposure) / cashBuffer);
-  const depositEffectiveRounds = (1 - DISCOUNT ** activeRounds) / (1 - DISCOUNT);
+  const depositEffectiveRounds = (1 - discount ** activeRounds) / (1 - discount);
   const tax = percentageTaxVisits * balance.economy.taxPercentageDepositRate * principal * depositEffectiveRounds * (0.5 + 0.5 * survival);
   if (maturityRound > match.victory.maxRounds()) return { interest: 0, tax, survival: 0 };
-  return { interest: DISCOUNT ** roundsToMaturity * survival * depositInterestFor(balance, principal, termRounds), tax, survival };
+  return { interest: discount ** roundsToMaturity * survival * depositInterestFor(balance, principal, termRounds), tax, survival };
 }
 
 export function valueBoard(state: GameState, visits?: VisitProbabilities, match: MatchRuntime = matchForState(state)) {
@@ -194,11 +197,15 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
     cityRents, newsCardCount, bankGainCardCount, investmentIncentiveCardCount, boomCards, militaryBaseJailCardCount,
     startPassVisits, startLandVisits, startPayoutVisits, newsVisits, luckBankPayouts, exchangeVisits, flatTaxVisits, percentageTaxVisits, casinoPayouts,
   } = aggregatesFor(visits, match);
+  const boardScale = board.count / REFERENCE_BOARD_TILES;
+  const discount = roundDiscountFor(board.count);
   const roundsLeft = remainingRounds(state, match);
-  const effectiveRounds = (1 - DISCOUNT ** roundsLeft) / (1 - DISCOUNT);
-  const riskWeight = Math.min(1, roundsLeft / 10);
+  const effectiveRounds = (1 - discount ** roundsLeft) / (1 - discount);
+  const riskWeight = Math.min(1, roundsLeft / (10 * boardScale));
   // Past the immediate horizon, surplus cash is likely to be spent, deposited, or lost to rent.
-  const cashWeight = 12 / (12 + roundsLeft);
+  const cashHalfLifeRounds = 12 * boardScale;
+  const cashWeight = cashHalfLifeRounds / (cashHalfLifeRounds + roundsLeft);
+  const optionMinRounds = 6 * boardScale;
   const alive = state.players.flatMap((player, playerIndex) => player.bankruptRound ? [] : [playerIndex]);
   const aliveCash = alive.reduce((total, playerIndex) => total + Math.max(0, state.players[playerIndex].cash), 0);
   const cashAnchor = Math.max(Math.round(balance.economy.startCash * 0.3), aliveCash / Math.max(1, alive.length));
@@ -274,8 +281,8 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
     const upgradeable = board.maxLevel(tile) - level;
     const freeUpgrade = level === 0 && owner.activeInvestmentKinds.has('construction-company');
     const upgradeChance = landChance * (freeUpgrade ? 0.9 : cash >= tile.upgradeCost + Math.round(balance.economy.startCash * 0.075) ? 0.65 : 0.25);
-    const optionRate = upgradeable > 0 && roundsLeft > 6 ? 0.25 * Math.min(upgradeChance, 1 / effectiveRounds) : 0;
-    if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / 4);
+    const optionRate = upgradeable > 0 && roundsLeft > optionMinRounds ? 0.25 * Math.min(upgradeChance, 1 / effectiveRounds) : 0;
+    if (upgradeable > 0) upgradeRate += Math.min(upgradeChance, upgradeable / roundsLeft) * Math.min(1, roundsLeft / (4 * boardScale));
 
     if (tile.type === 'city') {
       const region = tile.region;
@@ -294,7 +301,7 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
         transfer(owner, forecasts[opponent], landChance, rent);
         if (upgradeable > 0) {
           rentGrowth += Math.round(rents[level + 1] * multiplier) - rent;
-          if (roundsLeft > 6) {
+          if (roundsLeft > optionMinRounds) {
             owner.ownCityGrowth += landChance * baseStep * (1 - discounts[opponent]);
             forecasts[opponent].opponentCityGrowth += landChance * baseStep * ownerMultiplier * owner.activeFactor;
           }
@@ -399,7 +406,7 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
     forecast.netFlowPerRound += startPassVisits * balance.economy.startPassBonus + startLandVisits * balance.economy.startLandBonus
       - flatTaxVisits * (balance.economy.taxFlatCityRate * forecast.cities + balance.economy.taxFlatInvestmentRate * forecast.investments)
       - percentageTaxVisits * balance.economy.taxPercentageCashRate * forecast.effectiveCash;
-    const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - 6) / 24));
+    const growthHorizon = Math.min(1, Math.max(0, (roundsLeft - optionMinRounds) / (24 * boardScale)));
     forecast.netFlowPerRound += growthHorizon * (
       forecast.ownCityGrowth * increases[playerIndex] * forecast.activeFactor
       + forecast.opponentCityGrowth * discounts[playerIndex]
@@ -419,7 +426,7 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
       }
       forecast.worstPassToll = Math.max(forecast.worstPassToll, tolls);
     }
-    const deposit = forecastDeposit(state, playerIndex, forecast, roundsLeft, percentageTaxVisits, match);
+    const deposit = forecastDeposit(state, playerIndex, forecast, roundsLeft, percentageTaxVisits, discount, match);
     forecast.depositExpectedInterest = deposit.interest;
     forecast.depositExpectedTax = deposit.tax;
     bankPayoutsPerRound += deposit.survival / Math.max(1, effectiveRounds);

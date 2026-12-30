@@ -186,9 +186,11 @@ export interface MatchRuntime {
   hasDlc(id: DlcId): boolean;
 }
 
+export const REFERENCE_BOARD_TILES = 92;
+export const boardLapRounds = (tileCount: number) => Math.max(1, Math.round(tileCount / 7));
 export const roundLimit = ({ mode, rounds }: Settings) => mode === 'limited' ? rounds : Infinity;
 
-function victoryRule(settings: ResolvedSettings): VictoryRule {
+function victoryRule(settings: ResolvedSettings, tileCount: number): VictoryRule {
   const { mode, rounds } = settings;
   const limit = roundLimit(settings);
   return {
@@ -205,7 +207,8 @@ function victoryRule(settings: ResolvedSettings): VictoryRule {
       if (state.over) return 0;
       if (mode === 'endless') {
         const aliveCount = state.players.length - state.bankruptOrder.length;
-        return aliveCount <= 2 ? 45 : aliveCount === 3 ? 80 : 120;
+        const referenceRounds = aliveCount <= 2 ? 45 : aliveCount === 3 ? 80 : 120;
+        return Math.max(1, Math.round((referenceRounds * tileCount) / REFERENCE_BOARD_TILES));
       }
       return Math.max(0, rounds - state.round + (1 - state.turnIndex / Math.max(1, state.turnOrder.length)));
     },
@@ -217,9 +220,10 @@ export function resolveMatch(raw?: Partial<Settings>, extraBalanceOverride?: Bal
   const { mapId, dlcs } = settings;
   const map = MAPS[mapId];
   const balance = resolveBalance(mergeBalanceOverrides(map.balance, ...dlcs.map((id) => DLCS[id].balance), extraBalanceOverride));
+  const board = compileBoard(map, dlcs, balance);
   return {
     settings, map, dlcs, cacheKey: JSON.stringify([settings, balance]), balance,
-    board: compileBoard(map, dlcs, balance), victory: victoryRule(settings),
+    board, victory: victoryRule(settings, board.count),
     hasDlc: (id) => dlcs.includes(id),
   };
 }

@@ -84,7 +84,6 @@ export interface Ledger extends LedgerFlow {
 
 export const TILE_PHASES = ['early', 'mid', 'late'] as const;
 export type TilePhase = (typeof TILE_PHASES)[number];
-export const tilePhase = (round: number): TilePhase => (round <= 30 ? 'early' : round <= 80 ? 'mid' : 'late');
 
 export interface TilePhaseTotals {
   buyOpportunities: number;

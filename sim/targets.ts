@@ -1,4 +1,6 @@
+import { resolveMatch } from '../src/shared/match.ts';
 import type { BalanceDiffInput } from './diff-input.ts';
+import { boardPacing } from './measures.ts';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -90,9 +92,10 @@ export function evaluateScorecard({ config, summary }: BalanceDiffInput): Scorec
 
   if (study === 'balance') {
     const rate = summary.firstBankruptcyGames / summary.games;
+    const pacing = boardPacing(resolveMatch(settings).board);
     if (settings.mode === 'endless') {
       threshold('First bankruptcy rate', rate, 0.95, 0.80);
-    } else if (settings.rounds >= 100) {
+    } else if (settings.rounds >= pacing.limitedBankruptcyMinRounds) {
       add('First bankruptcy rate', percent(rate), '35.0–90.0%', rate >= 0.35 && rate <= 0.90 ? 'pass'
         : rate >= 0.20 && rate <= 0.98 ? 'warn' : 'fail');
     }

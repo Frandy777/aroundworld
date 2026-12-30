@@ -1,5 +1,5 @@
 import type { BalanceConfig } from '../../shared/balance';
-import { DEFAULT_MATCH, type MatchRuntime } from '../../shared/match';
+import { DEFAULT_MATCH, REFERENCE_BOARD_TILES, type MatchRuntime } from '../../shared/match';
 import { ranking } from '../../shared/state';
 import type { Answer, Ev, GameState, PickItem, Prompt } from '../../shared/types';
 import { defaultAnswer, validateAnswer } from '../game';
@@ -64,7 +64,8 @@ export function downgradeValue(state: GameState, tileIndex: number, match: Match
   const tile = match.board.tiles[tileIndex], owned = state.ownedByTile[tileIndex];
   if (!owned?.level) return 0;
   const incomeLoss = owned.mortgaged ? 0 : lotYieldPerRound(state, tileIndex, undefined, undefined, match) - lotYieldPerRound(state, tileIndex, owned.level - 1, undefined, match);
-  const rentRounds = Math.min(20, Math.max(2, remainingRounds(state, match)));
+  const maxRentRounds = Math.max(2, Math.round((20 * match.board.count) / REFERENCE_BOARD_TILES));
+  const rentRounds = Math.min(maxRentRounds, Math.max(2, remainingRounds(state, match)));
   return tile.upgradeCost + rentRounds * incomeLoss;
 }
 

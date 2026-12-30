@@ -1,6 +1,7 @@
-import { resolveMatch } from '../src/shared/match.ts';
+import { DEFAULT_MATCH, resolveMatch, type BoardRuntime } from '../src/shared/match.ts';
 import { DECISION_METRICS, SUBSYSTEM_METRICS, TILE_METRICS, type BalanceDiffInput, type CashFlow, type DiffGame, type TileStats } from './diff-input.ts';
-import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
+import { boardCapabilities, boardPacing, CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndicesFor, type BoardCapabilities } from './measures.ts';
+import type { LedgerCategory } from './types.ts';
 import { benjaminiHochberg, compareMedians, compareRatios, formatPValue, MIN_TEST_GAMES, uniformityChiSquare, type ComparisonResult, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecardDiff, markdownTable as table } from './targets.ts';
 
@@ -111,17 +112,24 @@ const perGame = (num: number): RatioSample => ({ num, den: 1 });
 const noObservation: RatioSample = { num: 0, den: 0 };
 const pickRate = ({ picks, opportunities }: { picks: number; opportunities: number }): RatioSample => ({ num: picks, den: opportunities });
 const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
-export const HEADLINE_METRICS = ['Completion', 'Last survivor <=200r', 'Final round median', 'First bankruptcy rate',
-  'Active-passive', 'R30 / R50 cash', 'City peak Lv', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
-export function headlineMetrics({ summary, games }: BalanceDiffInput): string[] {
-  const lastSurvivorRate = summary.lastSurvivorByRound?.find(({ maxRounds }) => maxRounds === 200)?.rate
-    ?? (games?.length ? games.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= 200).length / games.length : null);
+export function headlineHeaders(board: BoardRuntime = DEFAULT_MATCH.board): string[] {
+  const pacing = boardPacing(board);
+  return ['Completion', `Last survivor <=${pacing.lastSurvivorMilestones[1]}r`, 'Final round median', 'First bankruptcy rate',
+    'Active-passive', `R${pacing.earlyEndRound} / R${pacing.postExpansionRound} cash`, 'City peak Lv', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
+}
+export const HEADLINE_METRICS = headlineHeaders(DEFAULT_MATCH.board);
+export function headlineMetrics({ config, summary, games }: BalanceDiffInput): string[] {
+  const pacing = boardPacing(resolveMatch(config.settings).board);
+  const targetMilestone = pacing.lastSurvivorMilestones[1];
+  const lastSurvivorRate = summary.lastSurvivorByRound?.find(({ maxRounds }) => maxRounds === targetMilestone)?.rate
+    ?? summary.lastSurvivorByRound?.at(-1)?.rate
+    ?? (games?.length ? games.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= targetMilestone).length / games.length : null);
   const cashAtRound = (round: number) => summary.roundCurves?.find((slice) => slice.round === round)?.meanCash;
-  const round30Cash = cashAtRound(30), round50Cash = cashAtRound(50);
+  const earlyCash = cashAtRound(pacing.earlyEndRound), midCash = cashAtRound(pacing.postExpansionRound);
   return [
     format(summary.completionRate, 'rate'), format(lastSurvivorRate, 'rate'), format(summary.roundDistribution.median),
     format(summary.firstBankruptcyGames / summary.games, 'rate'), format(summary.fun.activePassiveTurnRate, 'rate'),
-    round30Cash == null && round50Cash == null ? MISSING : `${format(round30Cash)} / ${format(round50Cash)}`,
+    earlyCash == null && midCash == null ? MISSING : `${format(earlyCash)} / ${format(midCash)}`,
     format(ownEntry(summary.byTileType, 'city')?.meanPeakLevel), format(summary.fun.garbageTimeRatio, 'rate'),
     format(summary.fun.leadChangesPerGame), format(netTableCash(summary.ledger) / summary.games),
   ];
@@ -267,7 +275,12 @@ function fairnessMetrics(compare: Comparisons, baseline: BalanceDiffInput, candi
   return { agentMetrics, slotMetrics };
 }
 
-function cashMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
+const hasCashFlow = (flow: CashFlow) => flow.bankIn !== 0 || flow.bankOut !== 0 || flow.estateLiquidationIn !== 0;
+
+function cashMetrics(
+  compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput,
+  leftCaps: BoardCapabilities, rightCaps: BoardCapabilities,
+) {
   const overall = [
     ['Bank in/game', (flow: CashFlow) => flow.bankIn],
     ['Bank out/game', (flow: CashFlow) => flow.bankOut],
@@ -277,7 +290,10 @@ function cashMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate
     ({ summary }) => value(summary.ledger) / summary.games, (game) => perGame(value(game.ledger))));
   const categories = unionKeys(baseline.summary.ledger.categories, candidate.summary.ledger.categories).flatMap((category) => {
     const flow = ({ summary }: BalanceDiffInput) => ownEntry(summary.ledger.categories, category);
-    if (!flow(baseline) || !flow(candidate)) return [];
+    const leftFlow = flow(baseline), rightFlow = flow(candidate);
+    if (!leftFlow || !rightFlow) return [];
+    const active = leftCaps.ledgerCategories.has(category as LedgerCategory) || rightCaps.ledgerCategories.has(category as LedgerCategory);
+    if (!active && !hasCashFlow(leftFlow) && !hasCashFlow(rightFlow)) return [];
     return [compare.ratio(heading(category), 'number', (report) => netTableCash(flow(report)!) / report.summary.games,
       (game) => {
         const entry = ownEntry(game.ledger.categories, category);
@@ -287,14 +303,34 @@ function cashMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate
   return { totals, categories: adjustFamily(categories) };
 }
 
-function subsystemMetrics(compare: Comparisons) {
-  const actions = SUBSYSTEM_METRICS.map(([label, field, action]) => compare.ratio(label, 'rate',
+function subsystemActive(capabilities: BoardCapabilities, action: typeof SUBSYSTEM_METRICS[number][2]): boolean {
+  switch (action) {
+    case 'voluntaryMortgage': case 'deposits': return capabilities.bank;
+    case 'redeem': return capabilities.mortgageable;
+    case 'mortgagedBuyout': return capabilities.mortgagedBuyout;
+    case 'militaryStrike': return capabilities.militaryStrike;
+    case 'redraw': return capabilities.mediaRedraw;
+    case 'bail': return capabilities.bail;
+  }
+}
+
+function subsystemMetrics(
+  compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput,
+  leftCaps: BoardCapabilities, rightCaps: BoardCapabilities,
+) {
+  const actions = SUBSYSTEM_METRICS.filter(([, field, action]) =>
+    subsystemActive(leftCaps, action) || subsystemActive(rightCaps, action)
+    || baseline.summary.subsystemRates[field] !== null || candidate.summary.subsystemRates[field] !== null,
+  ).map(([label, field, action]) => compare.ratio(label, 'rate',
     ({ summary }) => summary.subsystemRates[field], (game) => {
       const { deposits } = game.subsystems;
       return field === 'depositEarlyWithdrawalRate'
         ? { num: deposits.earlyWithdrawals, den: deposits.picks } : pickRate(game.subsystems[action]);
     }));
-  const casino = CASINO_VARIANTS.flatMap((variant) => {
+  const casino = CASINO_VARIANTS.filter((variant) =>
+    leftCaps.casinoVariants.includes(variant) || rightCaps.casinoVariants.includes(variant)
+    || baseline.summary.subsystemRates.casino[variant].meanStake !== null || candidate.summary.subsystemRates.casino[variant].meanStake !== null,
+  ).flatMap((variant) => {
     const name = heading(variant);
     return [
       compare.ratio(`${name} mean wager`, 'number', ({ summary }) => summary.subsystemRates.casino[variant].meanStake,
@@ -421,8 +457,10 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
   const compare = comparisons(baseline, candidate, paired);
   const pacing = pacingMetrics(compare);
   const { agentMetrics, slotMetrics } = fairnessMetrics(compare, baseline, candidate);
-  const { totals, categories } = cashMetrics(compare, baseline, candidate);
-  const { actions, casino } = subsystemMetrics(compare);
+  const leftCaps = boardCapabilities(resolveMatch(baseline.config.settings, baseline.meta?.paramsOverrides ?? undefined));
+  const rightCaps = boardCapabilities(resolveMatch(candidate.config.settings, candidate.meta?.paramsOverrides ?? undefined));
+  const { totals, categories } = cashMetrics(compare, baseline, candidate, leftCaps, rightCaps);
+  const { actions, casino } = subsystemMetrics(compare, baseline, candidate, leftCaps, rightCaps);
   const { groups, tiles } = attributionFamilies(compare, baseline, candidate);
   const significantCategories = significantFamily(categories);
   const largestCategories = largestShifts(categories);
@@ -448,7 +486,9 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
       ...(significantCategories.length
         ? ['### Significant category shifts (FDR q < 0.10)', metricTable(significantCategories, 'Category', { fdr: true })] : []),
       '### Largest category net cash shifts per game', largestCategories.length ? metricTable(largestCategories, 'Category', { fdr: true }) : 'No nonzero category net cash shifts.'),
-    section('Subsystems', metricTable(actions, 'Action pick rate'), metricTable(casino, 'Casino metric')),
+    section('Subsystems',
+      ...(actions.length ? [metricTable(actions, 'Action pick rate')] : []),
+      ...(casino.length ? [metricTable(casino, 'Casino metric')] : [])),
     section('Tile groups',
       ...GROUPS.map(([label, key]) => tileGroupTable(label, baseline.summary[key], candidate.summary[key])),
       '### Tile group attribution significance',
