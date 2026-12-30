@@ -415,7 +415,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed-hd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deed-bd { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 5px 6px 6px; min-height: 0; }
 .deed-k { display: flex; align-items: center; gap: 3px; font: 700 var(--fs-xs) / 12px var(--font); color: var(--dim); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deed-k .ic { vertical-align: 0; }
 .deed-v { font: 700 var(--fs-md) / 24px var(--font); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
 .deed-pips { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .deed-pips .lv { gap: 3px; }

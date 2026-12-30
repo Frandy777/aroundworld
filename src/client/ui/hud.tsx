@@ -439,18 +439,10 @@ function DeedHand() {
                   <span>{tileName(t.id, locale)}</span>
                 </div>
                 <div className="deed-bd">
-                  {t.type === 'city' && rent && (
+                  {(t.type === 'city' || t.type === 'special-city') && (
                     <>
                       <div className="deed-k">{locale.regions[t.region]}</div>
-                      <div className="deed-v">{money(rent.rents[o.level])}</div>
-                      <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
-                      <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
-                    </>
-                  )}
-                  {t.type === 'special-city' && (
-                    <>
-                      <div className="deed-k"><Icon n="starSm" /> {copy.special}</div>
-                      <div className="deed-v">{spVal}</div>
+                      <div className="deed-v">{rent ? money(rent.rents[o.level]) : spVal}</div>
                       <div className="deed-pips"><Pips n={o.level} max={maxLevel(t) || 1} /></div>
                       <div className="deed-val">{copy.deedValue(lotValue(t, o))}</div>
                     </>

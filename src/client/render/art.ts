@@ -140,10 +140,6 @@ export const ICONS: Record<string, string[]> = {
     '...oyyYYYYYgo...', '...oyyYYYYYgo...', '...oyYYYYYYgo...', '..oyYYgoogYYgo..',
     '..oyYgo..ogYgo..', '..oyGo....oGgo..', '..ooo......ooo..', '................',
   ],
-  starSm: [
-    '...oo...', '..oyYo..', 'ooyYYyoo', 'oyYYYYgo',
-    '.oyYYgo.', '.oYooYo.', 'oYo..oYo', 'oo....oo',
-  ],
   pixel: [
     '................', '................', '..ooooo..ooooo..', '..oYYYo..oLLLo..',
     '..oYYYo..oLLLo..', '..oYYYo..oLLLo..', '..ooooo..ooooo..', '................',
