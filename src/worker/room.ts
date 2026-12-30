@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../shared/data';
 import { BOT_STRATEGIES, DEFAULT_SETTINGS, MAX_SPECTATORS, NAME_MAX, PLAYER_ID_RE, WS_CLOSE_LEAVE, WS_CLOSE_REPLACED, WS_CLOSE_SPECTATORS_DISABLED, type BotStrategy, type C2S, type Fail, type RoomInfo, type S2C } from '../shared/protocol';
-import { normalizeSettings, resolveMatch, validateMatchConfig } from '../shared/match';
+import { normalizeSettings, validateMatchConfig } from '../shared/match';
 import type { Ev, ResolvedSettings, Settings } from '../shared/types';
 import { decideBotAction } from './ai/bot';
 import { Game, defaultAnswer, fresh, type Host, type Saved, type TurnCheckpoint } from './game';
@@ -33,7 +33,7 @@ interface SocketAttachment { ackSyncId?: number }
 // What is written to storage of a room (see `save`), under two keys. 'room': the room, and what the turn in progress has taken so far (it changes at every step). 'ckpt': how that turn began (it changes once a turn, and it
 // is nearly all of the bytes: the whole state, with its log). The connections are not written: the runtime keeps them.
 const ROOM_SCHEMA_VERSION = 2;
-interface Stored { schemaVersion: number; boardSignature?: string; code: string; hostPlayerId: string; dev: boolean; settings: Settings; allowSpectators?: boolean; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
+interface Stored { schemaVersion: number; code: string; hostPlayerId: string; dev: boolean; settings: Settings; allowSpectators?: boolean; idleDissolveAt: number; lifetimeExpiresAt: number; stageExpiresAt: number; seats: Seat[]; nextSyncId?: number; pendingSync?: StoredSync | null; game?: Omit<Saved, 'checkpoint'> }
 
 const cleanName = (raw: string, seat: number) => Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, NAME_MAX).join('').trim() || PLAYER_DEFS[seat].name;
 // A taken name gets ' 2', ' 3', ... — the smallest free number, compared case-insensitively; the base is cut so the suffix still fits NAME_MAX.
@@ -83,7 +83,7 @@ export class Room extends DurableObject<Env> implements Host {
     if (!json) return;
     this.alarmAt = (await this.ctx.storage.getAlarm()) ?? Infinity; // the alarm that was left set (see `save`): a deadline that it covers does not set it again
     try {
-      const { game, pendingSync, schemaVersion, boardSignature, ...room }: Stored = JSON.parse(json);
+      const { game, pendingSync, schemaVersion, ...room }: Stored = JSON.parse(json);
       if (schemaVersion !== ROOM_SCHEMA_VERSION) return this.dissolve();
       if (room.dev && !DEV_ROOMS) return this.dissolve(); // a dev room that storage holds from before they were shut off in production: it ends here
       this.lastSavedRoomJson = json;
@@ -95,7 +95,6 @@ export class Room extends DurableObject<Env> implements Host {
       if (!game) this.stageExpiresAt ||= now + LOBBY_MS;
       if (this.expired(now)) return this.dissolve(); // reclaim a stale code even when a create RPC, rather than its alarm, wakes it
       if (game) {
-        if (boardSignature !== resolveMatch(this.settings).board.signature) return this.dissolve(); // tile order changed under this room: saved tile indices no longer match
         if (pendingSync) this.pendingSync = { ...pendingSync, initialWaiting: [...pendingSync.waiting], waiting: new Set(pendingSync.waiting) };
         const checkpoint: TurnCheckpoint = JSON.parse(this.ctx.storage.kv.get<string>('ckpt')!);
         let g = (this.game = new Game(this, (this.lastSavedCheckpoint = checkpoint)));
@@ -133,7 +132,7 @@ export class Room extends DurableObject<Env> implements Host {
     if (pendingSync || this.game?.openAskEvent || this.game?.S.over) this.releasedSync = null;
     const storedSync = pendingSync ? { id: pendingSync.id, waiting: pendingSync.initialWaiting, deadlineAt: pendingSync.deadlineAt } : this.releasedSync;
     if (saved && saved.checkpoint !== this.lastSavedCheckpoint) this.ctx.storage.kv.put('ckpt', JSON.stringify((this.lastSavedCheckpoint = saved.checkpoint))); // a checkpoint is never changed, only replaced (see `Game.mark`): it is written when it is a new one
-    const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, boardSignature: this.game?.board.signature, code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
+    const json = JSON.stringify({ schemaVersion: ROOM_SCHEMA_VERSION, code, hostPlayerId, dev, settings, allowSpectators, idleDissolveAt, lifetimeExpiresAt, stageExpiresAt, seats, nextSyncId, pendingSync: storedSync,
       game: saved && { tape: saved.tape, deadlineAt: saved.deadlineAt, consecutiveTimeouts: saved.consecutiveTimeouts, pausedAt: saved.pausedAt, concededPlayers: saved.concededPlayers } } satisfies Stored);
     if (json !== this.lastSavedRoomJson) this.ctx.storage.kv.put('room', (this.lastSavedRoomJson = json));
     const at = Math.min(lifetimeExpiresAt, ...[idleDissolveAt, stageExpiresAt, this.game?.pausedAt ? 0 : this.game?.deadlineAt ?? 0,

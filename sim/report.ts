@@ -1,8 +1,8 @@
 import type { InvestmentTileKind } from '../src/shared/balance.ts';
 import type { RegionKey, TileId } from '../src/shared/catalog.ts';
-import { DEFAULT_SETTINGS, normalizeSettings, resolveMatch, type MatchRuntime } from '../src/shared/match.ts';
+import { resolveMatch, type MatchRuntime } from '../src/shared/match.ts';
 import { addSubsystems, emptyDecisions, emptyLedger, emptySubsystems, isRolloutAgent, LEDGER_CATEGORIES, LEDGER_FLOW_KEYS, TILE_PHASES, type AgentSpec, type BalanceReport, type BatchTelemetry, type ConfidenceInterval, type DecisionBalance, type DecisionTotals, type Fairness, type GameTelemetry, type Ledger, type LedgerCategory, type PromptKind, type RateCounts, type ReportMeta, type SimConfig, type Study, type SubsystemRates, type Subsystems, type TileBalance, type TilePhase, type TilePhaseBalance } from './types.ts';
-import { boardCapabilities, boardPacing, CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndicesFor, type BoardCapabilities, type BoardPacing } from './measures.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, investmentKind, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
 import { formatPValue, ratioCi95, sortedQuantile, uniformityChiSquare, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecard, markdownTable as table } from './targets.ts';
 
@@ -11,7 +11,7 @@ const tileNames: Record<TileId, string> = {
   jakarta: 'Jakarta', singapore: 'Singapore', 'strait-of-malacca': 'Strait of Malacca', 'kuala-lumpur': 'Kuala Lumpur',
   casino: 'Casino', bangkok: 'Bangkok', nightclub: 'Nightclub', hanoi: 'Hanoi',
   hkex: 'HKEX', 'hong-kong': 'Hong Kong', shenzhen: 'Shenzhen', cscec: 'CSCEC',
-  luck: 'Luck', taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
+  taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
   beijing: 'Beijing', tokyo: 'Tokyo', osaka: 'Osaka', seoul: 'Seoul',
   'west-sea-base': 'West Sea Base', pyongyang: 'Pyongyang', jail: 'Jail', vladivostok: 'Vladivostok',
   yekaterinburg: 'Yekaterinburg', moscow: 'Moscow', 'saint-petersburg': 'Saint Petersburg', warsaw: 'Warsaw',
@@ -47,6 +47,8 @@ const investmentNames: Record<InvestmentTileKind, string> = {
   'prison-island': 'Prison Island',
 };
 
+const CURVE_ROUNDS = [1, 10, 20, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300];
+const DRAMA_ROUNDS = [20, 50, 100, 150, 200, 250];
 const TILE_TYPES = ['city', 'special-city', 'investment', 'public'] as const;
 const MIN_EARLY_BUYER_OBSERVATIONS = 20;
 const ratio = (numerator: number, denominator: number) => denominator ? numerator / denominator : null;
@@ -213,21 +215,15 @@ function aggregateTiles(games: GameTelemetry[], playerCount: number, match: Matc
       byPhase,
     };
   };
-  const groups = <Key extends string>(keys: readonly Key[], indicesFor: (key: Key) => number[]) =>
-    Object.fromEntries(keys.flatMap((key) => {
-      const indices = indicesFor(key);
-      return indices.length ? [[key, measure(indices)]] : [];
-    })) as Partial<Record<Key, TileBalance>>;
-  const investmentKinds = Object.keys(match.balance.investment.prices) as InvestmentTileKind[];
   return {
     tiles: match.board.tiles.map((tile) => ({ tileIndex: tile.i, name: tileNames[tile.id], type: tile.type, region: tile.region, investmentKind: investmentKind(tile), ...measure([tile.i]) })),
-    byTileType: groups(TILE_TYPES, tileGroupIndices.byTileType),
-    byRegion: groups(match.board.regions, tileGroupIndices.byRegion),
-    byInvestmentKind: groups(investmentKinds, tileGroupIndices.byInvestmentKind),
+    byTileType: keyed(TILE_TYPES, (type) => measure(tileGroupIndices.byTileType(type))),
+    byRegion: keyed(match.board.regions, (region) => measure(tileGroupIndices.byRegion(region))),
+    byInvestmentKind: keyed(Object.keys(match.balance.investment.prices) as InvestmentTileKind[], (kind) => measure(tileGroupIndices.byInvestmentKind(kind))),
   };
 }
 
-function summarizeLedger(ledger: Ledger, games: GameTelemetry[], pacing: BoardPacing): BatchTelemetry['ledgerMacro'] {
+function summarizeLedger(ledger: Ledger, games: GameTelemetry[]): BatchTelemetry['ledgerMacro'] {
   const bankIn = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankIn));
   const bankOut = (...categories: LedgerCategory[]) => sum(categories.map((category) => ledger.categories[category].bankOut));
   const start = bankIn('startPass', 'startLand');
@@ -243,11 +239,10 @@ function summarizeLedger(ledger: Ledger, games: GameTelemetry[], pacing: BoardPa
   const residual = ledger.finalCash - ledger.initialCash - (bankPrint - recurringSink - capex + financingNet + ledger.estateLiquidationIn);
   if (residual !== 0) throw new Error(`Macro cash ledger does not conserve: residual ${residual}`);
 
-  const { postExpansionRound } = pacing;
   const cashDrifts = games.flatMap(({ finalRound, rounds }) => {
-    const anchor = rounds[postExpansionRound - 1];
-    if (finalRound <= postExpansionRound || !anchor) return [];
-    return [(sum(rounds.at(-1)!.cash) - sum(anchor.cash)) / (finalRound - postExpansionRound)];
+    const round50 = rounds[49];
+    if (finalRound <= 50 || !round50) return [];
+    return [(sum(rounds.at(-1)!.cash) - sum(round50.cash)) / (finalRound - 50)];
   });
   const gameCount = games.length;
   const bankPrintPerGame = { total: bankPrint / gameCount, start: start / gameCount, stockExchange: stockExchange / gameCount,
@@ -298,8 +293,6 @@ export function buildReport({ workers: _workers, balanceOverride, ...config }: S
     }
   }
 
-  const match = resolveMatch(config.settings, balanceOverride);
-  const pacing = boardPacing(match.board);
   const completed = games.filter((game) => game.outcome !== 'truncated');
   const experiences = games.flatMap((game) => game.players);
   const turns = sum(experiences.map((player) => player.turns));
@@ -307,7 +300,7 @@ export function buildReport({ workers: _workers, balanceOverride, ...config }: S
   const bankruptcyMilestones = bankruptciesByOrder.slice(0, -1).map((rounds, index) => ({
     order: index + 1, games: rounds.length, round: rounds.length ? distribution(rounds) : null,
   }));
-  const lastSurvivorByRound = pacing.lastSurvivorMilestones.map((maxRounds) => {
+  const lastSurvivorByRound = [150, 200].map((maxRounds) => {
     const finishes = completed.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= maxRounds).length;
     return { maxRounds, games: finishes, rate: finishes / gameCount };
   });
@@ -317,7 +310,7 @@ export function buildReport({ workers: _workers, balanceOverride, ...config }: S
     completedRoundDistribution: distribution(games.map((game) => game.completedRounds)),
     firstBankruptcyGames: bankruptcyMilestones[0].games, firstBankruptcyRound: bankruptcyMilestones[0].round,
     bankruptcyMilestones, lastSurvivorByRound, meanBankruptciesPerGame: sum(bankruptciesByOrder.map((rounds) => rounds.length)) / gameCount,
-    roundCurves: pacing.curveRounds.flatMap((round) => {
+    roundCurves: CURVE_ROUNDS.flatMap((round) => {
       const slices = games.flatMap((game) => game.rounds[round - 1] ?? []);
       if (!slices.length) return [];
       return [{ round, games: slices.length, meanCash: sum(slices.map((slice) => sum(slice.cash))) / (slices.length * playerCount),
@@ -325,13 +318,13 @@ export function buildReport({ workers: _workers, balanceOverride, ...config }: S
         meanGini: sum(slices.map((slice) => slice.gini)) / slices.length, meanAlive: sum(slices.map((slice) => slice.alive)) / slices.length }];
     }),
     fairness: { bySeat: seatCounts.map(fairness), byTurnOrderSlot: slotCounts.map(fairness), byAgent: keyed(uniqueAgents, (agent) => fairness(agentCounts[agent])) },
-    ledger, ledgerMacro: summarizeLedger(ledger, games, pacing), ...aggregateTiles(games, playerCount, match), subsystems, subsystemRates: subsystemRates(subsystems),
+    ledger, ledgerMacro: summarizeLedger(ledger, games), ...aggregateTiles(games, playerCount, resolveMatch(config.settings, balanceOverride)), subsystems, subsystemRates: subsystemRates(subsystems),
     subsystemsByAgent, subsystemRatesByAgent: keyed(uniqueAgents, (agent) => subsystemRates(subsystemsByAgent[agent])),
     fun: {
       nontrivialDecisionsPerGame: decisions.nontrivial / gameCount, decisions: decisionBalance(decisions),
       byPrompt: keyed((Object.keys(byPrompt) as PromptKind[]).sort(), (kind) => decisionBalance(byPrompt[kind]!)),
       leadChangesPerGame: sum(games.map((game) => game.leadChanges)) / gameCount, bigSwingsPerGame: sum(games.map((game) => game.bigSwings)) / gameCount,
-      drama: pacing.dramaRounds.map((round) => {
+      drama: DRAMA_ROUNDS.map((round) => {
         let gamesReachingRound = 0, leaderWins = 0, bottomWins = 0, bottomObservations = 0;
         for (const game of completed) {
           const slice = game.rounds[round - 1];
@@ -403,10 +396,10 @@ function orderedAgents(byAgent: Partial<Record<AgentSpec, Fairness>>): [AgentSpe
 }
 
 function pacingSection(summary: BatchTelemetry): string {
-  const [firstMilestone, secondMilestone] = summary.lastSurvivorByRound;
+  const [byRound150, byRound200] = summary.lastSurvivorByRound;
   return section('Pacing', [
     `${percent(summary.completionRate)} completed (${summary.outcomes.lastSurvivor} last survivor, ${summary.outcomes.roundLimit} round limit). ${percent(summary.truncationRate)} truncated. ${summary.firstBankruptcyGames} games had a bankruptcy. The batch averaged ${number(summary.meanBankruptciesPerGame)} bankruptcies per game.`,
-    `Last-survivor finishes across all games were ${percent(firstMilestone.rate)} at ≤${firstMilestone.maxRounds}r, ${percent((secondMilestone.games - firstMilestone.games) / summary.games)} after ${firstMilestone.maxRounds}r through ${secondMilestone.maxRounds}r, and ${percent(secondMilestone.rate)} at ≤${secondMilestone.maxRounds}r.`,
+    `Last-survivor finishes across all games were ${percent(byRound150.rate)} at ≤150r, ${percent((byRound200.games - byRound150.games) / summary.games)} after 150r through 200r, and ${percent(byRound200.rate)} at ≤200r.`,
     table(['Milestone', 'Min', 'P10', 'P25', 'Median', 'Mean', 'P75', 'P90', 'Max'], [
       ['Final round', ...Object.values(summary.roundDistribution).map(number)],
       ['Completed rounds', ...Object.values(summary.completedRoundDistribution).map(number)],
@@ -452,146 +445,78 @@ function agentStandingsSection(agents: [AgentSpec, Fairness][], summary: BatchTe
   return section(title, parts.join('\n\n'));
 }
 
-function ledgerSection(summary: BatchTelemetry, capabilities: BoardCapabilities, pacing: BoardPacing): string {
+function ledgerSection(summary: BatchTelemetry): string {
   const { ledger, ledgerMacro } = summary;
   const { bankPrintPerGame } = ledgerMacro;
-  const luckOnly = capabilities.luck && !capabilities.news;
-  const categoryLabel = (key: LedgerCategory) => {
-    if (luckOnly && key === 'newsGain') return 'Luck gain';
-    if (luckOnly && key === 'newsLoss') return 'Luck loss';
-    if (luckOnly && key === 'newsTransfer') return 'Luck transfer';
-    return ledgerLabel[key] ?? heading(key);
-  };
-  const hasFlow = (key: LedgerCategory) => {
-    const entry = ledger.categories[key];
-    return entry.bankIn !== 0 || entry.bankOut !== 0 || entry.playerTransfers !== 0 || entry.estateLiquidationIn !== 0;
-  };
-  const macroRows: Cell[][] = [
-    ['Bank printing', number(bankPrintPerGame.total)],
-    ['↳ START', number(bankPrintPerGame.start)],
-    ['↳ Exchange dividends', number(bankPrintPerGame.stockExchange)],
-    ...(capabilities.specialOrPassivePayouts || bankPrintPerGame.specialCityAndInvestment !== 0
-      ? [['↳ Special and investment payouts', number(bankPrintPerGame.specialCityAndInvestment)]] : []),
-    ['↳ Other printing', number(bankPrintPerGame.other)],
-    ['Recurring bank sinks', number(ledgerMacro.recurringSinkPerGame)],
-    ['Net non-CapEx flow', number(ledgerMacro.netNonCapexPerGame)],
-    ['Board CapEx', number(ledgerMacro.capexPerGame)],
-    ['Financing churn (net)', number(ledgerMacro.financingNetPerGame)],
-    ['Estate liquidation', number(ledger.estateLiquidationIn / summary.games)],
-    [`Post-R${pacing.postExpansionRound} table cash drift/round`, number(ledgerMacro.postExpansionCashDriftPerRound)],
-  ];
   return section('Cash ledger', [
     `Initial cash ${number(ledger.initialCash)} + bank inflows ${number(ledger.bankIn)} − bank outflows ${number(ledger.bankOut)} + estate liquidation ${number(ledger.estateLiquidationIn)} = final cash ${number(ledger.finalCash)}. Total residual ${number(ledger.residual)}. Largest per-player residual ${number(ledger.maxPlayerResidual)}.`,
     '### Macro cash flow (per game)',
-    table(['Cash flow', 'Amount'], macroRows),
+    table(['Cash flow', 'Amount'], [
+      ['Bank printing', number(bankPrintPerGame.total)],
+      ['↳ START', number(bankPrintPerGame.start)],
+      ['↳ Exchange dividends', number(bankPrintPerGame.stockExchange)],
+      ['↳ Special and investment payouts', number(bankPrintPerGame.specialCityAndInvestment)],
+      ['↳ Other printing', number(bankPrintPerGame.other)],
+      ['Recurring bank sinks', number(ledgerMacro.recurringSinkPerGame)],
+      ['Net non-CapEx flow', number(ledgerMacro.netNonCapexPerGame)],
+      ['Board CapEx', number(ledgerMacro.capexPerGame)],
+      ['Financing churn (net)', number(ledgerMacro.financingNetPerGame)],
+      ['Estate liquidation', number(ledger.estateLiquidationIn / summary.games)],
+      ['Post-R50 table cash drift/round', number(ledgerMacro.postExpansionCashDriftPerRound)],
+    ]),
     table(['Category', 'Bank in', 'Bank out', 'Between players', 'Estate liquidation', 'Net table cash'],
-      LEDGER_CATEGORIES.filter((key) => capabilities.ledgerCategories.has(key) || hasFlow(key)).map((key) => {
+      LEDGER_CATEGORIES.map((key) => {
         const entry = ledger.categories[key];
-        return [categoryLabel(key), number(entry.bankIn), number(entry.bankOut), number(entry.playerTransfers), number(entry.estateLiquidationIn), number(entry.bankIn - entry.bankOut + entry.estateLiquidationIn)];
+        return [ledgerLabel[key] ?? heading(key), number(entry.bankIn), number(entry.bankOut), number(entry.playerTransfers), number(entry.estateLiquidationIn), number(entry.bankIn - entry.bankOut + entry.estateLiquidationIn)];
       })),
   ].join('\n\n'));
 }
 
-function tableSubsystemsSection(summary: BatchTelemetry, capabilities: BoardCapabilities): string {
+function tableSubsystemsSection(summary: BatchTelemetry): string {
   const { subsystems, subsystemRates: rates } = summary;
-  const actionRows = ([
-    ['Voluntary full-value mortgage', subsystems.voluntaryMortgage, capabilities.bank],
-    ['Fixed deposit placement', subsystems.deposits, capabilities.bank],
-    ['Redeem', subsystems.redeem, capabilities.mortgageable],
-    ['Mortgaged buyout', subsystems.mortgagedBuyout, capabilities.mortgagedBuyout],
-    ['Military strike', subsystems.militaryStrike, capabilities.militaryStrike],
-    ['Media redraw', subsystems.redraw, capabilities.mediaRedraw],
-    ['Bail', subsystems.bail, capabilities.bail],
-  ] as const).filter(([, stats, active]) => active || stats.opportunities > 0);
-  const casinoVariants = CASINO_VARIANTS.filter((variant) =>
-    capabilities.casinoVariants.includes(variant) || subsystems.casino[variant].visits > 0);
-  const parts: string[] = [];
-  if (actionRows.length) {
-    parts.push(table(['Action', 'Offers', 'Accepted', 'Pick rate'],
-      actionRows.map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])));
-  }
-  if (capabilities.bank || subsystems.voluntaryMortgagedLots > 0) {
-    parts.push(`Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`);
-  } else if (capabilities.mortgageable || subsystems.forcedMortgagedLots > 0 || subsystems.redeemedLots > 0) {
-    parts.push(`Forced mortgaged lots: ${subsystems.forcedMortgagedLots}. Redeemed lots: ${subsystems.redeemedLots}.`);
-  }
-  if (capabilities.bank || subsystems.deposits.picks > 0) {
-    parts.push(subsystems.deposits.picks
+  return section('Subsystems', [
+    table(['Action', 'Offers', 'Accepted', 'Pick rate'], ([
+      ['Voluntary full-value mortgage', subsystems.voluntaryMortgage], ['Fixed deposit placement', subsystems.deposits], ['Redeem', subsystems.redeem],
+      ['Mortgaged buyout', subsystems.mortgagedBuyout], ['Military strike', subsystems.militaryStrike], ['Media redraw', subsystems.redraw], ['Bail', subsystems.bail],
+    ] as const).map(([label, stats]) => [label, stats.opportunities, stats.picks, percent(rate(stats))])),
+    `Mortgaged lots: ${subsystems.voluntaryMortgagedLots} voluntary and ${subsystems.forcedMortgagedLots} forced. Redeemed lots: ${subsystems.redeemedLots}.`,
+    subsystems.deposits.picks
       ? `Deposits averaged ${number(rates.meanDepositPrincipal)} over ${number(rates.meanDepositTermRounds)} rounds. ${percent(rates.depositEarlyWithdrawalRate)} broke early (${subsystems.deposits.earlyWithdrawals} of ${subsystems.deposits.picks}). ${subsystems.deposits.matured} matured, ${subsystems.deposits.forfeited} were forfeited, and ${subsystems.deposits.outstanding} were still active at the end.`
-      : 'No fixed deposits were placed.');
-  }
-  if (capabilities.militaryStrike || subsystems.militaryStrike.picks > 0) {
-    parts.push(subsystems.militaryStrike.picks
+      : 'No fixed deposits were placed.',
+    subsystems.militaryStrike.picks
       ? `Military strikes targeted the leading opponent by net worth ${percent(rates.militaryStrikeLeaderTargetRate)} of the time and the striker's own tiles ${percent(rates.militaryStrikeSelfTargetRate)} of the time.`
-      : 'No military strikes were made.');
-  }
-  if (casinoVariants.length) {
-    parts.push(table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
-      casinoVariants.map((variant) => {
+      : 'No military strikes were made.',
+    table(['Casino', 'Visits', 'Betting visits', 'Bets', 'Stakes paid', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
+      CASINO_VARIANTS.map((variant) => {
         const stats = subsystems.casino[variant], casino = rates.casino[variant];
         return [heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(stats.totalStakes), number(casino.meanStake), number(casino.net),
           percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
-      })));
-  }
-  return section('Subsystems', parts.join('\n\n'));
+      })),
+  ].join('\n\n'));
 }
 
-function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, title: string, capabilities: BoardCapabilities): string {
-  const { subsystems } = summary;
-  const hasBank = capabilities.bank || subsystems.voluntaryMortgage.opportunities > 0 || subsystems.deposits.opportunities > 0;
-  const hasMortgageable = capabilities.mortgageable || subsystems.redeem.opportunities > 0 || subsystems.forcedMortgagedLots > 0;
-  const hasBuyout = capabilities.mortgagedBuyout || subsystems.mortgagedBuyout.opportunities > 0;
-  const hasMilitary = capabilities.militaryStrike || subsystems.militaryStrike.opportunities > 0;
-  const hasMedia = capabilities.mediaRedraw || subsystems.redraw.opportunities > 0;
-  const hasBail = capabilities.bail || subsystems.bail.opportunities > 0;
-  const casinoVariants = CASINO_VARIANTS.filter((variant) =>
-    capabilities.casinoVariants.includes(variant) || subsystems.casino[variant].visits > 0);
-  const pickColumns: { header: string; value: (rates: SubsystemRates) => Cell }[] = [
-    ...(hasBank ? [
-      { header: 'Vol. mortgage', value: (rates: SubsystemRates) => percent(rates.voluntaryMortgageRate) },
-      { header: 'Deposit', value: (rates: SubsystemRates) => percent(rates.depositPlacementRate) },
-      { header: 'Avg term', value: (rates: SubsystemRates) => number(rates.meanDepositTermRounds) },
-      { header: 'Early break', value: (rates: SubsystemRates) => percent(rates.depositEarlyWithdrawalRate) },
-    ] : []),
-    ...(hasMortgageable ? [{ header: 'Redeem', value: (rates: SubsystemRates) => percent(rates.redeemRate) }] : []),
-    ...(hasBuyout ? [{ header: 'Buyout', value: (rates: SubsystemRates) => percent(rates.mortgagedBuyoutRate) }] : []),
-    ...(hasMilitary ? [
-      { header: 'Military', value: (rates: SubsystemRates) => percent(rates.militaryStrikeRate) },
-      { header: 'Leader target', value: (rates: SubsystemRates) => percent(rates.militaryStrikeLeaderTargetRate) },
-      { header: 'Self target', value: (rates: SubsystemRates) => percent(rates.militaryStrikeSelfTargetRate) },
-    ] : []),
-    ...(hasMedia ? [{ header: 'Media redraw', value: (rates: SubsystemRates) => percent(rates.redrawRate) }] : []),
-    ...(hasBail ? [{ header: 'Bail', value: (rates: SubsystemRates) => percent(rates.bailRate) }] : []),
-  ];
-  const parts: string[] = [];
-  if (pickColumns.length) {
-    parts.push(table(['Agent', ...pickColumns.map((column) => column.header)], agents.map((agent) => {
-      const rates = summary.subsystemRatesByAgent[agent]!;
-      return [agent, ...pickColumns.map((column) => column.value(rates))];
-    })));
-  }
-  if (hasBank) {
-    parts.push(table(['Agent', 'Vol. lots', 'Forced lots', 'Redeemed', 'Deposits', 'Avg principal', 'Matured', 'Early', 'Forfeited', 'Active'],
-      agents.map((agent) => {
-        const stats = summary.subsystemsByAgent[agent]!, rates = summary.subsystemRatesByAgent[agent]!;
-        return [agent, stats.voluntaryMortgagedLots, stats.forcedMortgagedLots, stats.redeemedLots, stats.deposits.picks,
-          number(rates.meanDepositPrincipal), stats.deposits.matured, stats.deposits.earlyWithdrawals, stats.deposits.forfeited, stats.deposits.outstanding];
-      })));
-  } else if (hasMortgageable) {
-    parts.push(table(['Agent', 'Forced lots', 'Redeemed'], agents.map((agent) => {
-      const stats = summary.subsystemsByAgent[agent]!;
-      return [agent, stats.forcedMortgagedLots, stats.redeemedLots];
-    })));
-  }
-  if (casinoVariants.length) {
-    parts.push(table(['Agent', 'Casino', 'Visits', 'Betting visits', 'Bets', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'],
-      agents.flatMap((agent) => casinoVariants.map((variant) => {
-        const stats = summary.subsystemsByAgent[agent]!.casino[variant], casino = summary.subsystemRatesByAgent[agent]!.casino[variant];
-        return [agent, heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(casino.meanStake), number(casino.net),
-          percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
-      }))));
-  }
-  return section(title, parts.join('\n\n'));
+function agentSubsystemsSection(agents: AgentSpec[], summary: BatchTelemetry, title: string): string {
+  const pickRows = agents.map((agent) => {
+    const rates = summary.subsystemRatesByAgent[agent]!;
+    return [agent, percent(rates.voluntaryMortgageRate), percent(rates.depositPlacementRate), number(rates.meanDepositTermRounds),
+      percent(rates.depositEarlyWithdrawalRate), percent(rates.redeemRate), percent(rates.mortgagedBuyoutRate), percent(rates.militaryStrikeRate),
+      percent(rates.militaryStrikeLeaderTargetRate), percent(rates.militaryStrikeSelfTargetRate), percent(rates.redrawRate), percent(rates.bailRate)];
+  });
+  const volumeRows = agents.map((agent) => {
+    const stats = summary.subsystemsByAgent[agent]!, rates = summary.subsystemRatesByAgent[agent]!;
+    return [agent, stats.voluntaryMortgagedLots, stats.forcedMortgagedLots, stats.redeemedLots, stats.deposits.picks,
+      number(rates.meanDepositPrincipal), stats.deposits.matured, stats.deposits.earlyWithdrawals, stats.deposits.forfeited, stats.deposits.outstanding];
+  });
+  const casinoRows = agents.flatMap((agent) => CASINO_VARIANTS.map((variant) => {
+    const stats = summary.subsystemsByAgent[agent]!.casino[variant], casino = summary.subsystemRatesByAgent[agent]!.casino[variant];
+    return [agent, heading(variant), stats.visits, stats.bettingVisits, stats.bets, number(casino.meanStake), number(casino.net),
+      percent(casino.continueRate), percent(casino.jailResultRate), percent(casino.jailedRate)];
+  }));
+  return section(title, [
+    table(['Agent', 'Vol. mortgage', 'Deposit', 'Avg term', 'Early break', 'Redeem', 'Buyout', 'Military', 'Leader target', 'Self target', 'Media redraw', 'Bail'], pickRows),
+    table(['Agent', 'Vol. lots', 'Forced lots', 'Redeemed', 'Deposits', 'Avg principal', 'Matured', 'Early', 'Forfeited', 'Active'], volumeRows),
+    table(['Agent', 'Casino', 'Visits', 'Betting visits', 'Bets', 'Mean wager', 'Net payout', 'Continue', 'Jail result', 'Actually jailed'], casinoRows),
+  ].join('\n\n'));
 }
 
 function decisionsSection(summary: BatchTelemetry, probeRollouts: number): string {
@@ -646,9 +571,7 @@ function timingRow(label: string, tile: TileBalance): Cell[] {
   ];
 }
 
-function tileSections(summary: BatchTelemetry, pacing: BoardPacing): string[] {
-  const { earlyEndRound, midEndRound } = pacing;
-  const timingGroup = (label: string, tile?: TileBalance) => tile ? [timingRow(label, tile)] : [];
+function tileSections(summary: BatchTelemetry): string[] {
   const specialTiles = summary.tiles.filter((tile) => tile.type === 'special-city');
   return [
     section('Tile groups', [
@@ -657,17 +580,17 @@ function tileSections(summary: BatchTelemetry, pacing: BoardPacing): string[] {
         ...Object.entries(summary.byRegion).map(([key, tile]) => tileRow([regionNames[key as RegionKey], tile.tileCount], tile)),
         ...Object.entries(summary.byInvestmentKind).map(([key, tile]) => tileRow([investmentNames[key as InvestmentTileKind], tile.tileCount], tile)),
       ]),
-      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round ${earlyEndRound}. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
+      `In both tile tables, \\* marks fewer than ${MIN_EARLY_BUYER_OBSERVATIONS} early-buyer observations. Early buyers are unique player–tile pairs per completed game through round 30. For expensive tiles, early buyers’ win rates may partly reflect the cash and momentum that let those players buy early. Win rate added and its interval subtract the equal-chance baseline and are shown in percentage points. Rows with at most one buyer observation per game use Wilson score intervals. Rows and tile groups with multiple observations in any game use game-clustered ratio intervals.`,
     ].join('\n\n')),
-    section(`Tile timing by phase (Early R1–${earlyEndRound} / Mid R${earlyEndRound + 1}–${midEndRound} / Late R${midEndRound + 1}+)`, [
+    section('Tile timing by phase (Early R1–30 / Mid R31–80 / Late R81+)', [
       table(['Tile / Group', 'First-buy med', 'Buy pick (E / M / L)', 'Value share (E / M / L)', 'Buyer win lift (E / M / L)', 'Attributed ROI (×)'], [
-        ...timingGroup('All cities', summary.byTileType.city),
-        ...timingGroup('All special cities', summary.byTileType['special-city']),
+        timingRow('All cities', summary.byTileType.city),
+        timingRow('All special cities', summary.byTileType['special-city']),
         ...specialTiles.map((tile) => timingRow(tile.name, tile)),
-        ...timingGroup('All investments', summary.byTileType.investment),
+        timingRow('All investments', summary.byTileType.investment),
         ...Object.entries(summary.byInvestmentKind).map(([key, tile]) => timingRow(investmentNames[key as InvestmentTileKind], tile)),
       ]),
-      `Phases partition rounds into Early (1–${earlyEndRound}), Mid (${earlyEndRound + 1}–${midEndRound}), and Late (${midEndRound + 1}+). Value share splits total direct revenue plus indirect value by the round it occurred. Buyer win lift counts unique buyers who acquired an unowned tile during that phase, with buyer count in parentheses (\\* marks fewer than 20 observations).`,
+      'Phases partition rounds into Early (1–30), Mid (31–80), and Late (81+). Value share splits total direct revenue plus indirect value by the round it occurred. Buyer win lift counts unique buyers who acquired an unowned tile during that phase, with buyer count in parentheses (\\* marks fewer than 20 observations).',
     ].join('\n\n')),
     section('All board tiles', [
       table(['Index', 'Tile', 'Type', ...TILE_HEADERS],
@@ -687,10 +610,6 @@ export function markdownReport(report: BalanceReport): string {
     `${number(summary.games)} games · seed ${config.seed} · study ${config.study} · ${lineup}.`,
     config.settings.mode === 'limited' ? `Limited to ${config.settings.rounds} rounds.` : `Endless with a ${config.maxSimRounds}-round observation cap.`,
   ];
-  const { mapId, dlcs } = normalizeSettings(config.settings);
-  if (mapId !== DEFAULT_SETTINGS.mapId || dlcs.join() !== DEFAULT_SETTINGS.dlcs.join()) {
-    metadata.push(`Map ${mapId} · DLCs ${dlcs.join(', ') || 'none'}.`);
-  }
   if (meta.label) metadata.push(`Label ${meta.label}.`);
   if (meta.gitSha) metadata.push(`Git SHA ${meta.gitSha}${meta.gitDirty ? ' (dirty)' : ''}.`);
   if (meta.paramsPath) metadata.push(`Parameters ${meta.paramsPath}.`);
@@ -710,20 +629,17 @@ export function markdownReport(report: BalanceReport): string {
     metadata.push(`Seat and turn-order rotations balance evenly when --games is a multiple of ${config.agents.length}.`);
   }
 
-  const match = resolveMatch(config.settings, meta.paramsOverrides ?? undefined);
-  const pacing = boardPacing(match.board);
-  const capabilities = boardCapabilities(match);
   const positionControlNote = `Seats and turn-order slots both rotate evenly across agents in blocks of ${config.agents.length} games. Win and rank use completed games.`;
   const sections = [`# ${title}`, `${focus}\n\n${metadata.join(' ')}`, markdownScorecard(evaluateScorecard(report))];
   if (config.study === 'balance') {
     sections.push(
       pacingSection(summary),
       positionFairnessSection(summary, 'Seat and turn order fairness', 'Win and rank use completed games. Final worth and observed bankruptcies include capped games.'),
-      ledgerSection(summary, capabilities, pacing),
-      tableSubsystemsSection(summary, capabilities),
+      ledgerSection(summary),
+      tableSubsystemsSection(summary),
       decisionsSection(summary, config.probeRollouts),
       dramaSection(summary, meta.balance.economy.startCash),
-      ...tileSections(summary, pacing),
+      ...tileSections(summary),
     );
   } else if (config.study === 'meta') {
     const standings = orderedAgents(summary.fairness.byAgent);
@@ -732,10 +648,10 @@ export function markdownReport(report: BalanceReport): string {
       agentStandingsSection(standings, summary, 'Playstyle standings'),
       positionFairnessSection(summary, 'Seat and turn order control', positionControlNote),
       decisionsSection(summary, config.probeRollouts),
-      agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle', capabilities),
+      agentSubsystemsSection(agentOrder, summary, 'Subsystems by playstyle'),
       pacingSection(summary),
       dramaSection(summary, meta.balance.economy.startCash),
-      ledgerSection(summary, capabilities, pacing),
+      ledgerSection(summary),
       section('Study scope', 'Per-tile balance and early-buyer win-rate added are omitted from the meta report because unequal persona win rates bias early-buyer attribution. Run `--study balance` for symmetric board and tile metrics. Full raw metrics remain in `balance.json`.'),
     );
   } else {
@@ -744,8 +660,8 @@ export function markdownReport(report: BalanceReport): string {
     sections.push(
       agentStandingsSection(standings, summary, 'Agent strength ladder'),
       positionFairnessSection(summary, 'Seat and turn order control', positionControlNote),
-      agentSubsystemsSection(agentOrder, summary, 'Subsystems by agent', capabilities),
-      ledgerSection(summary, capabilities, pacing),
+      agentSubsystemsSection(agentOrder, summary, 'Subsystems by agent'),
+      ledgerSection(summary),
       section('Study scope', 'Table pacing/Gini, drama/garbage time, single-seat decision probes and tile balance are omitted from the ladder report because heterogeneous agent strength confounds them. Run `--study balance` for symmetric game balance or `--study meta` for equal-depth playstyle diversity; full raw metrics remain in `balance.json`.'),
     );
   }

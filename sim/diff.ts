@@ -1,7 +1,6 @@
-import { DEFAULT_MATCH, resolveMatch, type BoardRuntime } from '../src/shared/match.ts';
+import { resolveMatch } from '../src/shared/match.ts';
 import { DECISION_METRICS, SUBSYSTEM_METRICS, TILE_METRICS, type BalanceDiffInput, type CashFlow, type DiffGame, type TileStats } from './diff-input.ts';
-import { boardCapabilities, boardPacing, CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndicesFor, type BoardCapabilities } from './measures.ts';
-import type { LedgerCategory } from './types.ts';
+import { CASINO_VARIANTS, earlyBuyerSample, SKIP_CAUSES, sum, tileGroupIndicesFor } from './measures.ts';
 import { benjaminiHochberg, compareMedians, compareRatios, formatPValue, MIN_TEST_GAMES, uniformityChiSquare, type ComparisonResult, type RatioSample } from './stats.ts';
 import { evaluateScorecard, markdownScorecardDiff, markdownTable as table } from './targets.ts';
 
@@ -33,12 +32,7 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
   const left = baseline.config, right = candidate.config;
   const lineup = (config: BalanceDiffInput['config']) => config.agents.join(', ');
   const settings = (config: BalanceDiffInput['config']) => config.settings.mode === 'endless' ? config.maxSimRounds : MISSING;
-  const boardRows = [
-    ['Map', left.settings.mapId, right.settings.mapId],
-    ['DLCs', left.settings.dlcs.join(', ') || 'none', right.settings.dlcs.join(', ') || 'none'],
-  ];
   const mismatches = [
-    ...boardRows,
     ['study', left.study, right.study],
     ['mode', left.settings.mode, right.settings.mode],
     ['rounds', left.settings.rounds, right.settings.rounds],
@@ -52,7 +46,6 @@ function configurationSection(baseline: BalanceDiffInput, candidate: BalanceDiff
       return before || after ? [[key === 'label' ? 'Label' : 'Git SHA', before ?? MISSING, after ?? MISSING]] : [];
     }),
     ['Study', left.study, right.study], ['Games', left.games, right.games],
-    ...boardRows,
     ['Mode', left.settings.mode, right.settings.mode], ['Round setting', left.settings.rounds, right.settings.rounds],
     ['Endless observation cap', settings(left), settings(right)],
     ['Seed', left.seed, right.seed], ['Lineup', lineup(left), lineup(right)],
@@ -112,43 +105,33 @@ const perGame = (num: number): RatioSample => ({ num, den: 1 });
 const noObservation: RatioSample = { num: 0, den: 0 };
 const pickRate = ({ picks, opportunities }: { picks: number; opportunities: number }): RatioSample => ({ num: picks, den: opportunities });
 const netTableCash = (flow: CashFlow) => flow.bankIn - flow.bankOut + flow.estateLiquidationIn;
-export function headlineHeaders(board: BoardRuntime = DEFAULT_MATCH.board): string[] {
-  const pacing = boardPacing(board);
-  return ['Completion', `Last survivor <=${pacing.lastSurvivorMilestones[1]}r`, 'Final round median', 'First bankruptcy rate',
-    'Active-passive', `R${pacing.earlyEndRound} / R${pacing.postExpansionRound} cash`, 'City peak Lv', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
-}
-export const HEADLINE_METRICS = headlineHeaders(DEFAULT_MATCH.board);
-export function headlineMetrics({ config, summary, games }: BalanceDiffInput): string[] {
-  const pacing = boardPacing(resolveMatch(config.settings).board);
-  const targetMilestone = pacing.lastSurvivorMilestones[1];
-  const lastSurvivorRate = summary.lastSurvivorByRound?.find(({ maxRounds }) => maxRounds === targetMilestone)?.rate
-    ?? summary.lastSurvivorByRound?.at(-1)?.rate
-    ?? (games?.length ? games.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= targetMilestone).length / games.length : null);
+export const HEADLINE_METRICS = ['Completion', 'Last survivor <=200r', 'Final round median', 'First bankruptcy rate',
+  'Active-passive', 'R30 / R50 cash', 'City peak Lv', 'Garbage time', 'Lead changes/game', 'Net table cash/game'];
+export function headlineMetrics({ summary, games }: BalanceDiffInput): string[] {
+  const lastSurvivorRate = summary.lastSurvivorByRound?.find(({ maxRounds }) => maxRounds === 200)?.rate
+    ?? (games?.length ? games.filter((game) => game.outcome === 'lastSurvivor' && game.finalRound <= 200).length / games.length : null);
   const cashAtRound = (round: number) => summary.roundCurves?.find((slice) => slice.round === round)?.meanCash;
-  const earlyCash = cashAtRound(pacing.earlyEndRound), midCash = cashAtRound(pacing.postExpansionRound);
+  const round30Cash = cashAtRound(30), round50Cash = cashAtRound(50);
   return [
     format(summary.completionRate, 'rate'), format(lastSurvivorRate, 'rate'), format(summary.roundDistribution.median),
     format(summary.firstBankruptcyGames / summary.games, 'rate'), format(summary.fun.activePassiveTurnRate, 'rate'),
-    earlyCash == null && midCash == null ? MISSING : `${format(earlyCash)} / ${format(midCash)}`,
+    round30Cash == null && round50Cash == null ? MISSING : `${format(round30Cash)} / ${format(round50Cash)}`,
     format(ownEntry(summary.byTileType, 'city')?.meanPeakLevel), format(summary.fun.garbageTimeRatio, 'rate'),
     format(summary.fun.leadChangesPerGame), format(netTableCash(summary.ledger) / summary.games),
   ];
 }
-const sameList = (left: readonly string[], right: readonly string[]) =>
-  left.length === right.length && left.every((value, index) => value === right[index]);
-
-const sameBoard = (left: BalanceDiffInput, right: BalanceDiffInput) =>
-  left.config.settings.mapId === right.config.settings.mapId && sameList(left.config.settings.dlcs, right.config.settings.dlcs);
+const sameLineup = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((agent, seat) => agent === right[seat]);
 
 export function detectPairing(baseline: BalanceDiffInput, candidate: BalanceDiffInput): boolean {
   const left = baseline.config, right = candidate.config;
   const baselineGames = baseline.games, candidateGames = candidate.games;
   return baselineGames !== undefined && candidateGames !== undefined && baselineGames.length === candidateGames.length
-    && sameBoard(baseline, candidate) && left.study === right.study && left.settings.mode === right.settings.mode && left.settings.rounds === right.settings.rounds
-    && left.seed === right.seed && sameList(left.agents, right.agents)
+    && left.study === right.study && left.settings.mode === right.settings.mode && left.settings.rounds === right.settings.rounds
+    && left.seed === right.seed && sameLineup(left.agents, right.agents)
     && baselineGames.every((game, index) => {
       const other = candidateGames[index];
-      return game.gameIndex === other.gameIndex && game.seed === other.seed && sameList(game.agentsBySeat, other.agentsBySeat);
+      return game.gameIndex === other.gameIndex && game.seed === other.seed && sameLineup(game.agentsBySeat, other.agentsBySeat);
     });
 }
 
@@ -275,12 +258,7 @@ function fairnessMetrics(compare: Comparisons, baseline: BalanceDiffInput, candi
   return { agentMetrics, slotMetrics };
 }
 
-const hasCashFlow = (flow: CashFlow) => flow.bankIn !== 0 || flow.bankOut !== 0 || flow.estateLiquidationIn !== 0;
-
-function cashMetrics(
-  compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput,
-  leftCaps: BoardCapabilities, rightCaps: BoardCapabilities,
-) {
+function cashMetrics(compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput) {
   const overall = [
     ['Bank in/game', (flow: CashFlow) => flow.bankIn],
     ['Bank out/game', (flow: CashFlow) => flow.bankOut],
@@ -290,10 +268,7 @@ function cashMetrics(
     ({ summary }) => value(summary.ledger) / summary.games, (game) => perGame(value(game.ledger))));
   const categories = unionKeys(baseline.summary.ledger.categories, candidate.summary.ledger.categories).flatMap((category) => {
     const flow = ({ summary }: BalanceDiffInput) => ownEntry(summary.ledger.categories, category);
-    const leftFlow = flow(baseline), rightFlow = flow(candidate);
-    if (!leftFlow || !rightFlow) return [];
-    const active = leftCaps.ledgerCategories.has(category as LedgerCategory) || rightCaps.ledgerCategories.has(category as LedgerCategory);
-    if (!active && !hasCashFlow(leftFlow) && !hasCashFlow(rightFlow)) return [];
+    if (!flow(baseline) || !flow(candidate)) return [];
     return [compare.ratio(heading(category), 'number', (report) => netTableCash(flow(report)!) / report.summary.games,
       (game) => {
         const entry = ownEntry(game.ledger.categories, category);
@@ -303,34 +278,14 @@ function cashMetrics(
   return { totals, categories: adjustFamily(categories) };
 }
 
-function subsystemActive(capabilities: BoardCapabilities, action: typeof SUBSYSTEM_METRICS[number][2]): boolean {
-  switch (action) {
-    case 'voluntaryMortgage': case 'deposits': return capabilities.bank;
-    case 'redeem': return capabilities.mortgageable;
-    case 'mortgagedBuyout': return capabilities.mortgagedBuyout;
-    case 'militaryStrike': return capabilities.militaryStrike;
-    case 'redraw': return capabilities.mediaRedraw;
-    case 'bail': return capabilities.bail;
-  }
-}
-
-function subsystemMetrics(
-  compare: Comparisons, baseline: BalanceDiffInput, candidate: BalanceDiffInput,
-  leftCaps: BoardCapabilities, rightCaps: BoardCapabilities,
-) {
-  const actions = SUBSYSTEM_METRICS.filter(([, field, action]) =>
-    subsystemActive(leftCaps, action) || subsystemActive(rightCaps, action)
-    || baseline.summary.subsystemRates[field] !== null || candidate.summary.subsystemRates[field] !== null,
-  ).map(([label, field, action]) => compare.ratio(label, 'rate',
+function subsystemMetrics(compare: Comparisons) {
+  const actions = SUBSYSTEM_METRICS.map(([label, field, action]) => compare.ratio(label, 'rate',
     ({ summary }) => summary.subsystemRates[field], (game) => {
       const { deposits } = game.subsystems;
       return field === 'depositEarlyWithdrawalRate'
         ? { num: deposits.earlyWithdrawals, den: deposits.picks } : pickRate(game.subsystems[action]);
     }));
-  const casino = CASINO_VARIANTS.filter((variant) =>
-    leftCaps.casinoVariants.includes(variant) || rightCaps.casinoVariants.includes(variant)
-    || baseline.summary.subsystemRates.casino[variant].meanStake !== null || candidate.summary.subsystemRates.casino[variant].meanStake !== null,
-  ).flatMap((variant) => {
+  const casino = CASINO_VARIANTS.flatMap((variant) => {
     const name = heading(variant);
     return [
       compare.ratio(`${name} mean wager`, 'number', ({ summary }) => summary.subsystemRates.casino[variant].meanStake,
@@ -388,12 +343,10 @@ function attributionFamilies(compare: Comparisons, baseline: BalanceDiffInput, c
   const groups = ATTRIBUTION_METRICS.map((definition) => adjustFamily(GROUPS.flatMap(([label, group]) =>
     unionKeys(baseline.summary[group], candidate.summary[group]).flatMap((key) => {
       const lookup = ({ summary }: BalanceDiffInput) => ownEntry(summary[group], key);
-      if (!lookup(baseline) || !lookup(candidate)) return [];
       const before = beforeGroups[group](key), after = afterGroups[group](key);
-      return before.length && after.length
+      return lookup(baseline) && lookup(candidate)
         ? [attributionMetric(compare, definition, `${label} · ${key}`, lookup, (report) => report === baseline ? before : after, offset)] : [];
     }))));
-  if (!sameBoard(baseline, candidate)) return { groups, tiles: null };
   const baselineTiles = new Map(baseline.summary.tiles.map((tile) => [tile.tileIndex, tile]));
   const tiles = ATTRIBUTION_METRICS.slice(1).map((definition) => adjustFamily(candidate.summary.tiles.flatMap((after) => {
     const before = baselineTiles.get(after.tileIndex);
@@ -457,10 +410,8 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
   const compare = comparisons(baseline, candidate, paired);
   const pacing = pacingMetrics(compare);
   const { agentMetrics, slotMetrics } = fairnessMetrics(compare, baseline, candidate);
-  const leftCaps = boardCapabilities(resolveMatch(baseline.config.settings, baseline.meta?.paramsOverrides ?? undefined));
-  const rightCaps = boardCapabilities(resolveMatch(candidate.config.settings, candidate.meta?.paramsOverrides ?? undefined));
-  const { totals, categories } = cashMetrics(compare, baseline, candidate, leftCaps, rightCaps);
-  const { actions, casino } = subsystemMetrics(compare, baseline, candidate, leftCaps, rightCaps);
+  const { totals, categories } = cashMetrics(compare, baseline, candidate);
+  const { actions, casino } = subsystemMetrics(compare);
   const { groups, tiles } = attributionFamilies(compare, baseline, candidate);
   const significantCategories = significantFamily(categories);
   const largestCategories = largestShifts(categories);
@@ -476,7 +427,7 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
     ], [
       ['Cash categories', categories],
       ...ATTRIBUTION_METRICS.map(([name], index): [string, Metric[]] => [`Tile groups · ${name}`, groups[index]]),
-      ...(tiles ?? []).map((metrics, index): [string, Metric[]] => [`Tiles · ${ATTRIBUTION_METRICS[index + 1][0]}`, metrics]),
+      ['Tiles · Attributed ROI', tiles[0]], ['Tiles · Early-buyer win rate added', tiles[1]],
     ]),
     section('Pacing and drama', metricTable(pacing)),
     section('Agent and position fairness', metricTable(agentMetrics, 'Agent · Metric'), metricTable(slotMetrics, 'Turn order'),
@@ -486,21 +437,18 @@ export function markdownDiff(baseline: BalanceDiffInput, candidate: BalanceDiffI
       ...(significantCategories.length
         ? ['### Significant category shifts (FDR q < 0.10)', metricTable(significantCategories, 'Category', { fdr: true })] : []),
       '### Largest category net cash shifts per game', largestCategories.length ? metricTable(largestCategories, 'Category', { fdr: true }) : 'No nonzero category net cash shifts.'),
-    section('Subsystems',
-      ...(actions.length ? [metricTable(actions, 'Action pick rate')] : []),
-      ...(casino.length ? [metricTable(casino, 'Casino metric')] : [])),
+    section('Subsystems', metricTable(actions, 'Action pick rate'), metricTable(casino, 'Casino metric')),
     section('Tile groups',
       ...GROUPS.map(([label, key]) => tileGroupTable(label, baseline.summary[key], candidate.summary[key])),
       '### Tile group attribution significance',
       ...ATTRIBUTION_METRICS.map(([name, field], index) => `#### ${name}\n\n${metricTable(groups[index], 'Group',
         { fdr: true, addedRate: field === 'earlyBuyerWinRateAdded' })}`)),
-    tiles ? section('Largest individual tile shifts',
+    section('Largest individual tile shifts',
       '### Attributed ROI', tileMoverSection(tiles[0], false),
       '### Early-buyer win rate added', tileMoverSection(tiles[1], true),
-      'An asterisk marks fewer than 20 early-buyer observations.')
-      : section('Largest individual tile shifts', 'Skipped because tile indices can refer to different tiles across maps or DLCs.'),
+      'An asterisk marks fewer than 20 early-buyer observations.'),
     section('Statistical methodology',
-      `Ratio estimates pool the numerator and denominator across games. Intervals and two-sided t-tests use game-level ratio influences. Pairing requires matching study, map, DLCs, mode, round setting, run seed, lineup, and game-by-game indices, seeds, and seating. Independent runs use Welch degrees of freedom. Each run needs at least ${MIN_TEST_GAMES} games with a positive denominator (or an observed value for medians).`,
+      `Ratio estimates pool the numerator and denominator across games. Intervals and two-sided t-tests use game-level ratio influences. Pairing requires matching study, mode, round setting, run seed, lineup, and game-by-game indices, seeds, and seating. Independent runs use Welch degrees of freedom. Each run needs at least ${MIN_TEST_GAMES} games with a positive denominator (or an observed value for medians).`,
       'Median differences use percentile intervals from 2,000 fixed-seed game-level bootstrap replicates. Rank-test p-values use the normal approximation with tie adjustment. Fully observed pairs use the Wilcoxon signed-rank test. Independent or conditionally observed values use the Mann–Whitney U test.',
       'Win uniformity compares wins with expected counts proportional to completed seats and requires at least five expected wins per slot. Early-buyer win rate added subtracts each run’s equal-chance win rate.',
       'Core metrics use raw p-values. Benjamini–Hochberg adjusts tested p-values separately for cash categories, for each attribution metric across all tile groups, and for each attribution metric across all individual tiles. Intervals are pointwise.'),

@@ -3,7 +3,7 @@ import { PUBLIC_COLORS } from '../../shared/catalog';
 import type { MatchRuntime } from '../../shared/match';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
 import { money, percent } from './format';
-import type { LocaleCatalog, RichPart, RichText, RuleBlock, Tone } from './types';
+import type { LocaleCatalog, RichPart, RichText, Tone } from './types';
 
 const P = (player: number): RichPart => ({ k: 'player', player });
 const name = (player: number): RichPart => ({ k: 'player', player, plain: true });
@@ -28,7 +28,7 @@ const tiles: LocaleCatalog['tiles'] = {
   jakarta: 'Jakarta', singapore: 'Singapore', 'strait-of-malacca': 'Strait of Malacca', 'kuala-lumpur': 'Kuala Lumpur',
   casino: 'Casino', bangkok: 'Bangkok', nightclub: 'Nightclub', hanoi: 'Hanoi',
   hkex: 'HKEX', 'hong-kong': 'Hong Kong', shenzhen: 'Shenzhen', cscec: 'CSCEC',
-  luck: 'Luck', taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
+  taipei: 'Taipei', 'news-agency': 'News Agency', shanghai: 'Shanghai', 'china-railway': 'China Railway',
   beijing: 'Beijing', tokyo: 'Tokyo', osaka: 'Osaka', seoul: 'Seoul',
   'west-sea-base': 'West Sea Base', pyongyang: 'Pyongyang', jail: 'Jail', vladivostok: 'Vladivostok',
   yekaterinburg: 'Yekaterinburg', moscow: 'Moscow', 'saint-petersburg': 'Saint Petersburg', warsaw: 'Warsaw',
@@ -58,9 +58,6 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 
 export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
   const { casino, city, deposit, economy, investment } = balance;
-  const hasBank = board.kindAt('bank') >= 0;
-  const hasSpecial = board.kindAt('special-city') >= 0;
-  const hasLuck = board.kindAt('luck') >= 0;
   const tileName = (tile: number) => tiles[board.tiles[tile].id];
   const { lucky, stakes } = casino;
   const counts = (fees: readonly number[]) => fees.map((_, i) => i + 1).join(' / ');
@@ -82,7 +79,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
 
   const taxEffects: LocaleCatalog['taxEffects'] = {
     flat: `Pay bank: cities × ${dollars(economy.taxFlatCityRate)} + investments × ${dollars(economy.taxFlatInvestmentRate)}.`,
-    percentage: `Pay bank: ${percent(economy.taxPercentageCashRate)} of cash${hasBank ? ` + ${percent(economy.taxPercentageDepositRate)} of deposit` : ''}.`,
+    percentage: `Pay bank: ${percent(economy.taxPercentageCashRate)} of cash + ${percent(economy.taxPercentageDepositRate)} of deposit.`,
   };
 
   const specialCities: LocaleCatalog['specialCities'] = {
@@ -107,17 +104,10 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     casino: 'Try your luck — watch out for jail!',
     nightclub: `Pay ${dollars(economy.nightclubFee)} and stay one turn.`,
     bank: `Mortgage at ${economy.voluntaryMortgageRate === 1 ? 'full lot value' : `${percent(economy.voluntaryMortgageRate)} of lot value`}, or place a deposit.`,
-    luck: 'Draw a random Luck card.',
     'news-agency': 'Draw a random news card.',
     'area-51': 'Teleport to a random tile and trigger it.',
   };
 
-  const investmentNames = {
-    'transport-company': 'Transport', 'construction-company': 'Construction', 'military-base': 'Military Base',
-    chokepoint: 'Chokepoint', 'oil-company': 'Oil', 'media-organization': 'Media', 'prison-island': 'Prison Island',
-  };
-  const investmentList = (Object.keys(investments) as (keyof typeof investments)[])
-    .filter((kind) => board.kindAt(kind) >= 0).map((kind) => investmentNames[kind]).join(', ');
   const rules: LocaleCatalog['rules'] = {
     goal: { label: 'GOAL', blocks: [
       { k: 'heading', text: 'THE GOAL' },
@@ -126,7 +116,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
       { k: 'paragraph', parts: ['Roll two dice: ', B('lowest'), ' total goes first. Ties re-roll.'] },
       { k: 'heading', text: 'WINNING' },
       { k: 'list', items: [
-        [B('Limited rounds:'), ` highest total assets (cash + ${hasBank ? 'deposit + ' : ''}unmortgaged lot value). Last survivor wins early.`],
+        [B('Limited rounds:'), ' highest total assets (cash + deposit + unmortgaged lot value). Last survivor wins early.'],
         [B('Endless:'), ' last player standing wins.'],
       ] },
     ] },
@@ -138,44 +128,40 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
         [B('3. Resolve'), ': trigger the tile you land on.'],
       ] },
       { k: 'paragraph', parts: [B('Doubles:'), ' roll again after resolving. Three doubles in a row = Jail.'] },
-      { k: 'paragraph', parts: [B('Teleports:'), ` ${hasLuck ? 'Luck' : 'News'}, Jail, and Area 51 jump straight there with no pass effects.`] },
+      { k: 'paragraph', parts: [B('Teleports:'), ' News, Jail, and Area 51 jump straight there with no pass effects.'] },
     ] },
     cities: { label: 'CITIES', blocks: [
       { k: 'heading', text: 'REGULAR CITIES' },
       { k: 'list', items: [
         [`Rent: ${city.rentRatios.map(percent).join(' / ')} of price (empty / Lv 1 / Lv 2 / Lv 3).`],
         [`Upgrade: ${percent(city.upgradeCostRatio)} of price. Lot value = price + level × upgrade cost.`],
-        ['Own a full region: ', B(`+${percent(city.monopolyRentBonus)} rent`), hasSpecial ? ' (special cities excluded).' : '.'],
+        ['Own a full region: ', B(`+${percent(city.monopolyRentBonus)} rent`), ' (special cities excluded).'],
       ] },
-      ...(hasSpecial ? [
-        { k: 'heading', text: 'SPECIAL CITIES' },
-        { k: 'paragraph', parts: ['Eight landmarks with unique passives — click any tile on the board to inspect it.'] },
-      ] satisfies RuleBlock[] : []),
+      { k: 'heading', text: 'SPECIAL CITIES' },
+      { k: 'paragraph', parts: ['Eight landmarks with unique passives — click any tile on the board to inspect it.'] },
     ] },
     debt: { label: 'DEBT', blocks: [
       { k: 'heading', text: 'MORTGAGE' },
       { k: 'list', items: [
-        [`Forced when short on cash (${percent(economy.forcedMortgageRate)} of lot value)${hasBank ? `, or voluntary at Bank (${percent(economy.voluntaryMortgageRate)})` : ''}.`],
+        [`Forced when short on cash (${percent(economy.forcedMortgageRate)} of lot value), or voluntary at Bank (${percent(economy.voluntaryMortgageRate)}).`],
         [`Mortgaged lots earn nothing and can't upgrade; redeem at full lot value.${economy.mortgagedBuyoutRate > 0 ? ` Others landing there may buy out unmortgaged for ${economy.mortgagedBuyoutRate}× lot value.` : ''}`],
       ] },
-      ...(hasBank ? [
-        { k: 'heading', text: 'FIXED DEPOSIT' },
-        { k: 'list', items: [
-          [`At Bank, deposit in ${money(deposit.step)} steps for ${deposit.minRounds}–${deposit.maxRounds} rounds; rate/round = term × ${percent(deposit.rateSlopeBps / 10000)} + ${percent(depositRateFor(balance, 0))}.`],
-          ['One deposit at a time, no auto-renew. Auto-withdrawn early (no interest) only to cover a debt.'],
-        ] },
-      ] satisfies RuleBlock[] : []),
+      { k: 'heading', text: 'FIXED DEPOSIT' },
+      { k: 'list', items: [
+        [`At Bank, deposit in ${money(deposit.step)} steps for ${deposit.minRounds}–${deposit.maxRounds} rounds; rate/round = term × ${percent(deposit.rateSlopeBps / 10000)} + ${percent(depositRateFor(balance, 0))}.`],
+        ['One deposit at a time, no auto-renew. Auto-withdrawn early (no interest) only to cover a debt.'],
+      ] },
       { k: 'heading', text: 'BANKRUPTCY & JAIL' },
       { k: 'list', items: [
-        [B('Bankruptcy:'), ` out if cash + ${hasBank ? 'deposit + ' : ''}max mortgage still falls short; creditor takes all raised.`],
+        [B('Bankruptcy:'), ' out if cash + deposit + max mortgage still falls short; creditor takes all raised.'],
         [B('Jail:'), ' skip next turn and collect no fees. Visiting Jail is safe.'],
       ] },
     ] },
     tiles: { label: 'TILES', blocks: [
       { k: 'heading', text: 'INVESTMENTS' },
-      { k: 'paragraph', parts: [`${investmentList}. Chokepoints and Transport scale with count owned.`] },
+      { k: 'paragraph', parts: ['Transport, Construction, Military Base, Chokepoint, Oil, Media, Prison Island. Chokepoints and Transport scale with count owned.'] },
       { k: 'heading', text: 'PUBLIC TILES' },
-      { k: 'list', items: board.id === 'world-92' ? [
+      { k: 'list', items: [
         [B('START:'), economy.startPassBonus === economy.startLandBonus
           ? ` collect ${money(economy.startLandBonus)} passing or stopping.`
           : ` collect ${money(economy.startPassBonus)} passing, ${money(economy.startLandBonus)} stopping.`],
@@ -183,11 +169,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
         [B('Tax Bureau:'), ` cities × ${money(economy.taxFlatCityRate)} + investments × ${money(economy.taxFlatInvestmentRate)} (1st); ${percent(economy.taxPercentageCashRate)} cash + ${percent(economy.taxPercentageDepositRate)} deposit (2nd).`],
         [B('Casino / Nightclub:'), ` gamble on dice (risk jail); Nightclub costs ${money(economy.nightclubFee)} and skips 1 turn.`],
         [B('Bank / News / Area 51:'), ` mortgage (${percent(economy.voluntaryMortgageRate)}) or deposit; draw News; random teleport.`],
-      ] : board.tiles.flatMap((tile) => {
-        if (tile.type !== 'public' || board.kindAt(tile.kind) !== tile.i) return [];
-        const effect = tile.kind === 'tax-bureau' ? `${taxEffects.flat} ${taxEffects.percentage}` : publicEffects[tile.kind];
-        return [[B(tiles[tile.id] + ': '), effect]];
-      }) },
+      ] },
     ] },
     controls: { label: 'CONTROLS', blocks: [
       { k: 'heading', text: 'CAMERA' },
@@ -262,7 +244,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
 
   const level = (level: number) => `Lv ${level}`;
   const tileList = (tiles: readonly number[]): RichText => tiles.flatMap((tile, index) => index ? [', ', T(tile)] : [T(tile)]);
-  const newsDrawn = (id: keyof typeof news, luck = false) => luck ? m`Luck: ${B(news[id].title)}` : m`News: ${B(news[id].title)}`;
+  const newsDrawn = (id: keyof typeof news) => m`News: ${B(news[id].title)}`;
 
   function bonusTrigger(trigger: BonusTrigger): RichText {
     switch (trigger.k) {
@@ -298,7 +280,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
       case 'depositEarly': return ['withdrew deposit early (no interest)'];
       case 'depositMature': return [`deposit matured (+${money(r.interest)} interest)`];
       case 'bonus': return m`${T(r.tile, true)}: ${bonusTrigger(r.trigger)}`;
-      case 'news': return newsDrawn(r.id, hasLuck);
+      case 'news': return newsDrawn(r.id);
       case 'casinoLuckyWin': return [`${tileName(r.tile)}: rolled ${r.dieA} & ${r.dieB} on ${r.pickedNumber}`];
       case 'casinoStakesWin': return [`${tileName(r.tile)}: rolled ${r.diceSum}`];
     }
@@ -320,7 +302,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
       case 'freeMilitaryStrike': return m`${P(e.player)} launched a free strike on ${tileList(e.tiles)}`;
       case 'lasVegasRoll': return m`${P(e.player)} rolled ${String(e.diceSum)} at ${T(e.tile, true)}`;
       case 'sentToJail': return m`${P(e.player)} was sent to jail`;
-      case 'newsDrawn': return newsDrawn(e.id, e.deck === 'luck');
+      case 'newsDrawn': return newsDrawn(e.id);
       case 'straitStandoff': return m`${P(e.player)} is held up at the straits`;
       case 'fuelSurplus': return m`${P(e.player)} will move 3 extra steps next turn`;
       case 'bodySwap': return m`${P(e.player)} swapped places with ${P(e.other)}`;
@@ -418,7 +400,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     viewBoard: 'VIEW BOARD', gotIt: 'GOT IT', ok: 'OK',
     skip: 'SKIP', leave: 'LEAVE', cancel: 'CANCEL',
     howToPlay: 'HOW TO PLAY', helpTooltip: 'How to play', rulesSubtitle: 'AroundWorld rules',
-    luck: 'LUCK', news: 'NEWS', drawAgain: 'DRAW AGAIN', keep: 'KEEP',
+    news: 'NEWS', drawAgain: 'DRAW AGAIN', keep: 'KEEP',
     newsRedraw: 'BBC perk: redraw once for free.', selectedRaises: 'Selected raises', stillToPay: 'Still to pay',
     covered: 'Covered', cost: 'Cost', cashLeft: 'Cash left',
     fixedDeposit: 'FIXED DEPOSIT', max: 'MAX', ratePerRound: 'Rate per round',
@@ -462,14 +444,6 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     copyCode: 'COPY CODE', copyLink: 'COPY LINK', gameSetup: 'GAME SETUP',
     copySpectateLink: 'COPY SPECTATE LINK', spectators: 'Spectators', allow: 'ALLOW', spectatorsOff: 'OFF',
     spectatingLobby: 'Watching as a spectator', spectatingMode: 'SPECTATING',
-    presetsLabel: 'Preset', presets: { 'core-44': 'Core 44', 'world-92': 'World 92' },
-    mapLabel: 'Map', maps: { 'core-44': 'Core 44', 'world-92': 'World 92' },
-    dlcsLabel: 'DLCs', noDlcs: 'None (Core)', dlcs: { 'legacy-world': 'Legacy World' },
-    dlcReasons: {
-      missingMapTag: 'This map does not support this DLC.', tooFewTiles: 'This DLC needs a larger map.',
-      missingDlc: 'Enable the required DLC first.', conflictingDlcs: 'This DLC conflicts with an active DLC.',
-      requiredByMap: 'This map requires this DLC.',
-    },
     gameModeLabel: 'Game mode', roundsLabel: 'Rounds', startingCash: 'Starting cash',
     disconnected: 'DISCONNECTED', quitTitle: 'QUIT TO TITLE?', quit: 'QUIT TO TITLE',
     quitNote: 'Forfeit this game. Your properties return to the bank and you cannot rejoin.', menu: 'MENU', resume: 'RESUME',

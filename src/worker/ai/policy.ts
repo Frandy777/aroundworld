@@ -1,5 +1,5 @@
 import { depositInterestFor, type InvestmentTileKind } from '../../shared/balance';
-import { REFERENCE_BOARD_TILES, type MatchRuntime } from '../../shared/match';
+import type { MatchRuntime } from '../../shared/match';
 import type { BotStrategy } from '../../shared/protocol';
 import { lotValue, propertyRedeemPrice } from '../../shared/state';
 import type { Answer, GameState, NewsCard, PickItem, Prompt } from '../../shared/types';
@@ -45,13 +45,11 @@ function preferredBoolean(prompt: Extract<Prompt, { k: 'deed' | 'confirm' | 'new
   switch (prompt.k) {
     case 'deed': {
       if (prompt.price === 0) return true;
-      const boardScale = match.board.count / REFERENCE_BOARD_TILES;
       const roundsLeft = remainingRounds(state, match);
-      if (roundsLeft < Math.max(2, Math.round(4 * boardScale)) || cash - prompt.price < reserveCash) return false;
+      if (roundsLeft < 4 || cash - prompt.price < reserveCash) return false;
       if (prompt.mode !== 'buyout') return true;
       const value = lotValue(match.board.tiles[prompt.tile], state.ownedByTile[prompt.tile]);
-      const buyoutHorizonRounds = Math.max(4, Math.round(25 * boardScale));
-      return value + lotYieldPerRound(state, prompt.tile, undefined, undefined, match) * Math.min(buyoutHorizonRounds, roundsLeft) >= prompt.price;
+      return value + lotYieldPerRound(state, prompt.tile, undefined, undefined, match) * Math.min(25, roundsLeft) >= prompt.price;
     }
     case 'confirm': return cash >= reserveCash;
     case 'news': return shouldRedrawNews(prompt.card, state, playerIndex, match);
@@ -278,8 +276,7 @@ export function evaluate(
   const rankSlots = Math.max(1, state.players.length - 1);
   const rankScore = (state.players.length - 1 - rankIndex) / rankSlots;
   const leadScore = 0.5 * (1 + (economicWorth - maxOpponentWorth) / (economicWorth + maxOpponentWorth + 1));
-  const endgameHorizonRounds = 60 * (match.board.count / REFERENCE_BOARD_TILES);
-  const endgameWeight = 1 - Math.min(1, effectiveRounds / endgameHorizonRounds);
+  const endgameWeight = 1 - Math.min(1, effectiveRounds / 60);
   let rationalRank = rankScore, rationalFirst = isFirst, liquidityAdjustment = 0;
   if (casinoLiquidity) {
     // A single roll can flip the standings. Keep most of the rank credit proportional to wealth gaps.

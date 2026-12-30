@@ -3,7 +3,7 @@ import type { Tile, TileId, TileType } from '../shared/catalog';
 import { DEFAULT_MATCH, normalizeSettings, resolveMatch, type BoardRuntime, type MatchRuntime } from '../shared/match';
 import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, propertyBuyPrice, propertyBuyoutPrice, propertyRedeemPrice, ranking } from '../shared/state';
 import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, LogEntry, Notice, OrderPass, Owned, PickItem, Prompt, Settings, ToastData } from '../shared/types';
-import { buildLuckDeck, buildNewsDeck, type Def as NewsDef } from './news';
+import { buildNewsDeck, type Def as NewsDef } from './news';
 
 const PROMPT_TIMEOUT_MS = 60_000;
 const OFFLINE_PROMPT_TIMEOUT_MS = 8_000; // long enough to reload the page
@@ -173,7 +173,6 @@ export class Game {
   readonly match: MatchRuntime;
   readonly board: BoardRuntime;
   readonly balance: BalanceConfig;
-  readonly luckDeck: readonly NewsDef[];
   readonly newsDeck: readonly NewsDef[];
   readonly S: GameState;
   readonly silent: boolean;
@@ -201,7 +200,6 @@ export class Game {
     this.match = match ?? resolveMatch(checkpoint.S.settings, balanceOverride);
     this.board = this.match.board;
     this.balance = this.match.balance;
-    this.luckDeck = buildLuckDeck(this.board);
     this.newsDeck = buildNewsDeck(this.board);
     this.silent = silent;
     this.rng = rng;
@@ -943,7 +941,6 @@ export class Game {
         await this.deposit(player, canDep ? [2, 2] : undefined);
         break;
       }
-      case 'luck': await this.luck(player); break;
       case 'news-agency': await this.news(player); break;
       case 'area-51': {
         if (this.board.count <= 1) break;
@@ -954,14 +951,6 @@ export class Game {
         break;
       }
     }
-  }
-
-  private async luck(player: number) {
-    if (!this.luckDeck.length) return;
-    const story = this.pick(this.luckDeck)(this, player);
-    this.emit({ t: 'news', card: story.card });
-    if (!this.silent) this.log({ k: 'newsDrawn', id: story.card.id, deck: 'luck' });
-    await story.run({ k: 'news', id: story.card.id });
   }
 
   private async news(player: number) {

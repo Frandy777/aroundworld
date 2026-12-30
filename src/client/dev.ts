@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { catalog } from './i18n';
-import { MAPS, resolveMatch, type MapId } from '../shared/match';
 import { command } from '../shared/state';
 import type { Cmd } from '../shared/types';
 import { AUDIO_AUDITIONS, auditionSound, renderAuditionPcm } from './audio';
@@ -16,8 +15,8 @@ import { camera, controls, finishTweens, fitZoom, jumpTo, lod, preview, profiler
 import { clock, sky, wallHour } from './render/sky';
 import { FLOAT } from './render/world';
 import { SCENARIOS, runScenario, type SceneDrv } from './scenarios';
-import { FOCUS_VIEW, cam, enterDemo, mountMatch, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
-import { G, currentMatch, actionBtn, cards, cardsSetAside, graphicsQuality, overrideQualitySettings, paused, session, setActiveMatch, stageOnly, waitingFor } from './store';
+import { FOCUS_VIEW, cam, isolateTile, loop, playStrike, rebuildTile, selectTile, setLot } from './stage';
+import { G, currentMatch, actionBtn, cards, cardsSetAside, graphicsQuality, overrideQualitySettings, paused, session, stageOnly, waitingFor } from './store';
 
 // ---- Dev bridge (development builds only, loaded from main.tsx) ----
 // URL flags set the stage on boot (?dev=1&hour=0&tile=1&zoom=2&autostart=1&clean=1&ui=0);
@@ -50,8 +49,6 @@ const hmrData: { booted?: boolean } = import.meta.hot?.data ?? {};
 export function preBoot() {
   if (hmrData.booted) return;
   const q = new URLSearchParams(location.search);
-  const mapId = q.get('map');
-  if (mapId && Object.hasOwn(MAPS, mapId)) setActiveMatch(resolveMatch({ mapId: mapId as MapId }));
   if (q.get('fresh') === '1' || q.get('autostart') === '1' || q.has('bots') || q.has('scenario')) {
     sessionStorage.removeItem('room');
     sessionStorage.removeItem('spectate');
@@ -260,7 +257,7 @@ export function initDev() {
   const ready = (async () => {
     await modelsReady();
     modelsReadyMs = +(performance.now() - bootStartMs).toFixed(2);
-    if (live && startBots !== null) await quickGame(startBots, q.has('map') ? currentMatch().settings : undefined);
+    if (startBots !== null) await driver.quickGame(startBots);
     if (scenarioName && !booted) console.log(`scenario ${scenarioName}:`, await runScenario(scenarioName, driver));
     if (urlView) await setView(urlView);
     else { loop.draw(); await nextFrame(); }
@@ -337,13 +334,6 @@ export function initDev() {
     state: readState,
     buffers: preview?.views,
     setView,
-    setMap: async (mapId: MapId) => {
-      if (G.S) throw new Error('Leave the game before previewing another map.');
-      mountMatch(resolveMatch({ mapId }));
-      enterDemo();
-      loop.draw();
-      await nextFrame();
-    },
     setHour: (hour: number | null) => setView({ hour }),
     setClean: (clean: boolean) => setView({ clean }),
     setUi: (ui: boolean) => setView({ ui }),

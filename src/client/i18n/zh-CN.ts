@@ -3,7 +3,7 @@ import { PUBLIC_COLORS } from '../../shared/catalog';
 import type { MatchRuntime } from '../../shared/match';
 import type { BonusTrigger, CashReason, NewsEffect } from '../../shared/types';
 import { money, percent } from './format';
-import type { LocaleCatalog, RichPart, RichText, RuleBlock, Tone } from './types';
+import type { LocaleCatalog, RichPart, RichText, Tone } from './types';
 
 const P = (player: number): RichPart => ({ k: 'player', player });
 const name = (player: number): RichPart => ({ k: 'player', player, plain: true });
@@ -28,7 +28,7 @@ const tiles: LocaleCatalog['tiles'] = {
   jakarta: '雅加达', singapore: '新加坡', 'strait-of-malacca': '马六甲海峡', 'kuala-lumpur': '吉隆坡',
   casino: '赌场', bangkok: '曼谷', nightclub: '夜总会', hanoi: '河内',
   hkex: '港交所', 'hong-kong': '香港', shenzhen: '深圳', cscec: '中国建筑',
-  luck: '运气', taipei: '台北', 'news-agency': '新闻社', shanghai: '上海', 'china-railway': '中国铁路',
+  taipei: '台北', 'news-agency': '新闻社', shanghai: '上海', 'china-railway': '中国铁路',
   beijing: '北京', tokyo: '东京', osaka: '大阪', seoul: '首尔',
   'west-sea-base': '西海基地', pyongyang: '平壤', jail: '监狱', vladivostok: '海参崴',
   yekaterinburg: '叶卡捷琳堡', moscow: '莫斯科', 'saint-petersburg': '圣彼得堡', warsaw: '华沙',
@@ -59,9 +59,6 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 
 export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
   const { casino, city, deposit, economy, investment } = balance;
-  const hasBank = board.kindAt('bank') >= 0;
-  const hasSpecial = board.kindAt('special-city') >= 0;
-  const hasLuck = board.kindAt('luck') >= 0;
   const tileName = (tile: number) => tiles[board.tiles[tile].id];
   const { lucky, stakes } = casino;
   const counts = (fees: readonly number[]) => fees.map((_, i) => i + 1).join(' / ');
@@ -83,7 +80,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
 
   const taxEffects: LocaleCatalog['taxEffects'] = {
     flat: `向银行缴税：城市数 × ${dollars(economy.taxFlatCityRate)} + 投资数 × ${dollars(economy.taxFlatInvestmentRate)}。`,
-    percentage: `向银行缴税：现金 × ${percent(economy.taxPercentageCashRate)}${hasBank ? ` + 定期存款 × ${percent(economy.taxPercentageDepositRate)}` : ''}。`,
+    percentage: `向银行缴税：现金 × ${percent(economy.taxPercentageCashRate)} + 定期存款 × ${percent(economy.taxPercentageDepositRate)}。`,
   };
 
   const specialCities: LocaleCatalog['specialCities'] = {
@@ -108,13 +105,10 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     casino: '掷骰博手气，小心进监狱！',
     nightclub: `付 ${dollars(economy.nightclubFee)}，在此停留一回合。`,
     bank: `按${economy.voluntaryMortgageRate === 1 ? '全额估值' : `估值的 ${percent(economy.voluntaryMortgageRate)}`}抵押房产，或存定期。`,
-    luck: '抽一张随机运气卡。',
     'news-agency': '抽一条随机新闻。',
     'area-51': '随机传送至另一格并触发其效果。',
   };
 
-  const investmentList = (Object.keys(investments) as (keyof typeof investments)[])
-    .filter((kind) => board.kindAt(kind) >= 0).map((kind) => investments[kind].label).join('、');
   const rules: LocaleCatalog['rules'] = {
     goal: { label: '目标', blocks: [
       { k: 'heading', text: '目标' },
@@ -123,7 +117,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
       { k: 'paragraph', parts: ['各掷两颗骰子，总点数', B('最小'), '者先手，平局重掷。'] },
       { k: 'heading', text: '胜负' },
       { k: 'list', items: [
-        [B('限回合：'), `按总资产排名（现金 + ${hasBank ? '定期 + ' : ''}未抵押地产估值）；仅剩一人时提前获胜。`],
+        [B('限回合：'), '按总资产排名（现金 + 定期 + 未抵押地产估值）；仅剩一人时提前获胜。'],
         [B('无尽：'), '最后存活者获胜。'],
       ] },
     ] },
@@ -135,44 +129,40 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
         [B('3. 结算落点'), '：触发所在格效果。'],
       ] },
       { k: 'paragraph', parts: [B('对子：'), '掷出对子可再掷一次；连掷三次直接入狱。'] },
-      { k: 'paragraph', parts: [B('传送：'), `${hasLuck ? '运气卡' : '新闻'}、入狱、51区直接落点，不触发沿途效果。`] },
+      { k: 'paragraph', parts: [B('传送：'), '新闻、入狱、51区直接落点，不触发沿途效果。'] },
     ] },
     cities: { label: '城市', blocks: [
       { k: 'heading', text: '普通城市' },
       { k: 'list', items: [
         [`租金：地价的 ${city.rentRatios.map(percent).join(' / ')}（空地 / 1级 / 2级 / 3级）。`],
         [`升级费：地价的 ${percent(city.upgradeCostRatio)}；地产估值 = 地价 + 等级 × 升级费。`],
-        ['垄断同地区全部普通城市：', B(`租金 +${percent(city.monopolyRentBonus)}`), hasSpecial ? '（不含特殊地标）。' : '。'],
+        ['垄断同地区全部普通城市：', B(`租金 +${percent(city.monopolyRentBonus)}`), '（不含特殊地标）。'],
       ] },
-      ...(hasSpecial ? [
-        { k: 'heading', text: '特殊地标城市' },
-        { k: 'paragraph', parts: ['共 8 座，各自拥有独特被动效果，点击棋盘地块可查看详情。'] },
-      ] satisfies RuleBlock[] : []),
+      { k: 'heading', text: '特殊地标城市' },
+      { k: 'paragraph', parts: ['共 8 座，各自拥有独特被动效果，点击棋盘地块可查看详情。'] },
     ] },
     debt: { label: '财务', blocks: [
       { k: 'heading', text: '抵押与赎回' },
       { k: 'list', items: [
-        [`无力支付时强制抵押（按估值的 ${percent(economy.forcedMortgageRate)} 折现）${hasBank ? `；银行主动抵押按 ${percent(economy.voluntaryMortgageRate)} 折现` : ''}。`],
+        [`无力支付时强制抵押（按估值的 ${percent(economy.forcedMortgageRate)} 折现）；银行主动抵押按 ${percent(economy.voluntaryMortgageRate)} 折现。`],
         [`抵押期间不收租、不可升级、被动失效；按全额估值赎回。${economy.mortgagedBuyoutRate > 0 ? `他人停留可付估值的 ${economy.mortgagedBuyoutRate} 倍强买并解押。` : ''}`],
       ] },
-      ...(hasBank ? [
-        { k: 'heading', text: '定期存款' },
-        { k: 'list', items: [
-          [`银行存 ${deposit.minRounds}–${deposit.maxRounds} 回合（${money(deposit.step)} 起），每回合利率 = 存期 × ${percent(deposit.rateSlopeBps / 10000)} + ${percent(depositRateFor(balance, 0))}。`],
-          ['同时限存一笔，到期不续存；无力支付时自动提前取回本金（无息）。'],
-        ] },
-      ] satisfies RuleBlock[] : []),
+      { k: 'heading', text: '定期存款' },
+      { k: 'list', items: [
+        [`银行存 ${deposit.minRounds}–${deposit.maxRounds} 回合（${money(deposit.step)} 起），每回合利率 = 存期 × ${percent(deposit.rateSlopeBps / 10000)} + ${percent(depositRateFor(balance, 0))}。`],
+        ['同时限存一笔，到期不续存；无力支付时自动提前取回本金（无息）。'],
+      ] },
       { k: 'heading', text: '破产与监狱' },
       { k: 'list', items: [
-        [B('破产：'), `现金 + ${hasBank ? '定期 + ' : ''}全部抵押折现仍不够偿债即出局，债权人拿走全部可变现金额。`],
+        [B('破产：'), '现金 + 定期 + 全部抵押折现仍不够偿债即出局，债权人拿走全部可变现金额。'],
         [B('监狱：'), '跳过下回合且期间不收租；正常停在监狱格无事。'],
       ] },
     ] },
     tiles: { label: '地块', blocks: [
       { k: 'heading', text: '投资项目' },
-      { k: 'paragraph', parts: [`${investmentList}；同类越多，关口和运输公司收费越高。`] },
+      { k: 'paragraph', parts: ['运输公司、建筑公司、军事基地、关口、石油公司、传媒机构、监狱岛；同类越多，关口和运输公司收费越高。'] },
       { k: 'heading', text: '公共地块' },
-      { k: 'list', items: board.id === 'world-92' ? [
+      { k: 'list', items: [
         [B('起点：'), economy.startPassBonus === economy.startLandBonus
           ? `经过或停留领 ${money(economy.startLandBonus)}。`
           : `经过领 ${money(economy.startPassBonus)}，停留领 ${money(economy.startLandBonus)}。`],
@@ -180,11 +170,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
         [B('税务局：'), `第一处 城市数 × ${money(economy.taxFlatCityRate)} + 投资数 × ${money(economy.taxFlatInvestmentRate)}；第二处 现金 ${percent(economy.taxPercentageCashRate)} + 定期 ${percent(economy.taxPercentageDepositRate)}。`],
         [B('赌场 / 夜总会：'), `赌场博手气（可能进监狱）；夜总会付 ${money(economy.nightclubFee)} 停一回合。`],
         [B('银行 / 新闻社 / 51区：'), `银行抵押（${percent(economy.voluntaryMortgageRate)}）或存定期；新闻社抽新闻；51区随机传送。`],
-      ] : board.tiles.flatMap((tile) => {
-        if (tile.type !== 'public' || board.kindAt(tile.kind) !== tile.i) return [];
-        const effect = tile.kind === 'tax-bureau' ? taxEffects.flat + taxEffects.percentage : publicEffects[tile.kind];
-        return [[B(tiles[tile.id] + '：'), effect]];
-      }) },
+      ] },
     ] },
     controls: { label: '操作', blocks: [
       { k: 'heading', text: '视角' },
@@ -259,7 +245,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
 
   const level = (lv: number) => `${lv}级`;
   const tileList = (ts: readonly number[]): RichText => ts.flatMap((tile, index) => index ? ['、', T(tile)] : [T(tile)]);
-  const newsDrawn = (id: keyof typeof news, luck = false) => luck ? m`运气：${B(news[id].title)}` : m`新闻：${B(news[id].title)}`;
+  const newsDrawn = (id: keyof typeof news) => m`新闻：${B(news[id].title)}`;
 
   function bonusTrigger(trigger: BonusTrigger): RichText {
     switch (trigger.k) {
@@ -295,7 +281,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
       case 'depositEarly': return ['提前支取定期（无息）'];
       case 'depositMature': return [`定期到期（含息 ${money(r.interest)}）`];
       case 'bonus': return m`${T(r.tile, true)}：${bonusTrigger(r.trigger)}`;
-      case 'news': return newsDrawn(r.id, hasLuck);
+      case 'news': return newsDrawn(r.id);
       case 'casinoLuckyWin': return [`${tileName(r.tile)}：掷出 ${r.dieA} & ${r.dieB}（押 ${r.pickedNumber}）`];
       case 'casinoStakesWin': return [`${tileName(r.tile)}：掷出 ${r.diceSum} 点`];
     }
@@ -317,7 +303,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
       case 'freeMilitaryStrike': return m`${P(e.player)} 免费空袭了 ${tileList(e.tiles)}`;
       case 'lasVegasRoll': return m`${P(e.player)} 在 ${T(e.tile, true)} 掷出 ${String(e.diceSum)} 点`;
       case 'sentToJail': return m`${P(e.player)} 被送进监狱`;
-      case 'newsDrawn': return newsDrawn(e.id, e.deck === 'luck');
+      case 'newsDrawn': return newsDrawn(e.id);
       case 'straitStandoff': return m`${P(e.player)} 在海峡受阻`;
       case 'fuelSurplus': return m`${P(e.player)} 下回合多走 3 步`;
       case 'bodySwap': return m`${P(e.player)} 与 ${P(e.other)} 互换了位置`;
@@ -415,7 +401,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     viewBoard: '查看棋盘', gotIt: '知道了', ok: '确定',
     skip: '跳过', leave: '离开', cancel: '取消',
     howToPlay: '玩法说明', helpTooltip: '玩法说明', rulesSubtitle: 'AroundWorld 规则手册',
-    luck: '运气', news: '环球新闻', drawAgain: '重抽新闻', keep: '保留',
+    news: '环球新闻', drawAgain: '重抽新闻', keep: '保留',
     newsRedraw: 'BBC 特权：可免费重抽一次。', selectedRaises: '已选筹款', stillToPay: '仍需支付',
     covered: '已凑齐', cost: '费用', cashLeft: '剩余现金',
     fixedDeposit: '定期存款', max: '最大', ratePerRound: '每回合利率',
@@ -460,14 +446,6 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     copyCode: '复制房间号', copyLink: '复制链接', gameSetup: '对局设置',
     copySpectateLink: '复制观战链接', spectators: '观战', allow: '允许', spectatorsOff: '关闭',
     spectatingLobby: '以观众身份加入', spectatingMode: '观战中',
-    presetsLabel: '预设', presets: { 'core-44': '经典街机', 'world-92': '环球 92' },
-    mapLabel: '地图', maps: { 'core-44': '精简世界 44', 'world-92': '环球地图 92' },
-    dlcsLabel: '扩展包', noDlcs: '无（纯 Core）', dlcs: { 'legacy-world': '现行整合包' },
-    dlcReasons: {
-      missingMapTag: '当前地图不支持此扩展包。', tooFewTiles: '当前地图的格数不足。',
-      missingDlc: '请先启用所需的前置扩展包。', conflictingDlcs: '与已启用的扩展包冲突。',
-      requiredByMap: '当前地图必须启用此扩展包。',
-    },
     gameModeLabel: '游戏模式', roundsLabel: '总回合数', startingCash: '初始现金',
     disconnected: '连接已断开', quitTitle: '返回主菜单？', quit: '退出对局',
     quitNote: '放弃本局，资产归还银行且无法重连。', menu: '菜单', resume: '继续游戏',

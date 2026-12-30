@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { resolveMatch, validateMatchConfig } from '../src/shared/match.ts';
+import { resolveMatch } from '../src/shared/match.ts';
 import { balanceErrorMessage, resolveRunParameters } from './balance-params.ts';
 import { CASINO_VARIANTS, SKIP_CAUSES } from './measures.ts';
 import { STUDIES, type BalanceReport, type BatchTelemetry, type CasinoTotals, type DecisionTotals, type Fairness, type GameTelemetry, type LedgerFlow, type PlayerExperience, type RateCounts, type ReportMeta, type TileTotals, type TileBalance } from './types.ts';
@@ -206,11 +206,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
   }
   const schemaVersion = report.schemaVersion;
   const playerCount = config.agents.length;
-  // Earlier CLI versions allowed any positive safe integer for rounds.
-  const match = validateMatchConfig({ ...config.settings, mode: config.settings.mode }, { minRounds: 1, maxRounds: Number.MAX_SAFE_INTEGER });
-  if (!match.ok) throw new Error(`invalid report settings: ${match.reason}`);
-  config.settings = match.settings;
-  const tileCount = resolveMatch(match.settings).board.count;
+  const tileCount = resolveMatch(config.settings).board.count;
   const invalidGame = games.findIndex((game) => !validGame(game, playerCount, tileCount, schemaVersion));
   if (invalidGame >= 0) throw new Error(`invalid game telemetry at games[${invalidGame}]`);
   const { fun, fairness, ledger, subsystemRates } = summary;
@@ -244,7 +240,7 @@ function validateReport(report: unknown): asserts report is SavedBalanceDiffInpu
     const stats = casino[variant];
     return hasNumbers(stats, ['net']) && hasNullableNumbers(stats, ['meanStake', 'continueRate']);
   })) throw new Error('invalid casino rates');
-  if (!Array.isArray(summary.tiles) || summary.tiles.length !== tileCount || !summary.tiles.every((tile) => isTileStats(tile)
+  if (!Array.isArray(summary.tiles) || !summary.tiles.every((tile) => isTileStats(tile)
     && isNumber(tile.tileIndex) && Number.isSafeInteger(tile.tileIndex) && tile.tileIndex >= 0 && tile.tileIndex < tileCount
     && typeof tile.name === 'string')
     || ![summary.byTileType, summary.byRegion, summary.byInvestmentKind].every((group) => valuesMatch(group, isTileStats))) {

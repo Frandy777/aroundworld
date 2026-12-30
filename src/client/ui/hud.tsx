@@ -88,8 +88,7 @@ function Clock({ i }: { i: number }) {
 
 function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean }) {
   const { ui: copy } = useLocale();
-  const match = useMatch(), S = useGame(), p = S.players[i], s = statsOf(i), v = useRoll(p.cash), room = useCell(session).room;
-  const hasInvestments = match.board.tiles.some((t) => t.type === 'investment');
+  const S = useGame(), p = S.players[i], s = statsOf(i), v = useRoll(p.cash), room = useCell(session).room;
   const hitAt = useCell(cardHitAt)[i];
   const [hit, setHit] = useState(false);
   useEffect(() => {
@@ -140,7 +139,7 @@ function PCard({ i, on, viewing }: { i: number; on: boolean; viewing: boolean })
           </div>
           <div className="sub">
             <span title={copy.cities}><Icon n="city" />{s.cities}</span>
-            {(hasInvestments || s.investments > 0) && <span title={copy.investments}><Icon n="invest" />{s.investments}</span>}
+            <span title={copy.investments}><Icon n="invest" />{s.investments}</span>
             {s.mortgaged > 0 && <span title={copy.mortgagedTooltip}><Icon n="lock" />{s.mortgaged}</span>}
           </div>
         </div>
@@ -243,8 +242,6 @@ function LogPanel() {
 
 function AssetsSheet() {
   const match = useMatch(), { tiles, maxLevel } = match.board;
-  const hasBank = match.board.kindAt('bank') >= 0;
-  const hasMonopolyBonus = match.balance.city.monopolyRentBonus > 0;
   const monopolyRentBadge = `×${1 + match.balance.city.monopolyRentBonus}`;
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
@@ -260,11 +257,9 @@ function AssetsSheet() {
   const seat = room?.seats.find((x) => x.playerIndex === pi);
   const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [tiles[+k], o] as const);
   const keys = [...new Set(mine.map(([t]) => t.region || 'inv'))];
-  const showDeposit = hasBank || !!p.deposit;
-  const depositValue = showDeposit ? st.deposit : 0;
-  const total = Math.max(1, p.cash + depositValue + st.propertyValue);
+  const total = Math.max(1, p.cash + st.deposit + st.propertyValue);
   const cashPct = (Math.max(0, p.cash) / total) * 100;
-  const depPct = (depositValue / total) * 100;
+  const depPct = (st.deposit / total) * 100;
   const lotPct = (st.propertyValue / total) * 100;
   return (
     <>
@@ -305,17 +300,17 @@ function AssetsSheet() {
           </div>
           <div className="as-metrics">
             <span><i className="dot b-cash" />{copy.cash} <b>{money(p.cash)}</b></span>
-            {showDeposit && <span><i className="dot b-dep" />{copy.deposit} <b className="good">{money(st.deposit)}</b></span>}
+            <span><i className="dot b-dep" />{copy.deposit} <b className="good">{money(st.deposit)}</b></span>
             <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
           </div>
-          {showDeposit && p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
+          {p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
         </div>
         <div className="as-body">
           {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
             <div className="as-grid">
               {keys.map((k) => {
                 const items = mine.filter(([t]) => (t.region || 'inv') === k);
-                const mono = hasMonopolyBonus && k !== 'inv' && items.some(([t]) => hasMonopoly(S, t, match));
+                const mono = k !== 'inv' && items.some(([t]) => hasMonopoly(S, t, match));
                 return (
                   <div className="as-grp" key={k}>
                     <div className="as-grp-hd">

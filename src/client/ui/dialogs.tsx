@@ -141,14 +141,13 @@ export function NoticeCard({ n, close }: { n: Notice; close(): void }) {
 
 export function NewsCard({ c, close, redraw }: { c: News; close(): void; redraw?: (again: boolean) => void }) {
   const { ui: copy, news, newsCategories, newsText } = useLocale();
-  const luck = c.deck === 'luck';
   useEffect(() => { playNewsSpin(); }, []);
   const auto = useAuto(redraw ? 0 : AUTO_CLOSE_MS, close);
   const foot = redraw
     ? <><Btn id="again" onClick={() => redraw(true)}>{copy.drawAgain}</Btn><Btn id="keep" cls="primary" onClick={() => redraw(false)}>{copy.keep}</Btn></>
     : <Btn id="ok" cls="primary" onClick={close}>{copy.gotIt}</Btn>;
   return (
-    <Card title={luck ? copy.luck : copy.news} tone={luck ? PUBLIC_COLORS.luck : 0xf1e8cf} ink="#1a1c2c" cls={luck ? 'news luck' : 'news'} auto={auto} foot={foot}>
+    <Card title={copy.news} tone={0xf1e8cf} ink="#1a1c2c" cls="news" auto={auto} foot={foot}>
       <span className="pill" style={{ alignSelf: 'flex-start' }}>{newsCategories[c.category]}</span>
       <h3>{news[c.id].title}</h3>
       <p>{newsText(c)}</p>
