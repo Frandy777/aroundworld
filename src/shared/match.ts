@@ -101,6 +101,7 @@ export function validateMatchConfig(raw: Settings, bounds = { minRounds: ROUNDS_
 
 export interface BoardRuntime {
   readonly key: string;
+  readonly signature: string;
   id: MapId;
   tiles: Tile[];
   count: number;
@@ -157,8 +158,15 @@ export function compileBoard(map: MapDef, dlcs: readonly DlcId[], balance: Balan
   const kindAt = (kind: Tile['kind']) => tilesOfKind(kind)[0] ?? -1;
   const citiesInRegion = (region: RegionKey | null): readonly number[] => (region && cityIndicesByRegion.get(region)) || emptyTileIndices;
 
+  // Fingerprint tile slots and path so restored rooms dissolve instead of applying saved tile indices to a reordered map.
+  let hash = 0x811c9dc5;
+  const feed = (text: string) => { for (let k = 0; k < text.length; k++) hash = Math.imul(hash ^ text.charCodeAt(k), 0x01000193); };
+  feed(`${map.id}|${map.layout.moves}|`);
+  for (const tile of tiles) feed(`${tile.id}:${tile.type}:${tile.kind}:${tile.taxVariant ?? ''}:${tile.casinoVariant ?? ''};`);
+  const signature = (hash >>> 0).toString(16).padStart(8, '0');
+
   return {
-    key: `${map.id}:${dlcs.join(',')}`, id: map.id, tiles, count, layout: map.layout, regions, demo: map.demo,
+    key: `${map.id}:${dlcs.join(',')}`, signature, id: map.id, tiles, count, layout: map.layout, regions, demo: map.demo,
     tileAt, tilesOfKind, kindAt, citiesInRegion, tileRegion,
     cityRent: (tile) => cityRentFor(balance, tile),
     maxLevel: (tile) => tile.type === 'city' ? 3 : tile.type === 'special-city' && tile.upgradeCost ? 2 : 0,

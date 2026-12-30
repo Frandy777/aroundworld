@@ -32,7 +32,7 @@ export const COUNTRY: Partial<Record<TileId, string>> = {
 export type PublicTileKind = 'start' | 'jail' | 'go-to-jail' | 'stock-exchange' | 'tax-bureau' | 'casino' | 'nightclub' | 'bank' | 'news-agency' | 'luck' | 'area-51';
 export const PUBLIC_COLORS: Record<PublicTileKind, number> = {
   start: 0x38b764, jail: 0x8a8fa3, 'go-to-jail': 0xd9423e, 'stock-exchange': 0x2d7d6f, 'tax-bureau': 0x7a5c3e,
-  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, luck: 0xffa04b, 'area-51': 0x2bb5c8,
+  casino: 0xb02a6b, nightclub: 0x6a3fb5, bank: 0x3b7bd9, 'news-agency': 0xe8b53a, luck: 0x45b856, 'area-51': 0x2bb5c8,
 };
 
 export type InvestmentTileId =

@@ -1,12 +1,14 @@
 // Core allows either victory mode without DLC. World requires Legacy World.
-// Core starts at $15,000 on a 44-tile loop with eight three-city monopolies,
-// cities flanking every non-city tile, and evenly spaced transport companies.
+// Core starts at $15,000 with $1,500/$2,000 START pass/land bonuses on a 44-tile
+// loop with eight three-city regions plus a two-city Southeast Asia region, no
+// military bases, cities flanking every non-city tile, no region split into
+// three pieces, and evenly spaced transport companies.
 // Luck draws only personal, player and movement cards, without BBC benefits.
 // Investments pay dividends and scaled tolls, CSCEC grants the first upgrade,
 // and bankruptcy ends endless play as soon as just one player survives.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, asked, cash, compileBoard, draw, give, goto, investment, putAt, resolveMatch, setCash, start, validateMatchConfig } from './harness.ts';
+import { answer, asked, cash, compileBoard, draw, give, goto, investment, putAt, resolveMatch, roll, setCash, start, validateMatchConfig } from './harness.ts';
 
 const settings = { mapId: 'core-44', mode: 'endless', rounds: 30, dlcs: [] };
 function core() {
@@ -28,19 +30,20 @@ test('World requires Legacy World and includes it by default', () => {
   assert.deepEqual(resolveMatch(world).dlcs, ['legacy-world']);
 });
 
-test('Core starts each player with $15,000 and offers eight three-city monopolies on 44 tiles', async () => {
+test('Core starts at $15,000 with 26 cities across eight 3-city regions, Southeast Asia 2-city region, and no military bases', async () => {
   const { g } = await core();
   assert.deepEqual(g.S.players.map((p) => p.cash), [15000, 15000]);
   const { count, tiles, regions, citiesInRegion, tilesOfKind } = g.board;
   assert.equal(count, 44);
-  assert.equal(regions.length, 8);
-  assert.ok(regions.includes('eastern-europe') && !regions.includes('southeast-asia'));
-  for (const region of regions) assert.equal(citiesInRegion(region).length, 3);
+  assert.equal(regions.length, 9);
+  assert.ok(regions.includes('eastern-europe') && regions.includes('southeast-asia'));
+  for (const region of regions) assert.equal(citiesInRegion(region).length, region === 'southeast-asia' ? 2 : 3);
+  assert.deepEqual(citiesInRegion('southeast-asia').map((i) => tiles[i].id), ['kuala-lumpur', 'bangkok']);
   assert.deepEqual(citiesInRegion('china').map((i) => tiles[i].id), ['shenzhen', 'shanghai', 'beijing']);
   assert.equal(tiles.filter((t) => t.type === 'public').length, 12);
-  assert.equal(tiles.filter((t) => t.type === 'investment').length, 8);
+  assert.equal(tiles.filter((t) => t.type === 'investment').length, 6);
   for (const [kind, total] of Object.entries({
-    city: 24, 'special-city': 0, 'transport-company': 3, chokepoint: 2, 'military-base': 2, 'construction-company': 1,
+    city: 26, 'special-city': 0, 'transport-company': 3, chokepoint: 2, 'military-base': 0, 'construction-company': 1,
     luck: 3, 'stock-exchange': 1, casino: 1, nightclub: 1, 'tax-bureau': 2, bank: 0, 'news-agency': 0,
   })) assert.equal(tilesOfKind(kind).length, total, kind);
   for (let i = 0; i < count; i++) {
@@ -53,6 +56,22 @@ test('Core starts each player with $15,000 and offers eight three-city monopolie
     transports.map((i, idx) => (transports[(idx + 1) % transports.length] - i + count) % count),
     [15, 14, 15],
   );
+  for (const region of regions) {
+    const indices = citiesInRegion(region);
+    let pieces = 1;
+    for (let k = 1; k < indices.length; k++) if (indices[k] !== indices[k - 1] + 1) pieces++;
+    assert.ok(pieces <= 2, `region ${region} split into ${pieces} pieces`);
+  }
+});
+
+test('Core START pays $1,500 on pass and $2,000 on land', async () => {
+  const { g, h } = await core();
+  putAt(g, 0, g.board.count - 2);
+  await roll(g, h, [1, 2]);
+  assert.equal(cash(g, 0), 16500);
+  await answer(g, h, false);
+  await goto(g, h, 1, g.board.kindAt('start'));
+  assert.equal(cash(g, 1), 17000);
 });
 
 test('Luck offers only personal money, player interactions and personal actions', async () => {
@@ -85,14 +104,15 @@ test('Lost Wallet pays $80 on Luck without a BBC bonus or redraw even for the BB
 test('Luck Body Swap exchanges positions and Hot Destination resolves the last Core city', async () => {
   const { g, h } = await core();
   const lucks = g.board.tilesOfKind('luck');
-  const lastCity = g.board.tilesOfKind('city').at(-1)!;
+  const cities = g.board.tilesOfKind('city');
+  const lastCity = cities.at(-1)!;
   const stagingTile = lastCity - 1;
   putAt(g, 1, stagingTile);
   await draw(g, h, [15]);
   await goto(g, h, 0, lucks[1]);
   await answer(g, h, [1]);
   assert.deepEqual(g.S.players.map((p) => p.tile), [stagingTile, lucks[1]]);
-  await draw(g, h, [14, 24]);
+  await draw(g, h, [14, cities.length]);
   await goto(g, h, 1, lucks[2]);
   assert.equal(g.S.players[1].tile, lastCity);
   assert.equal(asked(h, 'deed').prompt.tile, lastCity);
