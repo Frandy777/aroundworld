@@ -387,7 +387,6 @@ function DeedHand() {
       return a.i - b.i;
     });
   const n = mine.length;
-  // Minimum 52px visible per card (108 - 56) so flag + at least 2 letters always remain legible.
   const overlap = n <= 6 ? 6 : Math.max(-56, Math.round(6 - (n - 6) * 10));
   const push = Math.max(10, -overlap + 6);
 
