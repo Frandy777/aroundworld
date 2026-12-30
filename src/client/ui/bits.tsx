@@ -35,9 +35,9 @@ export function LangRow() {
   return (
     <div className="field">
       <label>{copy.language}</label>
-      <div className="seg">
+      <div className="seg" role="group" aria-label={copy.language}>
         {LOCALES.map((item) => (
-          <button key={item.id} className={current === item.id ? 'on' : ''} onClick={() => setLocale(item.id)}>{item.label}</button>
+          <button key={item.id} className={current === item.id ? 'on' : ''} aria-pressed={current === item.id} onClick={() => setLocale(item.id)}>{item.label}</button>
         ))}
       </div>
     </div>

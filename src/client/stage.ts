@@ -155,7 +155,7 @@ const held = new Set<string>(), rePan = () => { pan.x = pan.y = 0; for (const k 
 function bindPan(signal: AbortSignal) {
   addEventListener('keydown', (e) => {
     const k = e.code;
-    if (!(k in PAN_KEYS) || controls.autoRotate || (e.target as HTMLElement).matches('input, textarea, select')) return;
+    if (e.defaultPrevented || !(k in PAN_KEYS) || controls.autoRotate || (e.target as HTMLElement).matches('input, textarea, select')) return;
     e.preventDefault();
     if (held.has(k)) return;
     held.add(k); rePan();
