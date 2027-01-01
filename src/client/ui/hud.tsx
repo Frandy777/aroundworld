@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { depositInterestFor } from '../../shared/balance';
+import { REGION_COLORS } from '../../shared/catalog';
 import { lotValue, maxRounds } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
 import { playClockWarn } from '../audio';
 import { send } from '../net';
-import { hex, inkOn, outlineVar } from '../render/art';
+import { hex, inkOn, inkShadowOn } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
 import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, cityRentsOf, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, monopolyBonusOf, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, useMatch, viewedPlayer, waitingFor } from '../store';
 import { money, shortMoney, signedMoney, specialValue, tileName, useLocale } from '../i18n';
@@ -160,10 +161,10 @@ function TilePane() {
   const locale = useLocale(), { ui: copy } = locale;
   const sel = useCell(selectedTile);
   if (sel < 0) return <div className="empty">{copy.chooseTile}<br />{copy.hoverTile}</div>;
-  const t = tiles[sel], name = tileName(t.id, locale);
+  const t = tiles[sel], name = tileName(t.id, locale), ink = inkOn(t.color);
   return (
     <>
-      <div className="hd" style={{ '--tone': hex(t.color), color: inkOn(t.color) } as CSSProperties}>
+      <div className="hd" style={{ '--tone': hex(t.color), color: ink, '--hd-sh': inkShadowOn(ink) } as CSSProperties}>
         <span>
           <Flag tile={t.id} />
           <span className="tile-name" title={name}>{name}</span>
@@ -290,9 +291,9 @@ function AssetsSheet() {
             {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
           </div>
           <div className="as-metrics">
-            <span><i className="dot b-cash" />{copy.cash} <b className="good">{money(p.cash)}</b></span>
+            <span><i className="dot b-cash" />{copy.cash} <b className="cash-val">{money(p.cash)}</b></span>
             {showDeposit && <span><i className="dot b-dep" />{copy.deposit} <b className="deposit">{money(st.deposit)}</b></span>}
-            <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
+            <span><i className="dot b-lot" />{copy.lots} <b className="lots-val">{money(st.propertyValue)}</b></span>
           </div>
           {showDeposit && p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
         </div>
@@ -302,17 +303,18 @@ function AssetsSheet() {
               {regions.map((region) => {
                 const items = mine.filter(([t]) => t.region === region);
                 if (!items.length) return null;
-                const mono = region && items.some(([t]) => monopolyBonusOf(t) > 0);
+                const mono = Boolean(region && items.some(([t]) => monopolyBonusOf(t) > 0));
+                const grpColor = region ? REGION_COLORS[region] : items[0][0].color;
+                const hdInk = inkOn(grpColor);
                 return (
                   <div className={region ? 'as-grp' : 'as-grp as-investments'} key={region ?? 'inv'}>
-                    <div className="as-grp-hd">
-                      <span className={mono ? 'gold' : undefined}>{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
+                    <div className="as-grp-hd" style={{ '--tone': hex(grpColor), color: hdInk, '--hd-sh': inkShadowOn(hdInk) } as CSSProperties}>
+                      <span className={`as-grp-label${mono ? ' gold' : ''}`}>{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
                       <span className="as-earned-hd">{copy.earned}</span>
                     </div>
                     <div className="as-list">
                       {items.map(([t, o]) => (
                         <div className="item" key={t.i} data-tile={t.i} onClick={() => { lookAtTile(t.i); assetsOpen.set(false); }}>
-                          <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} />
                           <Flag tile={t.id} />
                           <span className="grow">{tileName(t.id, locale)}</span>
                           {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
@@ -417,12 +419,13 @@ function DeedHand() {
             const spVal = t.type === 'special-city' ? specialValue(t.id, o.level) : null;
             const invGroup = t.type === 'investment' ? tiles.filter((x) => x.kind === t.kind) : null;
             const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
+            const hdInk = inkOn(t.color);
             return (
               <button
                 key={t.i}
                 type="button"
                 className={`deed${o.mortgaged ? ' mort' : ''}${rent?.monopoly ? ' mono' : ''}`}
-                style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
+                style={{ '--tone': hex(t.color), '--hd-ink': hdInk, '--hd-sh': inkShadowOn(hdInk) } as CSSProperties}
                 onClick={() => lookAtTile(t.i)}
               >
                 <div className="deed-hd">
