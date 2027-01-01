@@ -309,7 +309,10 @@ function AssetsSheet() {
                 return (
                   <div className={region ? 'as-grp' : 'as-grp as-investments'} key={region ?? 'inv'}>
                     <div className="as-grp-hd" style={{ '--tone': hex(grpColor), color: hdInk, '--hd-sh': inkShadowOn(hdInk) } as CSSProperties}>
-                      <span className={`as-grp-label${mono ? ' gold' : ''}`}>{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
+                      <span className="as-grp-name">
+                        <span className="as-grp-label">{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
+                        {mono && <span className="monopoly-plaque">{copy.monopolyBadge}</span>}
+                      </span>
                       <span className="as-earned-hd">{copy.earned}</span>
                     </div>
                     <div className="as-list">

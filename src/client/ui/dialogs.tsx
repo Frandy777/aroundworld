@@ -7,7 +7,7 @@ import type { CasinoView, NewsCard as News, Notice, OrderPass, Player, Prompt, R
 import { reply } from '../asks';
 import { playCasinoBet, playCasinoResult, playDiceBounce, playDiceShake, playGameOver, playNewsSpin, playPress, playUiStep } from '../audio';
 import { send } from '../net';
-import { hex, inkOn, inkShadowOn, outlineVar } from '../render/art';
+import { INK_LIGHT, hex, inkOn, inkShadowOn, outlineVar } from '../render/art';
 import { G, autoFocus, cardsSetAside, fullscreen, paused, session, state, useCell, useMatch, type Cell } from '../store';
 import { fixedPercent, money, signedMoney, tileName, useLocale, type RuleSection } from '../i18n';
 import { Die, Face, Flag, Icon, LangRow, Named, Pips, RichParts, TileSubtitle, VolumeRow } from './bits';
@@ -17,7 +17,7 @@ import { GraphicsSettings } from './video';
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export function Card({ title, sub = '', tone = 0x333b66, ink = '#fff', cls = '', dismiss, peek = !dismiss, foot, auto, children }: {
+export function Card({ title, sub = '', tone = 0x333b66, ink = INK_LIGHT, cls = '', dismiss, peek = !dismiss, foot, auto, children }: {
   title: ReactNode; sub?: ReactNode; tone?: number; ink?: string; cls?: string; dismiss?: string; peek?: boolean; foot?: ReactNode; auto?: ReturnType<typeof useAuto>; children?: ReactNode;
 }) {
   const { ui: copy } = useLocale();

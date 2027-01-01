@@ -440,7 +440,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     collapseLog: 'Collapse log', bot: 'BOT', jail: 'JAIL',
     closePortfolio: 'Close portfolio', cash: 'CASH', deposit: 'DEPOSIT',
     lots: 'LOTS', earned: 'EARNED', noProperties: 'No properties yet.', investmentsHeading: 'INVESTMENTS',
-    mortgageBadge: 'MORT', mortgageSuffix: ' · MORT.', space: 'SPACE',
+    monopolyBadge: 'Mon.', mortgageBadge: 'MORT', mortgageSuffix: ' · MORT.', space: 'SPACE',
     showCard: 'SHOW CARD', scrollLeft: 'Scroll left', scrollRight: 'Scroll right',
     special: 'SPECIAL', widerScreen: 'WIDER SCREEN NEEDED', widerScreenNote: 'Widen the window or enter fullscreen to play.',
     fullscreenButton: 'FULLSCREEN', fullscreenKey: 'F', rollDice: 'ROLL DICE',
