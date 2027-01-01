@@ -40,7 +40,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
           <div className="note">{tileEffect(t, locale)}</div>
           <table className="tbl"><tbody>
             <tr><th>{copy.levelHeading}</th><th>{copy.specialValue}</th></tr>
-            {specialCitySpecFor(balance)[t.id].values.map((_, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{levels[i]}</td><td>{specialValue(t.id, i, match)}</td></tr>)}
+            {specialCitySpecFor(balance)[t.id].values.map((_, i) => <tr key={i} className={o?.level === i ? 'cur' : ''}><td>{levels[i]}</td><td><span>{specialValue(t.id, i, match)}</span></td></tr>)}
           </tbody></table>
         </>
       )}
@@ -56,7 +56,7 @@ export function TileBody({ t, bare = false }: { t: Tile; bare?: boolean }) {
       })()}
       {t.type === 'public' && <div className="note">{tileEffect(t, locale)}</div>}
       {!bare && t.type !== 'public' && (
-        <div className="owner">
+        <div className={p ? 'owner owned' : 'owner'} style={p ? ({ '--pc': hex(p.color) } as CSSProperties) : undefined}>
           {p ? <><Face color={p.color} /><b className="pl-ref" style={{ '--pc': hex(p.color) } as CSSProperties}>{p.name}</b></> : <span className="dim">{copy.unowned}</span>}
           <span style={{ flex: 1 }} />
           {o && <Pips n={o.level} max={board.maxLevel(t) || 1} />}

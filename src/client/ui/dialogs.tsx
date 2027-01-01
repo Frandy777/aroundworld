@@ -433,7 +433,7 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
         : null
       )
     }>
-      <div className="note" style={{ background: '#2b1a47' }}>
+      <div className="note">
         {copy.casinoNote(v.variant, stake)}
       </div>
       {lucky && betting && mine && (

@@ -6,9 +6,13 @@
   --surf-panel: linear-gradient(180deg, #1c2747 0%, #141d35 50%, #0f162a 100%);
   --surf-card: linear-gradient(180deg, #1d294a 0%, #141d35 48%, #0f162a 100%);
   --surf-raised: linear-gradient(180deg, #1e2a4c 0%, #16203b 58%, #121a32 100%);
+  --surf-plate: linear-gradient(180deg, rgba(38, 53, 94, 0.56) 0%, rgba(24, 34, 64, 0.44) 100%);
+  --surf-row: linear-gradient(180deg, #1b2645 0%, #141d36 100%);
   --surf-hi: linear-gradient(180deg, #283866 0%, #1d2a4e 100%);
   --panel-inset: inset 0 1px 0 rgba(176, 204, 255, 0.14), inset 0 -2px 0 rgba(5, 8, 16, 0.5);
   --raised-rim: inset 0 1px 0 rgba(176, 204, 255, 0.18), inset 1px 0 0 rgba(132, 164, 232, 0.1), inset -1px 0 0 rgba(5, 8, 16, 0.35), inset 0 -1px 0 rgba(5, 8, 16, 0.58);
+  --plate-border: rgba(99, 123, 181, 0.28);
+  --plate-rim: inset 0 1px 0 rgba(176, 204, 255, 0.12), 0 1px 0 rgba(5, 8, 16, 0.42);
   --enamel-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0) 64%, rgba(7, 10, 18, 0.12) 100%);
   --plaque-sheen: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.22) 36%, transparent 52%);
   --gold-hi: #fff6b0; --gold: #ffd23f; --gold-lo: #e39a20; --amber: #b36a14; --brown: #4f2808;
@@ -442,6 +446,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .as-list { display: flex; flex-direction: column; gap: var(--sp-1); }
 .as-list .item {
   padding: var(--sp-1) var(--sp-2); gap: var(--sp-2); font: 500 var(--fs) / var(--lh) var(--font);
+  border: 0;
   background: linear-gradient(180deg, #10172b 0%, #0c1222 100%);
   box-shadow: inset 0 1px 0 rgba(145, 175, 240, 0.06), 0 1px 0 rgba(5, 8, 16, 0.72);
 }
@@ -579,7 +584,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #dev .pl-row.fill .btn { flex: 1; }
 #dev .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); }
 #dev .pair .btn { white-space: nowrap; }
-#dev .note { padding-inline: var(--sp-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dev .note { padding: var(--sp-1) var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #dev .note .badge { margin: 0 var(--sp-2) 0 0; }
 #dev select { width: 100%; cursor: var(--cur-hand); }
 #dev textarea { width: 100%; resize: vertical; }
@@ -625,7 +630,10 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 .pl-row .nm { flex: 1; min-width: 0; padding-left: var(--sp-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.invite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); background: var(--well); box-shadow: inset 0 calc(-1 * var(--px)) var(--ink); }
+.invite {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  background: var(--surf-row); border: 1px solid var(--plate-border); box-shadow: var(--plate-rim);
+}
 .invite .code {
   flex: 1; font: 700 var(--fs-hd) / var(--lh-hd) var(--font); letter-spacing: 4px;
   background: var(--silver-ink); background-clip: text; color: transparent; text-shadow: none; filter: var(--silver-shadow);
@@ -639,11 +647,14 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .news.luck .hd { background: var(--tone); }
 .seat {
   min-height: 48px; padding: var(--px) var(--sp-2) var(--px) var(--sp-3);
-  background: radial-gradient(ellipse 96px 48px at 24px 50%, color-mix(in srgb, var(--pc, transparent) 18%, transparent), transparent 72%), var(--surf-well);
-  box-shadow: inset 0 1px 0 rgba(145, 175, 240, 0.06), inset 0 calc(-1 * var(--px)) var(--ink);
+  background: radial-gradient(ellipse 96px 48px at 24px 50%, color-mix(in srgb, var(--pc, transparent) 18%, transparent), transparent 72%), var(--surf-row);
+  border: 1px solid var(--plate-border); box-shadow: var(--plate-rim);
 }
 .seat.vacant .face { opacity: 0.45; }
-.opt { align-items: center; min-height: 40px; padding: var(--px) var(--sp-2) var(--px) var(--sp-4); background: var(--surf-well); box-shadow: inset 0 1px 0 rgba(145, 175, 240, 0.06), inset 0 calc(-1 * var(--px)) var(--ink); }
+.opt {
+  align-items: center; min-height: 40px; padding: var(--px) var(--sp-2) var(--px) var(--sp-4);
+  background: var(--surf-row); border: 1px solid var(--plate-border); box-shadow: var(--plate-rim);
+}
 .lobby .opt .seg, .lobby .opt .rounds { width: 288px; flex: none; }
 .opt .badge { display: inline-block; margin-left: var(--sp-2); white-space: nowrap; }
 .rounds .btn { margin: 0; flex: none; }
