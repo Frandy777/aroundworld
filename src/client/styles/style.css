@@ -23,7 +23,7 @@
   --hud-sub-top: calc(var(--hud-inset) + var(--hud-top-h) + var(--hud-gap));
   --deed-w: 120px;
   --deed-h: 152px;
-  --hand-tuck: 48px;
+  --hand-tuck: 44px;
   --hand-lift: var(--hand-tuck);
   --hand-peek: calc(var(--deed-h) - var(--hand-tuck));
   --hand-track-pad-x: var(--sp-2);
@@ -418,14 +418,14 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed.mort { background: #1b1322 padding-box; border-image-source: var(--fr-red); }
 .deed.mort .deed-hd, .deed.mort .deed-bd { opacity: 0.55; }
 .deed-hd {
-  display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); min-height: 28px;
+  display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2);
   color: var(--hd-ink); font: 700 var(--fs-xs) / var(--lh-xs) var(--font);
   background: linear-gradient(color-mix(in srgb, var(--tone) 70%, #fff) 0 2px, var(--tone) 2px calc(100% - 2px), color-mix(in srgb, var(--tone) 82%, #000) calc(100% - 2px));
   border-bottom: var(--px) solid var(--ink);
 }
 .deed-hd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deed-bd { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); min-height: 0; }
-.deed-k { display: block; font: 700 var(--fs-xs) / var(--lh-xs) var(--font); color: var(--dim); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deed-k { display: block; font: 700 10px / 12px var(--font); color: var(--dim); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deed-v { font: 700 var(--fs-md) / var(--lh-md) var(--font); font-variant-numeric: tabular-nums; color: #fff; text-shadow: var(--px) var(--px) 0 var(--ink); }
 .deed-pips { display: flex; align-items: center; gap: var(--sp-1); margin-top: var(--px); }
 .deed-pips .lv { gap: var(--sp-1); }
@@ -434,7 +434,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .deed-bar > i { display: block; height: 100%; background: var(--green); }
 .deed-val { margin-top: auto; padding-top: var(--sp-1); border-top: var(--px) solid var(--line); font: 700 var(--fs-xs) / var(--lh-xs) var(--font); font-variant-numeric: tabular-nums; color: var(--dim); }
 .deed-mort {
-  position: absolute; left: var(--sp-2); right: var(--sp-2); top: 52px; text-align: center;
+  position: absolute; left: var(--sp-2); right: var(--sp-2); top: 58px; text-align: center;
   font: 700 var(--fs-xs) / var(--lh-xs) var(--font); letter-spacing: 0.5px; padding: var(--px) 0;
   background: var(--red-lo); color: #fff; box-shadow: 0 0 0 var(--px) var(--wine);
 }
