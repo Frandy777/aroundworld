@@ -104,7 +104,7 @@ export function VolumeRow() {
     </div>
   );
 }
-export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 }) {
+export function Face({ color, z = 2 }: { color: number; z?: 1 | 2 | 3 }) {
   const [rows, pal] = useMemo(() => { const i = Math.max(0, PLAYER_DEFS.findIndex((p) => p.color === color)); return [faceRows(i), facePal(color, i)] as const; }, [color]);
   return <Sprite rows={rows} cls="face" pal={pal} z={z} />;
 }
