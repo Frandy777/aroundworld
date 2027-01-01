@@ -171,7 +171,7 @@ function TilePane() {
         </span>
         <small><TileSubtitle tile={t} compact /></small>
       </div>
-      <div className="bd" style={{ padding: 0, overflow: 'visible' }}><TileBody t={t} /></div>
+      <div className="bd"><TileBody t={t} /></div>
     </>
   );
 }

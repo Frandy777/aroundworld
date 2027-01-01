@@ -18,7 +18,8 @@
   --hud-inset: var(--sp-4);
   --hud-gap: var(--sp-2);
   --hud-top-h: 56px;
-  --hud-rail-w: 240px;
+  --hud-tile-w: 256px;
+  --hud-log-w: 304px;
   --hud-sub-top: calc(var(--hud-inset) + var(--hud-top-h) + var(--hud-gap));
   --deed-w: 120px;
   --deed-h: 152px;
@@ -108,7 +109,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #top-hud > * { pointer-events: auto; }
 
 #topbar {
-  flex: none; width: var(--hud-rail-w); display: flex; align-items: center; justify-content: center; padding: 0 var(--sp-3);
+  flex: none; width: var(--hud-tile-w); display: flex; align-items: center; justify-content: center; padding: 0 var(--sp-3);
 }
 #round { display: flex; align-items: baseline; gap: var(--sp-1); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #round .lbl { color: var(--dim); letter-spacing: 0.5px; font: 700 var(--fs-xs) / var(--lh) var(--font); }
@@ -116,12 +117,12 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #round .of { color: var(--dim); }
 #round .badge { margin-left: var(--sp-2); align-self: center; }
 
-/* Unified utility dock buttons (camera controls + system tools) */
-#sysbar { flex: none; width: var(--hud-rail-w); display: flex; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-2); }
+/* Unified utility dock buttons (camera controls + system tools); matches #log-panel width. */
+#sysbar { flex: none; width: var(--hud-log-w); display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); }
 #sysbar .tools, #camctl { flex: 1; display: flex; align-items: center; justify-content: space-evenly; }
 #sysbar .dock-sep { width: var(--px); height: var(--sp-6); background: var(--line); flex: none; }
 #sysbar .btn {
-  margin: 0; width: var(--sp-6); height: var(--sp-6); padding: 0; border: 0; border-image: none;
+  margin: 0; width: var(--sp-8); height: var(--sp-8); padding: 0; border: 0; border-image: none;
   background: transparent; color: var(--txt);
   box-shadow: none; opacity: 0.85; filter: none;
 }
@@ -131,15 +132,15 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 #sysbar .btn:active { transform: translateY(var(--px)); }
 
-#players { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: var(--hud-gap); }
+#players { flex: 1; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: var(--hud-gap); }
 .pcard {
-  flex: 1; min-width: 0; container-type: inline-size;
+  flex: 1 1 0; min-width: 0; max-width: 300px; container-type: inline-size;
   display: flex; padding: 0;
   transition: translate 0.1s steps(2);
 }
 .pcard-in {
   flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3) 0 var(--sp-4);
+  display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3);
 }
 .pcard::after {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--sp-1);
@@ -191,14 +192,15 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 .pcard .sub span { display: inline-flex; align-items: center; gap: var(--px); }
 .pcard .sub .ic { vertical-align: 0; opacity: 0.85; }
 
-/* Tighten side rails uniformly on narrower viewports so top utility bars stay aligned with dock panels. */
+/* Tighten side columns uniformly on narrower viewports so top utility bars stay flush with dock panels. */
 @media (width < 1520px) {
-  :root { --hud-rail-w: 216px; }
+  :root { --hud-tile-w: 232px; --hud-log-w: 264px; }
   #topbar { padding: 0 var(--sp-2); }
-  #sysbar { gap: var(--px); padding: 0 var(--sp-1); }
+  #sysbar { gap: var(--sp-1); padding: 0 var(--sp-1); }
+  #sysbar .btn { width: 28px; height: 28px; }
 }
 
-@container (width < 240px) {
+@container (width < 224px) {
   .pcard-in { gap: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-3); }
   .pcard .amt-full { display: none; }
   .pcard .amt-short { display: inline; }
@@ -212,7 +214,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   .pcard .sub { display: none; }
 }
 
-@container (width < 168px) {
+@container (width < 160px) {
   .pcard .p-stats { display: none; }
 }
 
@@ -232,15 +234,15 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 @keyframes drain { to { width: 0; } }
 @keyframes alarm { 0%, 100% { background: var(--red); } 50% { background: var(--red-hi); } }
 
-/* Collapsible left (Tile) & right (Log) dock panels */
+/* Collapsible left (Tile) & right (Log) dock panels — flush with #topbar and #sysbar above. */
 .dock-panel {
-  position: fixed; top: var(--hud-sub-top); width: var(--hud-rail-w);
+  position: fixed; top: var(--hud-sub-top);
   max-height: calc(100vh - var(--hud-sub-top) - var(--hud-bottom-reserve));
   z-index: 18; display: flex; flex-direction: column; min-height: 0;
   background: rgba(13, 18, 32, 0.94) padding-box;
 }
-#tile-panel { left: var(--hud-inset); }
-#log-panel { right: var(--hud-inset); }
+#tile-panel { left: var(--hud-inset); width: var(--hud-tile-w); }
+#log-panel { right: var(--hud-inset); width: var(--hud-log-w); }
 
 .panel-hd {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
@@ -261,34 +263,39 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 
 .fold-tab {
   position: fixed; top: var(--hud-sub-top); z-index: 18; height: 36px; padding: 0 var(--sp-3);
-  display: inline-flex; align-items: center; gap: var(--sp-2); max-width: var(--hud-rail-w);
+  display: inline-flex; align-items: center; gap: var(--sp-2);
   font: 700 var(--fs) / var(--lh) var(--font); letter-spacing: 0.5px; color: var(--mist);
   background: rgba(13, 18, 32, 0.92) padding-box;
 }
 .fold-tab:hover { background: var(--bg-hi) padding-box; border-image-source: var(--fr-cyan); color: #fff; }
 .fold-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-tab .ic { vertical-align: 0; }
-#tile-tab { left: var(--hud-inset); }
-#log-tab { right: var(--hud-inset); }
+#tile-tab { left: var(--hud-inset); max-width: var(--hud-tile-w); }
+#log-tab { right: var(--hud-inset); max-width: var(--hud-log-w); }
 
-.pane { padding: var(--sp-3); overflow-y: auto; flex: 1; }
+.pane { padding: var(--sp-3); overflow-y: auto; flex: 1; min-height: 0; }
+#pane-tile { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+#pane-tile .empty { padding: var(--sp-6) var(--sp-4); }
 #pane-tile .hd {
-  flex-direction: column; align-items: stretch; gap: var(--px);
-  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  flex: none; flex-direction: column; align-items: stretch; gap: var(--px);
+  padding: var(--sp-2) var(--sp-3);
   font: 700 var(--fs-md) / var(--lh-md) var(--font);
 }
 #pane-tile .hd > span { gap: var(--sp-2); }
 #pane-tile .hd .tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #pane-tile .hd .tile-sp { margin-left: auto; flex: none; display: inline-flex; align-items: center; }
 #pane-tile .hd small {
-  font: 500 var(--fs) / var(--lh-xs) var(--font); text-align: left; opacity: 0.88;
+  font: 500 var(--fs-xs) / var(--lh-xs) var(--font); text-align: left; opacity: 0.88;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.log-round + .log-round { margin-top: var(--sp-2); }
-.log-hd { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--px); letter-spacing: 1px; color: var(--dim); }
+#pane-tile .bd { flex: 1; min-height: 0; padding: var(--sp-3); gap: var(--sp-3); }
+#pane-tile .owner .pl-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.log-round + .log-round { margin-top: var(--sp-3); }
+.log-hd { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-1); font: 700 var(--fs-xs) / var(--lh-xs) var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.75px; color: var(--dim); }
 .log-hd::after { content: ''; flex: 1; height: var(--px); background: var(--line); }
-.logline { position: relative; padding: var(--px) 0 var(--px) var(--sp-3); color: var(--mist); }
-.logline::before { content: ''; position: absolute; left: var(--px); top: var(--sp-2); width: var(--sp-1); height: var(--sp-1); background: var(--peri); }
+.logline { position: relative; padding: var(--sp-1) 0 var(--sp-1) var(--sp-3); color: var(--mist); font-variant-numeric: tabular-nums; }
+.logline::before { content: ''; position: absolute; left: 0; top: var(--sp-3); width: var(--sp-1); height: var(--sp-1); background: var(--peri); }
 .logline .pl-ref { display: inline; color: var(--pc); }
 .logline .pl-ref::before { content: none; }
 
@@ -296,7 +303,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 #assets-backdrop { position: fixed; top: calc(var(--hud-inset) + var(--hud-top-h)); left: 0; right: 0; bottom: 0; z-index: 27; }
 #assets-sheet {
   position: fixed; top: var(--hud-sub-top); left: 50%; transform: translateX(-50%);
-  width: min(640px, calc(100vw - 2 * (var(--hud-inset) + var(--hud-rail-w) + var(--hud-gap)))); min-width: 460px;
+  width: min(640px, calc(100vw - 2 * (var(--hud-inset) + max(var(--hud-tile-w), var(--hud-log-w)) + var(--hud-gap)))); min-width: 460px;
   max-height: calc(100vh - var(--hud-sub-top) - var(--hud-bottom-reserve));
   z-index: 28; display: flex; flex-direction: column; min-height: 0;
   background: rgba(13, 18, 32, 0.97) padding-box;
@@ -433,7 +440,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 #dev { position: fixed; left: var(--hud-inset); top: var(--hud-inset); width: 340px; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
-:root:has(#top-hud) #dev { left: calc(var(--hud-inset) + var(--hud-rail-w) + var(--hud-gap)); top: var(--hud-sub-top); }
+:root:has(#top-hud) #dev { left: calc(var(--hud-inset) + var(--hud-tile-w) + var(--hud-gap)); top: var(--hud-sub-top); }
 #dev .dock { display: flex; gap: var(--sp-2); touch-action: none; }
 #dev .dock .btn, #dev .field > .btn, #dev .pl-row .btn { margin: 0; }
 #dev .box { width: 100%; display: flex; flex-direction: column; max-height: calc(100vh - var(--hud-sub-top) - var(--sp-8) - var(--hud-gap) - var(--hud-inset)); background: var(--bg-solid) padding-box; }
