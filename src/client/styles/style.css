@@ -159,28 +159,29 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 
 #players { flex: 1; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: var(--hud-gap); }
 .pcard {
+  --face-pad: calc((var(--hud-top-h) - 2 * var(--sp-1) - 36px) / 2);
   flex: 1 1 0; min-width: 0; max-width: 300px; container-type: inline-size;
   display: flex; padding: 0;
-  background: radial-gradient(ellipse 92px 54px at 30px 50%, color-mix(in srgb, var(--pc) 18%, transparent), transparent 74%), var(--surf-panel) padding-box;
+  background: radial-gradient(ellipse 92px 54px at calc(var(--face-pad) + 18px) 50%, color-mix(in srgb, var(--pc) 18%, transparent), transparent 74%), var(--surf-panel) padding-box;
   transition: translate 0.1s steps(2);
 }
 .pcard-in {
   flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3);
+  display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) 0 var(--face-pad);
 }
 .pcard:hover {
   translate: 0 var(--px);
-  background: radial-gradient(ellipse 96px 56px at 30px 50%, color-mix(in srgb, var(--pc) 24%, transparent), transparent 74%), var(--surf-hi) padding-box;
+  background: radial-gradient(ellipse 96px 56px at calc(var(--face-pad) + 18px) 50%, color-mix(in srgb, var(--pc) 24%, transparent), transparent 74%), var(--surf-hi) padding-box;
 }
 .pcard.on {
   --f: var(--fr-cyan);
-  background: radial-gradient(ellipse 100px 56px at 30px 50%, color-mix(in srgb, var(--pc) 22%, transparent), transparent 74%), linear-gradient(180deg, #243663 0%, #182548 52%, #121c38 100%) padding-box;
+  background: radial-gradient(ellipse 100px 56px at calc(var(--face-pad) + 18px) 50%, color-mix(in srgb, var(--pc) 22%, transparent), transparent 74%), linear-gradient(180deg, #243663 0%, #182548 52%, #121c38 100%) padding-box;
   box-shadow: inset 0 1px 0 rgba(166, 224, 255, 0.28), inset 0 -2px 0 rgba(5, 8, 16, 0.55);
 }
 .pcard.viewing {
   --f: var(--fr-hi); translate: 0 var(--px);
   filter: drop-shadow(0 2px 0 rgba(4, 6, 14, 0.55));
-  background: radial-gradient(ellipse 110px 58px at 30px 50%, color-mix(in srgb, var(--pc) 28%, transparent), transparent 76%), linear-gradient(180deg, #212e54 0%, #182445 55%, #121b35 100%) padding-box;
+  background: radial-gradient(ellipse 110px 58px at calc(var(--face-pad) + 18px) 50%, color-mix(in srgb, var(--pc) 28%, transparent), transparent 76%), linear-gradient(180deg, #212e54 0%, #182445 55%, #121b35 100%) padding-box;
 }
 .pcard.on.viewing { --f: var(--fr-cyan); }
 .pcard.out { background: linear-gradient(180deg, #131829 0%, #0d111f 100%) padding-box; }
@@ -242,7 +243,7 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 @container (width < 224px) {
-  .pcard-in { gap: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-3); }
+  .pcard-in { padding-right: var(--sp-2); }
   .pcard .amt-full { display: none !important; }
   .pcard .amt-short { display: inline-block !important; }
   .pcard .cash { font-size: 16px; line-height: var(--lh); }
@@ -251,7 +252,6 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
 }
 
 @container (width < 192px) {
-  .pcard-in { gap: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-3); }
   .pcard .sub { display: none; }
 }
 
