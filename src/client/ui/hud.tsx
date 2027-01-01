@@ -252,10 +252,10 @@ interface AssetSlice {
   valCls: string;
 }
 
-const DONUT_SIZE = 54;
+const DONUT_SIZE = 108;
 const DONUT_CENTER = DONUT_SIZE / 2;
-const DONUT_OUTER_R = 25.2;
-const DONUT_INNER_R = 16.5;
+const DONUT_OUTER_R = 51.2;
+const DONUT_INNER_R = 34.4;
 const DONUT_TONES: Record<AssetBucket | 'empty', { hi: string; mid: string; lo: string }> = {
   cash: { hi: '#9ef0bc', mid: '#44bd76', lo: '#217344' },
   dep: { hi: '#e0ccff', mid: '#9d7be6', lo: '#603fa8' },
@@ -313,6 +313,8 @@ function rasterizeDonut(slices: readonly { key: AssetBucket; value: number }[]) 
     let runLayer = '', runColor = '', runStart = 0, runLen = 0;
     const flush = () => {
       if (runLen > 0) appendRun(runLayer, runColor, runStart, y, runLen);
+      runLayer = '';
+      runColor = '';
       runLen = 0;
     };
     for (let x = 0; x < N; x++) {
@@ -338,8 +340,8 @@ function rasterizeDonut(slices: readonly { key: AssetBucket; value: number }[]) 
           }
           const tone = DONUT_TONES[bucket];
           const litOut = (-0.42 * dx - 0.91 * dy) / d;
-          if (d > R - 1.55) color = litOut > 0.22 ? tone.hi : litOut < -0.22 ? tone.lo : tone.mid;
-          else if (d < r + 1.55) color = -litOut > 0.22 ? tone.hi : -litOut < -0.22 ? tone.lo : tone.mid;
+          if (d > R - 1.85) color = litOut > 0.22 ? tone.hi : litOut < -0.22 ? tone.lo : tone.mid;
+          else if (d < r + 1.85) color = -litOut > 0.22 ? tone.hi : -litOut < -0.22 ? tone.lo : tone.mid;
           else color = tone.mid;
           layer = bucket;
         }
@@ -372,7 +374,7 @@ function PixelDonut({ slices, hovered, onHover }: {
   const active = hovered ? slices.find((s) => s.key === hovered) ?? null : null;
   return (
     <div className="as-donut" onPointerLeave={() => onHover(null)}>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`} width={DONUT_SIZE * 2} height={DONUT_SIZE * 2} shapeRendering="crispEdges">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`} width={DONUT_SIZE} height={DONUT_SIZE} shapeRendering="crispEdges">
         <g>{base.map(([fill, d], index) => <path key={index} fill={fill} d={d} />)}</g>
         {segments.map((seg) => {
           const interactive = seg.key !== 'empty';
