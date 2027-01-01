@@ -435,7 +435,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     showTile: '展开地块面板', tile: '地块详情',
     collapseTile: '收起地块面板', showLog: '展开日志', log: '对局日志',
     collapseLog: '收起日志', bot: 'AI', jail: '监狱',
-    closePortfolio: '关闭资产面板', portfolioHeading: '资产收益', portfolioNetWorth: '总净资产', portfolioTotalEarned: '累计收益', monopolies: '垄断', cash: '现金', deposit: '存款',
+    closePortfolio: '关闭资产面板', portfolioHeading: '资产收益', portfolioNetWorth: '总净资产', portfolioTotalEarned: '累计收益', cash: '现金', deposit: '存款',
     lots: '地产', earned: '收益', noProperties: '暂无资产。', investmentsHeading: '投资资产',
     monopolyBadge: '垄断', mortgageBadge: '抵押', mortgageSuffix: ' · 抵押', space: '空格',
     showCard: '显示卡片', scrollLeft: '向左滚动', scrollRight: '向右滚动',

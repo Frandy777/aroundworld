@@ -438,7 +438,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     showTile: 'Show Tile Inspector', tile: 'TILE',
     collapseTile: 'Collapse tile panel', showLog: 'Show Log', log: 'LOG',
     collapseLog: 'Collapse log', bot: 'BOT', jail: 'JAIL',
-    closePortfolio: 'Close portfolio', portfolioHeading: 'ASSET EARNINGS', portfolioNetWorth: 'NET WORTH', portfolioTotalEarned: 'TOTAL EARNED', monopolies: 'Monopolies', cash: 'CASH', deposit: 'DEPOSIT',
+    closePortfolio: 'Close portfolio', portfolioHeading: 'ASSET EARNINGS', portfolioNetWorth: 'NET WORTH', portfolioTotalEarned: 'TOTAL EARNED', cash: 'CASH', deposit: 'DEPOSIT',
     lots: 'LOTS', earned: 'EARNED', noProperties: 'No properties yet.', investmentsHeading: 'INVESTMENTS',
     monopolyBadge: 'Mon.', mortgageBadge: 'MORT', mortgageSuffix: ' · MORT.', space: 'SPACE',
     showCard: 'SHOW CARD', scrollLeft: 'Scroll left', scrollRight: 'Scroll right',

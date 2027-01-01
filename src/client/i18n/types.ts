@@ -39,7 +39,7 @@ type UiLabel =
   | 'feelingLucky' | 'jackpotJail' | 'repeatPairJail' | 'round' | 'endlessRound' | 'paused' | 'menuTooltip' | 'inJail'
   | 'out' | 'off' | 'party' | 'stay' | 'netWorth' | 'cities' | 'investments'
   | 'mortgagedTooltip' | 'chooseTile' | 'hoverTile' | 'specialCityTooltip' | 'showTile' | 'tile' | 'collapseTile'
-  | 'showLog' | 'log' | 'collapseLog' | 'bot' | 'jail' | 'closePortfolio' | 'portfolioHeading' | 'portfolioNetWorth' | 'portfolioTotalEarned' | 'monopolies' | 'cash' | 'deposit'
+  | 'showLog' | 'log' | 'collapseLog' | 'bot' | 'jail' | 'closePortfolio' | 'portfolioHeading' | 'portfolioNetWorth' | 'portfolioTotalEarned' | 'cash' | 'deposit'
   | 'lots' | 'earned' | 'noProperties' | 'investmentsHeading' | 'monopolyBadge' | 'mortgageBadge' | 'mortgageSuffix' | 'space' | 'showCard' | 'scrollLeft'
   | 'scrollRight' | 'special' | 'widerScreen' | 'widerScreenNote' | 'fullscreenButton' | 'fullscreenKey' | 'rollDice' | 'endTurn'
   | 'exitFullscreenTooltip' | 'fullscreenTooltip' | 'muteSound' | 'unmuteSound' | 'soundVolume' | 'mute' | 'publicTile' | 'price'
