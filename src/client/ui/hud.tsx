@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { depositInterestFor } from '../../shared/balance';
-import { lotValue, maxRounds } from '../../shared/state';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { REGION_COLORS } from '../../shared/catalog';
+import { lotValue, maxRounds, ranking } from '../../shared/state';
 import type { LogLine } from '../../shared/types';
 import { leaveRoom } from '../controller';
 import { playClockWarn } from '../audio';
 import { send } from '../net';
-import { hex, inkOn, outlineVar } from '../render/art';
+import { hex, inkOn, inkShadowOn } from '../render/art';
 import { CAM, focusTok, lookAtTile } from '../stage';
 import { G, actionBtn, assetsOpen, cardHitAt, cards, cardsSetAside, cashEls, cityRentsOf, countdown, floats, fullscreen, hoveredTileTip, hudLive, lastRoll, logOpen, monopolyBonusOf, paused, selectedTile, session, statsOf, tileOpen, toasts, useCell, useGame, useMatch, viewedPlayer, waitingFor } from '../store';
 import { money, shortMoney, signedMoney, specialValue, tileName, useLocale } from '../i18n';
@@ -160,10 +160,10 @@ function TilePane() {
   const locale = useLocale(), { ui: copy } = locale;
   const sel = useCell(selectedTile);
   if (sel < 0) return <div className="empty">{copy.chooseTile}<br />{copy.hoverTile}</div>;
-  const t = tiles[sel], name = tileName(t.id, locale);
+  const t = tiles[sel], name = tileName(t.id, locale), ink = inkOn(t.color);
   return (
     <>
-      <div className="hd" style={{ '--tone': hex(t.color), color: inkOn(t.color) } as CSSProperties}>
+      <div className="hd" style={{ '--tone': hex(t.color), color: ink, '--hd-sh': inkShadowOn(ink) } as CSSProperties}>
         <span>
           <Flag tile={t.id} />
           <span className="tile-name" title={name}>{name}</span>
@@ -171,7 +171,7 @@ function TilePane() {
         </span>
         <small><TileSubtitle tile={t} compact /></small>
       </div>
-      <div className="bd" style={{ padding: 0, overflow: 'visible' }}><TileBody t={t} /></div>
+      <div className="bd"><TileBody t={t} /></div>
     </>
   );
 }
@@ -241,91 +241,349 @@ function LogPanel() {
   );
 }
 
+type AssetBucket = 'cash' | 'dep' | 'lot';
+
+interface AssetSlice {
+  key: AssetBucket;
+  value: number;
+  pct: number;
+  label: string;
+  barCls: string;
+  valCls: string;
+}
+
+const DONUT_SIZE = 120;
+const DONUT_CENTER = DONUT_SIZE / 2;
+const DONUT_OUTER_R = 57.2;
+const DONUT_INNER_R = 38.6;
+const DONUT_TONES: Record<AssetBucket | 'empty', { hi: string; mid: string; lo: string }> = {
+  cash: { hi: '#9ef0bc', mid: '#44bd76', lo: '#217344' },
+  dep: { hi: '#e0ccff', mid: '#9d7be6', lo: '#603fa8' },
+  lot: { hi: '#a6e0ff', mid: '#4da3ff', lo: '#2b68d4' },
+  empty: { hi: '#253359', mid: '#16203b', lo: '#0d1428' },
+};
+const DONUT_INK = '#070a12';
+
+function sharePercents(values: readonly number[]): number[] {
+  const total = values.reduce((sum, v) => sum + Math.max(0, v), 0);
+  if (total <= 0) return values.map(() => 0);
+  const exact = values.map((v) => (Math.max(0, v) / total) * 100);
+  const floors = exact.map((v) => Math.floor(v));
+  const remainder = 100 - floors.reduce((sum, v) => sum + v, 0);
+  const order = exact.map((v, index) => ({ index, frac: v - floors[index] })).sort((a, b) => b.frac - a.frac);
+  for (let i = 0; i < remainder; i++) floors[order[i].index]++;
+  return floors;
+}
+
+function visualArcs(slices: readonly { key: AssetBucket; value: number }[]): { key: AssetBucket; start: number; end: number }[] {
+  const active = slices.filter((s) => s.value > 0);
+  if (!active.length) return [];
+  const total = active.reduce((sum, s) => sum + s.value, 0);
+  const minShare = 0.035; // keep tiny non-zero slices legible on the pixel grid
+  const raw = active.map((s) => s.value / total);
+  const small = raw.reduce((sum, f) => sum + (f < minShare ? minShare : 0), 0);
+  const largeSum = raw.reduce((sum, f) => sum + (f >= minShare ? f : 0), 0);
+  const shares = raw.map((f) => (f < minShare ? minShare : largeSum > 0 ? (f / largeSum) * (1 - small) : 1 / active.length));
+  let cursor = 0;
+  return active.map((s, index) => {
+    const start = cursor;
+    cursor = index === active.length - 1 ? 1 : cursor + shares[index];
+    return { key: s.key, start, end: cursor };
+  });
+}
+
+function rasterizeDonut(slices: readonly { key: AssetBucket; value: number }[]) {
+  const N = DONUT_SIZE, C = DONUT_CENTER, R = DONUT_OUTER_R, r = DONUT_INNER_R;
+  const arcs = visualArcs(slices);
+  const boundaries = arcs.length > 1 ? arcs.map((a) => a.start * Math.PI * 2) : [];
+  const ringMask = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const d = Math.hypot(x + 0.5 - C, y + 0.5 - C);
+      if (d >= r && d <= R) ringMask[y * N + x] = 1;
+    }
+  }
+  const isRing = (x: number, y: number) => x >= 0 && x < N && y >= 0 && y < N && ringMask[y * N + x] === 1;
+  const hasRingNeighbor = (x: number, y: number) => isRing(x - 1, y) || isRing(x + 1, y) || isRing(x, y - 1) || isRing(x, y + 1);
+  const layers: Record<string, Record<string, string>> = { base: {}, empty: {}, cash: {}, dep: {}, lot: {} };
+  const appendRun = (layer: string, color: string, x: number, y: number, len: number) => {
+    layers[layer][color] = (layers[layer][color] || '') + `M${x} ${y}h${len}v1h-${len}z`;
+  };
+  for (let y = 0; y < N; y++) {
+    let runLayer = '', runColor = '', runStart = 0, runLen = 0;
+    const flush = () => {
+      if (runLen > 0) appendRun(runLayer, runColor, runStart, y, runLen);
+      runLayer = '';
+      runColor = '';
+      runLen = 0;
+    };
+    for (let x = 0; x < N; x++) {
+      const dx = x + 0.5 - C, dy = y + 0.5 - C, d = Math.hypot(dx, dy);
+      let layer = '', color = '';
+      if (ringMask[y * N + x]) {
+        let onSeam = false;
+        for (const b of boundaries) {
+          const rx = Math.sin(b), ry = -Math.cos(b);
+          if (dx * rx + dy * ry > 0) {
+            const signedPerp = dx * ry - dy * rx;
+            if (signedPerp > -0.5 && signedPerp <= 0.5) { onSeam = true; break; }
+          }
+        }
+        if (onSeam) {
+          layer = 'base';
+          color = DONUT_INK;
+        } else {
+          let bucket: AssetBucket | 'empty' = 'empty';
+          if (arcs.length) {
+            const u = ((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+            bucket = (arcs.find((a) => u >= a.start && u < a.end) ?? arcs[arcs.length - 1]).key;
+          }
+          const tone = DONUT_TONES[bucket];
+          const litOut = (-0.42 * dx - 0.91 * dy) / d;
+          if (d > R - 1.85) color = litOut > 0.22 ? tone.hi : litOut < -0.22 ? tone.lo : tone.mid;
+          else if (d < r + 1.85) color = -litOut > 0.22 ? tone.hi : -litOut < -0.22 ? tone.lo : tone.mid;
+          else color = tone.mid;
+          layer = bucket;
+        }
+      } else if (hasRingNeighbor(x, y)) {
+        layer = 'base';
+        color = DONUT_INK;
+      }
+      if (layer && layer === runLayer && color === runColor) {
+        runLen++;
+      } else {
+        flush();
+        if (layer) { runLayer = layer; runColor = color; runStart = x; runLen = 1; }
+      }
+    }
+    flush();
+  }
+  return {
+    base: Object.entries(layers.base),
+    segments: (['empty', 'cash', 'dep', 'lot'] as const)
+      .map((key) => ({ key, paths: Object.entries(layers[key]) }))
+      .filter((seg) => seg.paths.length > 0),
+  };
+}
+
+function PixelDonut({ slices, hovered, onHover }: {
+  slices: readonly AssetSlice[]; hovered: AssetBucket | null; onHover(bucket: AssetBucket | null): void;
+}) {
+  const sig = slices.map((s) => `${s.key}:${Math.max(0, Math.round(s.value))}`).join('|');
+  const { base, segments } = useMemo(() => rasterizeDonut(slices), [sig]);
+  const active = hovered ? slices.find((s) => s.key === hovered) ?? null : null;
+  return (
+    <div className="as-donut" onPointerLeave={() => onHover(null)}>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`} width={DONUT_SIZE} height={DONUT_SIZE} shapeRendering="crispEdges">
+        <g>{base.map(([fill, d], index) => <path key={index} fill={fill} d={d} />)}</g>
+        {segments.map((seg) => {
+          const interactive = seg.key !== 'empty';
+          const bucket = interactive ? seg.key as AssetBucket : null;
+          const cls = interactive ? `as-donut-seg${hovered === bucket ? ' active' : hovered ? ' dim' : ''}` : undefined;
+          return (
+            <g key={seg.key} className={cls} onPointerEnter={bucket ? () => onHover(bucket) : undefined}>
+              {seg.paths.map(([fill, d], index) => <path key={index} fill={fill} d={d} />)}
+            </g>
+          );
+        })}
+      </svg>
+      {active && (
+        <div className="as-donut-center">
+          <b className={`as-donut-pct ${active.valCls}`}>{active.pct}%</b>
+          <span className="as-donut-lbl">{active.label}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AssetsSheet() {
   const match = useMatch(), { tiles, maxLevel } = match.board;
   const hasBank = match.board.kindAt('bank') >= 0;
+  const hasInvestments = tiles.some((t) => t.type === 'investment');
   const locale = useLocale(), { ui: copy } = locale;
   const S = useGame(), open = useCell(assetsOpen), view = useCell(viewedPlayer), room = useCell(session).room;
+  const [hoveredBucket, setHoveredBucket] = useState<AssetBucket | null>(null);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') assetsOpen.set(false); };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [open]);
+  useEffect(() => { setHoveredBucket(null); }, [open, view]);
   if (!open) return null;
   const pi = view >= 0 && S.players[view] ? view : (G.myPlayer >= 0 ? G.myPlayer : S.turnOrder[0]);
   const p = S.players[pi], st = statsOf(pi);
   const seat = room?.seats.find((x) => x.playerIndex === pi);
+  const offline = seat?.online === false;
   const mine = Object.entries(S.ownedByTile).filter(([, o]) => o.owner === pi).map(([k, o]) => [tiles[+k], o] as const);
   const regions = [...new Set([null, ...mine.map(([t]) => t.region)])];
+  const groups = regions.flatMap((region) => {
+    const items = mine.filter(([t]) => t.region === region);
+    if (!items.length) return [];
+    return [{ region, items, mono: Boolean(region && items.some(([t]) => monopolyBonusOf(t) > 0)) }];
+  });
+  const totalEarned = mine.reduce((sum, [, o]) => sum + (o.earnedCash ?? 0), 0);
+  const rank = p.bankruptRound
+    ? ranking(S, match).findIndex((r) => r.player === pi) + 1
+    : 1 + S.players.filter((other, index) => index !== pi && !other.bankruptRound && statsOf(index).netWorth > st.netWorth).length;
   const showDeposit = hasBank || !!p.deposit;
   const depositValue = showDeposit ? st.deposit : 0;
-  const total = Math.max(1, p.cash + depositValue + st.propertyValue);
-  const cashPct = (Math.max(0, p.cash) / total) * 100;
-  const depPct = (depositValue / total) * 100;
-  const lotPct = (st.propertyValue / total) * 100;
+  const positiveCash = Math.max(0, p.cash);
+  const rawSlices = [
+    { key: 'cash' as const, value: positiveCash, displayValue: p.cash, label: copy.cash, barCls: 'b-cash', valCls: 'cash-val' },
+    ...(showDeposit ? [{ key: 'dep' as const, value: depositValue, displayValue: st.deposit, label: copy.deposit, barCls: 'b-dep', valCls: 'deposit' }] : []),
+    { key: 'lot' as const, value: st.propertyValue, displayValue: st.propertyValue, label: copy.lots, barCls: 'b-lot', valCls: 'lots-val' },
+  ];
+  const roundedPcts = sharePercents(rawSlices.map((s) => s.value));
+  const slices: AssetSlice[] = rawSlices.map((s, index) => ({
+    key: s.key,
+    value: s.displayValue,
+    pct: roundedPcts[index],
+    label: s.label,
+    barCls: s.barCls,
+    valCls: s.valCls,
+  }));
+  const hasTags = pi === G.myPlayer || !!seat?.bot || offline || p.jail || p.party || p.stay || !!p.bankruptRound;
+  const investmentsGroup = groups.find((g) => g.region === null) ?? null;
+  const regionGroups = groups.filter((g) => g.region !== null);
+  // Balance region cards across two columns by estimated height (header + rows) so neither column leaves a tall void.
+  const regionCols: [typeof regionGroups, typeof regionGroups] = [[], []];
+  const colWeight = [0, 0];
+  for (const group of regionGroups) {
+    const col = colWeight[0] <= colWeight[1] ? 0 : 1;
+    regionCols[col].push(group);
+    colWeight[col] += 1.45 + group.items.length;
+  }
+  const renderGroup = ({ region, items, mono }: (typeof groups)[number]) => {
+    const grpColor = region ? REGION_COLORS[region] : items[0][0].color;
+    const hdInk = inkOn(grpColor);
+    return (
+      <div className="as-grp" key={region ?? 'inv'}>
+        <div className="as-grp-hd" style={{ '--tone': hex(grpColor), color: hdInk, '--hd-sh': inkShadowOn(hdInk) } as CSSProperties}>
+          <span className="as-grp-name">
+            <span className="as-grp-label">{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
+            {mono && <span className="monopoly-plaque">{copy.monopolyBadge}</span>}
+          </span>
+          <span className="as-earned-hd">{copy.earned}</span>
+        </div>
+        <div className="as-list">
+          {items.map(([t, o]) => (
+            <div className="item" key={t.i} data-tile={t.i} onClick={() => { lookAtTile(t.i); assetsOpen.set(false); }}>
+              <Flag tile={t.id} />
+              <span className="grow">{tileName(t.id, locale)}</span>
+              {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
+              {t.type !== 'investment' && <Pips n={o.level} max={maxLevel(t) || 1} />}
+              <b className={`as-earned ${o.earnedCash ? 'good' : 'dim'}`}>{signedMoney(o.earnedCash ?? 0)}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
   return (
     <>
       <div id="assets-backdrop" onClick={() => assetsOpen.set(false)} />
-      <section id="assets-sheet" className="box" style={{ '--pc': hex(p.color) } as CSSProperties}>
+      <section id="assets-sheet" className={`box${p.bankruptRound ? ' out' : ''}`} style={{ '--pc': hex(p.color) } as CSSProperties}>
         <div className="as-hd">
-          <div className="as-who">
-            <div className="face-wrap"><Face color={p.color} />{p.jail && <i className="jail-bars" />}{!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}</div>
-            <div className="as-title">
-              <b>{p.name}</b>
-              <span className="tags">
-                {pi === G.myPlayer && <span className="badge cyan">{copy.you}</span>}
-                {seat?.bot && <span className="tag-dim">{copy.bot}</span>}
-                {p.jail && <span className="badge">{copy.jail}</span>}
-              </span>
-            </div>
-          </div>
-          <div className="as-worth"><Icon n="worth" /><b>{money(st.netWorth)}</b></div>
+          <span className="panel-title">{copy.portfolioHeading}</span>
           <button type="button" className="panel-fold" title={copy.closePortfolio} onClick={() => assetsOpen.set(false)}><Icon n="close" /></button>
         </div>
-        <div className="as-summary">
-          <div className="as-bar">
-            {cashPct > 0 && <i className="b-cash" style={{ width: `${cashPct}%` }} />}
-            {depPct > 0 && <i className="b-dep" style={{ width: `${depPct}%` }} />}
-            {lotPct > 0 && <i className="b-lot" style={{ width: `${lotPct}%` }} />}
-          </div>
-          <div className="as-metrics">
-            <span><i className="dot b-cash" />{copy.cash} <b className="good">{money(p.cash)}</b></span>
-            {showDeposit && <span><i className="dot b-dep" />{copy.deposit} <b className="deposit">{money(st.deposit)}</b></span>}
-            <span><i className="dot b-lot" />{copy.lots} <b>{money(st.propertyValue)}</b></span>
-          </div>
-          {showDeposit && p.deposit && <div className="note">{copy.portfolioDeposit(p.deposit.principal, p.deposit.principal + depositInterestFor(match.balance, p.deposit.principal, p.deposit.termRounds), p.deposit.placedRound + p.deposit.termRounds - S.round)}</div>}
-        </div>
-        <div className="as-body">
-          {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
-            <div className="as-grid">
-              {regions.map((region) => {
-                const items = mine.filter(([t]) => t.region === region);
-                if (!items.length) return null;
-                const mono = region && items.some(([t]) => monopolyBonusOf(t) > 0);
-                return (
-                  <div className={region ? 'as-grp' : 'as-grp as-investments'} key={region ?? 'inv'}>
-                    <div className="as-grp-hd">
-                      <span className={mono ? 'gold' : undefined}>{region ? locale.regions[region].toUpperCase() : copy.investmentsHeading}</span>
-                      <span className="as-earned-hd">{copy.earned}</span>
-                    </div>
-                    <div className="as-list">
-                      {items.map(([t, o]) => (
-                        <div className="item" key={t.i} data-tile={t.i} onClick={() => { lookAtTile(t.i); assetsOpen.set(false); }}>
-                          <span className="sw" style={{ background: hex(t.color), ...outlineVar(t.color) }} />
-                          <Flag tile={t.id} />
-                          <span className="grow">{tileName(t.id, locale)}</span>
-                          {o.mortgaged && <span className="pill red">{copy.mortgageBadge}</span>}
-                          {t.type !== 'investment' && <Pips n={o.level} max={maxLevel(t) || 1} />}
-                          <b className={`as-earned ${o.earnedCash ? 'good' : 'dim'}`}>{signedMoney(o.earnedCash ?? 0)}</b>
-                        </div>
-                      ))}
-                    </div>
+
+        <div className="as-split">
+          <aside className="as-side">
+            <div className="as-who">
+              <div className="face-wrap">
+                <Face color={p.color} z={3} />
+                {p.jail && <i className="jail-bars" title={copy.inJail} />}
+                {!!p.bankruptRound && <span className="out-stamp">{copy.out}</span>}
+              </div>
+              <div className="as-id">
+                <div className="as-name-row">
+                  <b title={p.name}>{p.name}</b>
+                  <span className={`pill as-rank${rank === 1 && !p.bankruptRound ? ' gold' : ''}`}>#{rank}</span>
+                </div>
+                {hasTags && (
+                  <div className="tags">
+                    {pi === G.myPlayer && <span className="badge cyan">{copy.you}</span>}
+                    {seat?.bot && <span className="badge dim">{copy.bot}</span>}
+                    {offline && <span className="badge dim">{copy.off}</span>}
+                    {p.jail && <span className="badge">{copy.jail}</span>}
+                    {p.party && <span className="badge blue">{copy.party}</span>}
+                    {p.stay && <span className="badge blue">{copy.stay}</span>}
+                    {!!p.bankruptRound && <span className="badge">{copy.bankruptRound(p.bankruptRound)}</span>}
                   </div>
-                );
-              })}
+                )}
+              </div>
             </div>
-          )}
+
+            <i className="as-sep" />
+
+            <div className="as-wealth">
+              <div className="as-sec-hd">
+                <span className="as-sec-lbl">{copy.portfolioNetWorth}</span>
+                <b className="as-hd-worth" title={money(st.netWorth)}>{money(st.netWorth)}</b>
+              </div>
+              <div className="as-donut-stage">
+                <PixelDonut slices={slices} hovered={hoveredBucket} onHover={setHoveredBucket} />
+              </div>
+              <div className="as-metrics">
+                {slices.map((s) => (
+                  <div
+                    key={s.key}
+                    className={`as-metric${s.value > 0 ? ' interactive' : ''}${hoveredBucket === s.key ? ' active' : ''}`}
+                    onPointerEnter={s.value > 0 ? () => setHoveredBucket(s.key) : undefined}
+                    onPointerLeave={() => setHoveredBucket(null)}
+                  >
+                    <i className={`dot ${s.barCls}`} />
+                    <span className="as-metric-name">{s.label}</span>
+                    <span className="as-metric-pct">{s.pct}%</span>
+                    <b className={s.valCls}>{money(s.value)}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <i className="as-sep" />
+
+            <div className="as-holdings">
+              <div className="as-sec-hd">
+                <span className="as-sec-lbl">{copy.portfolioTotalEarned}</span>
+                <b className={`as-hd-earned ${totalEarned > 0 ? 'good' : 'dim'}`}>{signedMoney(totalEarned)}</b>
+              </div>
+              <div className="as-stat-grid">
+                <div className="as-stat">
+                  <div className="as-stat-num"><Icon n="city" /><b>{st.cities}</b></div>
+                  <span className="as-stat-lbl">{copy.cities}</span>
+                </div>
+                {(hasInvestments || st.investments > 0) && (
+                  <div className="as-stat">
+                    <div className="as-stat-num"><Icon n="invest" /><b>{st.investments}</b></div>
+                    <span className="as-stat-lbl">{copy.investments}</span>
+                  </div>
+                )}
+                <div className="as-stat">
+                  <div className="as-stat-num"><Icon n="lock" /><b className={st.mortgaged > 0 ? 'bad' : undefined}>{st.mortgaged}</b></div>
+                  <span className="as-stat-lbl">{copy.mortgagedTooltip}</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div className="as-body">
+            {!mine.length ? <div className="empty">{copy.noProperties}</div> : (
+              <div className="as-stack">
+                {investmentsGroup && renderGroup(investmentsGroup)}
+                {regionGroups.length === 1 && renderGroup(regionGroups[0])}
+                {regionGroups.length > 1 && (
+                  <div className="as-cols">
+                    <div className="as-col">{regionCols[0].map((g) => renderGroup(g))}</div>
+                    <div className="as-col">{regionCols[1].map((g) => renderGroup(g))}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </>
@@ -376,14 +634,17 @@ function DeedHand() {
       return a.i - b.i;
     });
   const n = mine.length;
-  const overlap = n <= 6 ? 6 : Math.max(-56, Math.round(6 - (n - 6) * 10));
-  const push = Math.max(10, -overlap + 6);
+  const overlap = n <= 6 ? 8 : Math.max(-56, 8 - (n - 6) * 8);
+  const push = Math.max(12, -overlap + 8);
 
   useEffect(() => {
     const el = trackRef.current, row = rowRef.current;
     if (!el || !row) return;
-    // Measure row.offsetWidth (+ 16px horizontal track padding) rather than el.scrollWidth so hover translateX never triggers false overflow.
-    const contentWidth = () => row.offsetWidth + 16;
+    // Measure row.offsetWidth (+ track horizontal padding) rather than el.scrollWidth so hover translateX never triggers false overflow.
+    const contentWidth = () => {
+      const cs = getComputedStyle(el);
+      return row.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    };
     const sync = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < contentWidth() - 2 });
     const onWheel = (e: WheelEvent) => {
       if (contentWidth() <= el.clientWidth + 2) return;
@@ -414,12 +675,13 @@ function DeedHand() {
             const spVal = t.type === 'special-city' ? specialValue(t.id, o.level) : null;
             const invGroup = t.type === 'investment' ? tiles.filter((x) => x.kind === t.kind) : null;
             const invOwned = invGroup ? invGroup.filter((x) => S.ownedByTile[x.i]?.owner === owner).length : 0;
+            const hdInk = inkOn(t.color);
             return (
               <button
                 key={t.i}
                 type="button"
                 className={`deed${o.mortgaged ? ' mort' : ''}${rent?.monopoly ? ' mono' : ''}`}
-                style={{ '--tone': hex(t.color), '--hd-ink': inkOn(t.color) } as CSSProperties}
+                style={{ '--tone': hex(t.color), '--hd-ink': hdInk, '--hd-sh': inkShadowOn(hdInk) } as CSSProperties}
                 onClick={() => lookAtTile(t.i)}
               >
                 <div className="deed-hd">
@@ -487,7 +749,7 @@ export function Tip() {
     el.style.left = '0px';
     el.style.top = '0px';
     const w = el.offsetWidth, h = el.offsetHeight;
-    const pad = 8, aboveGap = 14, sideRight = 56, sideLeft = 32;
+    const pad = 8, aboveGap = 16, sideRight = 56, sideLeft = 32;
     const aboveTop = t.y - h - aboveGap;
     let left: number, top: number;
     if (aboveTop >= pad) {

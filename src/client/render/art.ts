@@ -8,7 +8,8 @@ export const PAL: Pal = {
   l: '#a6e0ff', L: '#4da3ff', u: '#2b68d4', U: '#1a3f8f',
   s: '#ffe4c8', S: '#f5b88c', t: '#cf8458', k: '#8a5230', K: '#4f2d1c',
   p: '#e0b0ff', P: '#9a62e0', v: '#5e3aa8',
-  D: '#080b14', z: '#253152', Z: '#3d4f7d', h: '#5d74ab',
+  D: '#070a12', z: '#253152', Z: '#3d4f7d', h: '#5d74ab',
+  '1': '#9ab2e6', '2': '#6d85bd', '3': '#4d6296', '4': '#364773', '5': '#233052', '6': '#161f38', '7': '#0c1121',
   f: '#d2d8e2', F: '#96a0b2', E: '#636e82',
 };
 
@@ -232,7 +233,12 @@ const HATS = [
 ];
 export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export const lum = (c: number) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114) / 255;
-export const inkOn = (color: number) => lum(color) > 0.5 ? '#1a1c2c' : '#fff';
+export const INK_LIGHT = '#ebf1ff';
+export const inkOn = (color: number) => lum(color) > 0.5 ? shade(color, 0.22) : INK_LIGHT;
+export const inkShadowOn = (ink: string) =>
+  ink === INK_LIGHT || ink === '#fff'
+    ? '0 -1px 0 rgba(7, 10, 18, 0.62)'
+    : '0 1px 0 rgba(255, 255, 255, 0.58)';
 export const shade = (c: number, k: number, t = 0) => hex([16, 8, 0].reduce((a, s) => a | (Math.min(255, Math.round(((c >> s) & 255) * k + t)) << s), 0));
 
 // Selective outline: the fill's own hue, darker and nudged toward cool, so no outline is a shared near-black. OUTLINE_GLSL mirrors outline() for the depth-edge pass in post.ts.
@@ -298,26 +304,29 @@ export const TORSO = [
 ];
 
 const F = (T: number, tl: string, br: string) => uri(svg(frame(T, [tl, br, br, tl])));
-const SLIM = (top: string, side: string, bot: string) => uri(svg([
+const SLIM = (top: string, left: string, bot: string, right = left, tl = top, br = bot) => uri(svg([
   '.DDDD.',
-  `D${top}${top}${top}${top}D`,
-  `D${side}..${side}D`,
-  `D${side}..${side}D`,
-  `D${bot}${bot}${bot}${bot}D`,
+  `D${tl}${top}${top}${left}D`,
+  `D${left}..${right}D`,
+  `D${left}..${right}D`,
+  `D${right}${bot}${bot}${br}D`,
   '.DDDD.',
 ]));
-const BTN = (k: string, top: string, side: string, bot: string) => ({ [k]: SLIM(top, side, bot), [k + 'Dn']: SLIM(bot, side, top) });
+const BTN = (k: string, top: string, side: string, bot: string, tl = top) => ({
+  [k]: SLIM(top, side, bot, side, tl, bot),
+  [k + 'Dn']: SLIM(bot, side, top, side, bot, tl),
+});
 const FRAMES = {
-  win: SLIM('h', 'Z', 'z'),
-  hi: SLIM('a', 'b', 'c'),
-  red: SLIM('r', 'R', 'q'),
-  green: SLIM('n', 'N', 'm'),
+  win: SLIM('2', '3', '5', '4', '1', '6'),
+  hi: SLIM('w', 'a', 'c', 'b', 'w', 'd'),
+  red: SLIM('r', 'R', 'Q', 'q', 'w', 'Q'),
+  green: SLIM('n', 'N', 'M', 'm', 'w', 'M'),
   paper: F(4, 'oxtk', 'otkK'),
-  neon: SLIM('p', 'P', 'v'),
-  cyan: SLIM('l', 'L', 'u'),
-  inset: SLIM('z', 'z', 'Z'),
-  well: SLIM('z', 'z', 'Z'),
-  ...BTN('btn', 'h', 'Z', 'O'), ...BTN('btnGreen', 'n', 'N', 'M'), ...BTN('btnRed', 'r', 'R', 'Q'), ...BTN('btnGold', 'y', 'Y', 'G'), ...BTN('btnCyan', 'l', 'L', 'U'),
+  neon: SLIM('p', 'P', 'v', 'v', 'w', 'v'),
+  cyan: SLIM('l', 'L', 'U', 'u', 'w', 'U'),
+  inset: SLIM('7', '6', '4', '5', 'D', '3'),
+  well: SLIM('7', '6', '4', '5', 'D', '3'),
+  ...BTN('btn', '2', '3', 'O', '1'), ...BTN('btnGreen', 'n', 'N', 'M', 'w'), ...BTN('btnRed', 'r', 'R', 'Q', 'w'), ...BTN('btnGold', 'y', 'Y', 'G', 'w'), ...BTN('btnCyan', 'l', 'L', 'U', 'w'),
 };
 
 export const skin = (root: HTMLElement = document.documentElement) => {
