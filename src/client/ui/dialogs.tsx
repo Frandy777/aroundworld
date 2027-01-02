@@ -27,7 +27,7 @@ export function Card({ title, sub = '', tone = 0x333b66, ink = INK_LIGHT, cls = 
         <div className="hd" style={{ '--tone': hex(tone), color: ink, '--hd-sh': inkShadowOn(ink) } as CSSProperties}><span>{title}</span><small>{sub}</small></div>
         <div className="bd">{children}</div>
         <div className="ft">{peek && <Btn id="peek" cls="peek" onClick={() => { auto?.free(); cardsSetAside.set(true); }}>{copy.viewBoard}</Btn>}{foot}</div>
-        {auto && <div className="bar fuse"><i style={{ width: `${auto.left}%` }} /></div>}
+        {auto && <div className="bar fuse"><i style={{ transform: `scaleX(${auto.left / 100})` }} /></div>}
       </div>
     </div>
   );
@@ -35,7 +35,7 @@ export function Card({ title, sub = '', tone = 0x333b66, ink = INK_LIGHT, cls = 
 export const Btn = ({ id, cls = '', disabled, press, onClick, children }: { id: string; cls?: string; disabled?: boolean; press?: boolean; onClick(): void; children: ReactNode }) => (
   <button className={`btn ${cls}`} data-id={id} disabled={disabled} onClick={press ? () => { playPress(); onClick(); } : onClick}>{children}</button>
 );
-export function CopyBtn({ id, text, children }: { id: string; text: string; children: string }) {
+export function CopyBtn({ id, text, disabled, children }: { id: string; text: string; disabled?: boolean; children: string }) {
   const { ui: copy } = useLocale();
   const [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -45,11 +45,16 @@ export function CopyBtn({ id, text, children }: { id: string; text: string; chil
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setDone(false), 1500);
   };
-  return <Btn id={id} cls="sm" onClick={() => void copyToClipboard()}>{done ? copy.copied : children}</Btn>;
+  return (
+    <Btn id={id} cls="sm copy-btn" disabled={disabled} onClick={() => void copyToClipboard()}>
+      <span aria-hidden={done} className={done ? 'off' : undefined}>{children}</span>
+      <span aria-hidden={!done} className={done ? undefined : 'off'}>{copy.copied}</span>
+    </Btn>
+  );
 }
-export function CopySpectateLink({ code }: { code: string }) {
+export function CopySpectateLink({ code, disabled }: { code: string; disabled?: boolean }) {
   const { ui: copy } = useLocale();
-  return <CopyBtn id="spectate-link" text={`${location.origin}/?room=${code}&spectate=1`}>{copy.copySpectateLink}</CopyBtn>;
+  return <CopyBtn id="spectate-link" text={`${location.origin}/?room=${code}&spectate=1`} disabled={disabled}>{copy.copySpectateLink}</CopyBtn>;
 }
 export function SpectatorsRow({ room, host }: { room: RoomInfo; host: boolean }) {
   const { ui: copy } = useLocale(), { allowSpectators, spectatorCount } = room;
@@ -76,6 +81,7 @@ function useAuto(ms: number, fn: () => void) {
   const [ticks, setTicks] = useState(TICKS);
   const held = useRef(false);
   useEffect(() => {
+    setTicks(TICKS);
     if (!ms) return;
     let last = performance.now(), gone = 0;
     const t = setInterval(() => {
@@ -96,28 +102,32 @@ function useAuto(ms: number, fn: () => void) {
 const HOLD_FIRST_REPEAT_MS = 400, HOLD_FASTEST_REPEAT_MS = 30;
 // Press-and-hold auto-repeat for stepper buttons: the first step fires on pointerdown, so the click
 // that follows it is ignored — a keyboard click (detail 0) still steps.
-function useHold(step: (autoRepeat: boolean) => void) {
+function useHold(step: (autoRepeat: boolean) => void, disabled = false) {
   const stepRef = useRef(step), timer = useRef<ReturnType<typeof setTimeout>>(undefined), gapMs = useRef(0);
   stepRef.current = step;
   const stop = () => { clearTimeout(timer.current); timer.current = undefined; };
+  useEffect(() => { if (disabled) stop(); }, [disabled]);
   useEffect(() => stop, []);
   const repeat = () => { stepRef.current(true); timer.current = setTimeout(repeat, gapMs.current = Math.max(HOLD_FASTEST_REPEAT_MS, gapMs.current * 0.8)); };
   return {
-    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (!e.button) { stop(); stepRef.current(false); timer.current = setTimeout(repeat, gapMs.current = HOLD_FIRST_REPEAT_MS); } },
+    disabled,
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => { if (!e.button && !disabled) { stop(); stepRef.current(false); timer.current = setTimeout(repeat, gapMs.current = HOLD_FIRST_REPEAT_MS); } },
     onPointerUp: stop,
     onPointerLeave: stop,
     onPointerCancel: stop,
-    onClick: (e: MouseEvent<HTMLButtonElement>) => { if (!e.detail) stepRef.current(false); },
+    onClick: (e: MouseEvent<HTMLButtonElement>) => { if (!e.detail && !disabled) stepRef.current(false); },
   };
 }
 
 export function RulesCard({ close }: { close(v: string): void }) {
   const { ui: copy, rules } = useLocale();
   const [section, setSection] = useState<RuleSection>('goal');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [section]);
   return (
     <Card title={copy.howToPlay} sub={copy.rulesSubtitle} cls="wide rules" dismiss="ok" foot={<Btn id="ok" cls="primary" onClick={() => close('ok')}>{copy.gotIt}</Btn>}>
       <nav className="seg">{(Object.keys(rules) as RuleSection[]).map((key) => <button key={key} className={key === section ? 'on' : ''} onClick={() => setSection(key)}>{rules[key].label}</button>)}</nav>
-      <div>{rules[section].blocks.map((block, index) => {
+      <div className="rules-body" ref={bodyRef}>{rules[section].blocks.map((block, index) => {
         switch (block.k) {
           case 'heading': return <h4 key={index}>{block.text}</h4>;
           case 'paragraph': return <p key={index}><RichParts parts={block.parts} /></p>;
@@ -315,7 +325,7 @@ export function OrderCard({ players, passes, order, close }: { players: Player[]
         <div className={`order-row ${tie.includes(i) ? 'tie' : ''}`} key={i}>
           <Face color={p.color} /><span className="nm" style={{ color: hex(p.color) }}>{p.name}</span>
           <Die v={rolls[i][0]} /><Die v={rolls[i][1]} /><b>{rolls[i][0] + rolls[i][1] || ''}</b>
-          {rank[i] !== undefined && <span className={`pill${rank[i] === 0 ? ' cyan' : ''}`}>{copy.ordinals[rank[i]]}</span>}
+          <span className="order-rank">{rank[i] !== undefined && <span className={`pill${rank[i] === 0 ? ' cyan' : ''}`}>{copy.ordinals[rank[i]]}</span>}</span>
         </div>
       ))}</div>
     </Card>
@@ -361,8 +371,6 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
   const minimumBet = minBet[v.variant];
   const [bet, setBet] = useState(v.bet);
   useEffect(() => setBet(v.bet), [v.bet]);
-  const minus = useHold((autoRepeat) => { if (bet <= minimumBet) return; setBet((b) => Math.max(minimumBet, b - betStep)); playUiStep(false, autoRepeat); });
-  const plus = useHold((autoRepeat) => { if (bet >= v.maxBet) return; setBet((b) => Math.min(v.maxBet, b + betStep)); playUiStep(true, autoRepeat); });
   const [num, setNum] = useState(d6);
   const [shown, setShown] = useState(0);
   const [rolling, setRolling] = useState(false);
@@ -415,7 +423,10 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
   const hits = last ? (last[0] === last[4] ? 1 : 0) + (last[1] === last[4] ? 1 : 0) : 0;
   const rollNet = last ? last[2] - last[3] : 0;
   const betting = (v.stage === 'bet' && !shown) || (v.stage === 'again' && done);
+  const canBet = betting && mine && !rolling;
   const finished = done && v.stage === 'end', me = state().turnOrder[state().turnIndex] === G.myPlayer;
+  const minus = useHold((autoRepeat) => { if (bet <= minimumBet) return; setBet((b) => Math.max(minimumBet, b - betStep)); playUiStep(false, autoRepeat); }, !canBet || bet <= minimumBet);
+  const plus = useHold((autoRepeat) => { if (bet >= v.maxBet) return; setBet((b) => Math.min(v.maxBet, b + betStep)); playUiStep(true, autoRepeat); }, !canBet || bet >= v.maxBet);
   const auto = useAuto(finished ? AUTO_CLOSE_MS : 0, close);
   useEffect(() => { if (done && v.stage === 'cash') close(); }, [done, v.stage]);
 
@@ -423,28 +434,28 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
   const cash = () => { setSent(true); reply(ask!.id, { act: 'cash' }); };
   const staked = v.rolls.slice(0, shown).reduce((s, r) => s + r[3], 0);
   const tally = [['bets', -staked], ['won', won], ['net', won - staked]] as const;
+  const foot = finished
+    ? <Btn id="done" cls={`primary ${v.jailed ? 'danger' : ''}`} onClick={close}>{me ? (v.jailed ? copy.goToJail : copy.collect) : copy.ok}</Btn>
+    : me ? (
+      shown > 0
+        ? <><Btn id="roll" cls="primary" disabled={!canBet} onClick={go}>{copy.casinoRollAgain(bet)}</Btn><Btn id="cash" cls="gold" disabled={!canBet} onClick={cash}>{copy.cashOut}</Btn></>
+        : <Btn id="roll" cls="primary" disabled={!canBet} onClick={go}>{copy.casinoRoll(bet)}</Btn>
+    ) : null;
 
   return (
-    <Card title={lucky ? copy.luckyCasino : copy.stakesCasino} sub={lucky ? copy.luckySubtitle : copy.stakesSubtitle} cls="casino" peek={false} auto={auto} foot={
-      !rolling && (
-        v.stage === 'bet' && mine ? <Btn id="roll" cls="primary" onClick={go}>{copy.casinoRoll(bet)}</Btn>
-        : v.stage === 'again' && done && mine ? <><Btn id="roll" cls="primary" onClick={go}>{copy.casinoRollAgain(bet)}</Btn><Btn id="cash" cls="gold" onClick={cash}>{copy.cashOut}</Btn></>
-        : finished ? <Btn id="done" cls={`primary ${v.jailed ? 'danger' : ''}`} onClick={close}>{me ? (v.jailed ? copy.goToJail : copy.collect) : copy.ok}</Btn>
-        : null
-      )
-    }>
+    <Card title={lucky ? copy.luckyCasino : copy.stakesCasino} sub={lucky ? copy.luckySubtitle : copy.stakesSubtitle} cls="casino" peek={false} auto={auto} foot={foot}>
       <div className="note">
         {copy.casinoNote(v.variant, stake)}
       </div>
-      {lucky && betting && mine && (
-        <div className="seg">{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={n === num ? 'on' : ''} onClick={() => setNum(n)}>{n}</button>)}</div>
+      {lucky && me && (
+        <div className="seg">{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={n === num ? 'on' : ''} disabled={!canBet} onClick={() => setNum(n)}>{n}</button>)}</div>
       )}
-      {betting && mine && (
+      {me && (
         <div className="stepper">
           <button className="btn sm" {...minus}><Icon n="minus" /></button>
           <b>{copy.casinoBet(bet)}</b>
           <button className="btn sm" {...plus}><Icon n="plus" /></button>
-          <button className="btn sm" {...stepButton(bet, v.maxBet, setBet)}>{copy.allIn}</button>
+          <button className="btn sm" disabled={!canBet || bet >= v.maxBet} {...stepButton(bet, v.maxBet, setBet)}>{copy.allIn}</button>
         </div>
       )}
       <div className="dice-row"><Die v={dice[0]} cls={rolling ? 'roll' : ''} n={32} /><Die v={dice[1]} cls={rolling ? 'roll' : ''} n={32} /></div>
@@ -457,9 +468,7 @@ export function CasinoCard({ ctl, close }: { ctl: CasinoControls; close(): void 
           : finished && v.jailed ? <span className="bad">{copy.repeatPairJail}</span>
           : <RichParts parts={copy.casinoTotal(last[0] + last[1], rollNet)} MoneyTag="span" />}
       </div>
-      {(sent || shown > 0 || v.stage !== 'bet') && (
-        <div className="rows">{tally.map(([k, n]) => <div className={`row${k === 'net' ? ' sum' : ''}`} key={k}><span>{copy.casinoTally[k]}</span><b className={n > 0 ? 'good' : n < 0 ? 'bad' : ''}>{signedMoney(n)}</b></div>)}</div>
-      )}
+      <div className="rows">{tally.map(([k, n]) => <div className={`row${k === 'net' ? ' sum' : ''}`} key={k}><span>{copy.casinoTally[k]}</span><b className={n > 0 ? 'good' : n < 0 ? 'bad' : ''}>{signedMoney(n)}</b></div>)}</div>
     </Card>
   );
 }
@@ -493,10 +502,8 @@ function RoomPanel({ room }: { room: RoomInfo }) {
       <div className="grp">{copy.roomNumber}</div>
       <div className="invite">
         <b className="code">{room.code}</b>
-        {room.allowSpectators && <>
-          <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
-          <CopySpectateLink code={room.code} />
-        </>}
+        <CopyBtn id="code" text={room.code} disabled={!room.allowSpectators}>{copy.copyCode}</CopyBtn>
+        <CopySpectateLink code={room.code} disabled={!room.allowSpectators} />
       </div>
       <SpectatorsRow room={room} host={host} />
       <div className="grp">{copy.gameSetup}</div>

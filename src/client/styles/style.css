@@ -456,8 +456,8 @@ button, [data-tile], .pcard, .item { cursor: var(--cur-hand); }
   box-shadow: 0 0 0 var(--px) var(--ink), inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
 }
 .as-metric-name { flex: 1; min-width: 0; font: 700 var(--fs-xs) / var(--lh-xs) var(--font); letter-spacing: 0.04em; color: var(--mist); }
-.as-metric-pct { flex: none; font: 600 var(--fs-xs) / var(--lh-xs) var(--font); color: var(--dim); min-width: 3.5ch; text-align: right; }
-.as-metric b { flex: none; font: 700 var(--fs) / var(--lh-xs) var(--font); min-width: 7ch; text-align: right; }
+.as-metric-pct { flex: none; font: 600 var(--fs-xs) / var(--lh-xs) var(--font); color: var(--dim); min-width: 4ch; text-align: right; }
+.as-metric b { flex: none; font: 700 var(--fs) / var(--lh-xs) var(--font); min-width: 8ch; text-align: right; }
 
 .as-holdings { flex: none; display: flex; flex-direction: column; gap: var(--sp-2); }
 .as-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }

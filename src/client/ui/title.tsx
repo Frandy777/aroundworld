@@ -73,7 +73,7 @@ function JoinRoomCard({ invite, initialError, back }: { invite: string; initialE
       <div className="field"><label>{copy.yourName}</label>
         <div className="pl-row"><input autoFocus={!!invite} maxLength={NAME_MAX} placeholder={copy.defaultName} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={enterKey} /></div>
       </div>
-      {error && <div className="note bad">{connection[error]}</div>}
+      <div className={error ? 'note bad' : 'note bad err-empty'} aria-live="polite">{error ? connection[error] : '\u00A0'}</div>
     </Card>
   );
 }
@@ -94,7 +94,7 @@ function SettingsCard({ back }: { back(): void }) {
     (e.currentTarget.children[next] as HTMLElement).focus();
   };
   return (
-    <Card title={copy.settings} dismiss="back" foot={<Btn id="back" cls="primary" onClick={back}>{copy.back}</Btn>}>
+    <Card title={copy.settings} cls="settings" dismiss="back" foot={<Btn id="back" cls="primary" onClick={back}>{copy.back}</Btn>}>
       <div className="seg" role="tablist" aria-label={copy.settings} onKeyDown={onKey}>
         {SETTINGS_TABS.map((id) => <button key={id} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{copy.settingsTabs[id]}</button>)}
       </div>
@@ -194,7 +194,7 @@ function Seat({ i, s, me, bots }: { i: number; s?: SeatInfo; me: boolean; bots: 
       {s.host && <span className="badge blue">{copy.host}</span>}
       {!s.online && <span className="badge dim">{copy.offline}</span>}
       {s.bot && (bots
-        ? <button className="btn sm" title={copy.switchBot(info.hint)} onClick={() => send({ t: 'bot', seat: i, strategy: nextStrategy })}>{info.label}</button>
+        ? <button className="btn sm bot-strat" title={copy.switchBot(info.hint)} onClick={() => send({ t: 'bot', seat: i, strategy: nextStrategy })}>{info.label}</button>
         : <span className="badge blue" title={info.hint}>{info.label}</span>)}
       {bots && s.bot && toggle(copy.remove)}
     </div>
@@ -269,7 +269,7 @@ export function Lobby() {
         <b className="code">{room.code}</b>
         <CopyBtn id="code" text={room.code}>{copy.copyCode}</CopyBtn>
         <CopyBtn id="link" text={`${location.origin}/?room=${room.code}`}>{copy.copyLink}</CopyBtn>
-        {room.allowSpectators && <CopySpectateLink code={room.code} />}
+        <CopySpectateLink code={room.code} disabled={!room.allowSpectators} />
       </div>
       <div className="lobby-columns">
         <div className="rows">
