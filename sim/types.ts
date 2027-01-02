@@ -61,7 +61,7 @@ export const LEDGER_CATEGORIES = [
   'depositMaturityPrincipal', 'depositEarlyPrincipal', 'casino', 'newsGain', 'newsLoss',
   'propertyBuy', 'propertyBuyout', 'propertyUpgrade', 'taxFlat', 'taxPercentage', 'nightclub', 'militaryStrikeFee',
   'cityRent', 'chokepointToll', 'hongKongLevy', 'lasVegas', 'transportCompanyRent', 'militaryStrikeLoot',
-  'newsTransfer', 'voluntaryMortgage', 'forcedMortgage', 'redeem', 'bankruptcyCashReset',
+  'newsTransfer', 'voluntaryMortgage', 'forcedMortgage', 'redeem', 'bankruptcyCashReset', 'economyAction',
 ] as const;
 export type LedgerCategory = typeof LEDGER_CATEGORIES[number];
 

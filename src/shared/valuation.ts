@@ -1,4 +1,5 @@
 import type { Tile } from './catalog.ts';
+import { playerEconomyNetWorth } from './economy/index.ts';
 import type { BoardRuntime } from './match.ts';
 import type { GameState, Owned } from './types.ts';
 
@@ -14,5 +15,6 @@ export function statsFor(S: GameState, player: number, board: BoardRuntime) {
     o.mortgaged ? mortgaged++ : (propertyValue += lotValue(t, o));
   }
   const deposit = S.players[player].deposit?.principal ?? 0;
-  return { cities, investments, mortgaged, propertyValue, levels, deposit, netWorth: S.players[player].cash + deposit + propertyValue };
+  const economyNetWorth = playerEconomyNetWorth(S.economy, player);
+  return { cities, investments, mortgaged, propertyValue, levels, deposit, netWorth: S.players[player].cash + deposit + propertyValue + economyNetWorth };
 }

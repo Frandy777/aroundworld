@@ -1,5 +1,6 @@
 import { cityRentFor, mergeBalanceOverrides, resolveBalance, type BalanceConfig, type BalanceOverride } from './balance.ts';
 import { compileTile, REGION_KEYS, type RegionKey, type Tile, type TileId, type TileSlotEntry } from './catalog.ts';
+import { resolveEconomyConfig, type EconomyConfig } from './economy/index.ts';
 import { CORE_44_MAP } from './maps/core-44.ts';
 import { WORLD_92_MAP } from './maps/world-92.ts';
 import type { GameState, Mode, RankRow, ResolvedSettings, Settings } from './types.ts';
@@ -36,6 +37,7 @@ export interface MapDef {
   slots: readonly TileSlotSpec[];
   demo?: MapDemoSpec;
   balance?: BalanceOverride;
+  economy?: Partial<EconomyConfig>;
 }
 export interface DlcDef {
   id: DlcId;
@@ -44,6 +46,7 @@ export interface DlcDef {
   requiresDlcs?: readonly DlcId[];
   conflictsDlcs?: readonly DlcId[];
   balance?: BalanceOverride;
+  economy?: Partial<EconomyConfig>;
 }
 export interface MatchPreset { id: string; settings: ResolvedSettings }
 
@@ -189,6 +192,7 @@ export interface MatchRuntime {
   dlcs: readonly DlcId[];
   cacheKey: string;
   balance: BalanceConfig;
+  economy?: EconomyConfig;
   board: BoardRuntime;
   victory: VictoryRule;
   hasDlc(id: DlcId): boolean;
@@ -228,9 +232,10 @@ export function resolveMatch(raw?: Partial<Settings>, extraBalanceOverride?: Bal
   const { mapId, dlcs } = settings;
   const map = MAPS[mapId];
   const balance = resolveBalance(mergeBalanceOverrides(map.balance, ...dlcs.map((id) => DLCS[id].balance), extraBalanceOverride));
+  const economy = resolveEconomyConfig(map.economy, ...dlcs.map((id) => DLCS[id].economy));
   const board = compileBoard(map, dlcs, balance);
   return {
-    settings, map, dlcs, cacheKey: JSON.stringify([settings, balance]), balance,
+    settings, map, dlcs, cacheKey: JSON.stringify(economy ? [settings, balance, economy] : [settings, balance]), balance, economy,
     board, victory: victoryRule(settings, board.count),
     hasDlc: (id) => dlcs.includes(id),
   };

@@ -1,5 +1,6 @@
 import { depositInterestFor, type InvestmentTileKind } from '../../shared/balance';
 import type { PublicTileKind } from '../../shared/catalog';
+import { playerEconomyNetWorth } from '../../shared/economy';
 import { REFERENCE_BOARD_TILES, resolveMatch, type MatchRuntime } from '../../shared/match';
 import { hasMonopoly, lotValue, propertyRedeemPrice } from '../../shared/state';
 import type { GameState } from '../../shared/types';
@@ -209,8 +210,8 @@ export function valueBoard(state: GameState, visits?: VisitProbabilities, match:
   const alive = state.players.flatMap((player, playerIndex) => player.bankruptRound ? [] : [playerIndex]);
   const aliveCash = alive.reduce((total, playerIndex) => total + Math.max(0, state.players[playerIndex].cash), 0);
   const cashAnchor = Math.max(Math.round(balance.economy.startCash * 0.3), aliveCash / Math.max(1, alive.length));
-  const forecasts = state.players.map((player): PlayerForecast => ({
-    bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0),
+  const forecasts = state.players.map((player, playerIndex): PlayerForecast => ({
+    bookWorth: player.bankruptRound ? 0 : player.cash + (player.deposit?.principal ?? 0) + playerEconomyNetWorth(state.economy, playerIndex),
     economicWorth: 0, depositExpectedInterest: 0, depositExpectedTax: 0, liquiditySafety: 1, netFlowPerRound: 0,
     cities: 0, investments: 0, chokepoints: 0, transportCompanies: 0, militaryBases: 0, activeInvestmentKinds: new Set(),
     leveledLots: 0, ownCityGrowth: 0, opponentCityGrowth: 0,

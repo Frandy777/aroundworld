@@ -1,8 +1,9 @@
 import type { BalanceConfig } from '../../shared/balance';
+import { legalEconomyActions } from '../../shared/economy';
 import { DEFAULT_MATCH, REFERENCE_BOARD_TILES, type MatchRuntime } from '../../shared/match';
 import { ranking } from '../../shared/state';
 import type { Answer, Ev, GameState, PickItem, Prompt } from '../../shared/types';
-import { defaultAnswer, validateAnswer } from '../game';
+import { defaultAnswer, preRollContext, validateAnswer } from '../game';
 import { lotYieldPerRound, matchForState, remainingRounds } from './valuation';
 
 export type OpenAsk = Extract<Ev, { t: 'ask' }>;
@@ -206,7 +207,10 @@ export function legalActions(ask: OpenAsk, state: GameState, random: Random, mat
   const { prompt } = ask;
   const fallback = validateAnswer(prompt, defaultAnswer(prompt), match.balance);
   if (fallback === undefined) throw new Error(`invalid-fallback:${actionKind(prompt)}:${ask.id}`);
-  if (prompt.k === 'roll') return [fallback];
+  if (prompt.k === 'roll') {
+    if (!state.economy || (prompt.economyActionsUsed ?? 0) >= state.economy.config.maxTurnActions) return [fallback];
+    return [fallback, ...legalEconomyActions(state.economy, preRollContext(state, ask.player))];
+  }
   const key = (answer: Answer) => JSON.stringify(Array.isArray(answer) ? [...answer].sort((left, right) => left - right) : answer);
   const byChoice = new Map([[key(fallback), fallback]]);
   for (const candidate of candidates(ask, state, random, match)) {

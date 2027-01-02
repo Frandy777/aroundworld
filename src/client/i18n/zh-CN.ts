@@ -275,6 +275,7 @@ export function createZhCN({ board, balance }: MatchRuntime): LocaleCatalog {
     switch (r.k) {
       case 'startPass': return ['经过起点'];
       case 'startLand': return ['停留起点'];
+      case 'economyAction': return [`经济交易 · ${r.category}`];
       case 'devCash': return ['DEV：调整现金'];
       case 'oilCompanyPass': return m`经过 ${T(r.tile, true)}`;
       case 'chokepointToll': return m`${T(r.tile, true)} 过路费`;

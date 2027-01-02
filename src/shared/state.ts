@@ -1,4 +1,5 @@
 import type { Tile } from './catalog.ts';
+import { applyEconomyEvent, quoteEconomy } from './economy/index.ts';
 import { DEFAULT_MATCH, roundLimit, type MatchRuntime } from './match.ts';
 import { lotValue, statsFor } from './valuation.ts';
 export { lotValue } from './valuation.ts';
@@ -13,6 +14,7 @@ export function apply(s: GameState, e: Ev) {
     case 'turn': s.turnIndex = e.turnIndex; s.round = e.round; s.step = null; break;
     case 'step': s.step = e.step; break;
     case 'move': s.players[e.player].tile = e.to; break;
+    case 'economy': if (s.economy) applyEconomyEvent(s.economy, e.ev); break;
     case 'cash': s.players[e.player].cash += e.delta; break;
     case 'deposit': s.players[e.player].deposit = e.deposit; break;
     case 'own': if (e.owned) s.ownedByTile[e.tile] = e.owned; else delete s.ownedByTile[e.tile]; break;
@@ -68,7 +70,9 @@ export function jerusalemDiscount(state: GameState, player: number, match: Match
 }
 
 export function propertyBuyPrice(state: GameState, tile: Tile, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
-  return Math.round(tile.price * (1 - jerusalemDiscount(state, player, match)));
+  const discounted = tile.price * (1 - jerusalemDiscount(state, player, match));
+  if (!state.economy || tile.type === 'investment') return Math.round(discounted);
+  return Math.round(discounted * quoteEconomy(state.economy, { player, tile: tile.i, region: tile.region }).cityBuildCostMultiplier);
 }
 
 export function propertyBuyoutPrice(state: GameState, tile: Tile, owned: Owned, player: number, match: MatchRuntime = DEFAULT_MATCH): number {
@@ -87,7 +91,9 @@ export function cityRentQuote(state: GameState, tile: Tile, payer: number, match
   const { board, balance } = match;
   const boost = specialCityRate(state, board.tileAt('singapore'), owned.owner, balance.specialCity.singaporeRentBonuses);
   const discount = specialCityRate(state, board.tileAt('pyongyang'), payer, balance.specialCity.pyongyangRentDiscounts);
-  const base = board.cityRent(tile)[owned.level], monopolyBoost = hasMonopoly(state, tile, match) ? balance.city.monopolyRentBonus : 0;
+  let base = board.cityRent(tile)[owned.level];
+  if (state.economy) base *= quoteEconomy(state.economy, { player: payer, tile: tile.i, region: tile.region }).cityRentMultiplier;
+  const monopolyBoost = hasMonopoly(state, tile, match) ? balance.city.monopolyRentBonus : 0;
   const increasedRent = base * (1 + (monopolyBoost + boost));
   const fullRent = Math.round(increasedRent * (1 - discount));
   return {

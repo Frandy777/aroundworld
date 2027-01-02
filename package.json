@@ -14,6 +14,7 @@
     "shots": "node scripts/shot-matrix.mjs",
     "perf": "node scripts/perf.mjs",
     "balance": "node scripts/balance.mjs",
+    "econ:sim": "node scripts/econ-sim.mjs",
     "cf:metrics": "node scripts/cf-metrics.mjs",
     "deploy": "npm run build && wrangler deploy"
   },

@@ -278,6 +278,7 @@ export function createEn({ board, balance }: MatchRuntime): LocaleCatalog {
     switch (r.k) {
       case 'startPass': return ['passed START'];
       case 'startLand': return ['landed on START'];
+      case 'economyAction': return [`Economy · ${r.category}`];
       case 'devCash': return ['DEV: set cash'];
       case 'oilCompanyPass': return m`passed ${T(r.tile, true)}`;
       case 'chokepointToll': return m`toll at ${T(r.tile, true)}`;

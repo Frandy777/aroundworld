@@ -78,7 +78,7 @@ async function scoreOutcome(
 /** Pick an action for a bot using the shared board-valuation model and 1-step lookahead. */
 export async function decideBotAction(game: Game, ask: OpenAsk, strategy: BotStrategy, random = Math.random): Promise<Answer> {
   const { prompt } = ask;
-  if (prompt.k === 'roll') return true;
+  if (prompt.k === 'roll' && !game.S.economy) return true;
   if (prompt.k === 'news') return shouldRedrawNews(prompt.card, game.S, ask.player, game.match);
   const actions = legalActions(ask, game.S, random, game.match);
   if (actions.length <= 1) return actions[0] ?? defaultAnswer(prompt);

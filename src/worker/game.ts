@@ -1,7 +1,12 @@
 import { depositInterestFor, luckyCasinoPayoutFor, stakesCasinoPayoutFor, type BalanceConfig, type BalanceOverride, type CasinoVariant, type InvestmentTileKind } from '../shared/balance';
 import type { Tile, TileId, TileType } from '../shared/catalog';
+import {
+  accountsForCashSource, cloneEconomy, createEconomy, executeEconomyAction, legalEconomyActions, playerAccount,
+  quoteEconomy, recordBoardSignal, stepEconomyRound, validateEconomyAction,
+  type BoardSignal, type EconomyActionContext, type EconomyTransition,
+} from '../shared/economy';
 import { DEFAULT_MATCH, normalizeSettings, resolveMatch, type BoardRuntime, type MatchRuntime } from '../shared/match';
-import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, propertyBuyPrice, propertyBuyoutPrice, propertyRedeemPrice, ranking } from '../shared/state';
+import { apply, canMortgage, canPick, cityRentQuote, command, lotValue, propertyBuyPrice, propertyBuyoutPrice, propertyRedeemPrice, ranking, stats } from '../shared/state';
 import type { Answer, BonusTrigger, CashReason, CasinoRoll, Cmd, Ev, GameState, LogEntry, Notice, OrderPass, Owned, PickItem, Prompt, Settings, ToastData } from '../shared/types';
 import { buildLuckDeck, buildNewsDeck, type Def as NewsDef } from './news';
 
@@ -20,6 +25,7 @@ type BonusSource = (typeof BONUS_SOURCES)[BonusTile];
 type MortgageKind = 'forced' | 'voluntary';
 
 type CashMeta =
+  | { source: 'economyAction' }
   | { source: 'startPass' | 'startLand' | 'stockExchangeDividend' | 'depositPlacement' | 'taxFlat' | 'taxPercentage' | 'nightclub' | 'devCash' }
   | { source: BonusSource | 'oilCompanyPass' | 'cityRent' | 'transportCompanyRent' | 'chokepointToll' | 'hongKongLevy' | 'lasVegas' | 'propertyBuy' | 'propertyBuyout' | 'propertyUpgrade' | 'militaryStrikeFee' | 'militaryStrikeLoot'; tile: number }
   | { source: 'news'; tile?: number }
@@ -74,6 +80,7 @@ function cloneGameState(state: GameState, includeLog = true): GameState {
   }
   return {
     ...state,
+    ...(state.economy ? { economy: cloneEconomy(state.economy) } : {}),
     settings: { ...state.settings },
     players: state.players.map((player) => ({ ...player, deposit: player.deposit && { ...player.deposit } })),
     ownedByTile,
@@ -99,9 +106,11 @@ function cloneTurnCheckpoint(checkpoint: Omit<TurnCheckpoint, 'forfeitedPlayers'
 export const fresh = (players: { name: string; color: number }[], settings: Settings, extraBalanceOverride?: BalanceOverride): TurnCheckpoint => {
   const normalized = normalizeSettings(settings);
   const match = resolveMatch(normalized, extraBalanceOverride);
+  const economy = createEconomy(match.economy, players.map(() => match.balance.economy.startCash));
   const startTile = Math.max(0, match.board.kindAt('start'));
   return {
     S: {
+      ...(economy ? { economy } : {}),
       settings: normalized, ownedByTile: {}, turnOrder: players.map((_, i) => i), turnIndex: 0, round: 1, step: null, bankruptOrder: [], over: false, log: [],
       players: players.map((p) => ({ ...p, cash: match.balance.economy.startCash, deposit: null, tile: startTile, jail: false, party: false, stay: false, bankruptRound: 0 })),
     },
@@ -160,6 +169,10 @@ export function validateAnswer(p: Prompt, v: unknown, balance = DEFAULT_MATCH.ba
 }
 
 export { fallback as defaultAnswer };
+
+export function preRollContext(state: GameState, player: number): EconomyActionContext {
+  return { phase: 'preRoll', player, cash: state.players[player].cash, round: state.round };
+}
 
 interface GameOptions {
   checkpointing?: boolean;
@@ -264,10 +277,38 @@ export class Game {
   log(entry: LogEntry) { this.emit({ t: 'log', entry }); }
   toast(toast: ToastData) { this.emit({ t: 'toast', toast }); }
   notice(notice: Notice) { this.emit({ t: 'notice', notice }); }
+  private applyEconomyTransition({ events, cashTransfers }: EconomyTransition) {
+    for (const ev of events) this.emit({ t: 'economy', ev });
+    for (const { player, delta, category } of cashTransfers) {
+      this.cash(player, delta, { k: 'economyAction', category }, { source: 'economyAction' });
+    }
+  }
+
+  private boardSignal(signal: BoardSignal) {
+    if (this.S.economy) this.applyEconomyTransition(recordBoardSignal(this.S.economy, signal));
+  }
+
+  private recordCash(player: number, delta: number, reason: CashReason, meta: CashMeta) {
+    const round = this.S.round, tile = 'tile' in meta ? meta.tile : 'tile' in reason ? reason.tile : undefined;
+    const post = (category: string, change: number) => {
+      const [from, to] = accountsForCashSource(category, player, change);
+      this.boardSignal({ k: 'cashFlow', posting: { from, to, amount: Math.abs(change), category, round, ...(tile !== undefined && { tile }) } });
+    };
+    if (meta.source === 'depositMaturityPrincipal') {
+      post(meta.source, meta.principal);
+      if (delta !== meta.principal) post('depositInterest', delta - meta.principal);
+    } else post(meta.source, delta);
+    if (reason.k === 'taxFlat' || reason.k === 'taxPercentage') {
+      this.boardSignal({ k: 'taxPaid', player, tile: reason.tile, amount: -delta, round });
+    }
+  }
+
   /** The one place a player's cash changes: the log says by how much, and what for. */
   cash(player: number, delta: number, reason: CashReason, meta: CashMeta, mode?: 'partial') {
     if (!delta) return;
     this.emit({ t: 'cash', player, delta });
+    // Economy-initiated payments already carry their posting in the transition.
+    if (this.S.economy && meta.source !== 'economyAction') this.recordCash(player, delta, reason, meta);
     if (delta > 0) this.earnFromTile(player, meta, delta);
     if (!this.replayTape) this.host.onTelemetry?.({ t: 'cash', player, delta, meta });
     if (!this.silent) this.log({ k: 'cash', player, delta, reason, mode });
@@ -287,6 +328,19 @@ export class Game {
   private xfer(payer: number, recipient: number, amount: number, reason: CashReason, meta: CashMeta, cashPaid = amount, mode?: 'partial' | 'bankrupt') {
     if (cashPaid) this.emit({ t: 'cash', player: payer, delta: -cashPaid });
     this.emit({ t: 'cash', player: recipient, delta: amount });
+    if (this.S.economy) {
+      const round = this.S.round, tile = 'tile' in meta ? meta.tile : undefined;
+      const to = playerAccount(recipient);
+      if (cashPaid) this.boardSignal({ k: 'cashFlow', posting: {
+        from: playerAccount(payer), to, amount: cashPaid, category: meta.source, round, ...(tile !== undefined && { tile }),
+      } });
+      if (amount > cashPaid) this.boardSignal({ k: 'cashFlow', posting: {
+        from: 'bank', to, amount: amount - cashPaid, category: 'estateLiquidation', round, ...(tile !== undefined && { tile }),
+      } });
+      if (meta.source === 'cityRent' || meta.source === 'transportCompanyRent') {
+        this.boardSignal({ k: 'rentPaid', payer, recipient, tile: meta.tile, amount, round });
+      }
+    }
     this.earnFromTile(recipient, meta, amount);
     if (!this.replayTape) this.host.onTelemetry?.({ t: 'transfer', payer, recipient, amount, cashPaid, meta });
     if (!this.silent) this.log({ k: 'transfer', payer, recipient, amount, reason, mode });
@@ -340,11 +394,18 @@ export class Game {
       this.host.onAsk?.(askEvent);
     });
   }
+  private validatePending({ player, prompt }: Pending, value: unknown): Answer | undefined {
+    if (prompt.k !== 'roll' || value === true) return validateAnswer(prompt, value, this.balance);
+    const { economy } = this.S;
+    if (economy && this.S.step === 'roll' && (prompt.economyActionsUsed ?? 0) < economy.config.maxTurnActions) {
+      return validateEconomyAction(economy, preRollContext(this.S, player), value);
+    }
+  }
   private async resolveBotAnswer(pend: Pending): Promise<Answer> {
     let answer = fallback(pend.prompt);
     if (this.host.botAnswer) {
       try {
-        const chosen = validateAnswer(pend.prompt, await this.host.botAnswer(pend.askEvent, this), this.balance);
+        const chosen = this.validatePending(pend, await this.host.botAnswer(pend.askEvent, this));
         if (chosen !== undefined) answer = chosen;
       } catch (err) {
         console.error('bot-fallback', err);
@@ -370,7 +431,8 @@ export class Game {
     const pend = this.pending;
     if (!pend?.emitted || pend.id !== id || pend.player !== player) return;
     // A dev room's roll question also takes the panel's commands. One that makes no sense is an answer of nothing (false): the question is asked again, and the panel never ends up without it.
-    const a = this.host.dev && pend.prompt.k === 'roll' && value !== true ? command(this.S, value, this.match) ?? false : validateAnswer(pend.prompt, value, this.balance);
+    let a = this.validatePending(pend, value);
+    if (a === undefined && this.host.dev && pend.prompt.k === 'roll') a = command(this.S, value, this.match) ?? false;
     if (a === undefined) return;
     this.consecutiveTimeouts = 0;
     this.settle(pend, a);
@@ -480,6 +542,14 @@ export class Game {
     if (!this.silent) this.toast({ k: 'bonus', tile, player: o.owner, amount });
     this.give(o.owner, amount, { k: 'bonus', tile, trigger }, { source: BONUS_SOURCES[id], tile }, bank);
   }
+  private liquidateFromEconomy(player: number, shortfall: number) {
+    const { economy, round, players } = this.S;
+    if (!economy) return;
+    const context: EconomyActionContext = { phase: 'liquidation', player, cash: players[player].cash, round, shortfall };
+    const [action] = legalEconomyActions(economy, context);
+    if (action) this.applyEconomyTransition(executeEconomyAction(economy, context, action, () => this.rnd(1_000_000) / 1_000_000));
+  }
+
   /** Take `amount` from a player for the bank or for `to`. False when they went bankrupt instead. */
   async pay(player: number, amount: number, reason: CashReason, meta: CashMeta, to: number | null = null): Promise<boolean> {
     const S = this.S, p = S.players[player];
@@ -492,6 +562,7 @@ export class Game {
         { source: 'depositEarlyPrincipal', principal: d.principal });
       if (!this.silent) this.toast({ k: 'depositEarly', player });
     }
+    if (S.economy && p.cash < amount) this.liquidateFromEconomy(player, amount - p.cash);
     if (p.cash < amount) {
       const had = p.cash, rest = amount - had, items = this.mortgageable(player, this.balance.economy.forcedMortgageRate), raised = items.reduce((s, x) => s + (x.amount ?? 0), 0);
       if (had) {
@@ -536,6 +607,7 @@ export class Game {
   private goBankrupt(player: number) {
     for (const k of Object.keys(this.S.ownedByTile).map(Number)) if (this.S.ownedByTile[k].owner === player) this.own(k, null);
     if (this.S.players[player].deposit) this.emit({ t: 'deposit', player, deposit: null });
+    if (this.S.economy) this.boardSignal({ k: 'playerBankrupt', player, remainingCash: this.S.players[player].cash, round: this.S.round });
     this.emit({ t: 'bankrupt', player });
     if (!this.silent) this.log({ k: 'bankrupt', player });
   }
@@ -571,6 +643,16 @@ export class Game {
     return this.run(true);
   }
 
+  private settleCompletedRound(round: number) {
+    const S = this.S;
+    const completedRound = round - 1;
+    if (!S.economy || completedRound <= S.economy.round) return;
+    this.applyEconomyTransition(stepEconomyRound(S.economy, {
+      round: completedRound, playerCash: S.players.map((p) => p.cash), alivePlayers: this.alive(),
+      playerNetWorth: S.players.map((_, player) => stats(S, player, this.match).netWorth),
+    }, () => this.rnd(1_000_000) / 1_000_000));
+  }
+
   async run(resumed = false) {
     const S = this.S;
     if (!resumed) {
@@ -586,6 +668,7 @@ export class Game {
         if (resumed) resumed = false; else this.mark(turnIndex, round); // a resumed run begins in a turn that is marked already
         this.emit({ t: 'turn', turnIndex, round });
         if (this.host.stopAtTurn?.(round, turnIndex)) return;
+        this.settleCompletedRound(round);
         await this.play(player);
         if (this.replayTape) throw new Error('tape-incomplete'); // the code plays it differently than it was played
       } while (this.extraTurn && !this.over() && !S.players[player].bankruptRound);
@@ -593,6 +676,7 @@ export class Game {
       do { if (++turnIndex >= S.turnOrder.length) { turnIndex = 0; round++; } } while (S.players[S.turnOrder[turnIndex]].bankruptRound);
       if (this.match.victory.isRoundLimitReached(round)) break;
     }
+    if (S.economy && this.match.victory.isRoundLimitReached(round)) this.settleCompletedRound(round);
     this.emit({ t: 'over', rank: ranking(S, this.match) });
     this.mark(turnIndex, round); // the finished game is what a restart finds
     if (this.turnTape) this.host.save();
@@ -646,10 +730,20 @@ export class Game {
         this.cash(player, -total, { k: 'redeem', tiles: sel }, { source: 'redeem', tiles: sel });
       }
     }
-    // 2. Roll (in a dev room the question may be answered with a command of the panel instead: it runs, and the question is asked again)
+    // Replaying roll answers rebuilds this budget across doubles without adding checkpoint state.
+    let economyActionsUsed = 0;
     for (let doubles = 0; ;) {
       this.emit({ t: 'step', step: 'roll' });
-      for (let go = await this.ask(player, { k: 'roll' }); go !== true; go = await this.ask(player, { k: 'roll' })) if (go && (await this.debug(go as Cmd))) return;
+      for (;;) {
+        const go = await this.ask(player, S.economy ? { k: 'roll', economyActionsUsed } : { k: 'roll' });
+        if (go === true) break;
+        if (!go || typeof go !== 'object') continue;
+        if ('a' in go && S.economy) {
+          if (economyActionsUsed >= S.economy.config.maxTurnActions) throw new Error('economy-action-limit');
+          economyActionsUsed++;
+          this.applyEconomyTransition(executeEconomyAction(S.economy, preRollContext(S, player), go, () => this.rnd(1_000_000) / 1_000_000));
+        } else if ('c' in go && await this.debug(go)) return;
+      }
       if (p.bankruptRound) return; // declared bankruptcy while the question stood
       const dieA = this.d6(), dieB = this.d6(), isDoubles = dieA === dieB;
       this.emit({ t: 'dice', dieA, dieB });
@@ -761,6 +855,7 @@ export class Game {
       const price = propertyBuyPrice(S, t, player, this.match);
       if (!(await this.offer(player, i, 'buy', price)) || !(await this.pay(player, price, { k: 'propertyBuy', tile: i }, { source: 'propertyBuy', tile: i }))) return;
       this.own(i, { owner: player, level: 0, mortgaged: false });
+      if (S.economy) this.boardSignal({ k: 'propertyBought', player, tile: i, tileType: t.type, cost: price, round: S.round });
       if (!this.silent) this.toast({ k: 'buy', player, tile: i });
       if (t.kind === 'military-base') await this.strike(player, i, true);
       return;
@@ -768,13 +863,15 @@ export class Game {
     if (o.owner === player) {
       if (o.mortgaged) return;
       if (t.kind === 'military-base') return this.strike(player, i);
-      const price = o.level === 0 && this.count(player, 'construction-company') ? 0 : t.upgradeCost;
+      const buildCost = S.economy ? Math.round(t.upgradeCost * quoteEconomy(S.economy, { player, tile: i, region: t.region }).cityBuildCostMultiplier) : t.upgradeCost;
+      const price = o.level === 0 && this.count(player, 'construction-company') ? 0 : buildCost;
       if (o.level >= this.board.maxLevel(t) || !(await this.offer(player, i, 'upgrade', price))) return;
       const level = o.level + 1;
       if (!(await this.pay(player, price, { k: 'propertyUpgrade', tile: i, level }, { source: 'propertyUpgrade', tile: i }))) return;
       if (!price && !this.silent) this.log({ k: 'freeUpgrade', player, tile: i, level }); // a free one has no payment to log it
-      if (!price) this.earnFreeUpgrade(player, t.upgradeCost);
+      if (!price) this.earnFreeUpgrade(player, buildCost);
       this.own(i, { ...o, level });
+      if (S.economy) this.boardSignal({ k: 'propertyUpgraded', player, tile: i, region: t.region, cost: price, level, round: S.round });
       if (!this.silent) this.toast({ k: 'upgrade', tile: i, level });
       this.bonus('new-york', this.balance.specialCity.newYorkBonuses, { k: 'upgrade', player, tile: i });
       return;
@@ -785,6 +882,7 @@ export class Game {
         if (await this.offer(player, i, 'buyout', price)) {
           if (await this.pay(player, price, { k: 'propertyBuyout', tile: i }, { source: 'propertyBuyout', tile: i })) {
             this.own(i, { owner: player, level: o.level, mortgaged: false });
+            if (S.economy) this.boardSignal({ k: 'propertyBought', player, tile: i, tileType: t.type, cost: price, round: S.round });
             if (!this.silent) this.toast({ k: 'buyout', player, tile: i, from: o.owner });
           }
         } else if (S.players[player].cash < price && !this.silent) {
@@ -917,9 +1015,10 @@ export class Game {
       }
       case 'tax-bureau': {
         const percentage = t.taxVariant === 'percentage';
-        const amount = percentage
+        let amount = percentage
           ? Math.round((p.cash * this.balance.economy.taxPercentageCashRate + (p.deposit?.principal ?? 0) * this.balance.economy.taxPercentageDepositRate) / 10) * 10
           : this.owned(player, 'city', 'special-city') * this.balance.economy.taxFlatCityRate + this.owned(player, 'investment') * this.balance.economy.taxFlatInvestmentRate;
+        if (this.S.economy) amount = Math.round(amount * quoteEconomy(this.S.economy, { player, tile: t.i }).taxRateMultiplier);
         if (!amount) break;
         const source = percentage ? 'taxPercentage' : 'taxFlat';
         if (!this.silent) this.toast({ k: source, tile: t.i, amount });

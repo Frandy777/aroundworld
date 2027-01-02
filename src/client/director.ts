@@ -238,6 +238,7 @@ async function play(ev: Ev) {
       bumpAssets();
       return;
     }
+    case 'economy': apply(S, ev); bumpAssets(); bump(); return;
     case 'deposit': apply(S, ev); bumpAssets(); return;
     case 'earn': apply(S, ev); bump(); return;
     case 'flag': {

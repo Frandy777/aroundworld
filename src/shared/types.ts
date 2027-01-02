@@ -1,5 +1,6 @@
 import type { CasinoVariant, InvestmentTileKind } from './balance.ts';
 import type { RegionKey } from './catalog.ts';
+import type { EconomyAction, EconomyEv, EconomyState } from './economy/index.ts';
 import type { DlcId, MapId } from './match.ts';
 
 // ---- State: what the server decides and every client mirrors (see `apply` in state.ts) ----
@@ -15,6 +16,7 @@ export interface Owned { owner: number; level: number; mortgaged: boolean; earne
 export interface LogLine { id: number; round: number; entry: LogEntry } // id: counts up from 1, so a line keeps its React key as newer ones are added above it
 export interface GameState {
   settings: Settings;
+  economy?: EconomyState;
   players: Player[];
   ownedByTile: Record<number, Owned>;
   turnOrder: number[];
@@ -67,6 +69,7 @@ export type BonusTrigger =
   | { k: 'upgrade'; player: number; tile: number };
 
 export type CashReason =
+  | { k: 'economyAction'; category: string }
   | { k: 'startPass' | 'startLand' | 'devCash' }
   | { k: 'oilCompanyPass' | 'chokepointToll' | 'hongKongLevy' | 'cityRent' | 'transportCompanyRent' | 'nightclub' | 'casinoBet'; tile: number }
   | { k: 'propertyBuy' | 'propertyBuyout' | 'militaryStrikeLoot' | 'stockExchangeDividend' | 'taxFlat' | 'taxPercentage'; tile: number }
@@ -140,7 +143,7 @@ export type PickContext =
   | { reason: 'bodySwap' };
 export type ConfirmContext = { reason: 'bail'; tile: number; bonus: number };
 export type Prompt =
-  | { k: 'roll' }
+  | { k: 'roll'; economyActionsUsed?: number }
   | { k: 'deed'; tile: number; mode: 'buy' | 'upgrade' | 'buyout'; price: number }
   | { k: 'pick'; of: 'tile' | 'player'; context: PickContext; items: PickItem[]; rule: PickRule; optional?: boolean }
   | { k: 'confirm'; context: ConfirmContext }
@@ -153,10 +156,11 @@ export type Cmd =
   | { c: 'cash'; player: number; cash: number }
   | { c: 'own'; tile: number; owned: Owned | null }
   | { c: 'goto'; player: number; tile: number; resolveLanding: boolean }; // and stop there, which is the turn (it takes the roll's place)
-export type Answer = boolean | number[] | null | { act: 'roll'; bet: number; pickedNumber?: number } | { act: 'cash' } | { principal: number; termRounds: number } | Cmd;
+export type Answer = boolean | number[] | null | { act: 'roll'; bet: number; pickedNumber?: number } | { act: 'cash' } | { principal: number; termRounds: number } | Cmd | EconomyAction;
 
 // ---- Events: the one stream the game is told in ----
 export type Ev =
+  | { t: 'economy'; ev: EconomyEv }
   | { t: 'start'; state: GameState }
   | { t: 'order'; passes: OrderPass[]; order: number[] }
   | { t: 'turn'; turnIndex: number; round: number }
